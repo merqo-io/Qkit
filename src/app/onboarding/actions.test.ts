@@ -100,12 +100,13 @@ describe("createVendor booth seeding", () => {
     expect(result).toEqual({ success: true, boothId: "b1" });
   });
 
-  it("still seeds on a retry after the vendor row exists", async () => {
+  it("seeds nothing on the 23505 path, where another call created the row", async () => {
     insert.mockResolvedValue({ error: { code: "23505", message: "dup" } });
 
-    await createVendor({ name: "Kopitiam Cart" });
+    const result = await createVendor({ name: "Kopitiam Cart" });
 
-    expect(seedFirstBooth).toHaveBeenCalledTimes(1);
+    expect(seedFirstBooth).not.toHaveBeenCalled();
+    expect(result).toEqual({ success: true, boothId: null });
   });
 
   it("succeeds with no booth id when seeding yields nothing", async () => {

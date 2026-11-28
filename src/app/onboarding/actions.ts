@@ -46,6 +46,9 @@ export async function createVendor(
     return fail("Could not create vendor");
   }
 
-  const boothId = await seedFirstBooth(supabase, user.id, parsed.data.name);
+  // Only the call that created the row seeds; the unique key makes that atomic.
+  const boothId = error
+    ? null
+    : await seedFirstBooth(supabase, user.id, parsed.data.name);
   return ok({ boothId });
 }

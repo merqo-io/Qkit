@@ -16,15 +16,18 @@ broken dashboard.
   double-submit or back-nav retry is harmless. On both the fresh-insert and
   the already-exists path, seeds the chosen stall name into the shared merqo
   vendor-profile table via `getOrCreateVendorProfile(supabase, user.id, name)`
-  (`@/lib/merqo/vendor-profile`, idempotent). Finally calls `seedFirstBooth`
-  and returns `{ boothId }` (null when nothing was seeded).
+  (`@/lib/merqo/vendor-profile`, idempotent). Only when its own insert created
+  the row (not on `23505`) it calls `seedFirstBooth`; the unique key makes
+  that atomic across concurrent submits. Returns `{ boothId }` (null when
+  nothing was seeded).
 - `seed-first-booth.ts` — `seedFirstBooth(supabase, vendorId, stallName)`:
-  when the vendor has zero booths, creates one active booth named for the
-  stall through `saveBooth` and writes the sample drinks (`sampleMenuItems()`,
-  each description suffixed "Sample item. Edit or delete it.") through
-  `saveMenuItems`, so plan caps and RLS apply as in the normal flows. Returns
-  the booth id or null; never throws, so a failure leaves the vendor on the
-  empty dashboard instead of blocking signup.
+  when the vendor has zero booths, creates one paused (`is_active: false`)
+  booth named for the stall through `saveBooth` and writes the unmodified
+  sample drinks (`sampleMenuItems()`) through `saveMenuItems`, so plan caps
+  and RLS apply as in the normal flows. The vendor opens it from the Go live
+  page. Returns the booth id, or null if the booth or menu write fails;
+  never throws, so a failure leaves the vendor on the empty dashboard
+  instead of blocking signup.
 - `seed-first-booth.test.ts` — tests seeding, the zero-booth guard, retry
   idempotency and the failure fallbacks.
 - `actions.test.ts` — tests `createVendor` including the seeding hand-off.

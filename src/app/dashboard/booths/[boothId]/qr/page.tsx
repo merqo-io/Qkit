@@ -70,6 +70,7 @@ export default async function BoothQrPage({ params }: Props) {
             boothId={booth.id}
             code={booth.short_code}
             menuReady={menuReady}
+            isActive={booth.is_active}
             paymentRow={
               <Suspense
                 fallback={
