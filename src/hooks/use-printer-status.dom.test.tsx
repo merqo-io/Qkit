@@ -65,4 +65,40 @@ describe("usePrinterStatus", () => {
     await act(async () => {});
     expect(result.current).toEqual({ kind: "unreachable" });
   });
+
+  it("ignores an old booth's answer that lands after the booth changed", async () => {
+    let releaseA: (v: unknown) => void = () => {};
+    const bodyFor = (name: string) => ({
+      ok: true,
+      json: async () => ({
+        reachable: true,
+        printer: {
+          display_name: name,
+          state: "online",
+          hardware_verified: true,
+        },
+      }),
+    });
+    fetchMock.mockImplementation((url: string) =>
+      url.includes("booth=a")
+        ? new Promise((resolve) => {
+            releaseA = resolve;
+          })
+        : Promise.resolve(bodyFor("B printer")),
+    );
+    const { result, rerender } = renderHook(({ id }) => usePrinterStatus(id), {
+      initialProps: { id: "a" },
+    });
+    await act(async () => {});
+    rerender({ id: "b" });
+    expect(result.current).toEqual({ kind: "loading" });
+    await act(async () => {});
+    await act(async () => {
+      releaseA(bodyFor("A printer"));
+    });
+    expect(result.current).toMatchObject({
+      kind: "printer",
+      printer: { displayName: "B printer" },
+    });
+  });
 });

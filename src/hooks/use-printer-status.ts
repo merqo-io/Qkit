@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePolling } from "@merqo/ui";
 
 type PrinterSummary = {
@@ -47,50 +47,88 @@ function httpUrlOrNull(value: unknown): string | null {
  * names it, or null when printkit named none.
  */
 export function usePrinterStatus(boothId?: string | null): PrinterStatusView {
-  const [view, setView] = useState<PrinterStatusView>({ kind: "loading" });
+  // Each answer is stored with the booth it was asked for, so one that lands
+  // after the booth changed is ignored and the new booth starts at loading.
+  const [answer, setAnswer] = useState<{
+    boothId: string;
+    view: PrinterStatusView;
+  } | null>(null);
 
-  usePolling(
-    async () => {
-      if (!boothId) return;
-      try {
-        const response = await fetch(
-          `/api/printkit/printer-status?booth=${encodeURIComponent(boothId)}`,
-          { cache: "no-store" },
-        );
-        if (!response.ok) throw new Error(String(response.status));
+  // The poller skips a tick while the previous one is pending, so a slow
+  // answer for the old booth would stall the new booth's first read. The
+  // overlap guard is kept here, per booth, instead.
+  const inFlightFor = useRef<string | null>(null);
+  const lastAsked = useRef<string | null>(null);
+  const currentBooth = useRef(boothId);
+  useEffect(() => {
+    currentBooth.current = boothId;
+  }, [boothId]);
 
-        const body = (await response.json()) as StatusBody;
+  const read = async (boothId: string) => {
+    const setView = (view: PrinterStatusView) => {
+      if (currentBooth.current === boothId) setAnswer({ boothId, view });
+    };
+    try {
+      const response = await fetch(
+        `/api/printkit/printer-status?booth=${encodeURIComponent(boothId)}`,
+        { cache: "no-store" },
+      );
+      if (!response.ok) throw new Error(String(response.status));
 
-        if (!body.reachable) {
-          setView(
-            body.configured === false
-              ? { kind: "unconfigured" }
-              : { kind: "unreachable" },
-          );
-          return;
-        }
-        const manageUrl = httpUrlOrNull(body.manage_url);
+      const body = (await response.json()) as StatusBody;
+
+      if (!body.reachable) {
         setView(
-          body.printer
-            ? {
-                kind: "printer",
-                printer: {
-                  displayName: body.printer.display_name,
-                  state: body.printer.state,
-                  hardwareVerified: body.printer.hardware_verified,
-                },
-                manageUrl,
-              }
-            : { kind: "none", manageUrl },
+          body.configured === false
+            ? { kind: "unconfigured" }
+            : { kind: "unreachable" },
         );
-      } catch {
-        setView({ kind: "unreachable" });
+        return;
       }
-    },
-    { intervalMs: REFRESH_MS, enabled: Boolean(boothId), refetchOnFocus: true },
-  );
+      const manageUrl = httpUrlOrNull(body.manage_url);
+      setView(
+        body.printer
+          ? {
+              kind: "printer",
+              printer: {
+                displayName: body.printer.display_name,
+                state: body.printer.state,
+                hardwareVerified: body.printer.hardware_verified,
+              },
+              manageUrl,
+            }
+          : { kind: "none", manageUrl },
+      );
+    } catch {
+      setView({ kind: "unreachable" });
+    }
+  };
+
+  const tick = () => {
+    if (!boothId) return;
+    lastAsked.current = boothId;
+    if (inFlightFor.current === boothId) return;
+    inFlightFor.current = boothId;
+    void read(boothId).finally(() => {
+      if (inFlightFor.current === boothId) inFlightFor.current = null;
+    });
+  };
+
+  usePolling(tick, {
+    intervalMs: REFRESH_MS,
+    enabled: Boolean(boothId),
+    refetchOnFocus: true,
+  });
+
+  // The poller restarts only when it is switched on or off, so a booth that
+  // changes while polling stays on needs its own first read.
+  useEffect(() => {
+    if (boothId && lastAsked.current && lastAsked.current !== boothId) tick();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on a booth change only; tick reads current refs
+  }, [boothId]);
 
   // An unsaved booth has nothing to ask about, so that case is derived here
   // rather than written into state from an effect.
-  return boothId ? view : { kind: "none", manageUrl: null };
+  if (!boothId) return { kind: "none", manageUrl: null };
+  return answer?.boothId === boothId ? answer.view : { kind: "loading" };
 }
