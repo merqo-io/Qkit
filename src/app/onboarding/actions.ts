@@ -3,9 +3,10 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { getOrCreateVendorProfile } from "@/lib/merqo/vendor-profile";
 import { vendorSchema, type VendorInput } from "@/lib/schemas";
+import { seedFirstBooth } from "./seed-first-booth";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 
-type CreateVendorResult = ActionResult;
+type CreateVendorResult = ActionResult<{ boothId: string | null }>;
 
 export async function createVendor(
   input: VendorInput,
@@ -45,5 +46,6 @@ export async function createVendor(
     return fail("Could not create vendor");
   }
 
-  return ok();
+  const boothId = await seedFirstBooth(supabase, user.id, parsed.data.name);
+  return ok({ boothId });
 }
