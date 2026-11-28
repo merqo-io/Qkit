@@ -52,7 +52,7 @@ export function BusyHeatmap({ summary }: { summary: StatsSummary }) {
               {dayHour[d].map((orders, h) => (
                 <div
                   key={h}
-                  className="aspect-square rounded-[2px]"
+                  className="aspect-square rounded-xs"
                   style={{
                     backgroundColor: "var(--color-primary)",
                     opacity: max ? 0.06 + (orders / max) * 0.94 : 0.06,

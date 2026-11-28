@@ -6,7 +6,7 @@ import { Button } from "@merqo/ui/primitives";
 
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { toast } from "sonner";
-import { usePolling } from "@/hooks/use-polling";
+import { usePolling } from "@merqo/ui";
 import {
   isNotifySupported,
   notifyPermission,

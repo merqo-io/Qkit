@@ -22,7 +22,7 @@ interface Props {
 const QR_SIZE = 208;
 
 function QrFrame({ children }: { children: ReactNode }) {
-  return <div className="rounded-2xl bg-white p-3">{children}</div>;
+  return <div className="rounded-2xl bg-paper p-3">{children}</div>;
 }
 
 /**

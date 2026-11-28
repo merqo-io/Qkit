@@ -569,8 +569,7 @@ boolean`, migration 0080 — orders, booth_item_sold —
   null). `OPTION_CODE_MAX` bounds a code's length.
 - `tz.ts` — Singapore-only wall-clock helpers built on cached
   `Intl.DateTimeFormat` instances: `sgtHour`/`sgtMinutes`/`sgtWeekday`,
-  `WEEKDAY_ORDER`/`WEEKDAY_LABELS`, display formatters `shortDay`/
-  `sgtClock`/`sgtWeekdayTime` (full date+time display comes from `@merqo/ui` `formatDateTime`/`<Timestamp>`), and `sgtStartOfDayIso` (the UTC
+  `WEEKDAY_ORDER`/`WEEKDAY_LABELS`, the weekday+time label `sgtWeekdayTime` (dates and times come from `@merqo/ui`: `formatDate`, `formatTime`, `formatDateTime`, `formatShortDate`, `<Timestamp>`), and `sgtStartOfDayIso` (built on `startOfSgDay`; the UTC
   instant for SGT midnight of a given moment — the query boundary for
   "today" in SGT, e.g. the daily order-number reset baseline and the
   completed-orders page's default "Today" filter) and `sgtYesterdayStartIso`

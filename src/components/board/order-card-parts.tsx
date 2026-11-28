@@ -105,7 +105,7 @@ function ProofReview({
             </Button>
             <Button
               type="button"
-              className="h-12 bg-status-payment-claimed text-base font-bold text-white hover:bg-status-payment-claimed/90"
+              className="h-12 bg-status-payment-claimed text-base font-bold text-solid-foreground hover:bg-status-payment-claimed/90"
               onClick={decide(onAccept)}
               disabled={busy}
             >
@@ -135,7 +135,7 @@ export type PendingUndo = {
 // across on a tablet, one line of that overflowed the button, so these wrap
 // and grow instead: a minimum of the usual height, never a fixed one.
 const PAYMENT_BUTTON =
-  "h-auto min-h-12 w-full rounded-lg bg-status-payment-claimed py-2 text-left text-base leading-tight font-bold whitespace-normal text-white hover:bg-status-payment-claimed/90";
+  "h-auto min-h-12 w-full rounded-lg bg-status-payment-claimed py-2 text-left text-base leading-tight font-bold whitespace-normal text-solid-foreground hover:bg-status-payment-claimed/90";
 
 // The amount owed, set off at the far end of a payment button. Absent for an
 // order with no prices, where there is nothing to check.
@@ -337,7 +337,7 @@ export function TicketActions({
           <div className="px-4 pb-3">
             <Button
               size="sm"
-              className="h-10 w-full rounded-lg bg-status-payment-claimed font-semibold text-white hover:bg-status-payment-claimed/90"
+              className="h-10 w-full rounded-lg bg-status-payment-claimed font-semibold text-solid-foreground hover:bg-status-payment-claimed/90"
               onClick={onConfirmPayment}
               disabled={updating}
             >
@@ -400,7 +400,7 @@ export function TicketActions({
                 {remainingAutoClearMs !== null &&
                   remainingAutoClearMs !== undefined && (
                     <span
-                      className="autoclear-bar absolute inset-y-0 left-0 bg-black/10"
+                      className="autoclear-bar absolute inset-y-0 left-0 bg-scrim/10"
                       style={{
                         animationDuration: `${remainingAutoClearMs}ms`,
                       }}

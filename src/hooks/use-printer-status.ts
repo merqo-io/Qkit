@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { usePolling } from "@merqo/ui";
 
 type PrinterSummary = {
   displayName: string;
@@ -48,11 +49,9 @@ function httpUrlOrNull(value: unknown): string | null {
 export function usePrinterStatus(boothId?: string | null): PrinterStatusView {
   const [view, setView] = useState<PrinterStatusView>({ kind: "loading" });
 
-  useEffect(() => {
-    if (!boothId) return;
-
-    let active = true;
-    const read = async () => {
+  usePolling(
+    async () => {
+      if (!boothId) return;
       try {
         const response = await fetch(
           `/api/printkit/printer-status?booth=${encodeURIComponent(boothId)}`,
@@ -61,7 +60,6 @@ export function usePrinterStatus(boothId?: string | null): PrinterStatusView {
         if (!response.ok) throw new Error(String(response.status));
 
         const body = (await response.json()) as StatusBody;
-        if (!active) return;
 
         if (!body.reachable) {
           setView(
@@ -86,17 +84,11 @@ export function usePrinterStatus(boothId?: string | null): PrinterStatusView {
             : { kind: "none", manageUrl },
         );
       } catch {
-        if (active) setView({ kind: "unreachable" });
+        setView({ kind: "unreachable" });
       }
-    };
-
-    read();
-    const timer = setInterval(read, REFRESH_MS);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [boothId]);
+    },
+    { intervalMs: REFRESH_MS, enabled: Boolean(boothId), refetchOnFocus: true },
+  );
 
   // An unsaved booth has nothing to ask about, so that case is derived here
   // rather than written into state from an effect.

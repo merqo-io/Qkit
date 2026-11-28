@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMoney } from "@merqo/ui";
+import { formatDate, formatMoney } from "@merqo/ui";
 import { Input, Label } from "@merqo/ui/primitives";
 
 import type { BookingStatus } from "@/lib/paykit/client";
@@ -89,7 +89,7 @@ export function BookingStatusSection({
           <div className="flex items-center justify-between gap-2">
             <span className="font-medium">{STATUS_LABEL[status.status]}</span>
             <span className="text-muted-foreground">
-              Event {new Date(status.eventDate).toLocaleDateString("en-SG")}
+              Event {formatDate(status.eventDate)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 text-muted-foreground">

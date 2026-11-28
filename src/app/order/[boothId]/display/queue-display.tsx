@@ -7,7 +7,7 @@ import { QrCode, Volume2 } from "lucide-react";
 
 import { orderPath } from "@/lib/booth/code";
 import { splitTrailingDigit } from "@/lib/orders";
-import { usePolling } from "@/hooks/use-polling";
+import { usePolling } from "@merqo/ui";
 import { ScreenSizeControl } from "@/components/widgets/screen-size-control";
 import { playReadyChime, unlockAudio } from "@/lib/order-alerts";
 import { getBoothQueueDisplay, type QueueDisplayOrder } from "./actions";
@@ -343,7 +343,7 @@ export function QueueDisplay({
             <p className="max-w-xs text-sm text-muted-foreground 2xl:text-lg">
               Scan, order and pay by PayNow. Watch for your number here.
             </p>
-            <div className="rounded-2xl bg-white p-4">
+            <div className="rounded-2xl bg-paper p-4">
               {orderUrl ? (
                 <QRCode
                   value={orderUrl}

@@ -4,8 +4,6 @@ import {
   sgtHour,
   sgtMinutes,
   sgtWeekday,
-  shortDay,
-  sgtClock,
   sgtWeekdayTime,
   sgtStartOfDayIso,
   sgtYesterdayStartIso,
@@ -50,24 +48,9 @@ describe("tz (Asia/Singapore)", () => {
     expect(sgtMinutes("2026-06-12T05:45:00Z")).toBe(13 * 60 + 45);
   });
 
-  it("formats a short SGT calendar date", () => {
-    // 05:00Z 7 Jun -> 13:00 SGT, same day.
-    expect(shortDay(Date.parse("2026-06-07T05:00:00Z"))).toBe("7 Jun");
-    // 17:00Z 11 Jun -> 01:00 SGT 12 Jun (rolls to next day in SGT).
-    expect(shortDay(Date.parse("2026-06-11T17:00:00Z"))).toBe("12 Jun");
-  });
-
   it("renders a UTC instant as Asia/Singapore wall time via the shared formatter", () => {
     expect(formatDateTime("2026-06-07T05:00:00Z")).toBe("7 Jun 2026, 1:00 pm");
     expect(formatDateTime("2026-06-11T17:00:00Z")).toBe("12 Jun 2026, 1:00 am");
-  });
-
-  it("formats a deterministic SGT wall-clock (hydration-safe)", () => {
-    // 18:38:05Z -> 02:38:05 SGT (next day) -> 12h "2:38:05 AM", always in SGT
-    // regardless of the runtime tz, so server and client agree.
-    expect(sgtClock("2026-06-11T18:38:05Z")).toBe("2:38:05 AM");
-    // 05:00:00Z -> 13:00:00 SGT -> "1:00:00 PM"
-    expect(sgtClock("2026-06-12T05:00:00Z")).toBe("1:00:00 PM");
   });
 
   it("formats a deterministic SGT weekday + time (hydration-safe)", () => {

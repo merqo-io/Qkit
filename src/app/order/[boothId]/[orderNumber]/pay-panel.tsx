@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import type { PaymentStatus } from "@/lib/types";
-import { usePolling } from "@/hooks/use-polling";
+import { usePolling } from "@merqo/ui";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { unclaimPayment, getPaymentStatus } from "./payment-actions";
 

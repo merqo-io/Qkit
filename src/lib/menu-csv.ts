@@ -1,4 +1,4 @@
-import { centsToDollarString } from "@merqo/ui";
+import { centsToDollarString, parseDollarsToCents } from "@merqo/ui";
 import type { MenuItemFormInput } from "./schemas";
 import type { OptionGroup } from "./types";
 import { spreadsheetText } from "./spreadsheet-text";
@@ -133,10 +133,10 @@ type DollarField = { cents: number | undefined; error?: string };
 function parseDollarField(raw: string, label: string): DollarField {
   const trimmed = raw.trim();
   if (trimmed === "") return { cents: undefined };
-  const dollars = Number(trimmed);
-  if (!Number.isFinite(dollars) || dollars < 0)
+  const parsed = parseDollarsToCents(trimmed);
+  if (!parsed.ok)
     return { cents: undefined, error: `Invalid ${label} "${trimmed}"` };
-  return { cents: Math.round(dollars * 100) };
+  return { cents: parsed.cents };
 }
 
 interface ParsedRowFields {

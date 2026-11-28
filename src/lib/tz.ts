@@ -1,3 +1,5 @@
+import { startOfSgDay } from "@merqo/ui";
+
 // qkit is Singapore-only, so every wall-clock decision (working hours, busiest
 // hour) is made in Asia/Singapore — never the server's UTC or the customer's
 // browser tz. Per-booth timezones are a future extension.
@@ -81,36 +83,6 @@ export function sgtWeekday(iso: string): WeekdayKey {
   return sgtParts(iso).weekday;
 }
 
-// Cached: short calendar date in SGT, e.g. "7 Jun" — used for chart axis ticks.
-const SGT_DAY_FORMAT = new Intl.DateTimeFormat("en-GB", {
-  timeZone: BOOTH_TZ,
-  day: "numeric",
-  month: "short",
-});
-
-/** Format an epoch-ms instant as a short SGT date like "7 Jun". */
-export function shortDay(ms: number): string {
-  return SGT_DAY_FORMAT.format(new Date(ms));
-}
-
-// Cached: wall-clock time in SGT, e.g. "2:38:05 AM" — for the order-card stamp.
-const SGT_CLOCK_FORMAT = new Intl.DateTimeFormat("en-US", {
-  timeZone: BOOTH_TZ,
-  hour: "numeric",
-  minute: "2-digit",
-  second: "2-digit",
-  hour12: true,
-});
-
-/**
- * Wall-clock time of an ISO instant in SGT, e.g. "2:38:05 AM". Always formats in
- * SGT (never the runtime's tz), so server and client agree — hydration-safe,
- * unlike a bare `toLocaleTimeString()`.
- */
-export function sgtClock(iso: string): string {
-  return SGT_CLOCK_FORMAT.format(new Date(iso));
-}
-
 // Cached: short weekday + time in SGT, e.g. "Mon, 02:30 pm" — for the pass
 // countdown's "Pro until …" label.
 const SGT_WEEKDAY_TIME_FORMAT = new Intl.DateTimeFormat("en-SG", {
@@ -129,15 +101,6 @@ export function sgtWeekdayTime(iso: string): string {
   return SGT_WEEKDAY_TIME_FORMAT.format(new Date(iso));
 }
 
-// Cached: SGT calendar date as an ISO-sortable "YYYY-MM-DD" string — used to
-// find the boundary of "today" in SGT regardless of the server's own tz.
-const SGT_YMD_FORMAT = new Intl.DateTimeFormat("en-CA", {
-  timeZone: BOOTH_TZ,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
 /**
  * Start of "today" in SGT, as a UTC ISO instant — the boundary for any
  * same-calendar-day-in-SGT query (e.g. the daily order-number reset
@@ -146,8 +109,7 @@ const SGT_YMD_FORMAT = new Intl.DateTimeFormat("en-CA", {
  * conversion. `now` defaults to the current instant; pass one in for tests.
  */
 export function sgtStartOfDayIso(now: Date = new Date()): string {
-  const [y, m, d] = SGT_YMD_FORMAT.format(now).split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d) - 8 * 60 * 60 * 1000).toISOString();
+  return startOfSgDay(now).toISOString();
 }
 
 /** Start of "yesterday" in SGT as a UTC ISO instant (the short history window's floor). */
