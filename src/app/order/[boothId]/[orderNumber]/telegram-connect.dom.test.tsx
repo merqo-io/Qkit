@@ -30,7 +30,9 @@ describe("TelegramConnect", () => {
     expect(link).toHaveAttribute("href", "https://t.me/merqobot?start=tok123");
     expect(link).toHaveTextContent(/get notified on telegram/i);
     expect(
-      screen.getByText(/connects you to merqo on telegram/i),
+      screen.getByText(
+        /we'll message you on telegram when your order is ready/i,
+      ),
     ).toBeInTheDocument();
   });
 
