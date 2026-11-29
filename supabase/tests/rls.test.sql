@@ -604,6 +604,10 @@ select throws_like(
   '%ORDER_EXPIRED%',
   'place_order raises ORDER_EXPIRED for an unknown code');
 
+-- Sold-out limits are a Pro setting, so vendor C is upgraded once the free-tier checks are done.
+update qkit.vendor_entitlements set tier = 'qkit', stats_window = '90d'
+where vendor_id = '00000000-0000-0000-0000-00000000000c';
+
 -- Two preceding orders reserved cap1. Leave one unit so duplicate lines test aggregation.
 update qkit.booths
 set menu_items = jsonb_set(menu_items, '{0,stock}', '3'::jsonb)

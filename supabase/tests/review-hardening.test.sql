@@ -64,6 +64,9 @@ select throws_ok(
   $$ insert into qkit.events (type, metadata) values ('forged', '{"unbounded":true}') $$,
   '42501', null, 'authenticated cannot bypass event validation with a direct insert');
 reset role;
+-- Sold-out limits are a Pro setting, so the stock fixtures below need an entitled vendor.
+insert into qkit.vendor_entitlements (vendor_id, tier, stats_window, issued_at)
+values ('10000000-0000-0000-0000-000000000001', 'qkit', '90d', now());
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select ok(not has_function_privilege('anon', 'qkit.assign_order_number(uuid)', 'EXECUTE'),
