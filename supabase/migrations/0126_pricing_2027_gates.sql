@@ -23,6 +23,49 @@ ALTER TABLE qkit.vendor_entitlements
 ALTER TABLE qkit.vendor_entitlements
   ADD CONSTRAINT vendor_entitlements_tier_check CHECK (tier IN ('free', 'qkit'));
 
+-- Merqo may still push the retired starter tier while it rolls out the same
+-- change; it maps to qkit here so the cache never rejects a push. Otherwise as 0112.
+CREATE OR REPLACE FUNCTION qkit.apply_vendor_entitlement(
+  p_vendor               UUID,
+  p_tier                 TEXT,
+  p_founder              BOOLEAN,
+  p_stats_window         TEXT,
+  p_event_pass_starts_at TIMESTAMPTZ,
+  p_event_pass_ends_at   TIMESTAMPTZ,
+  p_valid_until          TIMESTAMPTZ,
+  p_issued_at            TIMESTAMPTZ
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+VOLATILE
+SET search_path = ''
+AS $$
+DECLARE
+  v_written UUID;
+BEGIN
+  INSERT INTO qkit.vendor_entitlements AS e (
+    vendor_id, tier, founder, stats_window,
+    event_pass_starts_at, event_pass_ends_at, valid_until, issued_at, updated_at
+  ) VALUES (
+    p_vendor, CASE WHEN p_tier = 'starter' THEN 'qkit' ELSE p_tier END, p_founder, p_stats_window,
+    p_event_pass_starts_at, p_event_pass_ends_at, p_valid_until, p_issued_at, pg_catalog.now()
+  )
+  ON CONFLICT (vendor_id) DO UPDATE SET
+    tier = EXCLUDED.tier,
+    founder = EXCLUDED.founder,
+    stats_window = EXCLUDED.stats_window,
+    event_pass_starts_at = EXCLUDED.event_pass_starts_at,
+    event_pass_ends_at = EXCLUDED.event_pass_ends_at,
+    valid_until = EXCLUDED.valid_until,
+    issued_at = EXCLUDED.issued_at,
+    updated_at = pg_catalog.now()
+  WHERE EXCLUDED.issued_at > e.issued_at
+  RETURNING e.vendor_id INTO v_written;
+  RETURN v_written IS NOT NULL;
+END;
+$$;
+
 -- The single predicate for Pro-only settings. A booth that does not exist is
 -- not gated on, so the answer is false rather than NULL.
 CREATE FUNCTION qkit.booth_pro_gates_active(p_booth_id UUID)
@@ -45,7 +88,8 @@ GRANT EXECUTE ON FUNCTION qkit.booth_pro_gates_active(UUID) TO service_role;
 -- Menu caps: growth past 6 items or 3 option groups per item is rejected. On
 -- UPDATE of the same vendor's booth, a menu that is not larger than the stored
 -- one and gives no item more option groups than the same item (matched by id)
--- already had is accepted even above the caps.
+-- already had is accepted even above the caps. Only growth is blocked, so swapping
+-- one item for another at the same count is allowed.
 CREATE OR REPLACE FUNCTION qkit.enforce_menu_caps()
 RETURNS trigger
 LANGUAGE plpgsql

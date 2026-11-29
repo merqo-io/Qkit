@@ -32,6 +32,13 @@ select ok(
       and conname = 'vendor_entitlements_tier_check') not like '%starter%',
   'the tier check no longer lists starter');
 
+-- A push of the retired starter tier is stored as qkit rather than failing.
+select is(qkit.apply_vendor_entitlement('02700000-0000-0000-0000-000000000005','starter',false,'24h',null,null,null,now()),
+  true, 'a starter push is accepted');
+select is((select tier from qkit.vendor_entitlements where vendor_id = '02700000-0000-0000-0000-000000000005'),
+  'qkit', 'a starter push is stored as qkit');
+delete from qkit.vendor_entitlements where vendor_id = '02700000-0000-0000-0000-000000000005';
+
 -- Menu edits on an over-cap free menu: vendor 4 holds 8 items, one with 5 groups.
 insert into qkit.booths (id, vendor_id, name, menu_items) values
   ('02700000-0000-0000-0000-0000000000d4', '02700000-0000-0000-0000-000000000004', 'Over cap',
@@ -130,6 +137,21 @@ select throws_like($$ select qkit.place_order('p27pass', 'B', '[{"menuItemId":"t
 reset role;
 select is((select daily_cup_cap from qkit.booths where short_code = 'p27free'), 1,
   'the stored daily limit survives on a free vendor');
+
+-- hold_cart: the stored daily limit shows no cap and holds nothing on free, binds on qkit.
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select is(qkit.hold_cart('02700000-0000-0000-0000-0000000000b1', '02700000-0000-0000-0000-0000000000e1',
+  '[{"menuItemId":"tea","quantity":2}]')->'left', 'null'::jsonb,
+  'a free booth with a stored daily limit reports no limit from hold_cart');
+select is(qkit.hold_cart('02700000-0000-0000-0000-0000000000b2', '02700000-0000-0000-0000-0000000000e2',
+  '[{"menuItemId":"tea","quantity":2}]')->'left', '0'::jsonb,
+  'a qkit booth at its daily limit has nothing left');
+reset role;
+select is((select count(*)::int from qkit.cart_holds where booth_id = '02700000-0000-0000-0000-0000000000b1'), 0,
+  'a free booth is never limited by a hold');
+select is((select count(*)::int from qkit.cart_holds where booth_id = '02700000-0000-0000-0000-0000000000b2'), 0,
+  'a qkit booth at its daily limit holds nothing');
 
 -- Walk-up orders follow the same gates.
 set local role authenticated;
