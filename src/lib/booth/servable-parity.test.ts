@@ -26,6 +26,12 @@ const knownCases = fixture.cases.filter(
 );
 
 describe("servableBoothIds parity with SQL booth_servable", () => {
+  it("keeps both resolvable tiers in the comparison", () => {
+    const tiers = new Set(knownCases.map((c) => c.tier));
+    expect(tiers.has("free")).toBe(true);
+    expect(tiers.has("qkit")).toBe(true);
+  });
+
   it.each(knownCases)("$name", ({ tier, booths, expected }) => {
     const servable = servableBoothIds(booths, ENTITLEMENTS[tier]);
     expect([...servable].sort()).toEqual([...expected].sort());

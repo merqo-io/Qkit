@@ -238,6 +238,34 @@ describe("public QR entry", () => {
     expect(screen.queryByText("Sold out")).not.toBeInTheDocument();
     expect(screen.queryByText("Closed right now")).not.toBeInTheDocument();
   });
+  it("ignores stored hours and stock the RPC still returns when caps do not apply", async () => {
+    capsApply.mockResolvedValue(false);
+    rpc
+      .mockReset()
+      .mockResolvedValueOnce({
+        data: {
+          ...booth,
+          hours: { mode: "daily", open: "00:00", close: "00:01" },
+          remaining: { "item-1": 0 },
+        },
+        error: null,
+      })
+      .mockResolvedValue({
+        data: {
+          remaining: { "item-1": 0 },
+          held: {},
+          left: 0,
+          left_held: 0,
+          max_per_order: null,
+        },
+        error: null,
+      });
+    render(await entry());
+    expect(form).toHaveBeenCalledWith(
+      expect.objectContaining({ closed: false, remaining: {} }),
+    );
+    expect(screen.queryByText("Closed right now")).not.toBeInTheDocument();
+  });
   it("shows the vendor's image and contact links when paused", async () => {
     rpc
       .mockReset()

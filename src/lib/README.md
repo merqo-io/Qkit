@@ -325,7 +325,7 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   without the vendor's session. Reads the `vendor_entitlements` cache and
   answers false on a read error.
 - `counter-ops.test.ts`, tiers, running/scheduled/ended passes, lapsed
-  expiry, fail-closed read errors and the order-to-vendor lookup.
+  expiry, fail-closed read errors.
 - `plan.ts`, the entitlement model: `Tier` (`free | starter | qkit`),
   `StoredEntitlement` (the cached merqo push), `resolveEntitlement(stored,
 nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),

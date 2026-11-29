@@ -56,7 +56,8 @@ const DAILY_LIMIT_HINT =
 
 // The daily limit on a plan without stock caps. With none set it is an
 // upgrade prompt. With one already set (from a pass that has since ended) it
-// keeps working, and the vendor can see it and take it off, but not change it.
+// is kept but not applied, and the vendor can see it and take it off, but not
+// change it.
 function LockedDailyLimit({
   value,
   onRemove,
@@ -77,7 +78,7 @@ function LockedDailyLimit({
   return (
     <SettingRow
       label={DAILY_LIMIT_LABEL}
-      hint="It keeps working until you remove it. Changing it needs Pro or an Event Pass."
+      hint="It is kept and applies again when Pro or an Event Pass is active. Changing it needs Pro or an Event Pass."
       hintLabel={DAILY_LIMIT_HINT_LABEL}
     >
       <span className="text-sm text-muted-foreground">Set to {value}</span>
