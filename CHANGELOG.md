@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Order status page: the Telegram disclosure line reads cleanly (no comma splice, "Merqo's" capitalised, no nested parentheses).
 - Landing try-it mockup: below 960px the device grid is capped to its column and clipped, so the un-hydrated render can no longer push the page 10px past a 390px viewport.
 
 ### Changed
