@@ -16,6 +16,5 @@ function stored(tier: Tier) {
 /** Resolved entitlements per tier, for tests that need a ready-made one. */
 export const ENTITLEMENTS: Record<Tier, Entitlement> = {
   free: resolveEntitlement(null, NOW_MS),
-  starter: resolveEntitlement(stored("starter"), NOW_MS),
   qkit: resolveEntitlement(stored("qkit"), NOW_MS),
 };

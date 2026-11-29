@@ -71,13 +71,13 @@ function LockedDailyLimit({
         hint={DAILY_LIMIT_HINT}
         hintLabel={DAILY_LIMIT_HINT_LABEL}
       >
-        <ProLock feature="stock_cap" label="Starter" />
+        <ProLock feature="stock_cap" label="Pro" />
       </SettingRow>
     );
   return (
     <SettingRow
       label={DAILY_LIMIT_LABEL}
-      hint="It keeps working until you remove it. Changing it needs the Starter plan or higher."
+      hint="It keeps working until you remove it. Changing it needs Pro or an Event Pass."
       hintLabel={DAILY_LIMIT_HINT_LABEL}
     >
       <span className="text-sm text-muted-foreground">Set to {value}</span>

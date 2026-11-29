@@ -9,6 +9,7 @@ import {
   parseBoothHours,
   parseSocialLinks,
 } from "@/lib/schemas";
+import { boothCapsApply } from "@/lib/booth-caps";
 import { isBoothOpen, nextOpenLabel } from "@/lib/hours";
 import { parseRemaining } from "@/lib/stock";
 import { parseAvailability } from "@/lib/availability";
@@ -139,10 +140,10 @@ export default async function OrderEntryPage({ params }: Props) {
   const reopen = open
     ? null
     : nextOpenLabel({ is_active: booth.is_active, hours }, nowIso);
-  const { left: itemsLeft, maxPerOrder } = await loadBasketLimits(
-    supabase,
-    booth.booth_id,
-  );
+  const limits = await loadBasketLimits(supabase, booth.booth_id);
+  // A Free booth keeps its stored daily total but it must not close the page.
+  const itemsLeft = (await boothCapsApply(booth.booth_id)) ? limits.left : null;
+  const maxPerOrder = limits.maxPerOrder;
   const soldOutToday = itemsLeft === 0;
   const closed = !open || !booth.servable || soldOutToday;
   const remaining = parseRemaining(booth.remaining);

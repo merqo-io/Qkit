@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-const { rpc, form, expired, recent, poweredBy } = vi.hoisted(() => ({
+const { rpc, form, expired, recent, poweredBy, capsApply } = vi.hoisted(() => ({
+  capsApply: vi.fn(),
   poweredBy: vi.fn(),
   rpc: vi.fn(),
   form: vi.fn(),
@@ -11,6 +12,7 @@ const { rpc, form, expired, recent, poweredBy } = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: async () => ({ rpc }),
 }));
+vi.mock("@/lib/booth-caps", () => ({ boothCapsApply: capsApply }));
 vi.mock("@/lib/powered-by", () => ({
   showPoweredByMerqoForBooth: poweredBy,
 }));
@@ -53,6 +55,7 @@ const booth = {
 beforeEach(() => {
   vi.clearAllMocks();
   poweredBy.mockResolvedValue(false);
+  capsApply.mockResolvedValue(true);
   rpc
     .mockReset()
     .mockResolvedValueOnce({ data: booth, error: null })
@@ -212,6 +215,28 @@ describe("public QR entry", () => {
       expect.objectContaining({ left: 3, maxPerOrder: 4, closed: false }),
     );
     expect(screen.queryByText("Sold out")).not.toBeInTheDocument();
+  });
+  it("treats null hours and no stock as open for a vendor whose caps do not apply", async () => {
+    capsApply.mockResolvedValue(false);
+    rpc
+      .mockReset()
+      .mockResolvedValueOnce({ data: booth, error: null })
+      .mockResolvedValue({
+        data: {
+          remaining: {},
+          held: {},
+          left: 0,
+          left_held: 0,
+          max_per_order: null,
+        },
+        error: null,
+      });
+    render(await entry());
+    expect(form).toHaveBeenCalledWith(
+      expect.objectContaining({ closed: false, left: null }),
+    );
+    expect(screen.queryByText("Sold out")).not.toBeInTheDocument();
+    expect(screen.queryByText("Closed right now")).not.toBeInTheDocument();
   });
   it("shows the vendor's image and contact links when paused", async () => {
     rpc
