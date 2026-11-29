@@ -51,11 +51,12 @@ export async function fetchOrders(
 }
 
 /**
- * Lifetime totals across the vendor's booths — order count and revenue earned,
- * orders count when non-cancelled, revenue only when paid (see isRevenueOrder). Deliberately NOT range- or booth-filtered: it's the "since you
- * started, every booth" number, kept separate from the range KPIs. Selects just
- * `total_cents` and reduces in-process (count = row count) so there's no
- * dependency on a PostgREST aggregate. RLS scopes rows to this vendor.
+ * Lifetime totals across the vendor's booths: order count (non-cancelled) and
+ * revenue earned (paid orders only, see isRevenueOrder). Deliberately NOT
+ * range- or booth-filtered: it's the "since you started, every booth" number,
+ * kept separate from the range KPIs. Reduces in-process (count = row count) so
+ * there's no dependency on a PostgREST aggregate. RLS scopes rows to this
+ * vendor.
  */
 export async function fetchAllTimeTotals(
   supabase: SupabaseClient<Database>,

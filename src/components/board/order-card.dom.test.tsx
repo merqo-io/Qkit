@@ -311,7 +311,7 @@ describe("OrderCard", () => {
 
   it("toasts with a retry when the advance never reaches the server, and keeps the real status", async () => {
     const user = userEvent.setup();
-    advanceOrder.mockRejectedValueOnce(new Error("Failed to fetch"));
+    advanceOrder.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
       wrapper: TooltipProvider,
     });
@@ -328,6 +328,52 @@ describe("OrderCard", () => {
     advanceOrder.mockResolvedValueOnce({ success: true, status: "ready" });
     (options?.action as unknown as { onClick: () => void }).onClick();
     await waitFor(() => expect(advanceOrder).toHaveBeenCalledTimes(2));
+  });
+
+  it("ignores a second Retry tap while the first retry is still running", async () => {
+    const user = userEvent.setup();
+    advanceOrder.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
+      wrapper: TooltipProvider,
+    });
+    await user.click(screen.getByRole("button", { name: "Mark Ready" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    const retry = (
+      vi.mocked(toast.error).mock.calls[0][1]?.action as unknown as {
+        onClick: () => void;
+      }
+    ).onClick;
+
+    let release: (v: { success: true; status: "ready" }) => void = () => {};
+    advanceOrder.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    retry();
+    retry();
+    expect(advanceOrder).toHaveBeenCalledTimes(2);
+    release({ success: true, status: "ready" });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Mark Ready" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(advanceOrder).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows a plain error toast, with no Retry, for a non-network failure", async () => {
+    const user = userEvent.setup();
+    advanceOrder.mockRejectedValueOnce(new Error("boom"));
+    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
+      wrapper: TooltipProvider,
+    });
+    await user.click(screen.getByRole("button", { name: "Mark Ready" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(toast.error).mock.calls[0][1]).toBeUndefined();
+    expect(
+      screen.getByRole("button", { name: "Mark Ready" }),
+    ).toBeInTheDocument();
   });
 
   it("undoes an advance back to the previous status", async () => {

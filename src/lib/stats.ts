@@ -196,13 +196,19 @@ export type WaitPoint = {
 };
 
 /**
- * Revenue is money actually collected: confirmed, or a booth with no payment
- * step (`not_required`). `pending`/`claimed` orders are not paid yet.
+ * Revenue is money actually collected: `confirmed`, or `not_required` for a
+ * booth with no payment step. An allowlist, so any status added to the enum
+ * later stays out of revenue until it is classified here. The DB column is NOT
+ * NULL; a missing status only occurs on rows from before it was selected, which
+ * were all counted as revenue, so it still counts.
  */
 export function isRevenueOrder(o: {
   payment_status?: PaymentStatus | null;
 }): boolean {
-  return o.payment_status !== "pending" && o.payment_status !== "claimed";
+  const s = o.payment_status;
+  return (
+    s === undefined || s === null || s === "confirmed" || s === "not_required"
+  );
 }
 
 /** Seconds from placed→ready, per order. null if missing/invalid/negative. */

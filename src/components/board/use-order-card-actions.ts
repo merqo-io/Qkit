@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ADVANCE } from "@/lib/orders";
 import {
@@ -70,19 +70,39 @@ async function cancelOrderOrThrow(
 
 // A rejected server action (offline, dropped request) would otherwise vanish
 // silently. Nothing is applied optimistically, so `restore` just puts the card
-// back on its real status and the toast offers a one-tap retry; there is
-// deliberately no offline queue.
+// back on its real status. Only transport failures offer Retry (there is
+// deliberately no offline queue); other throws get a plain error toast.
+function isTransportFailure(error: unknown): boolean {
+  return (
+    error instanceof TypeError ||
+    (typeof navigator !== "undefined" && navigator.onLine === false)
+  );
+}
+
 function useGuardedRun(restore: () => void) {
   const { pending, run: runAction } = useAsyncAction();
-  function run(fn: () => Promise<void>): Promise<void> {
+  const inFlight = useRef(false);
+  const restoreRef = useRef(restore);
+  useEffect(() => {
+    restoreRef.current = restore;
+  });
+  function run(fn: () => Promise<void>, isRetry = false): Promise<void> {
+    if (isRetry && inFlight.current) return Promise.resolve();
+    inFlight.current = true;
     return runAction(async () => {
       try {
         await fn();
-      } catch {
-        restore();
-        toast.error("Could not reach the server. Check your connection.", {
-          action: { label: "Retry", onClick: () => void run(fn) },
-        });
+      } catch (error) {
+        restoreRef.current();
+        if (isTransportFailure(error)) {
+          toast.error("Could not reach the server. Check your connection.", {
+            action: { label: "Retry", onClick: () => void run(fn, true) },
+          });
+        } else {
+          toast.error("Something went wrong. Try again.");
+        }
+      } finally {
+        inFlight.current = false;
       }
     });
   }

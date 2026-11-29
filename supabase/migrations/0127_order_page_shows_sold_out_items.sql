@@ -1,7 +1,9 @@
--- The order page now shows an unavailable (sold out) item greyed out instead of
--- hiding it. The RPC therefore returns every item with its `available` flag;
--- place_order / place_walkup_order still reject unavailable items server-side.
--- Cost fields stay stripped.
+-- The order page shows an unavailable (sold out) item greyed out instead of
+-- hiding it, so get_booth_for_order returns every item with its `available`
+-- flag. place_order / place_walkup_order still reject unavailable items
+-- server-side. Cost fields stay stripped.
+-- Must apply after 0126: this body is 0126's (Pro-gated hours) minus the
+-- availability filter.
 CREATE OR REPLACE FUNCTION qkit.get_booth_for_order(p_short_code text)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -26,7 +28,8 @@ BEGIN
     SELECT social_links INTO v_social FROM merqo.vendor_profile WHERE vendor_id = b.vendor_id;
   END IF;
 
-  -- Strip cost_cents and option cost deltas from every menu item.
+  -- Strip cost_cents from every menu item; unavailable items stay in the list
+  -- so the order page can show them as sold out.
   SELECT COALESCE(jsonb_agg(
     CASE WHEN jsonb_typeof(mi->'option_groups') = 'array' THEN
       jsonb_set(mi - 'cost_cents', '{option_groups}', (
@@ -49,7 +52,7 @@ BEGIN
     'booth_id',        b.id,
     'name',            b.name,
     'image_url',       b.image_url,
-    'hours',           b.hours,
+    'hours',           CASE WHEN qkit.booth_pro_gates_active(b.id) THEN b.hours END,
     'is_active',       b.is_active,
     'servable',        qkit.booth_servable(b.id),
     'menu_items',      safe_menu,
