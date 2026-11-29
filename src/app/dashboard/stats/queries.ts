@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseOrderItems } from "@/lib/schemas";
-import type { StatsOrder } from "@/lib/stats";
+import { isRevenueOrder, type StatsOrder } from "@/lib/stats";
 import type { ReviewRow } from "@/lib/reviews";
 import type { Database } from "@/lib/types";
 import { readAllRows } from "@/lib/supabase/read-all";
@@ -52,8 +52,7 @@ export async function fetchOrders(
 
 /**
  * Lifetime totals across the vendor's booths — order count and revenue earned,
- * non-cancelled (`status <> 'cancelled'`, so completed and in-flight both
- * count). Deliberately NOT range- or booth-filtered: it's the "since you
+ * orders count when non-cancelled, revenue only when paid (see isRevenueOrder). Deliberately NOT range- or booth-filtered: it's the "since you
  * started, every booth" number, kept separate from the range KPIs. Selects just
  * `total_cents` and reduces in-process (count = row count) so there's no
  * dependency on a PostgREST aggregate. RLS scopes rows to this vendor.
@@ -67,7 +66,7 @@ export async function fetchAllTimeTotals(
     readAllRows((from, to) =>
       supabase
         .from("orders")
-        .select("total_cents")
+        .select("total_cents, payment_status")
         .in("booth_id", ids)
         .neq("status", "cancelled")
         .order("id")
@@ -76,7 +75,9 @@ export async function fetchAllTimeTotals(
   );
   return {
     orders: rows.length,
-    revenue_cents: rows.reduce((sum, r) => sum + r.total_cents, 0),
+    revenue_cents: rows
+      .filter(isRevenueOrder)
+      .reduce((sum, r) => sum + r.total_cents, 0),
   };
 }
 

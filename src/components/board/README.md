@@ -135,7 +135,7 @@ selected, onToggleSelect })`. Item options start expanded, not collapsed behind
   (`declinePaymentClaim`: the claim goes back to unpaid so the customer can
   pay again). A live ticket's status badge sits bottom-right of its bottom
   strip, opposite the waiting time; "Preparing" goes unsaid.
-- `use-order-card-actions.ts` — `useOrderCardActions`: the card's status, payment, cancel and undo actions with their toasts.
+- `use-order-card-actions.ts` — `useOrderCardActions`: the card's status, payment, cancel and undo actions with their toasts; a rejected (offline) action toasts with a Retry and leaves the status as it was.
 - `use-undo-window.ts` — the timed undo window after a status change.
 - `use-auto-clear-countdown.ts` — time left before a ready order is auto-completed, for the drain bar.
 - `order-card-heading.tsx` — `TicketHeading`: the ticket top block (select box, booth, number, name, more menu).

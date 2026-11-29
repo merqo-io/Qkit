@@ -68,6 +68,27 @@ async function cancelOrderOrThrow(
   if (failure) throw failure;
 }
 
+// A rejected server action (offline, dropped request) would otherwise vanish
+// silently. Nothing is applied optimistically, so `restore` just puts the card
+// back on its real status and the toast offers a one-tap retry; there is
+// deliberately no offline queue.
+function useGuardedRun(restore: () => void) {
+  const { pending, run: runAction } = useAsyncAction();
+  function run(fn: () => Promise<void>): Promise<void> {
+    return runAction(async () => {
+      try {
+        await fn();
+      } catch {
+        restore();
+        toast.error("Could not reach the server. Check your connection.", {
+          action: { label: "Retry", onClick: () => void run(fn) },
+        });
+      }
+    });
+  }
+  return { pending, run };
+}
+
 /**
  * The ticket's local state and every mutation it can make. All mutations go
  * through validated server actions (the order-*-actions.ts files); the DB
@@ -106,7 +127,9 @@ export function useOrderCardActions({
     bumpedLocally ||
     (order.priority_bumped_at !== null &&
       order.priority_bumped_at !== undefined);
-  const { pending: updating, run } = useAsyncAction();
+  const { pending: updating, run } = useGuardedRun(() =>
+    setStatus(order.status),
+  );
 
   const { pendingUndo, setPendingUndo, openUndoWindow, stopTimer } =
     useUndoWindow(order.id, undoMs, onUndoWindowChange);

@@ -309,6 +309,27 @@ describe("OrderCard", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("toasts with a retry when the advance never reaches the server, and keeps the real status", async () => {
+    const user = userEvent.setup();
+    advanceOrder.mockRejectedValueOnce(new Error("Failed to fetch"));
+    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
+      wrapper: TooltipProvider,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Mark Ready" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    const [message, options] = vi.mocked(toast.error).mock.calls[0];
+    expect(message).toMatch(/connection/i);
+    expect(
+      screen.getByRole("button", { name: "Mark Ready" }),
+    ).toBeInTheDocument();
+
+    advanceOrder.mockResolvedValueOnce({ success: true, status: "ready" });
+    (options?.action as unknown as { onClick: () => void }).onClick();
+    await waitFor(() => expect(advanceOrder).toHaveBeenCalledTimes(2));
+  });
+
   it("undoes an advance back to the previous status", async () => {
     const user = userEvent.setup();
     advanceOrder.mockResolvedValue({ success: true, status: "ready" });

@@ -184,7 +184,7 @@ export function windowSeries(
     const idx = bucketIndex(o.created_at, nowMs, buckets, bucketMs);
     if (idx === null) continue;
     series[idx].orders += 1;
-    series[idx].revenue_cents += o.total_cents;
+    if (isRevenueOrder(o)) series[idx].revenue_cents += o.total_cents;
   }
   return series;
 }
@@ -194,6 +194,16 @@ export type WaitPoint = {
   avgWaitSeconds: number | null;
   orders: number;
 };
+
+/**
+ * Revenue is money actually collected: confirmed, or a booth with no payment
+ * step (`not_required`). `pending`/`claimed` orders are not paid yet.
+ */
+export function isRevenueOrder(o: {
+  payment_status?: PaymentStatus | null;
+}): boolean {
+  return o.payment_status !== "pending" && o.payment_status !== "claimed";
+}
 
 /** Seconds from placed→ready, per order. null if missing/invalid/negative. */
 function waitOf(o: StatsOrder): number | null {
@@ -468,13 +478,14 @@ function aggregateOrders(counted: StatsOrder[]): {
   for (const order of counted) {
     const hour = sgtHour(order.created_at);
     hourly[hour].orders += 1;
-    hourly[hour].revenue_cents += order.total_cents;
+    const paid = isRevenueOrder(order);
+    if (paid) hourly[hour].revenue_cents += order.total_cents;
     dayHour[WEEKDAY_ORDER.indexOf(sgtWeekday(order.created_at))][hour] += 1;
 
     for (const item of order.items) {
-      const revenue = (item.price_cents ?? 0) * item.quantity;
+      const revenue = paid ? (item.price_cents ?? 0) * item.quantity : 0;
       if (!isNil(item.cost_cents)) anyCost = true;
-      const cost = (item.cost_cents ?? 0) * item.quantity;
+      const cost = paid ? (item.cost_cents ?? 0) * item.quantity : 0;
       itemRevenue += revenue;
       itemCost += cost;
 
@@ -527,9 +538,12 @@ export function computeStats(orders: StatsOrder[], topN = 10): StatsSummary {
 
   const { refunds_cents, refundCount } = computeRefunds(orders);
 
-  const revenue_cents = counted.reduce((sum, o) => sum + o.total_cents, 0);
+  const paidOrders = counted.filter(isRevenueOrder);
+  const revenue_cents = paidOrders.reduce((sum, o) => sum + o.total_cents, 0);
   const orderCount = counted.length;
-  const aov_cents = orderCount ? Math.round(revenue_cents / orderCount) : 0;
+  const aov_cents = paidOrders.length
+    ? Math.round(revenue_cents / paidOrders.length)
+    : 0;
 
   const {
     hourly,

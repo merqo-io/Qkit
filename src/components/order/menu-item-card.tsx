@@ -11,14 +11,22 @@ import { itemHasChoices, menuItemActionLabel } from "@/lib/utils";
 import type { MenuItem } from "@/lib/types";
 
 // What the item card says under the price when the item's stock is finite.
-function StockNote({ left, held }: { left: number | null; held: boolean }) {
-  if (left === null) return null;
-  if (left <= 0)
+function StockNote({
+  left,
+  held,
+  soldOut,
+}: {
+  left: number | null;
+  held: boolean;
+  soldOut: boolean;
+}) {
+  if (soldOut)
     return (
       <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-status-cancelled">
         Sold out
       </p>
     );
+  if (left === null) return null;
   return (
     <p
       className={cn(
@@ -71,7 +79,8 @@ export function MenuItemCard({
   onDecrement: () => void;
 }) {
   const hasOptions = itemHasChoices(item);
-  const soldOut = left !== null && left <= 0;
+  // `available: false` is the vendor marking the item sold out.
+  const soldOut = !item.available || (left !== null && left <= 0);
   let cardTone: string;
   if (soldOut) cardTone = "border-border opacity-60";
   else if (plainQuantity !== undefined || configuredInCart > 0)
@@ -105,7 +114,7 @@ export function MenuItemCard({
             </p>
           )}
           <AllergenBadges tags={item.allergens ?? []} />
-          <StockNote left={left} held={held} />
+          <StockNote left={left} held={held} soldOut={soldOut} />
           {configuredInCart > 0 && (
             <p className="mt-1 text-xs font-semibold text-primary">
               {configuredInCart} in your order
@@ -140,16 +149,20 @@ export function MenuItemCard({
             </Button>
           </>
         ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-11 rounded-lg px-4"
-            onClick={onAdd}
-            disabled={closed || soldOut}
-          >
-            {addLabel}
-          </Button>
+          // A closed or paused booth takes no orders, so the banner explains
+          // why and the cards drop the control instead of showing dead buttons.
+          !closed && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-11 rounded-lg px-4"
+              onClick={onAdd}
+              disabled={soldOut}
+            >
+              {addLabel}
+            </Button>
+          )
         )}
       </div>
     </div>

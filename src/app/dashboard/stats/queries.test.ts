@@ -89,6 +89,18 @@ describe("stats database row limits", () => {
     expect(result).toHaveLength(1);
     expect(result[0].order_number).toBe("event-order");
   });
+  it("leaves unpaid orders out of lifetime revenue", async () => {
+    const { client } = database([
+      { total_cents: 100, payment_status: "confirmed" },
+      { total_cents: 200, payment_status: "pending" },
+      { total_cents: 400, payment_status: "not_required" },
+    ]);
+    await expect(fetchAllTimeTotals(client, ["booth"])).resolves.toEqual({
+      orders: 3,
+      revenue_cents: 500,
+    });
+  });
+
   it("includes orders beyond the API row cap in lifetime totals", async () => {
     const { client } = database(
       Array.from({ length: 1201 }, () => ({ total_cents: 100 })),

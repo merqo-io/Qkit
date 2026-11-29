@@ -8,6 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Walk-up order: sold-out items show disabled and marked "Sold out" instead of being rejected on submit, and the empty-order hint no longer says "left". A new "Mark sold out" / "Back in stock" shortcut on each menu card flips an item without leaving the live board.
+- Dashboard stats revenue, average order value and the revenue chart count only paid orders (confirmed, or a booth with no payment step); orders awaiting payment still count as orders.
+- Customer order page: an item marked sold out now shows greyed out as "Sold out" instead of disappearing (migration 0127), and a paused or closed booth no longer shows Add buttons. Sold-out items are still rejected server-side.
+- Board actions that never reach the server (offline) now show an error toast with a Retry button and leave the card in its real state.
 - Landing try-it mockup: below 960px the device grid is capped to its column and clipped, so the un-hydrated render can no longer push the page 10px past a 390px viewport.
 
 ### Changed
