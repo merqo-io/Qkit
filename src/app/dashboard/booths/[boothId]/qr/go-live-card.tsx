@@ -5,6 +5,7 @@ import { Button } from "@merqo/ui/primitives";
 
 import { orderPath } from "@/lib/booth/code";
 import { EYEBROW_CLASS } from "@/lib/utils";
+import { OpenBoothButton } from "./open-booth-button";
 
 /**
  * `unknown` means paykit did not answer, so the step shows no tick either way.
@@ -16,6 +17,7 @@ interface Props {
   boothId: string;
   code: string;
   menuReady: boolean;
+  isActive: boolean;
   paymentRow: ReactNode;
 }
 
@@ -74,7 +76,13 @@ export function PaymentRow({
   );
 }
 
-export function GoLiveCard({ boothId, code, menuReady, paymentRow }: Props) {
+export function GoLiveCard({
+  boothId,
+  code,
+  menuReady,
+  isActive,
+  paymentRow,
+}: Props) {
   return (
     <section
       aria-label="Go live"
@@ -93,6 +101,11 @@ export function GoLiveCard({ boothId, code, menuReady, paymentRow }: Props) {
           </Link>
         </li>
         {paymentRow}
+        <li className="flex items-center gap-3 py-1">
+          <Tick done={isActive} />
+          <span className="flex-1">Open for orders</span>
+          {!isActive && <OpenBoothButton boothId={boothId} />}
+        </li>
         <li className="space-y-2 py-3">
           <div className="flex items-center gap-3">
             <Circle
