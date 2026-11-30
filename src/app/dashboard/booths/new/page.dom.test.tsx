@@ -94,7 +94,9 @@ describe("NewBoothPage", () => {
     });
     render(jsx);
 
-    expect(screen.getByText("New booth")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "New booth" }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("booth-form")).toHaveAttribute(
       "data-event-mode",
       "false",
@@ -108,7 +110,10 @@ describe("NewBoothPage", () => {
     });
     render(jsx);
 
-    expect(screen.getByText("Set up for an event")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Set up for an event" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/staff entering every order/)).toBeInTheDocument();
     expect(screen.getByTestId("booth-form")).toHaveAttribute(
       "data-event-mode",
       "true",

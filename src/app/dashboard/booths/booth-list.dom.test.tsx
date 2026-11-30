@@ -150,7 +150,8 @@ describe("BoothList", () => {
     const user = userEvent.setup();
     render(<BoothList maxBooths={1} booths={[BOOTH]} />);
     const button = screen.getByRole("button", { name: "Customer screen" });
-    expect(button).not.toHaveTextContent("Customer screen");
+    const label = within(button).getByText("Customer screen");
+    expect(label).toHaveClass("hidden", "pointer-coarse:inline");
 
     await user.hover(button);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(

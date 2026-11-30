@@ -18,3 +18,5 @@ The new-booth gate sends vendors on a plan without multi-booth (anything but the
 ## Parent
 
 [booths](../README.md)
+
+The "New booth" and "Set up for an event" titles render through the shared `PageHeader`; the event intro is its description.

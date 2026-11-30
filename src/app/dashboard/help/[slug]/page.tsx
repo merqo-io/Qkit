@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { PageHeader } from "@merqo/ui";
 import {
   categoryFor,
   getPublishedArticle,
@@ -71,17 +72,12 @@ export default async function HelpArticlePage({ params }: { params: Params }) {
           </ol>
         </nav>
 
-        <header className="space-y-2">
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
-            {category.title}
-          </p>
-          <h1 className="font-display text-3xl font-semibold leading-tight sm:text-4xl">
-            {article.title}
-          </h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {article.summary}
-          </p>
-        </header>
+        <PageHeader
+          eyebrow={category.title}
+          title={article.title}
+          description={article.summary}
+          className="mb-0"
+        />
 
         <ArticleBody blocks={article.body} />
 

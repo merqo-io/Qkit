@@ -43,6 +43,15 @@ describe("CloseBoothControl (active)", () => {
 
     await user.click(screen.getByRole("button", { name: /pause booth/i }));
     expect(
+      screen.getByRole("alertdialog", { name: "Pause “Kopi Corner”?" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Keep it open" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Pause booth", hidden: false }),
+    ).not.toBeInTheDocument();
+    expect(
       screen.getByRole("button", { name: /hold for 3 seconds/i }),
     ).toBeInTheDocument();
     expect(toggleBoothActive).not.toHaveBeenCalled();

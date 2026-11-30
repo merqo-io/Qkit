@@ -20,3 +20,5 @@ The edit page's tests assume the cached-tier caps described in the parent booths
 ## Parent
 
 [booths](../README.md)
+
+The "Edit booth" title renders through the shared `PageHeader`.

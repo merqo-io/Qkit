@@ -160,6 +160,15 @@ describe("help search lifecycle", () => {
 });
 
 describe("help index", () => {
+  it("renders the user guide title as the page h1 with its intro line", () => {
+    nav.pathname = "/dashboard/help";
+    render(<HelpIndexPage />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "User guide" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Press \/ to jump to search/)).toBeInTheDocument();
+  });
+
   it("renders a category card for each of the eight categories", () => {
     nav.pathname = "/dashboard/help";
     render(<HelpIndexPage />);
