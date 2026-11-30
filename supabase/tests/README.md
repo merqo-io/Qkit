@@ -13,6 +13,7 @@ from the Vitest/Playwright tests elsewhere in the repo.
 
 ## Contents
 
+- `pricing-2027.test.sql` — `0126`: the starter tier is rejected, an over-cap free menu can be toggled, renamed and shrunk but not grown, and the daily limit, sold-out limits and opening hours are ignored on free but enforced on qkit tier and a running pass (`place_order`, walk-up), with manual pause still blocking.
 - `booth-servable-parity.test.sql` — runs `qkit.booth_servable` over the shared `fixtures/booth-servable.json`; `src/lib/booth/servable-parity.test.ts` runs `servableBoothIds` over the same file and checks this file embeds an identical literal.
 - `review-hardening.test.sql` — rolled-back regression fixtures for migration
   `0095`: plan and printer-id INSERT restrictions, service-only order numbering,

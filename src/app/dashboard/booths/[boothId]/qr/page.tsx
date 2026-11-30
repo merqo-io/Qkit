@@ -10,20 +10,29 @@ import { paykitSetupUrl } from "@/lib/paykit/setup-url";
 import { requestOrigin } from "@/lib/request-origin";
 import { GoLiveCard, PaymentRow } from "./go-live-card";
 import { paymentStepOf } from "./payment-step";
+import { expectsPayment, paymentKindOf } from "@/lib/payment-marker";
 import { MarkQrViewed } from "./mark-qr-viewed";
 
 export const revalidate = 0;
 
 async function LivePaymentRow({
+  boothId,
+  takesPayment,
   vendorId,
   paymentUrl,
 }: {
+  boothId: string;
+  takesPayment: boolean;
   vendorId: string;
   paymentUrl: string;
 }) {
   const setup = await vendorPaymentSetup(vendorId);
   return (
-    <PaymentRow payment={paymentStepOf(setup.state)} paymentUrl={paymentUrl} />
+    <PaymentRow
+      boothId={boothId}
+      payment={paymentStepOf(setup.state, takesPayment)}
+      paymentUrl={paymentUrl}
+    />
   );
 }
 
@@ -39,7 +48,7 @@ export default async function BoothQrPage({ params }: Props) {
   // RLS scopes this to the vendor's own booths; a foreign id returns null.
   const { data: booths } = await supabase
     .from("booths")
-    .select("id, name, is_active, short_code, created_at, menu_items");
+    .select("id, name, is_active, short_code, created_at, menu_items, payment");
 
   const booth = booths?.find((b) => b.id === boothId);
   if (!booth) notFound();
@@ -48,6 +57,13 @@ export default async function BoothQrPage({ params }: Props) {
     booth,
     servableBoothIds(booths ?? [], entitlement),
   );
+
+  const { data: firstOrder } = await supabase
+    .from("orders")
+    .select("id")
+    .eq("booth_id", booth.id)
+    .limit(1);
+  const takesPayment = expectsPayment(paymentKindOf(booth.payment));
 
   const menuReady = parseMenuItems(booth.menu_items).some((m) => m.available);
   const origin = await requestOrigin();
@@ -71,13 +87,23 @@ export default async function BoothQrPage({ params }: Props) {
             code={booth.short_code}
             menuReady={menuReady}
             isActive={booth.is_active}
+            hasOrder={(firstOrder?.length ?? 0) > 0}
             paymentRow={
               <Suspense
                 fallback={
-                  <PaymentRow payment="checking" paymentUrl={paymentUrl} />
+                  <PaymentRow
+                    boothId={booth.id}
+                    payment="checking"
+                    paymentUrl={paymentUrl}
+                  />
                 }
               >
-                <LivePaymentRow vendorId={vendor.id} paymentUrl={paymentUrl} />
+                <LivePaymentRow
+                  boothId={booth.id}
+                  takesPayment={takesPayment}
+                  vendorId={vendor.id}
+                  paymentUrl={paymentUrl}
+                />
               </Suspense>
             }
           />

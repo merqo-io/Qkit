@@ -3,12 +3,17 @@ import { paymentStepOf } from "./payment-step";
 
 describe("paymentStepOf", () => {
   it.each([
-    ["none", "missing"],
-    ["unreachable", "unknown"],
-    ["paynow", "ready"],
-    ["link", "ready"],
-    ["image", "ready"],
-  ] as const)("maps %s to %s", (state, step) => {
-    expect(paymentStepOf(state)).toBe(step);
+    ["none", true, "missing"],
+    ["none", false, "missing"],
+    ["unreachable", true, "unknown"],
+    ["unreachable", false, "unknown"],
+    ["paynow", true, "ready"],
+    ["link", true, "ready"],
+    ["image", true, "ready"],
+    ["paynow", false, "off"],
+    ["link", false, "off"],
+    ["image", false, "off"],
+  ] as const)("maps %s with switch %s to %s", (state, takes, step) => {
+    expect(paymentStepOf(state, takes)).toBe(step);
   });
 });

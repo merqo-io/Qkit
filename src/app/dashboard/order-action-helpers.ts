@@ -4,7 +4,6 @@ import { getUser } from "@/lib/supabase/get-user";
 import { boardSettingsSchema } from "@/lib/schemas";
 import { notifyCustomer } from "@/lib/merqo/customer-notify";
 import { sendOrderReadyPush } from "@/lib/push/send";
-import { orderHasCounterOpsForAction } from "@/lib/counter-ops";
 import { recordOrderIncident } from "@/lib/ops-events";
 import { fail, type ActionResult } from "@/lib/action-result";
 import type { OrderStatus } from "@/lib/types";
@@ -94,9 +93,8 @@ export async function notifyOrderReady(
   // their own browser, as with the page's own popup.
   try {
     after(async () => {
-      // Order-ready push is a counter-ops feature; skipped silently otherwise.
-      if (await orderHasCounterOpsForAction(orderId))
-        await sendOrderReadyPush(orderId);
+      // Ready alerts are tier-free: no plan check here.
+      await sendOrderReadyPush(orderId);
     });
   } catch (err) {
     console.error("advanceOrder: scheduling web push failed", err);

@@ -55,7 +55,7 @@ vi.mock("./completed-orders-list", () => ({
 import CompletedOrdersPage from "./page";
 import { ENTITLEMENTS } from "@/lib/plan.fixtures";
 
-function signIn(tier: "free" | "starter" | "qkit") {
+function signIn(tier: "free" | "qkit") {
   gate.mockResolvedValue({
     vendor: {
       id: "vendor-a",
@@ -78,16 +78,13 @@ describe("CompletedOrdersPage history window", () => {
     vi.setSystemTime(new Date("2026-06-12T05:00:00Z"));
   });
 
-  it("limits Free and Starter to 00:00 SGT yesterday in the query", async () => {
-    for (const tier of ["free", "starter"] as const) {
-      gte.mockClear();
-      signIn(tier);
-      render(await CompletedOrdersPage());
-      expect(gte).toHaveBeenCalledWith(
-        "completed_at",
-        "2026-06-10T16:00:00.000Z",
-      );
-    }
+  it("limits Free to 00:00 SGT yesterday in the query", async () => {
+    signIn("free");
+    render(await CompletedOrdersPage());
+    expect(gte).toHaveBeenCalledWith(
+      "completed_at",
+      "2026-06-10T16:00:00.000Z",
+    );
   });
 
   it("leaves Pro unfiltered", async () => {

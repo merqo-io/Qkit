@@ -2,10 +2,12 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const { toggleBoothActive } = vi.hoisted(() => ({
+const { toggleBoothActive, turnOnBoothPayment } = vi.hoisted(() => ({
   toggleBoothActive: vi.fn(),
+  turnOnBoothPayment: vi.fn(),
 }));
 vi.mock("../../actions", () => ({ toggleBoothActive }));
+vi.mock("../../turn-on-booth-payment", () => ({ turnOnBoothPayment }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 import { GoLiveCard, PaymentRow, type PaymentStep } from "./go-live-card";
 
@@ -18,15 +20,25 @@ const props = {
     "https://paykit.example/dashboard/config?return_to=http%3A%2F%2Flocalhost%3A3000%2Fdashboard%2Fbooths%2Fb-1%2Fqr",
 };
 
-function card(payment: PaymentStep, menuReady = true, isActive = true) {
+function card(
+  payment: PaymentStep,
+  menuReady = true,
+  isActive = true,
+  hasOrder = false,
+) {
   return (
     <GoLiveCard
       boothId={props.boothId}
       code={props.code}
       menuReady={menuReady}
       isActive={isActive}
+      hasOrder={hasOrder}
       paymentRow={
-        <PaymentRow payment={payment} paymentUrl={props.paymentUrl} />
+        <PaymentRow
+          boothId={props.boothId}
+          payment={payment}
+          paymentUrl={props.paymentUrl}
+        />
       }
     />
   );
@@ -36,7 +48,7 @@ describe("GoLiveCard", () => {
   it("ticks every step when the menu, payment and booth are ready", () => {
     render(card("ready"));
     expect(screen.getAllByLabelText("Done")).toHaveLength(3);
-    expect(screen.queryByLabelText("Not done")).toBeNull();
+    expect(screen.getAllByLabelText("Not done")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Edit menu" })).toHaveAttribute(
       "href",
       "/dashboard/booths/b-1/menu",
@@ -48,7 +60,7 @@ describe("GoLiveCard", () => {
 
   it("leaves the steps unticked when nothing is set up", () => {
     render(card("missing", false, false));
-    expect(screen.getAllByLabelText("Not done")).toHaveLength(3);
+    expect(screen.getAllByLabelText("Not done")).toHaveLength(4);
     expect(screen.queryByLabelText("Done")).toBeNull();
     expect(screen.getByRole("link", { name: "Add items" })).toBeInTheDocument();
     expect(
@@ -59,7 +71,7 @@ describe("GoLiveCard", () => {
   it("shows no tick for payment when paykit did not answer", () => {
     render(card("unknown"));
     expect(screen.getAllByLabelText("Done")).toHaveLength(2);
-    expect(screen.queryByLabelText("Not done")).toBeNull();
+    expect(screen.getAllByLabelText("Not done")).toHaveLength(1);
     expect(
       screen.getByRole("link", { name: "Check payment in paykit" }),
     ).toBeInTheDocument();
@@ -80,7 +92,7 @@ describe("GoLiveCard", () => {
   it("shows a placeholder, not a link, while paykit is being asked", () => {
     render(card("checking"));
     expect(screen.getByText("Checking payment...")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Not done")).toBeNull();
+    expect(screen.getAllByLabelText("Not done")).toHaveLength(1);
     expect(screen.queryByRole("link", { name: /payment/i })).toBeNull();
   });
 
@@ -123,5 +135,21 @@ describe("GoLiveCard", () => {
     await waitFor(() =>
       expect(toggleBoothActive).toHaveBeenCalledWith("b-1", true),
     );
+  });
+
+  it("leaves payment unticked and offers Turn on payments when details are on file but the switch is off", async () => {
+    turnOnBoothPayment.mockResolvedValue({ success: true });
+    render(card("off"));
+
+    expect(screen.getAllByLabelText("Done")).toHaveLength(2);
+    expect(screen.getAllByLabelText("Not done")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Turn on payments" }));
+
+    await waitFor(() => expect(turnOnBoothPayment).toHaveBeenCalledWith("b-1"));
+  });
+
+  it("ticks the test order step once the booth has an order", () => {
+    render(card("ready", true, true, true));
+    expect(screen.getAllByLabelText("Done")).toHaveLength(4);
   });
 });

@@ -8,7 +8,10 @@ export const entitlementPayloadSchema = z
   .object({
     email: z.string().email(),
     kit: z.string().min(1),
-    tier: z.enum(["free", "starter", "qkit", "paid"]),
+    // Legacy "starter" pushes from before the plan was retired fold into "qkit".
+    tier: z
+      .enum(["free", "starter", "qkit", "paid"])
+      .transform((t) => (t === "starter" ? ("qkit" as const) : t)),
     founder: z.boolean(),
     stats_window: z.enum(["24h", "90d"]),
     event_pass: z.object({ starts_at: isoDate, ends_at: isoDate }).nullable(),

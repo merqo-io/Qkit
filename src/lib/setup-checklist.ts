@@ -97,7 +97,7 @@ export function deriveChecklist(input: ChecklistInput): ChecklistState {
       label: "Go live",
       detail: "Open your booth and look at your QR code.",
       href: boothLink("/qr"),
-      done: booth !== null && booth.open && (flags.qrViewed || hasOrders),
+      done: booth !== null && (hasOrders || (booth.open && flags.qrViewed)),
       optional: false,
       videoUrl: null,
     },
