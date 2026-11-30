@@ -7,7 +7,7 @@ pickup status.
 ## Stack
 
 Next.js 16 App Router, React 19, strict TypeScript, Tailwind v4, shadcn/Radix,
-React Hook Form, Zod, Supabase Auth/Postgres/Realtime, and the shared `@merqo/ui` (pinned at v0.62.1)
+React Hook Form, Zod, Supabase Auth/Postgres/Realtime, and the shared `@merqo/ui` (pinned at v0.64.1)
 package. Use `package.json` and `pnpm-lock.yaml` for exact versions.
 The app runs Next.js 16.4.6, which clears GHSA-mfr8-8qww-v76h.
 
@@ -15,7 +15,7 @@ The shared UI dependency is pinned to a reviewed immutable Git commit. Its
 exact archive identity is approved for package preparation in
 `pnpm-workspace.yaml`; update that permission alongside the dependency and
 lockfile when adopting a new shared UI revision. The current revision is the
-commit that is `v0.42.1`, which supplies the `PageHeader`, `SegmentedControl`, `StatCard`, `ConfirmDialog` and `TierChip` that qkit now uses in place of local copies, on top of the User guide nav icon and `tierLabel` (the stored `qkit` tier reads "Pro") from `v0.41.0`. Since `v0.39.0` it has the `PricingLadder` the plan page renders.
+commit `855c2fd421514bb0c11feff2194302ec38a1d47e` (`v0.64.1`), which supplies the `PageHeader`, `SegmentedControl`, `StatCard`, `ConfirmDialog` and `TierChip` that qkit now uses in place of local copies, on top of the User guide nav icon and `tierLabel` (the stored `qkit` tier reads "Pro") from `v0.41.0`. Since `v0.39.0` it has the `PricingLadder` the plan page renders.
 Since `v0.34.2` it treats a Next.js `redirect()` from a server
 action as navigation, so the dashboard's Sign out no longer flashes
 "NEXT_REDIRECT". Since `v0.34.0` it has `DataCollectionNotice`, the PDPA
