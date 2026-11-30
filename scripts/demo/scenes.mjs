@@ -185,6 +185,7 @@ export const SCENES = [
   },
   {
     name: "im-here",
+    maskPrices: true,
     episode: 12,
     mode: "split",
     status: "implemented",
@@ -254,6 +255,48 @@ export const SCENES = [
       menu: "Customers see Sold out",
     },
     note: "Free plan only: the manual Mark sold out button in New order, no stock limits.",
+  },
+  {
+    name: "pause",
+    maskPrices: true,
+    episode: 17,
+    mode: "split",
+    status: "implemented",
+    hook: "Need a breather? Pause orders.",
+    captions: {
+      pause: "Tap Pause",
+      paused: "Customers see paused",
+      resume: "Resume when ready",
+    },
+    note: "Free plan only: the Open/Paused toggle on the board header.",
+  },
+  {
+    name: "two-phones",
+    maskPrices: true,
+    episode: 18,
+    mode: "split",
+    status: "implemented",
+    hook: "Two staff, one board.",
+    captions: {
+      same: "Same board on every phone",
+      start: "One taps Start",
+      live: "Updates live",
+    },
+    note: "Free plan only: two signed-in sessions of the same vendor. Panes are labelled PHONE A and PHONE B.",
+  },
+  {
+    name: "cash-only",
+    maskPrices: true,
+    episode: 19,
+    mode: "split",
+    status: "implemented",
+    hook: "No PayNow? Take payment at the counter.",
+    captions: {
+      off: "Payment off",
+      order: "Customer pays at the counter",
+      board: "Order lands on the board",
+    },
+    note: "Free plan only: no payment set up. Prices are priced into the menu so the checkout shows its pay-at-the-counter line, and are blurred.",
   },
 ];
 
