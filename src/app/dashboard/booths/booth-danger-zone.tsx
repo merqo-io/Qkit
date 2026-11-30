@@ -40,7 +40,7 @@ export function BoothDangerZone({
           <Button
             type="button"
             variant="outline"
-            className="rounded-lg border-destructive/40 text-destructive hover:bg-destructive hover:text-white"
+            className="rounded-lg border-destructive/40 text-destructive hover:bg-destructive hover:text-solid-foreground"
             disabled={deleting || saving}
           >
             <Trash2 className="size-4" />

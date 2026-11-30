@@ -161,6 +161,24 @@ describe("csvToMenuItems — item rows", () => {
     expect(negative[0]!.error).toContain("Invalid price");
   });
 
+  it("reads a currency-marked or grouped price", () => {
+    expect(
+      csvToMenuItems(`${HEADER}
+Kopi O,,S$1.80,,true,,,,`)[0]!.price_cents,
+    ).toBe(180);
+    expect(
+      csvToMenuItems(`${HEADER}
+"Feast",,"1,234.50",,true,,,,`)[0]!.price_cents,
+    ).toBe(123450);
+  });
+
+  it("rounds a third decimal on the digits, not through a float", () => {
+    expect(
+      csvToMenuItems(`${HEADER}
+Kopi O,,1.005,,true,,,,`)[0]!.price_cents,
+    ).toBe(101);
+  });
+
   it("flags an unparseable or negative cost", () => {
     const free = csvToMenuItems(`${HEADER}\nKopi O,,1.80,free,true,,,,`);
     expect(free[0]!.error).toContain("Invalid cost");

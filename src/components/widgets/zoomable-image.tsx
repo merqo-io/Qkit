@@ -52,7 +52,7 @@ export function ZoomableImage({ src, alt, sizes }: Props) {
         <DialogTitle className="sr-only">{alt || "Enlarged photo"}</DialogTitle>
         <DialogClose
           aria-label="Close"
-          className="absolute top-4 right-4 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20"
+          className="absolute top-4 right-4 rounded-full bg-solid-foreground/10 p-2 text-solid-foreground transition hover:bg-solid-foreground/20"
         >
           <X className="size-5" />
         </DialogClose>

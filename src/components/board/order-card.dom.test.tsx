@@ -7,8 +7,7 @@ import { OrderCard } from "./order-card";
 import { buildOptionCodes } from "@/lib/ticket";
 import { TooltipProvider } from "@merqo/ui/primitives";
 
-import { formatDateTime } from "@merqo/ui";
-import { sgtClock } from "@/lib/tz";
+import { formatDateTime, formatTime } from "@merqo/ui";
 import type { BoardOrder } from "@/lib/types";
 
 // The card delegates mutations to server actions (order-*-actions.ts). We mock
@@ -187,7 +186,7 @@ describe("OrderCard", () => {
     // On the board the waiting time in the header is the only clock that
     // matters; the wall-clock time an order came in is history's concern.
     expect(
-      screen.queryByText(sgtClock(order.created_at)),
+      screen.queryByText(formatTime(order.created_at)),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(formatDateTime(order.created_at)),

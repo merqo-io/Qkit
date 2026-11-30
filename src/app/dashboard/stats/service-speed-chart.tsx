@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShortDate } from "@merqo/ui";
 import {
   Bar,
   ComposedChart,
@@ -10,7 +11,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { shortDay } from "@/lib/tz";
 import type { WaitPoint } from "@/lib/stats";
 import { RANGE_LABEL, fmtWait } from "./chart-format";
 
@@ -60,7 +60,7 @@ export function ServiceSpeedChart({
             axisLine={false}
             minTickGap={28}
             interval="preserveStartEnd"
-            tickFormatter={(t) => shortDay(Number(t))}
+            tickFormatter={(t) => formatShortDate(new Date(Number(t)))}
           />
           <YAxis
             yAxisId="wait"
@@ -78,7 +78,7 @@ export function ServiceSpeedChart({
                 ? [fmtWait(Number(value)), "avg wait"]
                 : [`${value} orders`, ""]
             }
-            labelFormatter={(label) => shortDay(Number(label))}
+            labelFormatter={(label) => formatShortDate(new Date(Number(label)))}
           />
           <Bar
             yAxisId="vol"

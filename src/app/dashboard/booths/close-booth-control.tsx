@@ -200,7 +200,7 @@ export function CloseBoothControl({
           <Button
             type="button"
             variant="outline"
-            className="rounded-lg border-destructive/40 text-destructive hover:bg-destructive hover:text-white"
+            className="rounded-lg border-destructive/40 text-destructive hover:bg-destructive hover:text-solid-foreground"
             disabled={closing}
           >
             <PowerOff className="size-4" />

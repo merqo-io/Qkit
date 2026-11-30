@@ -20,7 +20,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Shared `@merqo/ui` is now v0.64.1 (commit `855c2fd`). The release only makes `authErrorMessage` match rate-limit and network messages on word boundaries; no exports changed. The About Merqo copy says qkit is running in a pilot, marks the other kits "In build", lists printkit and drops the one-sign-in sentence, and the shared footer and landing nav tap targets are at least 44px.
+- Shared `@merqo/ui` is now v0.64.1 (commit `855c2fd`; the release only makes `authErrorMessage` match rate-limit and network messages on word boundaries), replacing local time, money and polling code: dates and times use `formatTime`, `formatDate`, `formatShortDate` and `startOfSgDay`; CSV prices use `parseDollarsToCents` (so `S$1.80` and `1,234.50` now import); chart axes use `formatMoneyCompact`; the local `usePolling` is gone.
+- The order page's "Last checked" time and a booking's event date now always show Singapore time and the shared format (`1:30 pm`, `1 Sep 2026` instead of the device's locale format).
+- The printer status and the menu's stock counts refresh through `usePolling`: they pause on a hidden tab and also refresh when the window regains focus.
+- Colour literals are now theme tokens (`--solid-foreground`, `--scrim`, `--paper` for QR frames, shadow tokens), and `--gold` and `--gold-foreground` exist for the shared gold badge. The booth on/off control and the menu section name field are 44px on touch devices, and booth colour dots are labelled for screen readers.
+- The About Merqo copy says qkit is running in a pilot, marks the other kits "In build", lists printkit and drops the one-sign-in sentence, and the shared footer and landing nav tap targets are at least 44px.
 - Demo clips: the trailer's tv-screen cut shows the ticket flipping to Ready for pickup under its caption, and the batch clip drops the idle stretch so "Mark all ready" opens on the populated Preparing list.
 - Demo clips: the Go live caption now lands with the Go live card (held 3.9s), "Start all" holds 3.75s, `come-back` captions follow the footage, and the dev origin and prices are blurred so no frame shows `localhost` or a price; the trailer opens on a settled frame.
 - Demo `setup` scene (Instagram Ep 2): holds the sample menu longer, cuts the board loading skeleton and records with the paykit mock up so the Go live payment row is ticked.

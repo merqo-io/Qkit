@@ -1,3 +1,4 @@
+import { formatTime } from "@merqo/ui";
 import type { OrderStatus } from "@/lib/types";
 
 // What the page says at each status: a headline naming where things stand, and
@@ -62,10 +63,7 @@ const PAYMENT_CHECK_COPY: Partial<
 /** What to say once the page has lost touch with the stall's board. */
 export function staleNotice(lastCheckedAt: number | null): string {
   if (lastCheckedAt === null) return "No connection. Trying again.";
-  const time = new Date(lastCheckedAt).toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const time = formatTime(lastCheckedAt);
   return `No connection. Last checked ${time}.`;
 }
 

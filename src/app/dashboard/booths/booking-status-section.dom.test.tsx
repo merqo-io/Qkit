@@ -67,6 +67,7 @@ describe("BookingStatusSection", () => {
       />,
     );
     expect(screen.getByText("Deposit paid")).toBeInTheDocument();
+    expect(screen.getByText("Event 1 Sep 2026")).toBeInTheDocument();
     expect(screen.getByText(/Deposit S\$200\.00/)).toBeInTheDocument();
     expect(screen.getByText(/Balance S\$300\.00/)).toBeInTheDocument();
     expect(screen.getByText("Paid")).toBeInTheDocument();

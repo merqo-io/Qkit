@@ -137,7 +137,7 @@ function BoardTicket({
       radius="xl"
       shadow="none"
       className={cn(
-        "flex w-full flex-col shadow-[0_1px_0_0_var(--color-border),0_12px_28px_-20px_oklch(0.4_0.06_45/0.4)]",
+        "flex w-full flex-col shadow-[0_1px_0_0_var(--color-border),var(--shadow-card-lift)]",
         landing &&
           "animate-in fade-in slide-in-from-top-2 duration-500 motion-reduce:animate-none",
       )}
@@ -152,7 +152,7 @@ function BoardTicket({
               {draining && (
                 <span
                   aria-hidden="true"
-                  className="autoclear-bar absolute inset-y-0 left-0 bg-black/10"
+                  className="autoclear-bar absolute inset-y-0 left-0 bg-scrim/10"
                   style={{ animationDuration: `${AUTO_CLEAR_SECONDS}s` }}
                 />
               )}

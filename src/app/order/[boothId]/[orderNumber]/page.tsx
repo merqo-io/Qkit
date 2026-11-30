@@ -454,7 +454,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
                 Show this at the pickup counter to collect
               </p>
-              <div className="rounded-xl bg-white p-4">
+              <div className="rounded-xl bg-paper p-4">
                 <QRCode value={pickupUrl} size={180} />
               </div>
             </section>

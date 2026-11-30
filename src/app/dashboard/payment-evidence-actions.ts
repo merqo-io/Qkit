@@ -3,7 +3,8 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/schemas";
 import { vendorFacingOrderNumber } from "@/lib/daily-order-number";
-import { sgtStartOfDayIso, shortDay } from "@/lib/tz";
+import { formatShortDate } from "@merqo/ui";
+import { sgtStartOfDayIso } from "@/lib/tz";
 import {
   getCheckoutByOrderRef,
   getCheckoutEvidence,
@@ -57,7 +58,7 @@ async function nameDuplicate(
   if (placed < Date.parse(sgtStartOfDayIso()))
     return {
       duplicateOrderNumber: other.order_number,
-      duplicateOrderDay: shortDay(placed),
+      duplicateOrderDay: formatShortDate(new Date(placed)),
       duplicateElsewhere: false,
     };
   return {

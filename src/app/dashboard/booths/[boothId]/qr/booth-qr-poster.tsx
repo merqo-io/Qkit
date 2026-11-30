@@ -110,7 +110,7 @@ export function BoothQrPoster({
         <div className="my-7 flex justify-center">
           <div
             ref={qrRef}
-            className="rounded-xl border border-border bg-white p-4"
+            className="rounded-xl border border-border bg-paper p-4"
           >
             {url ? (
               <QRCode

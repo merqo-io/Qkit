@@ -63,7 +63,7 @@ export default async function AdminLayout({
             >
               <Bell className="size-5" />
               {attention > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-cancelled px-1 text-[10px] font-bold leading-none text-white">
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-cancelled px-1 text-[10px] font-bold leading-none text-solid-foreground">
                   {attention > 9 ? "9+" : attention}
                 </span>
               )}

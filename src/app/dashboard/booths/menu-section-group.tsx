@@ -94,7 +94,7 @@ export function MenuSectionGroup({
                     onChange={(e) => onRename(e.target.value)}
                     placeholder="Section name"
                     aria-label="Section name"
-                    className="h-8 flex-1 rounded-md border-transparent bg-transparent px-1.5 font-medium shadow-none hover:border-border focus-visible:border-border"
+                    className="h-8 flex-1 rounded-md border-transparent pointer-coarse:h-11 bg-transparent px-1.5 font-medium shadow-none hover:border-border focus-visible:border-border"
                   />
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {group.entries.length}

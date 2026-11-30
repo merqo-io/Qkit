@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMoney } from "@merqo/ui";
+import { formatMoney, formatMoneyCompact, formatShortDate } from "@merqo/ui";
 import {
   Area,
   AreaChart,
@@ -9,9 +9,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { shortDay } from "@/lib/tz";
 import type { SeriesPoint } from "@/lib/stats";
-import { RANGE_LABEL, shortMoney } from "./chart-format";
+import { RANGE_LABEL } from "./chart-format";
 
 function ordersOf(payload: unknown): number {
   return (payload as { orders?: number } | null)?.orders ?? 0;
@@ -66,14 +65,14 @@ export function TrendChart({
             axisLine={false}
             minTickGap={28}
             interval="preserveStartEnd"
-            tickFormatter={(t) => shortDay(Number(t))}
+            tickFormatter={(t) => formatShortDate(new Date(Number(t)))}
           />
           <YAxis
             width={44}
             tick={{ fontSize: 11 }}
             tickLine={false}
             axisLine={false}
-            tickFormatter={(v) => shortMoney(Number(v))}
+            tickFormatter={(v) => formatMoneyCompact(Number(v))}
           />
           <Tooltip
             cursor={{ stroke: "var(--color-border)" }}
@@ -81,7 +80,7 @@ export function TrendChart({
               `${formatMoney(Number(value))} · ${ordersOf(item?.payload)} orders`,
               "",
             ]}
-            labelFormatter={(label) => shortDay(Number(label))}
+            labelFormatter={(label) => formatShortDate(new Date(Number(label)))}
           />
           <Area
             type="monotone"

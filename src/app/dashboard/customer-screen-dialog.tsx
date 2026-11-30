@@ -73,7 +73,7 @@ function ScreenOptions({ booth }: { booth: Booth }) {
         {/* pb-2 on top of the section's space-y-3 puts 20px between the code
             and its button, the same gap as between the dialog's sections. */}
         <div className="flex justify-center pb-2">
-          <div className="rounded-xl border border-border bg-white p-3">
+          <div className="rounded-xl border border-border bg-paper p-3">
             <QRCode
               value={url}
               size={176}

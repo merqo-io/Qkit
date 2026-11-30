@@ -37,6 +37,25 @@ function renderRow(b: BoothView, onServiceStarted = vi.fn()) {
 
 const pillName = "Start a new service for Kopi Cart";
 
+describe("BoothRow touch", () => {
+  it("labels the colour dot for assistive tech", () => {
+    render(
+      <BoothRow
+        b={base}
+        showDot
+        color="red"
+        active
+        onToggle={vi.fn()}
+        onServiceStarted={vi.fn()}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    expect(
+      screen.getByRole("img", { name: /Kopi Cart's colour/ }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("BoothRow start-service pill", () => {
   it("combines the count and the label for a booth with a daily limit", () => {
     renderRow({ ...base, daily_cup_cap: 200, cups_today: 12 });
@@ -78,6 +97,17 @@ describe("BoothRow start-service pill", () => {
     expect(onServiceStarted).toHaveBeenCalledWith(
       "b-1",
       "2026-10-11T04:00:00.000Z",
+    );
+  });
+});
+
+describe("BoothToggle touch target", () => {
+  it("grows to 44px on a coarse pointer", () => {
+    render(<BoothToggle active onChange={vi.fn()} boothName="Kopi Cart" />, {
+      wrapper: TooltipProvider,
+    });
+    expect(screen.getByRole("button", { name: /Kopi Cart/ })).toHaveClass(
+      "pointer-coarse:h-11",
     );
   });
 });
