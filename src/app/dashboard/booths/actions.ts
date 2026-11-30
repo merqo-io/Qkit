@@ -420,7 +420,7 @@ async function persistBooth(input: BoothFormInput): Promise<SaveBoothResult> {
   const { user, entitlement } = await loadEntitlement();
   if (!user) return fail("Not authenticated");
 
-  // Auto-close hours needs Starter or higher: strip it on free so a stored value can't
+  // Auto-close hours needs Pro or an Event Pass: strip it on free so a stored value can't
   // keep enforcing after a plan lapses.
   const hours = entitlement.autoCloseHours ? data.hours : null;
 

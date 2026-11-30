@@ -41,12 +41,7 @@ describe("showPoweredByMerqo", () => {
     expect(await showPoweredByMerqo("v")).toBe(true);
   });
 
-  it("hides for Starter and Pro", async () => {
-    entitlementRow.mockResolvedValue({
-      data: row({ tier: "starter" }),
-      error: null,
-    });
-    expect(await showPoweredByMerqo("v")).toBe(false);
+  it("hides for Pro", async () => {
     entitlementRow.mockResolvedValue({
       data: row({ tier: "qkit", stats_window: "90d" }),
       error: null,

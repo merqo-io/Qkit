@@ -9,23 +9,12 @@ import { PageHeader } from "@merqo/ui";
 
 export const revalidate = 0;
 
-const STARTER_COPY = "For testing the waters as a solo operator.";
-
 function describePlans(currentSlug: string) {
-  const current = (
-    <span className="font-semibold text-primary">Your current plan</span>
-  );
   const descriptions: Record<string, ReactNode> = {
-    starter: <>{STARTER_COPY}</>,
+    [currentSlug]: (
+      <span className="font-semibold text-primary">Your current plan</span>
+    ),
   };
-  descriptions[currentSlug] =
-    currentSlug === "starter" ? (
-      <>
-        {current}. {STARTER_COPY}
-      </>
-    ) : (
-      current
-    );
   return descriptions;
 }
 
@@ -78,6 +67,10 @@ export default async function PlanPage() {
         <PricingLadder
           catalog={catalog}
           highlight="qkit"
+          notice="Charging starts 1 January 2027."
+          slugs={catalog.plans
+            .map((plan) => plan.slug)
+            .filter((slug) => slug !== "starter")}
           descriptions={describePlans(tier)}
         />
       ) : (

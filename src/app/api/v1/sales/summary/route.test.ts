@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 import { GET } from "./route";
 
-function signIn(tier: "free" | "starter" | "qkit") {
+function signIn(tier: "free" | "qkit") {
   load.mockResolvedValue({
     user: { id: "u" },
     vendor: { id: "v" },
@@ -35,14 +35,10 @@ beforeEach(() => {
 });
 
 describe("GET /api/v1/sales/summary window", () => {
-  it("starts Free and Starter at 00:00 SGT yesterday whatever range is asked", async () => {
-    for (const tier of ["free", "starter"] as const) {
-      signIn(tier);
-      await GET(new Request("http://x/api/v1/sales/summary?range=90d"));
-      expect(fetchOrders.mock.calls.at(-1)?.[2]).toBe(
-        "2026-06-10T16:00:00.000Z",
-      );
-    }
+  it("starts Free at 00:00 SGT yesterday whatever range is asked", async () => {
+    signIn("free");
+    await GET(new Request("http://x/api/v1/sales/summary?range=90d"));
+    expect(fetchOrders.mock.calls.at(-1)?.[2]).toBe("2026-06-10T16:00:00.000Z");
   });
 
   it("keeps Pro on the requested rolling range", async () => {

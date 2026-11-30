@@ -239,7 +239,7 @@ export function MenuEditor({
           {atItemCap ? (
             <ProLock
               feature="menu_items"
-              label={`${entitlement.maxMenuItems}-item limit · Starter`}
+              label={`${entitlement.maxMenuItems}-item limit · Pro`}
             />
           ) : (
             <Button

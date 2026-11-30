@@ -21,14 +21,6 @@ vi.mock("@merqo/ui", async (importOriginal) => ({
 const CATALOG: PlanCatalog = {
   plans: [
     {
-      slug: "starter",
-      kind: "tier",
-      name: "Starter",
-      monthly_cents: 1490,
-      annual_cents: 14900,
-      kits: ["qkit", "paykit"],
-    },
-    {
       slug: "qkit",
       kind: "kit",
       name: "Pro",
@@ -37,7 +29,7 @@ const CATALOG: PlanCatalog = {
       kits: ["qkit", "printkit", "paykit"],
     },
   ],
-  event_pass: { per_cup_cents: 15, min_cents: 1400, cap_cents: 2800, days: 2 },
+  event_pass: { price_cents: 1400, days: 3 },
 };
 
 function entitlement(tier: Tier, over: Partial<Entitlement> = {}) {
@@ -82,39 +74,56 @@ describe("PlanPage", () => {
     const { container } = render(await PlanPage());
 
     expect(screen.getByText("S$19.90")).toBeInTheDocument();
-    expect(screen.getByText("S$14.90")).toBeInTheDocument();
     const highlighted = container.querySelector("li[aria-current='true']");
     expect(highlighted).toHaveTextContent("Pro");
     expect(highlighted).toHaveTextContent("Recommended");
-    expect(highlighted).not.toHaveTextContent("Starter");
+    expect(container.textContent).not.toContain("Starter");
   });
 
-  it("shows the pilot notice above the ladder", async () => {
+  it("drops the pilot notice and says when charging starts", async () => {
     requireEntitledVendor.mockResolvedValue(entitlement("free"));
-    render(await PlanPage());
+    const { container } = render(await PlanPage());
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Merqo is free during the pilot.",
+      "Charging starts 1 January 2027.",
     );
+    expect(container.textContent).not.toContain("free during the pilot");
   });
 
-  it("marks the vendor's current tier and keeps the Starter identity copy", async () => {
-    requireEntitledVendor.mockResolvedValue(entitlement("starter"));
+  it("hides a legacy starter plan the catalog may still list", async () => {
+    fetchPlanCatalog.mockResolvedValue({
+      ...CATALOG,
+      plans: [
+        {
+          slug: "starter",
+          kind: "tier",
+          name: "Starter",
+          monthly_cents: 1490,
+          annual_cents: 14900,
+          kits: ["qkit"],
+        },
+        ...CATALOG.plans,
+      ],
+    });
+    requireEntitledVendor.mockResolvedValue(entitlement("free"));
+    const { container } = render(await PlanPage());
+    expect(container.textContent).not.toContain("Starter");
+  });
+
+  it("marks the vendor's current tier on its card", async () => {
+    requireEntitledVendor.mockResolvedValue(entitlement("qkit"));
     const { container } = render(await PlanPage());
 
-    const starterCard = screen
-      .getByRole("heading", { name: "Starter" })
-      .closest("li");
-    expect(starterCard).toHaveTextContent("Your current plan");
-    expect(starterCard).toHaveTextContent("testing the waters");
+    const proCard = screen.getByRole("heading", { name: "Pro" }).closest("li");
+    expect(proCard).toHaveTextContent("Your current plan");
     expect(container.textContent?.match(/Your current plan/g)).toHaveLength(1);
   });
 
   it("shows the current plan and a calm line, with no prices, when the catalog is null", async () => {
     fetchPlanCatalog.mockResolvedValue(null);
-    requireEntitledVendor.mockResolvedValue(entitlement("starter"));
+    requireEntitledVendor.mockResolvedValue(entitlement("qkit"));
     const { container } = render(await PlanPage());
 
-    expect(container.textContent).toContain("You are on the Starter plan");
+    expect(container.textContent).toContain("You are on the Pro plan");
     expect(container.textContent).toContain("Prices are unavailable");
     expect(container.textContent).not.toMatch(/S?\$\s?\d/);
     expect(container.querySelector("li")).toBeNull();
@@ -126,7 +135,7 @@ describe("PlanPage", () => {
 
     expect(container.textContent).toContain("You are on the Free plan.");
     expect(container.textContent).not.toContain("Your current plan");
-    expect(container.querySelectorAll("li")).toHaveLength(2);
+    expect(container.querySelectorAll("li")).toHaveLength(1);
   });
 
   it("states the current plan when catalog slugs do not match the tier", async () => {
@@ -137,15 +146,15 @@ describe("PlanPage", () => {
         slug: `other_${plan.slug}`,
       })),
     });
-    requireEntitledVendor.mockResolvedValue(entitlement("starter"));
+    requireEntitledVendor.mockResolvedValue(entitlement("qkit"));
     const { container } = render(await PlanPage());
 
-    expect(container.textContent).toContain("You are on the Starter plan.");
+    expect(container.textContent).toContain("You are on the Pro plan.");
     expect(container.textContent).not.toContain("Your current plan");
   });
 
   it("does not repeat the plan line when the current tier is listed", async () => {
-    requireEntitledVendor.mockResolvedValue(entitlement("starter"));
+    requireEntitledVendor.mockResolvedValue(entitlement("qkit"));
     const { container } = render(await PlanPage());
     expect(container.textContent).not.toContain("You are on the");
   });
@@ -161,7 +170,7 @@ describe("PlanPage", () => {
   });
 
   it("points to the Merqo account for changes", async () => {
-    requireEntitledVendor.mockResolvedValue(entitlement("starter"));
+    requireEntitledVendor.mockResolvedValue(entitlement("qkit"));
     const { container } = render(await PlanPage());
     expect(container.textContent).toContain("Change plan from your Merqo");
   });

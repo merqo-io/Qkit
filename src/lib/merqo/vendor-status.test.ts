@@ -7,7 +7,7 @@ const authUsers = [
   { id: "u2", email: "BOB@Example.com" },
 ];
 const vendors = [{ id: "u1" }];
-const tiers: Record<string, Tier> = { u1: "qkit", u2: "starter" };
+const tiers: Record<string, Tier> = { u1: "qkit", u2: "free" };
 const tierOf = (id: string): Tier => tiers[id] ?? "free";
 
 describe("resolveVendorStatus", () => {
@@ -28,7 +28,7 @@ describe("resolveVendorStatus", () => {
       [{ id: "u2" }],
       tierOf,
     );
-    expect(r).toEqual({ active: true, plan: "starter" });
+    expect(r).toEqual({ active: true, plan: "free" });
   });
 
   it("reports free when the cache has no row for the vendor", () => {
