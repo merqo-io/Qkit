@@ -186,3 +186,8 @@ blank here) disables the sweep entirely for that vendor.
   settings, shared by the Save buttons.
 - `backup-prep-help-text.tsx` is the help text under the default prep time,
   explaining the estimate from recent orders.
+
+Board timing also holds a "Highlight unpaid orders" `Switch` for
+`show_unpaid_border` (blue border on open unpaid cards; the says-paid wash is
+never toggleable). It saves the moment it is flipped through `saveSwitch`, and
+reads `?? true` so a vendor row without the key keeps the border.

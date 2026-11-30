@@ -40,6 +40,7 @@ const DEFAULTS: BoardSettings = {
   default_prep_minutes: null,
   ready_auto_clear_min: 3,
   customer_telegram_notify_enabled: true,
+  show_unpaid_border: true,
 };
 
 const PREP_ESTIMATE = { avgMinutes: null, sampleCount: 0, minSample: 10 };
@@ -239,6 +240,64 @@ describe("SettingsForm customer notify toggle", () => {
         name: /notify customers on telegram when their order is ready/i,
       }),
     ).toBeChecked();
+  });
+});
+
+describe("SettingsForm unpaid border toggle", () => {
+  it("sits in Board timing, defaults checked and saves the moment it is flipped", async () => {
+    updateBoardSettings.mockResolvedValue({ success: true });
+    const user = userEvent.setup();
+    render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
+
+    const toggle = screen.getByRole("switch", {
+      name: /highlight unpaid orders/i,
+    });
+    expect(toggle).toBeChecked();
+    expect(toggle.closest("section")).toHaveTextContent(/^Board timing/);
+
+    await user.click(toggle);
+
+    await waitFor(() =>
+      expect(updateBoardSettings).toHaveBeenCalledWith({
+        show_unpaid_border: false,
+      }),
+    );
+  });
+
+  it("loads the stored off value", () => {
+    render(
+      <SettingsForm
+        initial={{ ...DEFAULTS, show_unpaid_border: false }}
+        prepEstimate={PREP_ESTIMATE}
+      />,
+    );
+    expect(
+      screen.getByRole("switch", { name: /highlight unpaid orders/i }),
+    ).not.toBeChecked();
+  });
+
+  it("defaults to checked for a legacy vendor row without the key", () => {
+    const { show_unpaid_border: _omit, ...legacyRest } = DEFAULTS;
+    render(
+      <SettingsForm
+        initial={legacyRest as unknown as BoardSettings}
+        prepEstimate={PREP_ESTIMATE}
+      />,
+    );
+    expect(
+      screen.getByRole("switch", { name: /highlight unpaid orders/i }),
+    ).toBeChecked();
+  });
+
+  it("flips back when the save is refused", async () => {
+    updateBoardSettings.mockResolvedValue({ success: false, error: "No" });
+    const user = userEvent.setup();
+    render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
+    const toggle = screen.getByRole("switch", {
+      name: /highlight unpaid orders/i,
+    });
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).toBeChecked());
   });
 });
 
