@@ -12,6 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Walk-up order dialog: "Mark sold out" and "Back in stock" are now full-width bordered buttons with an icon (filled for "Back in stock") instead of grey caption text, and stay at full opacity on sold-out cards.
 - Demo recorder gains the Free-plan scenes `intro`, `rush` and `sold-out-free` (scripts only, no app change).
 - Shared `@merqo/ui` is now v0.65.1 (commit `35444a3`). In the signed-in landing header, Dashboard now sits beside About with the same small gap as FAQ and About from the small breakpoint up, so the links read evenly. The release also decodes avatar and upload preview images asynchronously and renders legal documents on the server; no kit code changed.
 - Customer alerts help article re-checked against the current UI after the touch-size and shared-skeleton sweep; no text had drifted, so only its reviewed date moved to 2026-11-30.
