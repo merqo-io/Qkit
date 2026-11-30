@@ -529,6 +529,9 @@ const boardSettingsFields = z.object({
   // postdates the column) keeps notifying exactly as before this shipped —
   // only an explicit `false` (a vendor who finds it off-brand) turns it off.
   customer_telegram_notify_enabled: z.boolean().default(true),
+  // Opt-out for the same reason: rows saved before this key existed must keep
+  // the blue unpaid border they would get by default.
+  show_unpaid_border: z.boolean().default(true),
 });
 
 export const boardSettingsSchema = boardSettingsFields.refine(
@@ -543,6 +546,7 @@ export const boardSettingsPatchSchema = boardSettingsFields
   .partial()
   .extend({
     customer_telegram_notify_enabled: z.boolean().optional(),
+    show_unpaid_border: z.boolean().optional(),
   })
   .strict()
   .refine(

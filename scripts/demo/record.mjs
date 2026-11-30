@@ -396,7 +396,7 @@ async function openCustomer(browser, sceneDir, boothId) {
     .first()
     .waitFor();
   const entry = state.videos.find((v) => v.page === page);
-  if (entry) entry.readyMs = now();
+  if (entry) entry.readyMs = now() + RECORDING_LAG_MS * 3;
   return page;
 }
 
@@ -441,8 +441,12 @@ async function nameStall(page) {
   await pause(page, 700);
   await slowType(page, page.locator("#name"), STALL);
   await glideClick(page, page.getByRole("button", { name: /Open my stall/ }));
-  await page.waitForURL(/\/dashboard$/, { timeout: 15000 });
+  // Onboarding seeds a paused first booth with a sample menu and lands on its QR page.
+  await page.waitForURL(/\/dashboard\/booths\/[0-9a-f-]{36}\/qr/i, {
+    timeout: 15000,
+  });
   await pause(page, 800);
+  return page.url().match(/\/booths\/([0-9a-f-]{36})\//i)[1];
 }
 
 const tourPopover = (page) => page.locator(".driver-popover.qkit-tour");
@@ -652,7 +656,7 @@ async function enablePayment(page, boothId) {
 async function customerOrder(page, boothId, opts) {
   const { name, after = "status", plainIndex = 0 } = opts;
   const boothUrl = `${state.baseUrl}/order/${boothId}`;
-  if (page.url() !== boothUrl) {
+  if (new URL(page.url()).pathname !== `/order/${boothId}`) {
     await page.goto(boothUrl, { waitUntil: "domcontentloaded" });
   }
   await pause(page, 1100);
@@ -865,12 +869,17 @@ function runDemoSql(file) {
 async function seedVendor(browser, scene, opts = {}) {
   const { context, page } = await openFast(browser);
   await signUp(page);
-  await nameStall(page);
+  const seededId = await nameStall(page);
   await dismissTour(page);
   if (scene.pro) grantQkitTier();
+  const open = page.getByRole("button", {
+    name: /^Open(ing\.\.\.| for orders)/,
+  });
+  await open.click();
+  await open.waitFor({ state: "detached", timeout: 15000 });
 
-  const boothIds = [];
-  const names = opts.booths ?? [STALL];
+  const boothIds = [seededId];
+  const names = (opts.booths ?? [STALL]).slice(1);
   for (const name of names) {
     const id = await createBooth(page, {
       name,
@@ -1161,6 +1170,165 @@ async function paynowScene({ browser, scene, dir }) {
     await beat(900);
     await tapTicket(board, PAYING_CUSTOMER, /Mark paid & start/);
     await beat(2200);
+  });
+}
+
+async function introScene({ browser, scene, dir }) {
+  const C = scene.captions;
+  const seed = await seedVendor(browser, scene, {
+    prices: true,
+    payment: true,
+  });
+  const phone = await openCustomer(browser, dir, seed.boothId);
+  const board = await openRecorded(browser, dir, "vendor", {
+    storageState: seed.storageState,
+  });
+  await openBoard(board);
+
+  await step(C.order, async () => {
+    await customerOrder(phone, seed.boothId, {
+      name: PAYING_CUSTOMER,
+      after: "pay",
+    });
+    await beat(1200);
+  });
+  await step(C.pay, () => payOnPaykit(phone, seed.boothId));
+  await step(C.board, async () => {
+    await revealTicket(board, PAYING_CUSTOMER);
+    markPop();
+    await beat(2800);
+  });
+  await step(C.confirm, async () => {
+    await tapTicket(board, PAYING_CUSTOMER, /Mark paid & start/);
+    await beat(2200);
+  });
+  await step(C.ready, async () => {
+    await tapTicket(board, PAYING_CUSTOMER, "Mark Ready");
+    await phone.getByText("It's ready").first().waitFor({ timeout: 40000 });
+    await beat(2600);
+  });
+  await step(C.built, () => beat(2600));
+}
+
+const RUSH_NAMES = [CUSTOMER, WALK_IN, "Dina", "Aisha"];
+
+/** An unrecorded phone with the checkout sheet filled in, ready to tap Place order. */
+async function primeOrder(browser, boothId, name, itemIndex) {
+  const { context, page } = await openFast(browser);
+  await page.goto(`${state.baseUrl}/order/${boothId}`, {
+    waitUntil: "domcontentloaded",
+  });
+  await page
+    .getByRole("button", { name: "Add", exact: true })
+    .nth(itemIndex)
+    .click();
+  await page.getByRole("button", { name: /Continue/ }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.locator("#customerName").fill(name);
+  const place = sheet.getByRole("button", { name: /Place order/ });
+  return {
+    place: async () => {
+      await place.click();
+      await page.waitForURL(new RegExp(`/order/${boothId}/\\d+`), {
+        timeout: 15000,
+      });
+      await context.close();
+    },
+  };
+}
+
+async function rushScene({ browser, scene, dir }) {
+  const C = scene.captions;
+  const seed = await seedVendor(browser, scene, { items: PLAIN_ITEMS });
+  const primed = [];
+  for (const [i, name] of RUSH_NAMES.entries()) {
+    primed.push(await primeOrder(browser, seed.boothId, name, i % 2));
+  }
+  const board = await openRecorded(browser, dir, "main", {
+    storageState: seed.storageState,
+    hideToasts: true,
+  });
+  await offCamera(async () => {
+    await openBoard(board);
+    await settled(board);
+  });
+  const first = state.videos.find((v) => v.page === board);
+  if (first) first.readyMs = now() + RECORDING_LAG_MS;
+
+  const [a, b] = RUSH_NAMES;
+  await step(C.land, async () => {
+    await beat(250);
+    const arrivals = primed.map((p, i) => {
+      const arrived = ticket(board, RUSH_NAMES[i])
+        .waitFor({ state: "attached", timeout: 30000 })
+        .then(i === 0 ? markPop : () => {});
+      return { arrived, placed: p.place() };
+    });
+    for (const o of arrivals) {
+      await o.arrived;
+      await beat(150);
+    }
+    await Promise.all(arrivals.map((o) => o.placed));
+    await beat(300);
+  });
+  // The Undo window holds each next button back; cut that wait out of the clip.
+  const tap = async (name, label) => {
+    await offCamera(() =>
+      ticket(board, name)
+        .getByRole("button", { name: label })
+        .waitFor({ state: "attached", timeout: 8000 })
+        .catch(() => {}),
+    );
+    await tapTicket(board, name, label);
+  };
+  await step(C.work, async () => {
+    await tap(a, /Start now/);
+    await tap(b, /Start now/);
+    await showTab(board, /^Preparing/);
+    await tap(a, "Mark Ready");
+    await showTab(board, /^Ready/);
+    await tap(a, "Mark Picked Up");
+    await beat(300);
+  });
+}
+
+async function soldOutFreeScene({ browser, scene, dir }) {
+  const C = scene.captions;
+  const seed = await seedVendor(browser, scene, { items: PLAIN_ITEMS });
+  const page = await openRecorded(browser, dir, "main", {
+    storageState: seed.storageState,
+    hideToasts: true,
+  });
+  await offCamera(async () => {
+    await openBoard(page);
+    await settled(page);
+  });
+  const first = state.videos.find((v) => v.page === page);
+  if (first) first.readyMs = now() + RECORDING_LAG_MS;
+
+  await step(C.mark, async () => {
+    await glideClick(page, page.getByRole("button", { name: "New order" }));
+    await beat(1800);
+    const dialog = page.getByRole("dialog");
+    await glideClick(
+      page,
+      dialog.getByRole("button", { name: "Mark sold out" }).first(),
+    );
+    await dialog.getByText("Sold out").first().waitFor({ timeout: 15000 });
+    await beat(3800);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden", timeout: 10000 });
+  });
+  await step(C.menu, async () => {
+    await offCamera(async () => {
+      await page.goto(`${state.baseUrl}/order/${seed.boothId}`, {
+        waitUntil: "domcontentloaded",
+      });
+      await page.getByText("Sold out").first().waitFor({ timeout: 15000 });
+      await settled(page);
+      await page.waitForTimeout(600);
+    });
+    await beat(4200);
   });
 }
 
@@ -1553,6 +1721,9 @@ const RUNNERS = {
   setup: setupScene,
   "live-pop": livePopScene,
   paynow: paynowScene,
+  intro: introScene,
+  rush: rushScene,
+  "sold-out-free": soldOutFreeScene,
   status: statusScene,
   "tv-screen": tvScene,
   options: optionsScene,

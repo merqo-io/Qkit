@@ -23,7 +23,8 @@ prompt, metric })`: compact rating widget posting to
   `.svg` sources `unoptimized` (avoids needing the global
   `dangerouslyAllowSVG` flag) while raster uploads still get full
   optimization.
-- `paginated.tsx` — `Paginated({ children, pageSize, variant, label,
+- `paginated.dom.test.tsx` — the pager buttons carry the 44px touch size.
+- `paginated.tsx` — (pager buttons grow to 44px on touch screens) `Paginated({ children, pageSize, variant, label,
 alwaysShowCount })`: client-side pager over pre-rendered rows —
   `variant="pager"` (prev/next + "x–y of N", for admin tables) or `"more"`
   (Load more / Show less, for feeds). `alwaysShowCount` (pager only) shows

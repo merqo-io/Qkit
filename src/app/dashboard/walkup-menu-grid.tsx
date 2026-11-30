@@ -71,7 +71,7 @@ function MenuItemCard({
             type="button"
             variant="outline"
             size="icon"
-            className="size-8 rounded-lg"
+            className="size-8 rounded-lg pointer-coarse:size-11"
             onClick={onDecrement}
             aria-label={`Remove one ${item.name}`}
           >
@@ -83,7 +83,7 @@ function MenuItemCard({
           <Button
             type="button"
             size="icon"
-            className="size-8 rounded-lg"
+            className="size-8 rounded-lg pointer-coarse:size-11"
             onClick={onIncrement}
             aria-label={`Add one ${item.name}`}
           >
@@ -95,7 +95,7 @@ function MenuItemCard({
           type="button"
           variant="outline"
           size="sm"
-          className="h-8 w-full rounded-lg"
+          className="h-8 w-full rounded-lg pointer-coarse:h-11"
           onClick={onAddClick}
           disabled={soldOut}
         >

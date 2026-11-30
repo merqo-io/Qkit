@@ -263,9 +263,14 @@ html::-webkit-scrollbar {
    so they beat .ticket's own unlayered background — and a full-card background
    (rather than a border) so the colour reaches up into the scalloped receipt
    top edge instead of being broken by it. One wash at a time, by priority:
-   overdue (red) > says-paid (primary border on a plain card) > aging (amber wash). */
-.ticket-alert {
-  border-color: var(--color-primary);
+   overdue (red) > says-paid (blue wash) > aging (amber wash) > unpaid (blue
+   border on a plain card, border only so it never competes with a wash). */
+.ticket-paid-claimed {
+  background: oklch(0.925 0.05 245);
+  border-color: oklch(0.55 0.15 245);
+}
+.ticket-unpaid {
+  border-color: oklch(0.55 0.15 245);
 }
 .ticket-aging {
   background: oklch(0.94 0.07 85);
@@ -274,6 +279,13 @@ html::-webkit-scrollbar {
 .ticket-overdue {
   background: oklch(0.935 0.06 27);
   border-color: oklch(0.56 0.21 27);
+}
+.dark .ticket-paid-claimed {
+  background: oklch(0.33 0.06 245);
+  border-color: oklch(0.6 0.13 245);
+}
+.dark .ticket-unpaid {
+  border-color: oklch(0.6 0.13 245);
 }
 .dark .ticket-aging {
   background: oklch(0.32 0.05 80);

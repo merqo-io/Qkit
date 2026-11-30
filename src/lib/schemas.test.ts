@@ -291,6 +291,31 @@ describe("boardSettingsSchema", () => {
     }
   });
 
+  it("defaults show_unpaid_border to true when absent and parses false", () => {
+    const base = {
+      aging_min: 5,
+      overdue_min: 10,
+      sound_id: "chime",
+      desktop_notify: false,
+      undo_seconds: 4,
+      daily_order_number_reset: true,
+      show_wait_estimate: true,
+      default_prep_minutes: null,
+      ready_auto_clear_min: 3,
+    };
+    const absent = boardSettingsSchema.safeParse(base);
+    expect(absent.success && absent.data.show_unpaid_border).toBe(true);
+    const off = boardSettingsSchema.safeParse({
+      ...base,
+      show_unpaid_border: false,
+    });
+    expect(off.success && off.data.show_unpaid_border).toBe(false);
+    const patch = boardSettingsPatchSchema.safeParse({
+      show_unpaid_border: false,
+    });
+    expect(patch.success && patch.data).toEqual({ show_unpaid_border: false });
+  });
+
   it("parses customer_telegram_notify_enabled: false", () => {
     const res = boardSettingsSchema.safeParse({
       ...valid,

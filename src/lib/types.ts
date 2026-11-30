@@ -77,6 +77,9 @@ export type BoardSettings = {
   // customer's own consent (merqo's, untouched by this). Default true: the
   // customer already asked for this by connecting.
   customer_telegram_notify_enabled: boolean;
+  // Blue border on open orders that are not paid yet. Default true; the
+  // says-paid wash is not governed by this.
+  show_unpaid_border: boolean;
 };
 
 // Falls back to this until migration 0050 (board_settings column) has been
@@ -94,6 +97,7 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   undo_seconds: 4,
   ready_auto_clear_min: 3,
   customer_telegram_notify_enabled: true,
+  show_unpaid_border: true,
 };
 
 export type PaymentStatus =

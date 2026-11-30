@@ -149,6 +149,17 @@ describe("QueueDisplay", () => {
     ).toBeInTheDocument();
   });
 
+  it("scrolls the Preparing tiles below sm instead of clipping them", () => {
+    renderDisplay([PREPARING]);
+    const tile = screen.getByText(byOrderNumber("001"), PREPARING_TILE_OPTS);
+    const tiles = tile.parentElement as HTMLElement;
+    expect(tiles).toHaveClass(
+      "min-h-0",
+      "overflow-y-auto",
+      "sm:overflow-hidden",
+    );
+  });
+
   it("groups orders into Preparing and Ready for pickup", () => {
     renderDisplay([PREPARING, READY]);
 

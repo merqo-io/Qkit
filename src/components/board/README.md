@@ -108,10 +108,13 @@ selected, onToggleSelect })`. Item options start expanded, not collapsed behind
   real consequence, just an order prepped slightly out of its natural order),
   disabled once already bumped.
   In multi-booth view, a full-width banner above the header shows the booth
-  name next to a `boothColor()` dot. One "attention wash" background at a
-  time, prioritized overdue > payment-claimed > aging; payment-claimed is a
-  primary-coloured border on a plain card plus a filled primary attention line,
-  never a blue wash; its "Mark paid" buttons use the deep-amber `status-payment-claimed` token. The footer's elapsed
+  name next to a `boothColor()` dot. One card treatment at a
+  time, prioritized overdue (red wash) > payment-claimed (blue wash) > aging
+  (amber wash) > unpaid (blue border on a plain card, open orders only, hidden
+  when `showUnpaidBorder` is false; board_settings.show_unpaid_border). The
+  says-paid wash is never toggleable and keeps a filled primary attention
+  line; its "Mark paid" buttons use the deep-amber `status-payment-claimed`
+  token. The footer's elapsed
   "Nm" label and the aging tone come from `useNow`, which is `null` until
   mount, so the card SSRs with no label and a "fresh" tone and fills both in on
   the client (no hydration text mismatch). A closed card whose

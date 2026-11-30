@@ -156,3 +156,5 @@ with no cap staying unlimited.
 ## Parent
 
 [supabase](../README.md)
+
+- Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.

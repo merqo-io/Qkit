@@ -6,7 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Live board: an open order the customer has not paid for now gets a blue border, and an order the customer says they paid gets a blue background wash (overdue red and aging amber still outrank the says-paid wash). Vendors can turn the unpaid border off with "Highlight unpaid orders" in Settings; the says-paid wash is always on. Needs migration `0128_board_settings_show_unpaid_border.sql` applied before the app ships.
+
 ### Changed
+
+- Demo recorder gains the Free-plan scenes `intro`, `rush` and `sold-out-free` (scripts only, no app change).
+- Shared `@merqo/ui` is now v0.65.1 (commit `35444a3`). In the signed-in landing header, Dashboard now sits beside About with the same small gap as FAQ and About from the small breakpoint up, so the links read evenly. The release also decodes avatar and upload preview images asynchronously and renders legal documents on the server; no kit code changed.
+- Customer alerts help article re-checked against the current UI after the touch-size and shared-skeleton sweep; no text had drifted, so only its reviewed date moved to 2026-11-30.
+- Loading screens (admin, dashboard, mfa, onboarding, booth menu, order status, pay, queue display) use the shared `Skeleton` primitive, and the booth menu uses `ListSkeleton`, instead of hand-rolled pulse blocks. The queue display keeps its plain dark screen and the order ticket and centred-card shapes keep their layouts, as no shared skeleton has those shapes.
+- Walk-up stepper and add buttons, the pager buttons and the board column header row grow to a 44px hit area on touch screens.
 
 - Landing "Try it" story renders the shared `DeviceStory` from `@merqo/ui` instead of its own copy of the two-device shell. No visual or behaviour change.
 

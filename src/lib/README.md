@@ -652,3 +652,5 @@ The CSP source lists and the root layout theme props come from `@merqo/ui/securi
 The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside production.
 
 `utils.ts` also exports `isNil(value)`, the type guard for `null` or `undefined` used wherever the code checks a nullable column.
+
+- Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.

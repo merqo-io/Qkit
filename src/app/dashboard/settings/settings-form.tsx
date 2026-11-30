@@ -69,6 +69,9 @@ export function SettingsForm({
   const [customerNotify, setCustomerNotify] = useState(
     initial.customer_telegram_notify_enabled ?? true,
   );
+  const [showUnpaidBorder, setShowUnpaidBorder] = useState(
+    initial.show_unpaid_border ?? true,
+  );
   const [thresholdError, setThresholdError] = useState<string | null>(null);
   const { pending: savingThresholds, run: runThresholds } = useAsyncAction(
     "Could not save timing settings. Please try again.",
@@ -117,6 +120,7 @@ export function SettingsForm({
     key:
       | "customer_telegram_notify_enabled"
       | "daily_order_number_reset"
+      | "show_unpaid_border"
       | "show_wait_estimate",
     value: boolean,
     set: (value: boolean) => void,
@@ -154,6 +158,7 @@ export function SettingsForm({
       ready_auto_clear_min:
         readyAutoClearMin.trim() === "" ? null : Number(readyAutoClearMin),
       customer_telegram_notify_enabled: customerNotify,
+      show_unpaid_border: showUnpaidBorder,
     };
   }
 
@@ -247,6 +252,11 @@ export function SettingsForm({
             onUndoSecondsChange={setUndoSeconds}
             readyAutoClearMin={readyAutoClearMin}
             onReadyAutoClearMinChange={setReadyAutoClearMin}
+            showUnpaidBorder={showUnpaidBorder}
+            onShowUnpaidBorderChange={(checked) =>
+              saveSwitch("show_unpaid_border", checked, setShowUnpaidBorder)
+            }
+            savingUnpaidBorder={savingSwitch}
             error={thresholdError}
             saving={savingThresholds}
             unchanged={thresholdsUnchanged}

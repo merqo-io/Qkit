@@ -231,7 +231,7 @@ export function QueueDisplay({
 
       <div
         className={cn(
-          "grid min-h-0 flex-1 grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-0",
+          "grid min-h-0 flex-1 grid-cols-1 gap-8 max-sm:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-2 sm:gap-0",
           !qrHidden &&
             "landscape:sm:grid-cols-[1fr_1fr_auto] portrait:sm:grid-rows-[minmax(0,1fr)_auto]",
         )}
@@ -254,7 +254,7 @@ export function QueueDisplay({
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap content-start gap-4 overflow-hidden">
+              <div className="flex min-h-0 max-sm:flex-1 flex-wrap content-start gap-4 overflow-y-auto sm:overflow-hidden">
                 {visiblePreparing.map((o) => {
                   const { lead, last } = splitTrailingDigit(o.displayNumber);
                   return (
@@ -296,7 +296,7 @@ export function QueueDisplay({
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap content-start gap-6 overflow-hidden">
+              <div className="flex min-h-0 max-sm:flex-1 flex-wrap content-start gap-6 overflow-y-auto sm:overflow-hidden">
                 {visibleReady.map((o) => {
                   const age = ageMs(o.orderNumber);
                   const fresh = age < FRESH_MS;
