@@ -26,7 +26,7 @@ export async function TelegramConnect({
     <CustomerTelegramConnect
       deepLink={connect?.deep_link}
       linkLabel="Get notified on Telegram when it's ready →"
-      disclosure="Connects you to Merqo on Telegram, we'll message you here about your order, and about any Merqo kit you use going forward (never marketing, see merqo's disclosure page). You can block the bot any time."
+      disclosure="We'll message you on Telegram when your order is ready, and about other Merqo services you use. No marketing. You can block the bot any time. See Merqo's disclosure page."
     />
   );
 }

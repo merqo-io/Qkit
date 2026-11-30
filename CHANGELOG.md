@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Order status page: the Telegram disclosure line reads cleanly (no comma splice, "Merqo's" capitalised, no nested parentheses).
 - Go live: when PayNow is on file in paykit but the booth's Take payment switch is off, the Payment row stays unticked and offers a one-tap Turn on payments. Place a test order now ticks once the booth has any order.
 - The board setup checklist counts a vendor with orders as live even when the booth is closed, so it no longer says to open your booth after orders arrived and hides once every step is done.
 - New booth form is prefilled with the stall name when the vendor has no booths yet.
