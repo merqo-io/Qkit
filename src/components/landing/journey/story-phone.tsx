@@ -1,6 +1,6 @@
 "use client";
 
-import { Money } from "@merqo/ui";
+import { Cue, Money } from "@merqo/ui";
 import { Check } from "lucide-react";
 
 import { cn } from "@merqo/ui/primitives";
@@ -11,7 +11,6 @@ import {
 } from "@/app/order/[boothId]/[orderNumber]/order-status-parts";
 import { statusCopy } from "@/app/order/[boothId]/[orderNumber]/order-status-copy";
 import type { OrderStatus } from "@/lib/types";
-import { Cue } from "./story-cue";
 import {
   MENU,
   itemCount,

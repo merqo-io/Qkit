@@ -113,7 +113,7 @@ function.
 | `/admin`                                       | qkit administrator | Vendor and platform administration                                                                                       |
 | `/api/merqo/*`, `/api/printkit/*`, `/api/v1/*` | Integrations       | Independently authenticated endpoints                                                                                    |
 
-The public landing page `/` ends with the "Try it" story and a closing section; the story's bottom spacing is tied to the closing section's padding so the gaps above and below the divider match (see `src/components/landing/journey/README.md`).
+The public landing page `/` ends with the "Try it" story and a closing section. The story's two-device shell is the shared `DeviceStory` from `@merqo/ui`; qkit keeps the screens, reducer and copy (see `src/components/landing/journey/README.md`).
 
 ## Payments and notifications
 

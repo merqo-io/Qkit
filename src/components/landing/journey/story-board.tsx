@@ -3,14 +3,13 @@
 import { MoreHorizontal } from "lucide-react";
 
 import { Button, cn } from "@merqo/ui/primitives";
-import { TabletFrame } from "@merqo/ui";
+import { Cue, TabletFrame } from "@merqo/ui";
 
 import { TicketFooter } from "@/components/board/order-card-footer";
 import { TicketItems } from "@/components/board/order-card-parts";
 import { Ticket } from "@/components/widgets/ticket";
 import { splitTrailingDigit } from "@/lib/orders";
 import type { OrderItem, OrderStatus } from "@/lib/types";
-import { Cue } from "./story-cue";
 import {
   AUTO_CLEAR_SECONDS,
   MENU,
