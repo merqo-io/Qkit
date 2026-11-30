@@ -9,8 +9,11 @@ import {
 // skeleton would jump on arrival; this one mirrors the NPS hero and its lists.
 export default function Loading() {
   return (
-    <LoadingRegion className="mx-auto block max-w-3xl space-y-8 px-5 py-7">
-      <PageHeaderSkeleton className="mb-8" />
+    <LoadingRegion
+      className="mx-auto block max-w-3xl px-5 py-7"
+      contentClassName="space-y-8"
+    >
+      <PageHeaderSkeleton className="mb-6" />
       <div className="space-y-4 rounded-xl border border-border bg-card px-6 pt-8 pb-5">
         <Skeleton className="h-3 w-56 rounded" />
         <Skeleton className="h-14 w-24 rounded-lg" />

@@ -4,7 +4,7 @@ import { CardSkeleton } from "@/components/skeletons/page-skeletons";
 
 export default function Loading() {
   return (
-    <LoadingRegion className="block space-y-10">
+    <LoadingRegion className="block" contentClassName="space-y-10">
       <div className="space-y-4 rounded-2xl border border-border bg-card px-5 py-8 sm:px-8 sm:py-10">
         <Skeleton className="h-3 w-24 rounded" />
         <Skeleton className="h-9 w-72 max-w-full rounded-lg" />

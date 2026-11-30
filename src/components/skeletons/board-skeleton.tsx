@@ -32,7 +32,7 @@ export function BoardSkeleton() {
           <Skeleton className="h-9 w-28 rounded-full" />
         </div>
       </div>
-      <Skeleton className="mb-5 h-11 w-full rounded-lg" />
+      <Skeleton className="mb-6 h-11 w-full max-w-sm rounded-lg" />
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <Skeleton className="h-9 w-48 rounded-lg" />
         <Skeleton className="h-9 w-32 rounded-lg" />

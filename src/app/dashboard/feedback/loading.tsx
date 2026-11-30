@@ -6,8 +6,11 @@ import {
 
 export default function Loading() {
   return (
-    <LoadingRegion className="mx-auto block max-w-md space-y-6">
-      <PageHeaderSkeleton blurb />
+    <LoadingRegion
+      className="mx-auto block max-w-md"
+      contentClassName="space-y-6"
+    >
+      <PageHeaderSkeleton blurb className="mb-6" />
       <FormSkeleton fields={2} />
     </LoadingRegion>
   );

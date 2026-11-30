@@ -7,7 +7,7 @@ import {
 
 export default function Loading() {
   return (
-    <LoadingRegion className="block space-y-7">
+    <LoadingRegion className="block" contentClassName="space-y-7">
       <PageHeaderSkeleton className="mb-0" />
       <div className="flex flex-wrap items-center gap-3">
         <Skeleton className="h-9 w-40 rounded-lg" />

@@ -19,6 +19,7 @@ merqo's own `/profile` page instead; see
 
 ## Contents
 
+- `loading.tsx`: Suspense skeleton mirroring this route's page layout, built from `src/components/skeletons/`.
 - `actions.ts` — `updateBoardSettings(input)` server action: validates
   `input` against `boardSettingsPatchSchema`, confirms the caller is signed in,
   then atomically merges section-owned fields through `patch_board_settings`

@@ -11,6 +11,7 @@ The live review list keeps its explicit 500-row recent limit.
 
 ## Contents
 
+- `loading.tsx`: Suspense skeleton mirroring this route's page layout, built from `src/components/skeletons/`.
 - `busy-heatmap.tsx` — `BusyHeatmap({ summary })`: a pure-CSS 7×24 day×hour
   grid coloured by order volume (opacity scaled to the max cell), with a
   computed "Peak <day> <hour>" caption; no chart library.
