@@ -20,6 +20,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Walk-up stepper and add buttons, the pager buttons and the board column header row grow to a 44px hit area on touch screens.
 
 - Landing "Try it" story renders the shared `DeviceStory` from `@merqo/ui` instead of its own copy of the two-device shell. No visual or behaviour change.
+- Board settings: "Highlight unpaid orders" now has its own "Unpaid orders" card instead of sitting in Board timing. The daily order number, wait-time estimate and backup prep time settings each get a plain-language helper line and a fuller hint, and Backup prep time is nested under the wait-time switch. The customer alerts help article matches.
 
 ### Fixed
 
