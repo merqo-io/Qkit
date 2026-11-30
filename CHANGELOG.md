@@ -13,6 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Demo recorder `options` scene now replaces the onboarding sample menu with the Milk and Sugar items, so the clip shows the option choices (scripts only, no app change).
+- Admin and dashboard stat tiles use the shared `StatTile card` instead of the deprecated `StatCard`; the featured admin tile keeps its tinted border, fill and primary-coloured value (no visual change).
 - Walk-up order dialog: "Mark sold out" and "Back in stock" are now full-width bordered buttons with an icon (filled for "Back in stock") instead of grey caption text, and stay at full opacity on sold-out cards.
 - Demo recorder gains the Free-plan scenes `intro`, `rush` and `sold-out-free` (scripts only, no app change).
 - Demo recorder gains the Free-plan scenes `pause`, `two-phones` and `cash-only`, a PHONE A / PHONE B pane label, and `im-here` works again on the onboarding booth (scripts only, no app change).
