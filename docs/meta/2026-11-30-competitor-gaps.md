@@ -25,7 +25,7 @@ Record only, dated 2026-11-30. Kit freeze and "sell before build" are in force, 
 
 ## Where qkit leads
 
-Queue number, live board, TV display, pickup kiosk, per-event S$14 pass, no transaction fee, no order cap on free. No rival shows these at a booth.
+Queue number, live board, TV display, pickup kiosk, per-event S$14 pass, no transaction fee, no order cap on free. ~~No rival shows these at a booth.~~ Superseded 2026-12-01: see the corrected claim in the 2026-12-01 addendum.
 
 ## Open questions to verify
 
@@ -55,6 +55,35 @@ How to compete:
 6. Do not sell printing until a physical printer is verified.
 
 Not verified in the source: Dinggo's customer and shop counts and entity, Tabao Us storefront pages (could not be fetched), several Take.app feature pages (read by title only), the HitPay QR ordering rate, and physical printkit hardware.
+
+## 2026-12-01 addendum
+
+Added 2026-12-01 from the Merqo Business handoff doc. Record only; kit freeze and "sell before build" still apply, so nothing here is scheduled.
+
+### New rivals
+
+| Rival                                                       | Fit to qkit                                        | What it offers                                                                                                                                                                                                                                                                                          | Not stated or unverified                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hawker POS (Hawker Online, EISOL PTE LTD; hawkeronline.com) | Direct for hawkers, weaker for event carts         | POS for Singapore food stalls: Hawker POS, Hawker CFD customer display, self-ordering, and the HOPPY PayNow Soundbox (SIM-connected voice alert for confirmed PayNow payments). Software S$0 for POS, CFD and self-ordering, no subscription. Can run on existing EPOS hardware via web or Android app. | Hardware, setup, training, connectivity, payment processing, payouts and Soundbox fees are quoted or on own terms, amounts not published. Queue display, loyalty and inventory not shown. Event carts not stated. No UEN listed. No independent reviews found. |
+| Rewardly (rewardly.sg)                                      | Direct, broadest feature match for hawkers         | Cloud POS, QR ordering (dine-in, takeaway, delivery, pre-order), queue and collection display, membership, points, vouchers, digital stamps. Payments: cash, PayNow, card, Tap to Pay. Dedicated hawkers page. Quote-based pricing, banner "Apply 1.8% MDR", POS app free on the App Store.             | Automatic PayNow confirmation not stated. Subscription prices not published. Event carts not stated. Queue display details not stated. No UEN stated. No independent reviews found.                                                                            |
+| EPOS (EPOS Pte. Ltd.; epos.com.sg)                          | Adjacent, relevant to the later food-chain segment | Integrated POS (inventory, accounting, customers, ecommerce), EPOS360, Soundbox, EPOS Rewards (loyalty). PSG and EDGE pre-approved, up to 50%. SMEs in retail, F&B and minimart; hawkers and carts not specifically targeted.                                                                           | Fees not published. QR ordering and kiosk appear only in blog titles. A GoBusiness listing URL contains "201529028W", which looks like a UEN but is unverified as EPOS's own. No independent reviews found.                                                    |
+
+### Gap rows changed
+
+| Gap                               | Who has it now                                                                                             | Note                                                                                                                                                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PayNow confirmation (automatic)   | Adds Hawker POS (automatic alert via the HOPPY PayNow Soundbox)                                            | Gap against qkit's manual "Mark paid & start". Rewardly lists PayNow; automatic confirmation not stated.                                                                                                   |
+| Walk-up QR ordering               | Adds Hawker POS (self-ordering product) and Rewardly (QR ordering: dine-in, takeaway, delivery, pre-order) | Event-cart offering of both is not stated (absence not confirmed).                                                                                                                                         |
+| Queue and customer display        | Rewardly (queue and collection display listed), Hawker POS (customer display, CFD)                         | Details not stated for either. Neither is shown to offer a customer queue number or pickup kiosk. Hawker POS queue display not shown.                                                                      |
+| Loyalty built into the order flow | Adds Rewardly (membership, points, vouchers, digital stamps). EPOS sells EPOS Rewards inside its POS       | Strongest form of the gap, and Rewardly includes stamps. Hawker POS loyalty not shown.                                                                                                                     |
+| Discount codes                    | Rewardly lists vouchers                                                                                    | Hawker POS not checked.                                                                                                                                                                                    |
+| Preorder with pickup slots        | Rewardly lists pre-order                                                                                   | Slots not stated. Hawker POS not checked.                                                                                                                                                                  |
+| Delivery                          | Rewardly lists delivery as an ordering mode                                                                | Hawker POS not checked.                                                                                                                                                                                    |
+| Free tier and price context       | Hawker POS software is S$0 (no subscription); Rewardly POS app is free on the App Store                    | The pitch cannot rest on "cheap software" alone. qkit leads on published prices, a start with no sales call and no hardware: Hawker POS quotes hardware and fees separately, Rewardly prices by quotation. |
+
+### Corrected lead claim
+
+The 2026-11-30 claim "No rival shows these at a booth" is superseded. Rewardly lists a queue and collection display and Hawker POS a customer display, so qkit is no longer uncontested on queue display. The corrected claim: no rival shows all of queue number, TV board and kiosk together. Neither new rival is shown to offer a customer queue number or pickup kiosk, and Rewardly's display details are not stated.
 
 ## Source
 
