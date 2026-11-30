@@ -114,6 +114,10 @@ select lives_ok(
   $$ select qkit.place_order('discPaid1', 'Free', '[{"menuItemId":"water","quantity":1}]',
        '0129d000-0000-0000-0000-0000000000e7', null, 'TEN') $$,
   'a code on a free cart applies no discount instead of failing');
+select lives_ok(
+  $$ select qkit.place_order('discPaid1', 'Percent2', '[{"menuItemId":"coffee","quantity":1}]',
+       '0129d000-0000-0000-0000-0000000000e8', null, 'TEN') $$,
+  'a second order spends another use of an uncapped code');
 
 reset role;
 
@@ -137,8 +141,12 @@ update qkit.orders set status = 'cancelled'
 select is((select uses from qkit.discount_codes where code = 'ONCE'), 0,
   'cancelling an order gives its code use back');
 update qkit.orders set status = 'cancelled'
- where idempotency_key = '0129d000-0000-0000-0000-0000000000e5';
-select is((select uses from qkit.discount_codes where code = 'ONCE'), 0,
+ where idempotency_key = '0129d000-0000-0000-0000-0000000000e1';
+select is((select uses from qkit.discount_codes where code = 'TEN'), 1,
+  'cancelling one of two orders releases one use');
+update qkit.orders set status = 'cancelled'
+ where idempotency_key = '0129d000-0000-0000-0000-0000000000e1';
+select is((select uses from qkit.discount_codes where code = 'TEN'), 1,
   'a repeated cancel does not release the use twice');
 update qkit.orders set status = 'cancelled'
  where idempotency_key = '0129d000-0000-0000-0000-0000000000e2';
