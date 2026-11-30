@@ -31,7 +31,11 @@ export function OnboardingForm() {
       // replace (not push) so Back doesn't return to onboarding; no refresh — the
       // dashboard is revalidate=0 so it re-fetches the new vendor on navigation,
       // and a refresh here would cancel the navigation.
-      router.replace("/dashboard");
+      router.replace(
+        result.boothId
+          ? `/dashboard/booths/${result.boothId}/qr`
+          : "/dashboard",
+      );
       await navigatingAway();
     });
   }

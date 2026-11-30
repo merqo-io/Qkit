@@ -5,17 +5,22 @@ import { Button } from "@merqo/ui/primitives";
 
 import { orderPath } from "@/lib/booth/code";
 import { EYEBROW_CLASS } from "@/lib/utils";
+import { OpenBoothButton } from "./open-booth-button";
+import { TurnOnPaymentButton } from "./turn-on-payment-button";
 
 /**
+ * `off` means details are on file but this booth's Take payment switch is off.
  * `unknown` means paykit did not answer, so the step shows no tick either way.
  * `checking` is the placeholder shown while paykit is still being asked.
  */
-export type PaymentStep = "ready" | "missing" | "unknown" | "checking";
+export type PaymentStep = "ready" | "off" | "missing" | "unknown" | "checking";
 
 interface Props {
   boothId: string;
   code: string;
   menuReady: boolean;
+  isActive: boolean;
+  hasOrder?: boolean;
   paymentRow: ReactNode;
 }
 
@@ -35,6 +40,7 @@ function Tick({ done }: { done: boolean }) {
 
 const PAYMENT_LINK_TEXT: Record<Exclude<PaymentStep, "checking">, string> = {
   ready: "Change payment",
+  off: "Change payment",
   missing: "Set up payment",
   unknown: "Check payment in paykit",
 };
@@ -44,12 +50,31 @@ const PAYMENT_LINK_TEXT: Record<Exclude<PaymentStep, "checking">, string> = {
  * the vendor, and a second tab on a phone strands them in paykit.
  */
 export function PaymentRow({
+  boothId,
   payment,
   paymentUrl,
 }: {
+  boothId: string;
   payment: PaymentStep;
   paymentUrl: string;
 }) {
+  let action: ReactNode;
+  if (payment === "checking") {
+    action = (
+      <span className="inline-flex min-h-11 items-center text-muted-foreground">
+        Checking payment...
+      </span>
+    );
+  } else if (payment === "off") {
+    action = <TurnOnPaymentButton boothId={boothId} />;
+  } else {
+    action = (
+      <a href={paymentUrl} className={LINK_CLASS}>
+        {PAYMENT_LINK_TEXT[payment]}
+      </a>
+    );
+  }
+
   return (
     <li className="flex items-center gap-3 py-1">
       {payment === "checking" ? (
@@ -61,20 +86,19 @@ export function PaymentRow({
         payment !== "unknown" && <Tick done={payment === "ready"} />
       )}
       <span className="flex-1">Payment set up</span>
-      {payment === "checking" ? (
-        <span className="inline-flex min-h-11 items-center text-muted-foreground">
-          Checking payment...
-        </span>
-      ) : (
-        <a href={paymentUrl} className={LINK_CLASS}>
-          {PAYMENT_LINK_TEXT[payment]}
-        </a>
-      )}
+      {action}
     </li>
   );
 }
 
-export function GoLiveCard({ boothId, code, menuReady, paymentRow }: Props) {
+export function GoLiveCard({
+  boothId,
+  code,
+  menuReady,
+  isActive,
+  hasOrder = false,
+  paymentRow,
+}: Props) {
   return (
     <section
       aria-label="Go live"
@@ -93,12 +117,14 @@ export function GoLiveCard({ boothId, code, menuReady, paymentRow }: Props) {
           </Link>
         </li>
         {paymentRow}
+        <li className="flex items-center gap-3 py-1">
+          <Tick done={isActive} />
+          <span className="flex-1">Open for orders</span>
+          {!isActive && <OpenBoothButton boothId={boothId} />}
+        </li>
         <li className="space-y-2 py-3">
           <div className="flex items-center gap-3">
-            <Circle
-              className="size-5 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
+            <Tick done={hasOrder} />
             <span className="flex-1">Place a test order</span>
           </div>
           <Button asChild size="lg" className="h-12 w-full rounded-xl">

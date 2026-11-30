@@ -1,12 +1,15 @@
 // src/app/onboarding/actions.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { getOrCreateVendorProfile, getUser, insert } = vi.hoisted(() => ({
-  getOrCreateVendorProfile: vi.fn(),
-  getUser: vi.fn(),
-  insert: vi.fn(),
-}));
+const { getOrCreateVendorProfile, getUser, insert, seedFirstBooth } =
+  vi.hoisted(() => ({
+    seedFirstBooth: vi.fn(),
+    getOrCreateVendorProfile: vi.fn(),
+    getUser: vi.fn(),
+    insert: vi.fn(),
+  }));
 
+vi.mock("./seed-first-booth", () => ({ seedFirstBooth }));
 vi.mock("@/lib/merqo/vendor-profile", () => ({ getOrCreateVendorProfile }));
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: vi.fn().mockResolvedValue({
@@ -21,6 +24,8 @@ beforeEach(() => {
   getOrCreateVendorProfile.mockReset();
   getUser.mockReset();
   insert.mockReset();
+  seedFirstBooth.mockReset();
+  seedFirstBooth.mockResolvedValue("b1");
   getUser.mockResolvedValue({ data: { user: { id: "v1" } } });
   insert.mockResolvedValue({ error: null });
   getOrCreateVendorProfile.mockResolvedValue({
@@ -80,5 +85,43 @@ describe("createVendor", () => {
     }
     expect(insert).not.toHaveBeenCalled();
     expect(getOrCreateVendorProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe("createVendor booth seeding", () => {
+  it("seeds the first booth with the stall name and returns its id", async () => {
+    const result = await createVendor({ name: "Kopitiam Cart" });
+
+    expect(seedFirstBooth).toHaveBeenCalledWith(
+      expect.anything(),
+      "v1",
+      "Kopitiam Cart",
+    );
+    expect(result).toEqual({ success: true, boothId: "b1" });
+  });
+
+  it("seeds nothing on the 23505 path, where another call created the row", async () => {
+    insert.mockResolvedValue({ error: { code: "23505", message: "dup" } });
+
+    const result = await createVendor({ name: "Kopitiam Cart" });
+
+    expect(seedFirstBooth).not.toHaveBeenCalled();
+    expect(result).toEqual({ success: true, boothId: null });
+  });
+
+  it("succeeds with no booth id when seeding yields nothing", async () => {
+    seedFirstBooth.mockResolvedValue(null);
+
+    const result = await createVendor({ name: "Kopitiam Cart" });
+
+    expect(result).toEqual({ success: true, boothId: null });
+  });
+
+  it("does not seed when the vendor insert fails", async () => {
+    insert.mockResolvedValue({ error: { code: "500", message: "boom" } });
+
+    await createVendor({ name: "Kopitiam Cart" });
+
+    expect(seedFirstBooth).not.toHaveBeenCalled();
   });
 });

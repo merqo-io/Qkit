@@ -9,6 +9,7 @@ import {
   parseBoothHours,
   parseSocialLinks,
 } from "@/lib/schemas";
+import { boothCapsApply } from "@/lib/booth-caps";
 import { isBoothOpen, nextOpenLabel } from "@/lib/hours";
 import { parseRemaining } from "@/lib/stock";
 import { parseAvailability } from "@/lib/availability";
@@ -103,6 +104,18 @@ async function loadPaysInPerson(boothId: string): Promise<boolean> {
   }
 }
 
+function storedCaps(
+  booth: { hours?: unknown; remaining?: unknown },
+  capsApply: boolean,
+) {
+  return capsApply
+    ? {
+        hours: parseBoothHours(booth.hours),
+        remaining: parseRemaining(booth.remaining),
+      }
+    : { hours: null, remaining: {} };
+}
+
 const fetchBoothForOrder = cache(async (code: string) => {
   const supabase = await createServerClient();
   return supabase.rpc("get_booth_for_order", { p_short_code: code });
@@ -134,18 +147,19 @@ export default async function OrderEntryPage({ params }: Props) {
   const available = parseMenuItems(booth.menu_items);
   const categories = parseMenuCategories(booth.menu_categories);
   const nowIso = new Date().toISOString();
-  const hours = parseBoothHours(booth.hours);
+  // A Free vendor keeps stored hours and stock, but they only apply on Pro or
+  // an Event Pass, so a Free booth reads as always open with no stock limit.
+  const capsApply = await boothCapsApply(booth.booth_id);
+  const { hours, remaining } = storedCaps(booth, capsApply);
   const open = isBoothOpen({ is_active: booth.is_active, hours }, nowIso);
   const reopen = open
     ? null
     : nextOpenLabel({ is_active: booth.is_active, hours }, nowIso);
-  const { left: itemsLeft, maxPerOrder } = await loadBasketLimits(
-    supabase,
-    booth.booth_id,
-  );
+  const limits = await loadBasketLimits(supabase, booth.booth_id);
+  const itemsLeft = capsApply ? limits.left : null;
+  const maxPerOrder = limits.maxPerOrder;
   const soldOutToday = itemsLeft === 0;
   const closed = !open || !booth.servable || soldOutToday;
-  const remaining = parseRemaining(booth.remaining);
   // Three closed reasons, most specific first: the day's stock is gone, the
   // booth is paused, or it is simply outside opening hours.
   let closedTitle = "Closed right now";

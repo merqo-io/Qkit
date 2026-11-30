@@ -138,18 +138,17 @@ describe("public landing page", () => {
       screen.getAllByRole("link", { name: "Get started" }).length,
     ).toBeGreaterThan(0);
   });
-  it("shows the pilot line and both after-pilot prices", async () => {
+  it("shows the charging date and the approved prices", async () => {
     const { container } = render(await LandingPage());
     const text = container.textContent ?? "";
-    expect(
-      screen.getByText(
-        "Free while we pilot. These are the prices after, with 30 days' notice.",
-      ),
-    ).toBeInTheDocument();
-    expect(text).toContain("S$14 to S$28 per event");
-    expect(text).toContain("15c a cup");
+    expect(text).toContain("Charging starts 1 January 2027.");
+    expect(text).toContain("Free stays free");
+    expect(text).toContain("Flat S$14 per event");
+    expect(text).toContain("Up to 3 consecutive days");
     expect(text).toContain("S$19.90/month");
-    expect(text).not.toContain("Free during the pilot");
+    expect(text).toContain("or S$199/year");
+    expect(text).not.toContain("Free while we pilot");
+    expect(text).not.toContain("15c a cup");
     expect(text).not.toContain("—");
   });
   it("promises a 10-minute setup and PayNow in the sub-line", async () => {

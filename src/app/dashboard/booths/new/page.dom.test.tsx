@@ -45,7 +45,9 @@ vi.mock("../booth-form", () => ({
     eventMode,
     paymentSetup,
     initial,
+    defaultName,
   }: {
+    defaultName?: string;
     eventMode?: boolean;
     paymentSetup: { state: string };
     initial?: unknown;
@@ -55,6 +57,7 @@ vi.mock("../booth-form", () => ({
       data-event-mode={String(!!eventMode)}
       data-payment-setup={paymentSetup.state}
       data-has-initial={String(initial !== undefined)}
+      data-default-name={defaultName ?? ""}
     />
   ),
 }));
@@ -76,7 +79,7 @@ const ENTITLEMENT: Entitlement = {
 beforeEach(() => {
   vi.clearAllMocks();
   requireEntitledVendor.mockResolvedValue({
-    vendor: { id: "v1", social_links: {} },
+    vendor: { id: "v1", name: "Kopi Cart", social_links: {} },
     entitlement: ENTITLEMENT,
   });
   canAddBooth.mockReturnValue(true);
@@ -122,6 +125,23 @@ describe("NewBoothPage", () => {
     const form = screen.getByTestId("booth-form");
     expect(form).toHaveAttribute("data-payment-setup", "paynow");
     expect(form).toHaveAttribute("data-has-initial", "false");
+  });
+
+  it("prefills the stall name only when the vendor has no booths yet", async () => {
+    render(await NewBoothPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByTestId("booth-form")).toHaveAttribute(
+      "data-default-name",
+      "Kopi Cart",
+    );
+  });
+
+  it("leaves the name empty once the vendor already has a booth", async () => {
+    headCount.mockResolvedValue({ count: 1 });
+    render(await NewBoothPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByTestId("booth-form")).toHaveAttribute(
+      "data-default-name",
+      "",
+    );
   });
 
   it("still redirects to /dashboard/plan when the plan gate blocks a new booth, event mode or not", async () => {
