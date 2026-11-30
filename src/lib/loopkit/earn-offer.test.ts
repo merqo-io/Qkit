@@ -31,7 +31,24 @@ describe("getEarnOffer", () => {
     expect(rpc).toHaveBeenCalledWith("qkit_earn_offer", { p_vendor: "v1" });
   });
 
+  it("passes the optional card fields through", async () => {
+    const data = {
+      enabled: true,
+      program_name: "Coffee Stamps",
+      reward_label: "Free kopi",
+      stamps_goal: 8,
+      stamps_per_order: 1,
+    };
+    rpc.mockResolvedValue({ data, error: null });
+
+    await expect(getEarnOffer("v1")).resolves.toEqual(data);
+  });
+
   it.each([
+    { enabled: true, stamps_goal: 0 },
+    { enabled: true, stamps_goal: "8" },
+    { enabled: true, stamps_per_order: 1.5 },
+    { enabled: true, reward_label: 5 },
     { enabled: "false" },
     { enabled: true, program_name: {} },
     { enabled: true, program_name: "x".repeat(201) },

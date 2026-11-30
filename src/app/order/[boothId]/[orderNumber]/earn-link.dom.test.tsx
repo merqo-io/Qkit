@@ -34,25 +34,55 @@ describe("EarnLink", () => {
     expect(getEarnOffer).toHaveBeenCalledWith("v1");
   });
 
-  it("renders a link with the program name when enabled", async () => {
+  it("renders the card with generic copy when only the basics are known", async () => {
     getEarnOffer.mockResolvedValue({
       enabled: true,
       program_name: "Coffee Stamps",
     });
     render((await EarnLink(props)) ?? <></>);
 
-    const link = await screen.findByRole("link");
-    expect(link).toHaveAttribute(
-      "href",
-      "https://loopkit.example/earn?order=o1",
-    );
-    expect(link).toHaveTextContent(/coffee stamps/i);
+    expect(screen.getByText("Coffee Stamps")).toBeInTheDocument();
+    expect(
+      screen.getByText("Earn 1 stamp for this order."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Collect your stamp" }),
+    ).toHaveAttribute("href", "https://loopkit.example/earn?order=o1");
   });
 
-  it("renders a link without a name when the program has none", async () => {
+  it("falls back to a default title when the program has no name", async () => {
     getEarnOffer.mockResolvedValue({ enabled: true });
     render((await EarnLink(props)) ?? <></>);
 
-    expect(await screen.findByRole("link")).toHaveTextContent("Earn a stamp →");
+    expect(screen.getByText("Stamp card")).toBeInTheDocument();
+  });
+
+  it("shows the goal and reward when loopkit sends them", async () => {
+    getEarnOffer.mockResolvedValue({
+      enabled: true,
+      reward_label: "Free kopi",
+      stamps_goal: 8,
+      stamps_per_order: 1,
+    });
+    render((await EarnLink(props)) ?? <></>);
+
+    expect(
+      screen.getByText("Earn 1 stamp for this order. 8 stamps = Free kopi."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a goal without a reward label and pluralises the per-order count", async () => {
+    getEarnOffer.mockResolvedValue({
+      enabled: true,
+      stamps_goal: 10,
+      stamps_per_order: 2,
+    });
+    render((await EarnLink(props)) ?? <></>);
+
+    expect(
+      screen.getByText(
+        "Earn 2 stamps for this order. Collect 10 stamps for a reward.",
+      ),
+    ).toBeInTheDocument();
   });
 });
