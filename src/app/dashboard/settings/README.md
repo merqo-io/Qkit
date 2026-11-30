@@ -103,7 +103,7 @@ md:grid-cols-2` over all four: a CSS grid's row tracks size to the tallest
     `getWaitEstimate` in `status-actions.ts`); and a 1-60min "Backup prep
     time" `default_prep_minutes` number input, blank = null = "just show queue
     position" — used by the customer status page's wait estimate only when
-    there isn't enough of today's history yet (`estimateWaitSeconds` in
+    there are fewer than 10 usable finished orders among the last 20 (`estimateWaitSeconds` in
     `@/lib/stats`). The backup-prep-time input is `disabled` and its block
     dimmed (`opacity-50`) whenever `show_wait_estimate` is off, since it
     would have no effect on what the customer sees in that state. Directly
@@ -184,10 +184,12 @@ blank here) disables the sweep entirely for that vendor.
   (`useDesktopNotifySection`) and its card.
 - `save-board-settings-section.ts` validates and saves one group of board
   settings, shared by the Save buttons.
+- `unpaid-orders-section.tsx` is the "Unpaid orders" card with the
+  highlight switch (it used to sit inside Board timing).
 - `backup-prep-help-text.tsx` is the help text under the default prep time,
   explaining the estimate from recent orders.
 
-Board timing also holds a "Highlight unpaid orders" `Switch` for
+The "Unpaid orders" card (`unpaid-orders-section.tsx`, right after Board timing) holds a "Highlight unpaid orders" `Switch` for
 `show_unpaid_border` (blue border on open unpaid cards; the says-paid wash is
 never toggleable). It saves the moment it is flipped through `saveSwitch`, and
 reads `?? true` so a vendor row without the key keeps the border.
