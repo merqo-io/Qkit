@@ -53,15 +53,23 @@ function ticketTapHandler(
   };
 }
 
-// One full-card attention wash at a time, by priority. A background (not a
+// One treatment at a time, by priority. Washes are a background (not a
 // border) so the colour reaches the scalloped receipt top edge instead of
 // being broken by it; plain .ticket-* classes so they beat .ticket's own
-// unlayered background. Overdue (late food) outranks an unconfirmed payment,
-// which outranks merely aging.
-function ticketWash(closed: boolean, tone: AgeTone, payStatus: string) {
+// unlayered background. Overdue (late food) outranks a says-paid payment,
+// which outranks merely aging; an unpaid open order only gets a blue border
+// on an otherwise plain card, and never once the order is closed.
+function ticketWash(
+  closed: boolean,
+  tone: AgeTone,
+  payStatus: string,
+  showUnpaidBorder: boolean | undefined,
+) {
   if (!closed && tone === "overdue") return "ticket-overdue";
-  if (payStatus === "claimed") return "ticket-alert";
+  if (payStatus === "claimed") return "ticket-paid-claimed";
   if (!closed && tone === "aging") return "ticket-aging";
+  if (!closed && showUnpaidBorder !== false && payStatus === "pending")
+    return "ticket-unpaid";
   return "border-border";
 }
 
@@ -93,6 +101,7 @@ function OrderCardInner({
   boothColor,
   agingMin,
   overdueMin,
+  showUnpaidBorder,
   onUndoWindowChange,
   showDate = false,
   undoMs = DEFAULT_UNDO_MS,
@@ -123,6 +132,8 @@ function OrderCardInner({
   // Fall through to orderAgeTone's own defaults when not supplied.
   agingMin?: number;
   overdueMin?: number;
+  // board_settings.show_unpaid_border: blue border on open unpaid orders.
+  showUnpaidBorder?: boolean;
   // Notifies the board while an advance's undo window is open, so it can
   // keep a just-completed order (a terminal status, normally filtered off
   // the active board) visible until the window closes — otherwise the
@@ -220,7 +231,7 @@ function OrderCardInner({
       borderColor="custom"
       className={cn(
         "flex w-full flex-col shadow-[0_1px_0_0_var(--color-border),var(--shadow-card-lift)]",
-        ticketWash(closed, tone, payStatus),
+        ticketWash(closed, tone, payStatus, showUnpaidBorder),
         ticketSelectClass(selectable, selected),
       )}
       onClick={ticketTapHandler(selectable, onToggleSelect, order.id)}

@@ -23,6 +23,12 @@ select is((select board_settings->>'sound_id' from qkit.vendors), 'bell',
   'notification save preserves the independent sound preference');
 select is((select board_settings->>'desktop_notify' from qkit.vendors), 'true',
   'notification preference is persisted');
+select lives_ok($$ select qkit.patch_board_settings('{"show_unpaid_border":false}') $$,
+  'the unpaid border toggle can be saved');
+select is((select board_settings->>'show_unpaid_border' from qkit.vendors), 'false',
+  'the unpaid border toggle is persisted');
+select throws_ok($$ select qkit.patch_board_settings('{"show_unpaid_border":"no"}') $$,'22023',null,
+  'the unpaid border toggle must be a real boolean');
 select throws_ok($$ select qkit.patch_board_settings('{"plan":"pro"}') $$,'22023',null,
   'unknown privileged keys are rejected');
 select throws_ok($$ select qkit.patch_board_settings('{"desktop_notify":"true"}') $$,'22023',null,

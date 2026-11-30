@@ -1330,7 +1330,9 @@ describe("OrderCard — pending arrival aging", () => {
     // Pre-arrival: nothing is cooking/waiting yet, so the ticket-aging clock's
     // premise doesn't apply even though created_at is an hour old.
     expect(
-      container.querySelector(".ticket-aging,.ticket-overdue,.ticket-alert"),
+      container.querySelector(
+        ".ticket-aging,.ticket-overdue,.ticket-paid-claimed",
+      ),
     ).toBeNull();
     const clock = screen.getByTitle("Time since the order arrived");
     expect(clock).toHaveAttribute("aria-label", "60 minutes since arrival");
@@ -1544,6 +1546,128 @@ describe("OrderCard says-paid styling", () => {
     const line = screen.getByText("Says paid. Check the payment");
     expect(line.className).toMatch(/bg-primary/);
     expect(line.className).not.toMatch(/payment-claimed|blue/);
-    expect(line.closest(".ticket-alert")).not.toBeNull();
+    expect(line.closest(".ticket-paid-claimed")).not.toBeNull();
+  });
+
+  describe("payment treatment on the card", () => {
+    const wrap = { wrapper: TooltipProvider };
+    const minsAgo = (m: number) =>
+      new Date(Date.now() - m * 60_000).toISOString();
+    const cardClass = (container: HTMLElement) =>
+      container.querySelector(".ticket")?.className ?? "";
+
+    it("gives an open unpaid order the blue border and no wash", () => {
+      const { container } = render(
+        <OrderCard
+          order={makeOrder({
+            payment_status: "pending",
+            created_at: minsAgo(0),
+          })}
+        />,
+        wrap,
+      );
+      expect(cardClass(container)).toMatch(/ticket-unpaid/);
+      expect(cardClass(container)).not.toMatch(
+        /ticket-paid-claimed|border-border/,
+      );
+    });
+
+    it("keeps the plain card when the vendor turned the border off", () => {
+      const { container } = render(
+        <OrderCard
+          order={makeOrder({
+            payment_status: "pending",
+            created_at: minsAgo(0),
+          })}
+          showUnpaidBorder={false}
+        />,
+        wrap,
+      );
+      expect(cardClass(container)).toMatch(/border-border/);
+      expect(cardClass(container)).not.toMatch(/ticket-unpaid/);
+    });
+
+    it("washes a says-paid order blue even with the border setting off", () => {
+      const { container } = render(
+        <OrderCard
+          order={makeOrder({
+            payment_status: "claimed",
+            created_at: minsAgo(0),
+          })}
+          showUnpaidBorder={false}
+        />,
+        wrap,
+      );
+      expect(cardClass(container)).toMatch(/ticket-paid-claimed/);
+    });
+
+    it("lets overdue beat says-paid, says-paid beat aging, aging beat unpaid", () => {
+      const overdue = render(
+        <OrderCard
+          order={makeOrder({
+            payment_status: "claimed",
+            created_at: minsAgo(30),
+          })}
+          agingMin={5}
+          overdueMin={10}
+        />,
+        wrap,
+      );
+      expect(cardClass(overdue.container)).toMatch(/ticket-overdue/);
+      overdue.unmount();
+      const claimedAging = render(
+        <OrderCard
+          order={makeOrder({
+            payment_status: "claimed",
+            created_at: minsAgo(7),
+          })}
+          agingMin={5}
+          overdueMin={10}
+        />,
+        wrap,
+      );
+      expect(cardClass(claimedAging.container)).toMatch(/ticket-paid-claimed/);
+      claimedAging.unmount();
+      const pendingAging = render(
+        <OrderCard
+          order={makeOrder({
+            payment_status: "pending",
+            created_at: minsAgo(7),
+          })}
+          agingMin={5}
+          overdueMin={10}
+        />,
+        wrap,
+      );
+      expect(cardClass(pendingAging.container)).toMatch(/ticket-aging/);
+      expect(cardClass(pendingAging.container)).not.toMatch(/ticket-unpaid/);
+    });
+
+    it.each(["confirmed", "not_required"] as const)(
+      "leaves a %s order plain",
+      (payment_status) => {
+        const { container } = render(
+          <OrderCard
+            order={makeOrder({ payment_status, created_at: minsAgo(0) })}
+          />,
+          wrap,
+        );
+        expect(cardClass(container)).toMatch(/border-border/);
+      },
+    );
+
+    it("never gives a closed order the unpaid border", () => {
+      const { container } = render(
+        <OrderCard
+          order={makeOrder({
+            payment_status: "pending",
+            status: "completed",
+            created_at: minsAgo(0),
+          })}
+        />,
+        wrap,
+      );
+      expect(cardClass(container)).not.toMatch(/ticket-unpaid/);
+    });
   });
 });

@@ -51,6 +51,7 @@ export function renderBoardCard(ctx: CardRenderContext, order: BoardOrder) {
       boothColor={ctx.boothColor.get(order.booth_id)}
       agingMin={boardSettings.aging_min}
       overdueMin={boardSettings.overdue_min}
+      showUnpaidBorder={boardSettings.show_unpaid_border ?? true}
       undoMs={boardSettings.undo_seconds * 1000}
       readyAutoClearMs={readyAutoClearMs(boardSettings)}
       onUndoWindowChange={ctx.onUndoWindowChange}

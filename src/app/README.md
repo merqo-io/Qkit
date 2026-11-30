@@ -48,3 +48,5 @@ Next.js App Router tree — every page, layout, route handler, and PWA manifest 
 `mfa/` is the TOTP enrol/verify page that `requireAdmin()` redirects password-only admins to. `robots.ts` disallows crawling except on production. The root layout hands the proxy nonce to the theme script.
 
 The landing `page.tsx` is the hero (status row, kicker pill, headline, CTA and the sample-board carousel), `<TryIt />` (which renders its own `#how` section) and the closing section with the FAQ. Nav, content and footer share one 1152px box with 20px padding (`CONTAINER`). There is no trust line, pain band, glow or grain.
+
+- Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.
