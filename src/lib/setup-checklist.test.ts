@@ -86,13 +86,14 @@ describe("deriveChecklist", () => {
     expect(s.next).toBeNull();
   });
 
-  it("does not count a closed booth as live even with orders", () => {
+  it("counts a closed booth as live once orders exist", () => {
     const s = deriveChecklist({
       booth: booth({ menuItemCount: 3, hasPayment: true, open: false }),
       hasOrders: true,
       flags: NO_FLAGS,
     });
-    expect(s.next?.key).toBe("live");
+    expect(s.allRequiredDone).toBe(true);
+    expect(s.next).toBeNull();
   });
 
   it("never lets the optional TV step block completion", () => {

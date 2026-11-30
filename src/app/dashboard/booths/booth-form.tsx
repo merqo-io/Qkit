@@ -52,6 +52,8 @@ interface Props {
   // page.tsx, ?mode=event) — never applies once `initial` is set, an
   // existing booth's own saved value always wins.
   eventMode?: boolean;
+  // Stall name from onboarding, so a vendor with no booth is not asked twice.
+  defaultName?: string;
   // What the vendor has on file in paykit, read when the page rendered. It is
   // vendor-wide: the same for every booth, and for one not created yet.
   paymentSetup: PaymentSetup;
@@ -106,11 +108,12 @@ export function BoothForm({
   entitlement,
   vendorSocialLinks,
   eventMode = false,
+  defaultName,
   paymentSetup,
   initial,
 }: Props) {
   const router = useRouter();
-  const [name, setName] = useState(initial?.name ?? "");
+  const [name, setName] = useState(initial?.name ?? defaultName ?? "");
   const [imageUrl, setImageUrl] = useState<string | null>(
     initial?.image_url ?? null,
   );
