@@ -1,7 +1,9 @@
 "use server";
 import { z } from "zod";
 import { headers } from "next/headers";
-import { createServerClient, createServiceClient } from "@/lib/supabase/server";
+import { createServerClient } from "@/lib/supabase/server";
+// eslint-disable-next-line no-restricted-imports -- the preview RPC is service-role only so the per-IP limit cannot be bypassed
+import { createServiceClient } from "@/lib/supabase/server";
 import { clientIp, rateLimitStrict } from "@/lib/rate-limit";
 import { orderSessionId } from "@/lib/order-session";
 import {
