@@ -17,6 +17,9 @@ insert into auth.users (id, instance_id, aud, role, email) values
  ('30000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','service-b@test.local');
 insert into qkit.vendors(id) values
  ('30000000-0000-0000-0000-000000000001'), ('30000000-0000-0000-0000-000000000002');
+-- The daily limit is a Pro setting, so it only binds an entitled vendor.
+insert into qkit.vendor_entitlements (vendor_id, tier, stats_window, issued_at) values
+ ('30000000-0000-0000-0000-000000000001','qkit','90d',now()), ('30000000-0000-0000-0000-000000000002','qkit','90d',now());
 insert into qkit.booths (id, vendor_id, name, is_active, daily_cup_cap) values
  ('30000000-0000-0000-0000-0000000000b1','30000000-0000-0000-0000-000000000001','Morning Cart',true,5);
 
