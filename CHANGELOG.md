@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Help: "Running a service" now explains how to use a second phone or tablet as a kitchen display (the live board already syncs orders and status changes across signed-in devices in real time).
 - Live board: an open order the customer has not paid for now gets a blue border, and an order the customer says they paid gets a blue background wash (overdue red and aging amber still outrank the says-paid wash). Vendors can turn the unpaid border off with "Highlight unpaid orders" in Settings; the says-paid wash is always on. Needs migration `0128_board_settings_show_unpaid_border.sql` applied before the app ships.
 
 ### Changed

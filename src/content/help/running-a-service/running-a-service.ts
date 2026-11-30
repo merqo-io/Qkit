@@ -5,8 +5,8 @@ export const article: HelpArticle = {
   category: "running-a-service",
   title: "Running a service",
   summary:
-    "Work the live board, log walk-up orders, restart the count and show the TV screen.",
-  reviewed: "2026-11-24",
+    "Work the live board, log walk-up orders, restart the count, use a second kitchen screen and show the TV screen.",
+  reviewed: "2026-12-01",
   uiLabels: [
     "Live orders",
     "Incoming",
@@ -35,6 +35,8 @@ export const article: HelpArticle = {
     "Customer screen",
     "Open the screen",
     "Copy the link",
+    "Enable sound",
+    "Notifications",
   ],
   covers: [
     "src/app/dashboard/realtime-order-board.tsx",
@@ -171,6 +173,29 @@ export const article: HelpArticle = {
       type: "link",
       text: "Set a daily item limit in Menu and stock",
       href: "/dashboard/help/menu-and-stock",
+    },
+
+    { type: "heading", level: 2, text: "Use a second screen in the kitchen" },
+    {
+      type: "paragraph",
+      text: "The live board works as a kitchen display. Sign in to qkit on a second phone, tablet or laptop with the same email and password as the counter device. Both devices show the same Live orders, and each new order and each change, such as Start now, Mark Ready or Undo, appears on the other within a moment, with no refresh.",
+    },
+    {
+      type: "steps",
+      items: [
+        "On the second device, open qkit in the browser and sign in with your usual account.",
+        "Open the dashboard. It opens on the live board.",
+        "In the Notifications card in Settings, tap Enable sound on that device so it chimes for new orders.",
+        "Stop the screen from sleeping: raise the screen timeout in the device settings, or keep it on a charger with auto-lock set to Never.",
+      ],
+    },
+    {
+      type: "tip",
+      text: "Signing in on a second device does not sign out the first. The kitchen can tap Start now and Mark Ready while the counter takes walk-up orders.",
+    },
+    {
+      type: "paragraph",
+      text: "Customers need their own screen. Use the Customer screen on a TV or monitor facing the queue, so the kitchen display can stay on the board.",
     },
 
     { type: "heading", level: 2, text: "Show the Customer screen" },
