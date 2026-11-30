@@ -133,6 +133,9 @@ const pad = (s) => s.toFixed(2);
  */
 const WARMUP_S = 0.3;
 
+// A line past this width would run off the 1080px outro card.
+const OUTRO_MAX_CHARS = 40;
+
 export function buildVideoGraph({
   mode,
   videos,
@@ -209,9 +212,13 @@ export function buildVideoGraph({
     `color=c=${BG}:s=${CANVAS_W}x${CANVAS_H}:d=${outroS}:r=${FPS},setsar=1,format=yuv420p,` +
       `drawtext=fontfile='${fontPath}':text='qkit':fontsize=148:` +
       `fontcolor=white:x=(w-text_w)/2:y=h/2-160,` +
-      `drawtext=fontfile='${fontPath}':` +
-      `text='${outroLine}':` +
-      `fontsize=44:fontcolor=0xCBBFB0:x=(w-text_w)/2:y=h/2+40,` +
+      wrapCaption(outroLine, OUTRO_MAX_CHARS)
+        .map(
+          (line, i) =>
+            `drawtext=fontfile='${fontPath}':text='${line}':` +
+            `fontsize=44:fontcolor=0xCBBFB0:x=(w-text_w)/2:y=h/2+${40 + i * 60},`,
+        )
+        .join("") +
       `fade=t=in:st=0:d=0.7[vout]`,
     `[vmain][vout]concat=n=2:v=1:a=0[v]`,
   );

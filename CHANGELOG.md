@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Demo recorder gains the Free-plan scenes `intro`, `rush` and `sold-out-free` (scripts only, no app change).
 - Loading screens (admin, dashboard, mfa, onboarding, booth menu, order status, pay, queue display) use the shared `Skeleton` primitive, and the booth menu uses `ListSkeleton`, instead of hand-rolled pulse blocks. The queue display keeps its plain dark screen and the order ticket and centred-card shapes keep their layouts, as no shared skeleton has those shapes.
 - Walk-up stepper and add buttons, the pager buttons and the board column header row grow to a 44px hit area on touch screens.
 
