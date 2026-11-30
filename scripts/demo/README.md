@@ -54,7 +54,7 @@ loyalty stamps, card payments.
 Shared setup (sign up, onboarding, booth and menu) runs **unrecorded** for every
 scene except `tour` and `setup`, so the clip opens on the interesting part. `setup`
 records the booth and menu itself and only signs up and names the stall unrecorded.
-Onboarding seeds a paused first booth with the Kopi, Teh and Milo sample menu, so shared setup opens that booth and uses the sample menu (the `items` and `arrival` options now apply only to extra booths).
+Onboarding seeds a paused first booth with the Kopi, Teh and Milo sample menu, so shared setup opens that booth and uses the sample menu (the `items` and `arrival` options now apply only to extra booths). A scene that needs other items on the first booth passes `firstMenu`, which removes the sample items and adds its own through the menu editor (`options` does).
 A scene's optional `endLine` in `scenes.mjs` replaces the end card's subtitle.
 
 ## Files
