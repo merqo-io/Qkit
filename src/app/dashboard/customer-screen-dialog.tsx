@@ -14,6 +14,8 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  RadioGroup,
+  RadioGroupItem,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -73,7 +75,7 @@ function ScreenOptions({ booth }: { booth: Booth }) {
         {/* pb-2 on top of the section's space-y-3 puts 20px between the code
             and its button, the same gap as between the dialog's sections. */}
         <div className="flex justify-center pb-2">
-          <div className="rounded-xl border border-border bg-white p-3">
+          <div className="rounded-xl border border-border bg-paper p-3">
             <QRCode
               value={url}
               size={176}
@@ -131,13 +133,17 @@ export function CustomerScreenButton({
       size={size}
       className={cn(
         iconOnly ? "rounded-lg" : "rounded-full",
-        "[@media(pointer:coarse)]:min-w-11",
+        "pointer-coarse:h-11 pointer-coarse:min-w-11",
       )}
       onClick={() => setOpen(true)}
       aria-label="Customer screen"
     >
       <Tv className="size-3.5" />
-      {!iconOnly && <span className="hidden sm:inline">Customer screen</span>}
+      {iconOnly ? (
+        <span className="hidden pointer-coarse:inline">Customer screen</span>
+      ) : (
+        <span className="hidden sm:inline">Customer screen</span>
+      )}
     </Button>
   );
 
@@ -161,29 +167,27 @@ export function CustomerScreenButton({
             </DialogDescription>
           </DialogHeader>
           {booths.length > 1 && (
-            <div
-              role="radiogroup"
+            <RadioGroup
               aria-label="Booth"
+              value={booth.id}
+              onValueChange={setChosenId}
               className="flex flex-wrap gap-2"
             >
               {booths.map((b) => (
-                <button
+                <label
                   key={b.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={b.id === booth.id}
-                  onClick={() => setChosenId(b.id)}
                   className={cn(
-                    "min-h-11 rounded-full border px-4 text-sm font-medium transition-colors",
+                    "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                     b.id === booth.id
                       ? "border-primary bg-primary/10 text-primary"
                       : "border-border text-muted-foreground",
                   )}
                 >
+                  <RadioGroupItem value={b.id} />
                   {b.name}
-                </button>
+                </label>
               ))}
-            </div>
+            </RadioGroup>
           )}
           {open && <ScreenOptions booth={booth} />}
         </DialogContent>

@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Landing "Try it" story renders the shared `DeviceStory` from `@merqo/ui` instead of its own copy of the two-device shell. No visual or behaviour change.
+
 ### Fixed
 
 - Walk-up order: sold-out items show disabled and marked "Sold out" instead of being rejected on submit, and the empty-order hint no longer says "left". A new "Mark sold out" / "Back in stock" shortcut on each menu card flips an item without leaving the live board.
@@ -20,7 +24,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Shared `@merqo/ui` is now v0.62.1. The About Merqo copy says qkit is running in a pilot, marks the other kits "In build", lists printkit and drops the one-sign-in sentence, and the shared footer and landing nav tap targets are at least 44px.
+- Shared `@merqo/ui` structure, second batch: the page titles on Live orders, Menu, New booth, Set up for an event, Edit booth, the User guide and each help article use `PageHeader` (the Live orders, User guide and help article titles are now `text-3xl` at every width instead of `text-4xl` from `sm`; Menu's was `text-2xl`, so it grows a size). The unsaved-changes prompt uses the shared `useLeaveGuard` with the same wording, so a link to another site now asks too. The customer screen's booth picker is the shared `RadioGroup`: each booth shows a radio dot beside its name instead of a plain pill. The Customer screen icon button on a booth card shows its name on touch screens and is 44px tall there. "Pause booth" confirms through the shared `ConfirmDialog` with the same copy and 3-second hold. Left as they were, with a big branded or centred heading by design: the queue display, the booth QR poster, the customer order pages (`o/[code]`, pay, order status, expired code), onboarding, MFA and the admin vendor page (its title carries status chips).
+- Adopted more shared `@merqo/ui` components: the reset-password form (`ResetPasswordForm`), the admin and dashboard 404 pages (`NotFound`), the board's no-booths, all-caught-up and empty-column states (`EmptyState`), and the Save buttons on the banner, booth, menu, onboarding and feedback forms (`AsyncSubmitButton`, now with a spinner and `aria-busy` while saving). Reset-password now follows the shared form: the heading is an `h2` (was `h1`), the ready state has a "Back to sign in" link, the password fields have no placeholder dots, validation runs on submit and the button is no longer disabled while the fields are empty, and every panel is left-aligned. The "Checking your reset link" line is announced as a status.
+- Touch: the booth list's QR and copy-link icons and the board's settings link show a text label on touch devices instead of relying on a hover tooltip; the booth colour dots no longer rely on a hover-only `title`.
+- Shared `@merqo/ui` is now v0.64.1 (commit `855c2fd`; the release only makes `authErrorMessage` match rate-limit and network messages on word boundaries), replacing local time, money and polling code: dates and times use `formatTime`, `formatDate`, `formatShortDate` and `startOfSgDay`; CSV prices use `parseDollarsToCents` (so `S$1.80` and `1,234.50` now import); chart axes use `formatMoneyCompact`; the local `usePolling` is gone.
+- The order page's "Last checked" time and a booking's event date now always show Singapore time and the shared format (`1:30 pm`, `1 Sep 2026` instead of the device's locale format).
+- The printer status and the menu's stock counts refresh through `usePolling`: they pause on a hidden tab and also refresh when the window regains focus.
+- Colour literals are now theme tokens (`--solid-foreground`, `--scrim`, `--paper` for QR frames, shadow tokens), and `--gold` and `--gold-foreground` exist for the shared gold badge. The booth on/off control and the menu section name field are 44px on touch devices, and booth colour dots are labelled for screen readers.
+- The About Merqo copy says qkit is running in a pilot, marks the other kits "In build", lists printkit and drops the one-sign-in sentence, and the shared footer and landing nav tap targets are at least 44px.
 - Demo clips: the trailer's tv-screen cut shows the ticket flipping to Ready for pickup under its caption, and the batch clip drops the idle stretch so "Mark all ready" opens on the populated Preparing list.
 - Demo clips: the Go live caption now lands with the Go live card (held 3.9s), "Start all" holds 3.75s, `come-back` captions follow the footage, and the dev origin and prices are blurred so no frame shows `localhost` or a price; the trailer opens on a settled frame.
 - Demo `setup` scene (Instagram Ep 2): holds the sample menu longer, cuts the board loading skeleton and records with the paykit mock up so the Go live payment row is ticked.
@@ -28,6 +39,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Landing page: the Pro card shows a live "N of 20 spots left" Founders block from merqo, hidden when the offer is closed, sold out or the catalog is unavailable. Pin @merqo/ui v0.65.0.
 - First-time onboarding now creates one paused booth named after the stall with three sample drinks and sends the vendor straight to that booth's Go live page, where a new "Open for orders" step opens it. Vendors who already have a booth are unaffected, and if seeding fails they land on the dashboard as before.
 - A setup checklist on the dashboard shows each step (booth, menu, payment, go live, test order, optional TV), which are done, and a link to the next one. It hides when the steps are done or when you tap Hide. The booths tour now points at it.
 - The booth form explains Name & photo, Opening hours and Social links with tap-to-open hints, and the Pickup hint now says when to turn the kiosk on.

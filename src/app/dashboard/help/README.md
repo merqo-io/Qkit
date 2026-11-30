@@ -4,6 +4,8 @@
 
 The vendor user guide at `/dashboard/help`. It lives inside the dashboard, not on the public site, so it can name plans and limits and stays out of search engines (`robots: { index: false }`). `src/proxy.ts` already sends a signed-out visitor to `/login`.
 
+The page title is the shared `PageHeader` h1 (title, optional description and action).
+
 ## Contents
 
 - `layout.tsx` — `HelpLayout({ children })`: two columns on `lg+` (sticky sidebar, content). Builds the sidebar data and the search index on the server and passes them as plain props.

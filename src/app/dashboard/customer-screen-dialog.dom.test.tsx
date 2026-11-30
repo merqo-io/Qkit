@@ -122,6 +122,56 @@ describe("CustomerScreenButton", () => {
     );
   });
 
+  it("switches booth by touch on the label row", async () => {
+    render(
+      <CustomerScreenButton booths={[KOPI, TEH]} defaultBoothId={TEH.id} />,
+    );
+    const user = await openDialog();
+
+    await user.pointer({
+      keys: "[TouchA]",
+      target: screen.getByRole("radio", { name: KOPI.name }),
+    });
+
+    expect(screen.getByRole("radio", { name: KOPI.name })).toBeChecked();
+    expect(screen.getByTestId("qr")).toHaveAttribute(
+      "data-value",
+      urlFor(KOPI.id),
+    );
+  });
+
+  it("switches booth with the arrow keys", async () => {
+    render(
+      <CustomerScreenButton booths={[KOPI, TEH]} defaultBoothId={KOPI.id} />,
+    );
+    const user = await openDialog();
+
+    await user.click(screen.getByRole("radio", { name: KOPI.name }));
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("radio", { name: TEH.name })).toHaveFocus();
+    await user.keyboard(" ");
+
+    expect(screen.getByRole("radio", { name: TEH.name })).toBeChecked();
+    expect(screen.getByTestId("qr")).toHaveAttribute(
+      "data-value",
+      urlFor(TEH.id),
+    );
+  });
+
+  it("names an icon-only trigger in text on touch screens", () => {
+    render(<CustomerScreenButton booths={[KOPI]} iconOnly />);
+    const trigger = screen.getByRole("button", { name: "Customer screen" });
+    expect(trigger).toHaveTextContent("Customer screen");
+    expect(trigger.querySelector("span")).toHaveClass(
+      "hidden",
+      "pointer-coarse:inline",
+    );
+    expect(trigger).toHaveClass(
+      "pointer-coarse:h-11",
+      "pointer-coarse:min-w-11",
+    );
+  });
+
   it("falls back to the first booth when none is selected", async () => {
     render(<CustomerScreenButton booths={[KOPI, TEH]} />);
     await openDialog();

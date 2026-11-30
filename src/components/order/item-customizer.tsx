@@ -153,7 +153,7 @@ function CustomizerBody({
             className="object-contain"
           />
           {/* Keep the sheet's close button legible over a bright photo. */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-black/25 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-scrim/25 to-transparent" />
         </div>
       )}
       <SheetHeader>

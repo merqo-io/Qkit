@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { useUnsavedChanges } from "./use-unsaved-changes";
+import { useLeaveGuard } from "@merqo/ui";
+import { UNSAVED_CHANGES_MESSAGE } from "./leave-message";
 
 function Form({ dirty, onLeave }: { dirty: boolean; onLeave: () => void }) {
-  const confirmLeave = useUnsavedChanges(dirty);
+  const confirmLeave = useLeaveGuard(dirty, UNSAVED_CHANGES_MESSAGE);
   return (
     <div>
       <a href="/another-page">Booths</a>
@@ -24,7 +25,7 @@ function clickAllowed(name: string): boolean {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("useUnsavedChanges", () => {
+describe("useLeaveGuard with the qkit message", () => {
   it("lets every click through while nothing has changed", () => {
     const confirm = vi.spyOn(window, "confirm");
     const onLeave = vi.fn();
@@ -49,13 +50,20 @@ describe("useUnsavedChanges", () => {
     expect(clickAllowed("Booths")).toBe(true);
   });
 
-  it("does not ask about a jump within the page or a link off the site", () => {
+  it("does not ask about a jump within the page", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<Form dirty onLeave={vi.fn()} />);
 
     expect(clickAllowed("Jump")).toBe(true);
-    expect(clickAllowed("Elsewhere")).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("also asks before a link to another site, with the qkit message", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<Form dirty onLeave={vi.fn()} />);
+
+    expect(clickAllowed("Elsewhere")).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(UNSAVED_CHANGES_MESSAGE);
   });
 
   it("asks before a button that leaves in code", () => {

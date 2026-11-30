@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Plus, Settings as SettingsIcon, Store } from "lucide-react";
+import { PageHeader } from "@merqo/ui";
 import {
   Button,
   cn,
@@ -117,61 +118,60 @@ export function BoardHeader({
   visibleCount: number;
 }) {
   return (
-    <div
+    <PageHeader
       data-tour="order-board"
-      className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
-    >
-      <div>
-        <h1 className="font-display text-3xl font-semibold leading-none sm:text-4xl">
-          Live orders
-        </h1>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <BoothHeaderControl
-          booths={booths}
-          selectedBooth={selectedBooth}
-          activeBoothCount={activeBoothCount}
-          boothIsActive={boothIsActive}
-          onToggle={onToggleBooth}
-          onOpenDialog={onOpenBoothDialog}
-        />
-        <CustomerScreenButton
-          booths={booths}
-          defaultBoothId={selectedBooth?.id}
-        />
-        <Button
-          variant="default"
-          className={HEADER_BUTTON}
-          onClick={onNewOrder}
-          aria-label="New order"
-          data-tour="new-order"
-        >
-          <Plus className="size-3.5" />
-          {/* Same fix as the booth-status button above: one label child,
+      title="Live orders"
+      action={
+        <div className="flex flex-wrap items-center gap-2">
+          <BoothHeaderControl
+            booths={booths}
+            selectedBooth={selectedBooth}
+            activeBoothCount={activeBoothCount}
+            boothIsActive={boothIsActive}
+            onToggle={onToggleBooth}
+            onOpenDialog={onOpenBoothDialog}
+          />
+          <CustomerScreenButton
+            booths={booths}
+            defaultBoothId={selectedBooth?.id}
+          />
+          <Button
+            variant="default"
+            className={HEADER_BUTTON}
+            onClick={onNewOrder}
+            aria-label="New order"
+            data-tour="new-order"
+          >
+            <Plus className="size-3.5" />
+            {/* Same fix as the booth-status button above: one label child,
               not two, so gap-2 doesn't add space between "New" and the
               span on top of the span's own leading space. */}
-          <span>
-            New<span className="hidden sm:inline"> order</span>
-          </span>
-        </Button>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              asChild
-              variant="outline"
-              size="icon"
-              className="hidden rounded-full sm:inline-flex"
-            >
-              <Link href="/dashboard/settings" aria-label="Board settings">
-                <SettingsIcon className="size-3.5" />
-              </Link>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Board settings</TooltipContent>
-        </Tooltip>
-        <ScreenSizeControl screen="board" />
-        <ActiveCountPill idle={idle} count={visibleCount} />
-      </div>
-    </div>
+            <span>
+              New<span className="hidden sm:inline"> order</span>
+            </span>
+          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                asChild
+                variant="outline"
+                size="icon"
+                className="hidden rounded-full sm:inline-flex pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:w-auto pointer-coarse:gap-1.5 pointer-coarse:px-3"
+              >
+                <Link href="/dashboard/settings" aria-label="Board settings">
+                  <SettingsIcon className="size-3.5" />
+                  <span className="hidden text-xs font-semibold pointer-coarse:inline">
+                    Settings
+                  </span>
+                </Link>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Board settings</TooltipContent>
+          </Tooltip>
+          <ScreenSizeControl screen="board" />
+          <ActiveCountPill idle={idle} count={visibleCount} />
+        </div>
+      }
+    />
   );
 }

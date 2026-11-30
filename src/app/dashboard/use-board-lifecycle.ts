@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { usePolling } from "@/hooks/use-polling";
+import { usePolling } from "@merqo/ui";
 import type { BoardSettings } from "@/lib/types";
 import {
   sweepReadyOrders,

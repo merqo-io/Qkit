@@ -95,6 +95,30 @@ beforeEach(() => {
 });
 
 describe("MenuManager save", () => {
+  it("renders the page title as the h1 with the CSV help beside it and the import and export actions", () => {
+    render(
+      <MenuManager
+        vendorId="v1"
+        boothId={BOOTH_ID}
+        boothName="Kopitiam Cart"
+        entitlement={ENTITLEMENT}
+        initialItems={[makeItem()]}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Menu" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "CSV column format" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Export CSV" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Import CSV" }),
+    ).toBeInTheDocument();
+  });
+
   it("saves the current items and navigates back to the booth on success", async () => {
     const user = userEvent.setup();
     render(
@@ -116,6 +140,33 @@ describe("MenuManager save", () => {
     );
     expect(toastSuccess).toHaveBeenCalledWith("Menu saved");
     expect(routerReplace).toHaveBeenCalledWith(`/dashboard/booths/${BOOTH_ID}`);
+  });
+
+  it("saves once per submit and shows the pending state meanwhile", async () => {
+    let finish!: (result: { success: boolean }) => void;
+    saveMenuItems.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <MenuManager
+        vendorId="v1"
+        boothId={BOOTH_ID}
+        boothName="Kopitiam Cart"
+        entitlement={ENTITLEMENT}
+        initialItems={[makeItem()]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Save menu" }));
+    const pending = (
+      await screen.findAllByRole("button", { name: "Saving…" })
+    ).find((button) => button.getAttribute("aria-busy") === "true");
+    expect(pending).toBeDisabled();
+    finish({ success: true });
+    await waitFor(() => expect(routerReplace).toHaveBeenCalled());
+    expect(saveMenuItems).toHaveBeenCalledTimes(1);
   });
 
   it("routes to the QR page instead, on a new booth's first menu save", async () => {
@@ -322,6 +373,42 @@ describe("MenuManager CSV import", () => {
 
     expect(await screen.findByText("Teh O")).toBeInTheDocument();
     expect(toastSuccess).toHaveBeenCalledWith("Imported 1 item");
+  });
+
+  it("asks before an internal link while the menu has unsaved changes, and not after a save", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(
+      <>
+        <a href="/dashboard/plan">Plan</a>
+        <MenuManager
+          vendorId="v1"
+          boothId={BOOTH_ID}
+          boothName="Kopitiam Cart"
+          entitlement={ENTITLEMENT}
+          initialItems={[]}
+        />
+      </>,
+    );
+    await user.upload(
+      screen.getByLabelText("Import CSV"),
+      csvFile("name,description,price,cost,available\nTeh O,,1.20,,true"),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Add to menu" }),
+    );
+
+    await user.click(screen.getByRole("link", { name: "Plan" }));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(confirm).toHaveBeenCalledWith(
+      "You have changes that are not saved. Leave without saving?",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Save menu" }));
+    await waitFor(() => expect(routerReplace).toHaveBeenCalled());
+    await user.click(screen.getByRole("link", { name: "Plan" }));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
   });
 
   it("shows the description in the preview, not just name and price", async () => {

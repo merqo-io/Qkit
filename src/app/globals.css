@@ -41,6 +41,19 @@
   --success-text: oklch(0.42 0.12 154.6);
   --warning: oklch(0.65 0.19 55);
   --warning-text: oklch(0.45 0.17 55);
+  /* Solid gold badge fill; the foreground is ink, as on --primary. */
+  --gold: oklch(0.82 0.15 88);
+  --gold-foreground: oklch(0.21 0.014 67.2);
+  /* Light text for saturated fills and photo scrims, and the ink that darkens
+     a photo or a progress track. Fixed across modes: a fill or a photo does
+     not invert with the theme. */
+  --solid-foreground: oklch(0.99 0.012 86.9);
+  --scrim: oklch(0.2 0.014 67.2);
+  /* A QR code stays dark on light in both modes or scanners fail it. */
+  --paper: oklch(0.99 0.012 86.9);
+  --shadow-card-lift: 0 12px 28px -20px oklch(0.4 0.06 45 / 0.4);
+  --shadow-ticket-lift: 0 18px 40px -24px oklch(0.4 0.06 45 / 0.45);
+  --shadow-bar-lift: 0 -12px 28px -20px oklch(0.4 0.06 45 / 0.4);
   --border: oklch(0.74 0.03 70);
   --input: oklch(0.59 0.02 72);
   /* Ink, not brand: at the 50% the shadcn primitives draw it, khaki falls
@@ -98,6 +111,14 @@
   --success-text: oklch(0.78 0.13 154.6);
   --warning: oklch(0.76 0.19 55);
   --warning-text: oklch(0.78 0.15 55);
+  --gold: oklch(0.78 0.15 88);
+  --gold-foreground: oklch(0.2 0.014 67.2);
+  --solid-foreground: oklch(0.99 0.012 86.9);
+  --scrim: oklch(0.2 0.014 67.2);
+  --paper: oklch(0.99 0.012 86.9);
+  --shadow-card-lift: 0 12px 28px -20px oklch(0.4 0.06 45 / 0.4);
+  --shadow-ticket-lift: 0 18px 40px -24px oklch(0.4 0.06 45 / 0.45);
+  --shadow-bar-lift: 0 -12px 28px -20px oklch(0.4 0.06 45 / 0.4);
   --border: oklch(0.36 0.02 55);
   --input: oklch(0.61 0.02 55);
   --ring: var(--foreground);
@@ -148,6 +169,11 @@
   --text-color-success: var(--success-text);
   --color-warning: var(--warning);
   --text-color-warning: var(--warning-text);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-solid-foreground: var(--solid-foreground);
+  --color-scrim: var(--scrim);
+  --color-paper: var(--paper);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

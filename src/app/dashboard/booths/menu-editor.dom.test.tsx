@@ -522,6 +522,9 @@ describe("MenuEditor sections", () => {
     render(<HostSections />);
     await user.click(screen.getByRole("button", { name: "Add section" }));
     expect(screen.getByPlaceholderText("Section name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Section name")).toHaveClass(
+      "pointer-coarse:h-11",
+    );
     expect(
       screen.getByRole("button", { name: "Reorder section" }),
     ).toBeInTheDocument();

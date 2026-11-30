@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePolling } from "@merqo/ui";
 import {
   holdCart,
   readAvailability,
@@ -57,20 +58,19 @@ export function useCartAvailability(
     return () => clearTimeout(timer);
   }, [boothId, enabled, linesKey]);
 
-  useEffect(() => {
-    if (!enabled) return;
-    const timer = setInterval(() => {
-      if (document.visibilityState !== "visible") return;
+  usePolling(
+    async () => {
       session.current ??= holdSessionId(boothId);
       const request = ++newest.current;
-      readAvailability(boothId, session.current)
-        .then((next) => {
-          if (next && request === newest.current) setAvailability(next);
-        })
-        .catch(() => undefined);
-    }, REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [boothId, enabled]);
+      try {
+        const next = await readAvailability(boothId, session.current);
+        if (next && request === newest.current) setAvailability(next);
+      } catch {
+        // The next interval retries; the shown counts stay as they were.
+      }
+    },
+    { intervalMs: REFRESH_MS, enabled, refetchOnFocus: true },
+  );
 
   return {
     availability,

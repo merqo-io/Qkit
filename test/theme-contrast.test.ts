@@ -38,3 +38,34 @@ describe.each(Object.entries(themeModes(css)))(
     );
   },
 );
+
+describe.each(Object.entries(themeModes(css)))(
+  "qkit %s gold badge",
+  (_mode, tokens) => {
+    it("gold-foreground meets AA on gold", () => {
+      expect(
+        contrast(
+          parseOklch(tokens["--gold-foreground"]),
+          parseOklch(tokens["--gold"]),
+        ),
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+  },
+);
+
+describe.each(Object.entries(themeModes(css)))(
+  "qkit %s solid-fill text",
+  (_mode, tokens) => {
+    it.each(["--status-payment-claimed", "--destructive"])(
+      "solid-foreground meets AA on %s",
+      (fill) => {
+        expect(
+          contrast(
+            parseOklch(tokens["--solid-foreground"]),
+            parseOklch(tokens[fill]),
+          ),
+        ).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+  },
+);

@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-const { getUser, nav } = vi.hoisted(() => ({
+const { getUser, nav, fetchPlanCatalog } = vi.hoisted(() => ({
+  fetchPlanCatalog: vi.fn(),
   getUser: vi.fn(),
   nav: vi.fn(),
 }));
@@ -45,11 +46,50 @@ vi.mock("@/components/landing/landing-cta", () => ({
 vi.mock("@merqo/ui", async (original) => ({
   ...(await original<typeof import("@merqo/ui")>()),
   BackToTop: () => null,
+  fetchPlanCatalog,
 }));
 import LandingPage from "./page";
 beforeEach(() => {
   vi.clearAllMocks();
   getUser.mockResolvedValue({ data: { user: null } });
+  fetchPlanCatalog.mockResolvedValue(null);
+});
+
+const founders = (over: object) => ({
+  plans: [],
+  founders: {
+    cap: 20,
+    spots_left: 7,
+    closes_at: "2027-01-31T15:59:59Z",
+    open: true,
+    ...over,
+  },
+});
+
+describe("founders spots block", () => {
+  it("shows the live count when the offer is open", async () => {
+    fetchPlanCatalog.mockResolvedValue(founders({}));
+    render(await LandingPage());
+    expect(screen.getByText("7 of 20 spots left")).toBeInTheDocument();
+    expect(screen.getByText("S$19.90/month")).toBeInTheDocument();
+  });
+  it.each([
+    ["catalog failed", null],
+    ["founders absent", { plans: [] }],
+    ["founders null", { plans: [], founders: null }],
+    ["offer closed", founders({ open: false })],
+    ["sold out", founders({ spots_left: 0 })],
+  ])("renders nothing when %s", async (_n, catalog) => {
+    fetchPlanCatalog.mockResolvedValue(catalog);
+    render(await LandingPage());
+    expect(screen.queryByText(/spots left/)).not.toBeInTheDocument();
+    expect(screen.getByText("S$19.90/month")).toBeInTheDocument();
+  });
+  it("survives a rejected catalog fetch", async () => {
+    fetchPlanCatalog.mockRejectedValue(new Error("down"));
+    render(await LandingPage());
+    expect(screen.getByText("S$19.90/month")).toBeInTheDocument();
+  });
 });
 
 describe("public landing page", () => {

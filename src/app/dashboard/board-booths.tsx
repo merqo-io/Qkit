@@ -104,7 +104,7 @@ export function BoothToggle({
             onClick={() => onChange(!active)}
             aria-label={look.ariaLabel}
             className={cn(
-              "h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold",
+              "h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold pointer-coarse:h-11",
               look.className,
             )}
           >
@@ -174,7 +174,8 @@ export function BoothRow({
         <span
           className="size-2 shrink-0 rounded-full"
           style={{ backgroundColor: color }}
-          title={boothDotTitle(b.name)}
+          role="img"
+          aria-label={boothDotTitle(b.name)}
         />
       )}
       <span className="min-w-0 flex-1 truncate font-medium">{b.name}</span>

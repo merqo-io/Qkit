@@ -7,7 +7,7 @@ pickup status.
 ## Stack
 
 Next.js 16 App Router, React 19, strict TypeScript, Tailwind v4, shadcn/Radix,
-React Hook Form, Zod, Supabase Auth/Postgres/Realtime, and the shared `@merqo/ui` (pinned at v0.62.1)
+React Hook Form, Zod, Supabase Auth/Postgres/Realtime, and the shared `@merqo/ui` (pinned at v0.64.1)
 package. Use `package.json` and `pnpm-lock.yaml` for exact versions.
 The app runs Next.js 16.4.6, which clears GHSA-mfr8-8qww-v76h.
 
@@ -15,7 +15,7 @@ The shared UI dependency is pinned to a reviewed immutable Git commit. Its
 exact archive identity is approved for package preparation in
 `pnpm-workspace.yaml`; update that permission alongside the dependency and
 lockfile when adopting a new shared UI revision. The current revision is the
-commit that is `v0.42.1`, which supplies the `PageHeader`, `SegmentedControl`, `StatCard`, `ConfirmDialog` and `TierChip` that qkit now uses in place of local copies, on top of the User guide nav icon and `tierLabel` (the stored `qkit` tier reads "Pro") from `v0.41.0`. Since `v0.39.0` it has the `PricingLadder` the plan page renders.
+commit `855c2fd421514bb0c11feff2194302ec38a1d47e` (`v0.64.1`), which supplies the `PageHeader` (the dashboard page titles, including Live orders, Menu, the booth forms and the User guide), `useLeaveGuard` (the unsaved-changes prompt), the `RadioGroup` behind the customer screen's booth picker, `SegmentedControl`, `StatCard`, `ConfirmDialog` and `TierChip` that qkit now uses in place of local copies, on top of the User guide nav icon and `tierLabel` (the stored `qkit` tier reads "Pro") from `v0.41.0`. Since `v0.39.0` it has the `PricingLadder` the plan page renders.
 Since `v0.34.2` it treats a Next.js `redirect()` from a server
 action as navigation, so the dashboard's Sign out no longer flashes
 "NEXT_REDIRECT". Since `v0.34.0` it has `DataCollectionNotice`, the PDPA
@@ -113,7 +113,7 @@ function.
 | `/admin`                                       | qkit administrator | Vendor and platform administration                                                                                       |
 | `/api/merqo/*`, `/api/printkit/*`, `/api/v1/*` | Integrations       | Independently authenticated endpoints                                                                                    |
 
-The public landing page `/` ends with the "Try it" story and a closing section; the story's bottom spacing is tied to the closing section's padding so the gaps above and below the divider match (see `src/components/landing/journey/README.md`).
+The public landing page `/` ends with the "Try it" story and a closing section. The story's two-device shell is the shared `DeviceStory` from `@merqo/ui`; qkit keeps the screens, reducer and copy (see `src/components/landing/journey/README.md`).
 
 ## Payments and notifications
 
@@ -197,6 +197,8 @@ cup counters run with bounded concurrency and cannot fail the board.
 
 ## Security headers and MFA
 
+The admin and dashboard `not-found` pages, the reset-password form and the board empty states render the shared `NotFound`, `ResetPasswordForm` and `EmptyState`; pending Save buttons use `AsyncSubmitButton`.
+
 The public `/faq` page (`src/app/faq/`) is `@merqo/ui`'s `FaqPage` with qkit's own copy, nav and footer.
 
 Dashboard destructive and clipboard actions use the shared `@merqo/ui` components: deleting a booth is a `ConfirmDialog` with a `consequence` and a `confirmPhrase` (the booth name), reversible changes offer `undoToast`, links are copied with `CopyButton`, CSV and PNG saves go through `downloadBlob` or `DownloadButton`, and the completed-orders filter is a `SearchField`.
@@ -205,7 +207,7 @@ Dashboard destructive and clipboard actions use the shared `@merqo/ui` component
 
 ## Lint
 
-`eslint.config.mjs` consumes the shared `@merqo/ui/eslint` preset (comment and directive hygiene, size and complexity limits, no colour literals or em dashes in `src`) and turns on `merqoNoLocalCopies()` (the `allow` list names the thin wrappers that bind qkit config, plus the admin and dashboard `not-found` pages that render inside a layout shell) and keeps the local temporal-dead-zone `no-use-before-define` rule. `eslint.config.test.ts` asserts the key rules stay at `error`. The baseline blocks in the config list the files that exceed the size or complexity limits; the split-long-files task shrinks them. Colour literals are allowed only in `src/lib/brand.tsx` and `src/app/global-error.tsx`.
+`eslint.config.mjs` consumes the shared `@merqo/ui/eslint` preset (comment and directive hygiene, size and complexity limits, no colour literals or em dashes in `src`) and turns on `merqoNoLocalCopies()` (the `allow` list names the thin wrappers that bind qkit config) and keeps the local temporal-dead-zone `no-use-before-define` rule. `eslint.config.test.ts` asserts the key rules stay at `error`. The baseline blocks in the config list the files that exceed the size or complexity limits; the split-long-files task shrinks them. Colour literals are allowed only in `src/lib/brand.tsx` and `src/app/global-error.tsx`.
 
 Staging printing rehearsal: [candidate QA and release prerequisites](docs/meta/2026-10-27-staging-print-qa.md).
 

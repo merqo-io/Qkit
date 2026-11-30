@@ -27,15 +27,16 @@ order-status page.
   thrown/rejected handler, stays `true` while the handler is in flight, `error`
   stays `null` on success and is set (with `run` still re-throwing) on a
   rejection, and `reset()` clears a stale `error`.
-- `use-unsaved-changes.ts` — `useUnsavedChanges(dirty)`: while a form is
-  dirty, raises the browser's leave prompt on unload and asks before a click
-  on a link to another page of the app goes through (caught on the document,
-  since the App Router has no navigation blocker). Returns `confirmLeave()`
-  for a button that navigates in code. Does not cover the Back button. Used
-  by the booth form and the menu manager.
-- `use-unsaved-changes.dom.test.tsx` — clean and dirty clicks, stay and leave,
-  in-page and off-site links left alone, the code-navigation check, and the
-  unload prompt only while dirty.
+- `leave-message.ts` — `UNSAVED_CHANGES_MESSAGE`, the confirm text the booth
+  form and the menu manager pass to the shared `useLeaveGuard` from
+  `@merqo/ui` (which replaced the local `useUnsavedChanges`). While a form is
+  dirty it raises the browser's leave prompt on unload and asks before a click
+  on a link to another page, on this site or another; `confirmLeave()` covers
+  a button that navigates in code. The Back button is not covered.
+- `leave-guard.dom.test.tsx` — `useLeaveGuard` with the qkit message: clean and
+  dirty clicks, stay and leave, in-page links left alone, off-site links
+  asked about, the code-navigation check, and the unload prompt only while
+  dirty.
 - `use-cart.ts` — `useCart()`: the basket both order forms build (the
   customer's page and the staff walk-up dialog). Returns `{ cart, setCart,
 entries, items, add, increment, decrement }`: lines keyed by item plus
@@ -59,16 +60,6 @@ entries, items, add, increment, decrement }`: lines keyed by item plus
 - `use-now.dom.test.tsx` — SSR renders `null` without calling `Date.now()`;
   the clock is set on mount and ticks per interval; `enabled=false` sets it
   once without ticking.
-- `use-polling.ts` — `usePolling(tick, { intervalMs, enabled })`: runs `tick` on
-  an interval only while the tab is visible, pausing on `visibilitychange` when
-  hidden and firing an immediate tick when the tab regains focus (also covers
-  the SSR/hydration gap). `tick` is held in a ref so a fresh closure per render
-  doesn't force a resubscribe — only `intervalMs`/`enabled` do. Shared by the
-  customer order-status and payment pollers, which previously carried their own
-  copies of this logic.
-- `use-polling.test.tsx` — fake-timer tests: no-op while disabled, immediate +
-  interval ticks while visible, silence while hidden, immediate tick on
-  visibility regain, and cleanup on unmount.
 - `use-realtime-orders.ts` — `useRealtimeOrders(boothIds, initialOrders, onInsert?, onChange?)`
   returns `{ orders, status }` (`RealtimeStatus = "connecting" | "connected" |
 "disconnected"`). Subscribes to a Supabase Realtime `postgres_changes` channel
@@ -103,7 +94,7 @@ refreshCups }`: keeps the board's per-booth "N/cap items" count current by
   secret),
   `none` (no printer set up), or `printer` with its name and whether it is
   online. `none` and `printer` also carry `manageUrl`, the printkit page for
-  this booth's printer as printkit names it, or null. It polls qkit's own `/api/printkit/printer-status` route every 30
+  this booth's printer as printkit names it, or null. It polls (shared `usePolling`, also on window focus) qkit's own `/api/printkit/printer-status` route every 30
   seconds rather than calling printkit directly, because the printkit bearer
   secret must never reach the browser. It replaced a realtime presence
   subscription that only a Bluetooth bridge could ever feed: printkit now
@@ -127,9 +118,10 @@ refreshCups }`: keeps the board's per-booth "N/cap items" count current by
   `BOARD_ORDER_COLUMNS` from `@/lib/orders`, and the `BoardOrder` type from
   `@/lib/types`. It is consumed by the vendor dashboard's realtime order board
   to keep the board in sync without a full page reload.
-- `use-polling.ts` and `use-now.ts` have no app-specific dependencies; they are
-  consumed by the customer-facing order-status and payment-tracking pages to
-  drive periodic status checks and live countdown/elapsed-time display.
+- `use-now.ts` has no app-specific dependencies; it is consumed by the
+  customer-facing order-status and payment-tracking pages for live
+  countdown/elapsed-time display. Periodic status checks use `usePolling` from
+  `@merqo/ui`.
 - `use-cart.ts` imports `cartKey`/`sumOptionDeltas` from `@/lib/cart`; it is
   consumed by `@/components/order/order-form.tsx` and the dashboard's
   `walkup-order-dialog.tsx`.

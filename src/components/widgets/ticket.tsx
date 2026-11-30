@@ -3,8 +3,7 @@ import { cn } from "@merqo/ui/primitives";
 const SHADOW_CLASS = {
   none: "",
   flat: "shadow-[0_2px_0_0_var(--color-border)]",
-  lifted:
-    "shadow-[0_2px_0_0_var(--color-border),0_18px_40px_-24px_oklch(0.4_0.06_45/0.45)]",
+  lifted: "shadow-[0_2px_0_0_var(--color-border),var(--shadow-ticket-lift)]",
 } as const;
 
 interface TicketProps extends React.HTMLAttributes<HTMLElement> {

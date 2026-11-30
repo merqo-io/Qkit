@@ -45,8 +45,8 @@ function boothStatus(booth: Pick<BoothRow, "paused" | "is_active">) {
   return { label: "Paused", className: "text-muted-foreground" };
 }
 
-// Names an icon-only button on hover, since the icon alone does not say what it
-// does.
+// Names an icon-only button on hover and keyboard focus. Touch devices get the
+// visible TOUCH_LABEL text instead.
 function IconTip({
   label,
   children,
@@ -61,6 +61,9 @@ function IconTip({
     </Tooltip>
   );
 }
+
+// A tooltip needs hover, so on a touch device the control names itself in text.
+const TOUCH_LABEL = "hidden pointer-coarse:inline";
 
 const subscribeNever = () => () => {};
 
@@ -125,7 +128,7 @@ export function BoothList({
               <p className="text-sm text-muted-foreground">
                 {booth.itemCount} item{booth.itemCount === 1 ? "" : "s"}
               </p>
-              <div className="mt-auto flex gap-2">
+              <div className="mt-auto flex flex-wrap gap-2">
                 <Button
                   asChild
                   size="sm"
@@ -141,20 +144,21 @@ export function BoothList({
                     asChild
                     size="sm"
                     variant="outline"
-                    className="rounded-lg"
+                    className="rounded-lg pointer-coarse:h-11 pointer-coarse:min-w-11"
                     aria-label="Booth QR code"
                   >
                     <Link href={`/dashboard/booths/${booth.id}/qr`}>
                       <QrCode className="size-3.5" />
+                      <span className={TOUCH_LABEL}>QR code</span>
                     </Link>
                   </Button>
                 </IconTip>
                 <IconTip label="Copy order link">
                   <CopyButton
                     value={orderLink(booth.shortCode)}
-                    className="rounded-lg"
+                    className="rounded-lg pointer-coarse:h-11 pointer-coarse:min-w-11"
                     aria-label="Copy order link"
-                    label={null}
+                    label={<span className={TOUCH_LABEL}>Copy link</span>}
                     copiedLabel={
                       <span className="sr-only">Order link copied</span>
                     }

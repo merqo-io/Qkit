@@ -1,6 +1,12 @@
 "use client";
 
-import { downloadBlob } from "@merqo/ui";
+import {
+  AsyncSubmitButton,
+  PageHeader,
+  downloadBlob,
+  useLeaveGuard,
+} from "@merqo/ui";
+import { UNSAVED_CHANGES_MESSAGE } from "@/hooks/leave-message";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -16,7 +22,6 @@ import {
 import { Button } from "@merqo/ui/primitives";
 
 import { useAsyncAction, navigatingAway } from "@/hooks/use-async-action";
-import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { MenuEditor } from "./menu-editor";
 import { SampleMenuPrompt } from "./sample-menu-prompt";
 import {
@@ -127,7 +132,10 @@ export function MenuManager({
     categoriesRef.current = categories;
     baselineRef.current = menuBaseline;
   });
-  const confirmLeave = useUnsavedChanges(menuDirty || libraryDirty);
+  const confirmLeave = useLeaveGuard(
+    menuDirty || libraryDirty,
+    UNSAVED_CHANGES_MESSAGE,
+  );
 
   function onExport() {
     const csv = items.length === 0 ? menuCsvTemplate() : menuItemsToCsv(items);
@@ -316,53 +324,54 @@ export function MenuManager({
         LinkComponent={Link}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5">
-          <h1 className="font-display text-2xl font-semibold">Menu</h1>
-          <InfoTooltip
-            content={
-              <span className="block max-w-64">
-                CSV columns: name, description, price, cost, available. One row
-                per item, price/cost optional. Add group_name, group_type
-                (one/any), choice_label, choice_price, choice_code rows right
-                after an item for its customization. choice_code is the short
-                code printed on the order ticket, up to 6 characters.
-              </span>
-            }
-            ariaLabel="CSV column format"
-            trigger="tap"
-          />
-        </div>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-lg"
-            onClick={onExport}
-          >
-            <Download className="size-3.5" />
-            {items.length === 0 ? "Download template" : "Export CSV"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-lg"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload className="size-3.5" /> Import CSV
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".csv,text/csv"
-            className="hidden"
-            onChange={onFileSelected}
-            aria-label="Import CSV"
-          />
-        </div>
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Menu"
+        action={
+          <div className="flex items-center gap-2">
+            <InfoTooltip
+              content={
+                <span className="block max-w-64">
+                  CSV columns: name, description, price, cost, available. One
+                  row per item, price/cost optional. Add group_name, group_type
+                  (one/any), choice_label, choice_price, choice_code rows right
+                  after an item for its customization. choice_code is the short
+                  code printed on the order ticket, up to 6 characters.
+                </span>
+              }
+              ariaLabel="CSV column format"
+              trigger="tap"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-lg"
+              onClick={onExport}
+            >
+              <Download className="size-3.5" />
+              {items.length === 0 ? "Download template" : "Export CSV"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-lg"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="size-3.5" /> Import CSV
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              onChange={onFileSelected}
+              aria-label="Import CSV"
+            />
+          </div>
+        }
+      />
       {importPreview && (
         <div className="space-y-3 rounded-xl border border-border bg-card p-4">
           <p className="text-sm font-medium">
@@ -453,16 +462,20 @@ export function MenuManager({
         onSave={onSaveLibrary}
       />
 
-      <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-6 py-6">
-        <Button
-          type="button"
-          size="lg"
+      <form
+        className="flex items-center gap-3 rounded-2xl border border-border bg-card px-6 py-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave();
+        }}
+      >
+        <AsyncSubmitButton
+          pending={busy}
+          pendingChildren={saving ? "Saving…" : "Save menu"}
           className="h-12 flex-1 rounded-xl text-base font-semibold"
-          disabled={busy}
-          onClick={onSave}
         >
-          {saving ? "Saving…" : "Save menu"}
-        </Button>
+          Save menu
+        </AsyncSubmitButton>
         <Button
           type="button"
           variant="outline"
@@ -474,7 +487,7 @@ export function MenuManager({
         >
           Cancel
         </Button>
-      </div>
+      </form>
     </div>
   );
 }

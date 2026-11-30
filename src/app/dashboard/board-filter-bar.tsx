@@ -73,7 +73,8 @@ export function BoardFilterBar({
                 <span
                   className="size-2 shrink-0 rounded-full"
                   style={{ backgroundColor: boothColor.get(b.id) }}
-                  title={boothDotTitle(b.name)}
+                  role="img"
+                  aria-label={boothDotTitle(b.name)}
                 />
                 <span className="truncate">
                   {b.name} ({activeCountFor(b.id)}){!b.open && " · closed"}
