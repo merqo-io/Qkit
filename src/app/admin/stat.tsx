@@ -38,7 +38,7 @@ export function Stat({
         value={String(value)}
         className={cn(
           "h-full rounded-xl border-border shadow-none",
-          featured && "ticket border-primary/30 bg-primary/[0.05]",
+          featured && "ticket bg-primary/[0.05]",
         )}
         valueClassName={cn(
           "font-mono font-bold tabular-nums",
