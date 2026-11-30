@@ -136,12 +136,22 @@ BEGIN
     RAISE EXCEPTION 'ORDER_RATE_LIMITED: code checks';
   END IF;
 
-  RETURN qkit.resolve_discount(v_vendor, p_code, p_subtotal_cents) - 'id';
+  BEGIN
+    RETURN qkit.resolve_discount(v_vendor, p_code, p_subtotal_cents) - 'id';
+  EXCEPTION
+    WHEN raise_exception THEN
+      IF SQLERRM LIKE 'DISCOUNT_%' THEN
+        RAISE EXCEPTION 'DISCOUNT_INVALID: code not valid';
+      END IF;
+      RAISE;
+  END;
 END;
 $$;
 
-REVOKE ALL ON FUNCTION qkit.preview_discount(TEXT, TEXT, INTEGER) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION qkit.preview_discount(TEXT, TEXT, INTEGER) TO anon, authenticated;
+-- Service role only: the checkout action rate-limits per IP first, so a caller
+-- cannot enumerate codes or drain the booth bucket by calling this directly.
+REVOKE ALL ON FUNCTION qkit.preview_discount(TEXT, TEXT, INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION qkit.preview_discount(TEXT, TEXT, INTEGER) TO service_role;
 
 -- Single-use reward code for loopkit. Idempotent on p_source_ref so a retried
 -- redemption hands back the same code instead of minting another.
@@ -351,7 +361,7 @@ BEGIN
     RAISE EXCEPTION 'ORDER_INVALID: empty cart';
   END IF;
 
-  IF p_discount_code IS NOT NULL AND length(trim(p_discount_code)) > 0 THEN
+  IF p_discount_code IS NOT NULL AND length(trim(p_discount_code)) > 0 AND v_total > 0 THEN
     v_discount := qkit.resolve_discount(b.vendor_id, p_discount_code, v_total);
     v_discount_cents := (v_discount->>'discount_cents')::int;
     v_total := v_total - v_discount_cents;
@@ -455,3 +465,27 @@ $$;
 
 REVOKE ALL ON FUNCTION qkit.place_order(text, text, jsonb, uuid, text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION qkit.place_order(text, text, jsonb, uuid, text, text) TO anon, authenticated;
+
+-- A cancelled order (including the stale-payment sweep) gives its code use back.
+CREATE FUNCTION qkit.release_discount_use()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE qkit.discount_codes
+  SET uses = greatest(uses - 1, 0)
+  WHERE vendor_id = (SELECT vendor_id FROM qkit.booths WHERE id = NEW.booth_id)
+    AND code = NEW.discount_code;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION qkit.release_discount_use() FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER orders_release_discount_use
+AFTER UPDATE OF status ON qkit.orders
+FOR EACH ROW
+WHEN (NEW.status = 'cancelled' AND OLD.status <> 'cancelled' AND NEW.discount_code IS NOT NULL)
+EXECUTE FUNCTION qkit.release_discount_use();

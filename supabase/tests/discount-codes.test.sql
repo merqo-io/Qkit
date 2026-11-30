@@ -21,7 +21,8 @@ insert into qkit.vendor_entitlements (vendor_id, tier, stats_window, issued_at) 
 insert into qkit.booths (id, vendor_id, name, short_code, menu_items) values
   ('0129d000-0000-0000-0000-0000000000b1', '0129d000-0000-0000-0000-000000000001',
    'Paid booth', 'discPaid1',
-   '[{"id":"coffee","name":"Coffee","available":true,"price_cents":1000}]');
+   '[{"id":"coffee","name":"Coffee","available":true,"price_cents":1000},
+    {"id":"water","name":"Water","available":true}]');
 
 insert into qkit.discount_codes (vendor_id, code, kind, value, expires_at, max_uses, active) values
   ('0129d000-0000-0000-0000-000000000001', 'TEN',     'percent', 10, null, null, true),
@@ -58,6 +59,14 @@ select ok(not has_table_privilege('anon', 'qkit.discount_codes', 'INSERT'), 'ano
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
+select throws_ok($$ select qkit.preview_discount('discPaid1', 'TEN', 1000) $$,
+  '42501', null, 'anon cannot call the checkout preview directly');
+
+set local role authenticated;
+select throws_ok($$ select qkit.preview_discount('discPaid1', 'TEN', 1000) $$,
+  '42501', null, 'authenticated cannot call the checkout preview directly');
+
+set local role service_role;
 select is(qkit.preview_discount('discPaid1', 'ten', 1000)->>'discount_cents', '100',
   'preview prices a percent code, case-insensitively');
 select throws_like($$ select qkit.preview_discount('discPaid1', 'NOPE', 1000) $$,
@@ -67,7 +76,11 @@ select throws_like($$ select qkit.preview_discount('discPaid1', 'OFF', 1000) $$,
 select throws_like($$ select qkit.preview_discount('discPaid1', 'THEIRS', 1000) $$,
   '%DISCOUNT_INVALID%', 'another vendor''s code is not valid here');
 select throws_like($$ select qkit.preview_discount('discPaid1', 'OLD', 1000) $$,
-  '%DISCOUNT_EXPIRED%', 'an expired code is rejected');
+  '%DISCOUNT_INVALID%', 'an expired code reads as not valid, not as expired');
+reset role;
+
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 select lives_ok(
   $$ select qkit.place_order('discPaid1', 'Percent', '[{"menuItemId":"coffee","quantity":2}]',
@@ -97,6 +110,10 @@ select lives_ok(
   $$ select qkit.place_order('discPaid1', 'Once', '[{"menuItemId":"coffee","quantity":1}]',
        '0129d000-0000-0000-0000-0000000000e5', null, 'ONCE') $$,
   'an idempotent replay does not spend another use');
+select lives_ok(
+  $$ select qkit.place_order('discPaid1', 'Free', '[{"menuItemId":"water","quantity":1}]',
+       '0129d000-0000-0000-0000-0000000000e7', null, 'TEN') $$,
+  'a code on a free cart applies no discount instead of failing');
 
 reset role;
 
@@ -109,8 +126,24 @@ select is((select total_cents || '/' || discount_cents from qkit.orders
 select is((select total_cents || '/' || discount_cents from qkit.orders
            where idempotency_key = '0129d000-0000-0000-0000-0000000000e3'),
   '0/1000', 'the discount never takes a total below zero');
+select is((select total_cents || '/' || discount_cents || '/' || coalesce(discount_code, '-')
+           from qkit.orders where idempotency_key = '0129d000-0000-0000-0000-0000000000e7'),
+  '0/0/-', 'a free cart stores no discount');
 select is((select uses from qkit.discount_codes where code = 'ONCE'), 1,
   'a capped code was spent exactly once');
+
+update qkit.orders set status = 'cancelled'
+ where idempotency_key = '0129d000-0000-0000-0000-0000000000e5';
+select is((select uses from qkit.discount_codes where code = 'ONCE'), 0,
+  'cancelling an order gives its code use back');
+update qkit.orders set status = 'cancelled'
+ where idempotency_key = '0129d000-0000-0000-0000-0000000000e5';
+select is((select uses from qkit.discount_codes where code = 'ONCE'), 0,
+  'a repeated cancel does not release the use twice');
+update qkit.orders set status = 'cancelled'
+ where idempotency_key = '0129d000-0000-0000-0000-0000000000e2';
+select is((select uses from qkit.discount_codes where code = 'FIVE'), 0,
+  'cancelling a fixed-code order releases that code only');
 select is((select count(*)::int from qkit.orders
            where idempotency_key = '0129d000-0000-0000-0000-0000000000e6'), 0,
   'the order that lost the cap was not stored');
@@ -118,8 +151,7 @@ select is((select count(*)::int from qkit.orders
 -- A free vendor's existing code stops applying; new codes are refused by RLS.
 update qkit.vendor_entitlements set tier = 'free', stats_window = '24h'
  where vendor_id = '0129d000-0000-0000-0000-000000000001';
-set local role anon;
-select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role service_role;
 select throws_like($$ select qkit.preview_discount('discPaid1', 'TEN', 1000) $$,
   '%DISCOUNT_INVALID%', 'a lapsed vendor''s code no longer applies');
 reset role;

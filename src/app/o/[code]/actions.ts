@@ -1,7 +1,7 @@
 "use server";
 import { z } from "zod";
 import { headers } from "next/headers";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServerClient, createServiceClient } from "@/lib/supabase/server";
 import { clientIp, rateLimitStrict } from "@/lib/rate-limit";
 import { orderSessionId } from "@/lib/order-session";
 import {
@@ -162,10 +162,11 @@ export async function checkDiscountCode(
   )
     return fail("Code not valid");
 
-  const supabase = await createServerClient();
   const ip = clientIp(await headers());
   if (!(await rateLimitStrict(`discount:${code}:${ip}`, 20, 60)))
     return fail("Too many tries. Wait a moment and try again.");
+
+  const supabase = await createServiceClient();
 
   const { data, error } = await supabase.rpc("preview_discount", {
     p_short_code: code,
