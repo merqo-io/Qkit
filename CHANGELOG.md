@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Landing "Try it" story renders the shared `DeviceStory` from `@merqo/ui` instead of its own copy of the two-device shell. No visual or behaviour change.
+
 ### Fixed
 
 - Walk-up order: sold-out items show disabled and marked "Sold out" instead of being rejected on submit, and the empty-order hint no longer says "left". A new "Mark sold out" / "Back in stock" shortcut on each menu card flips an item without leaving the live board.
