@@ -598,6 +598,7 @@ async function createBooth(page, opts = {}) {
   await pause(page, 900);
   return boothId;
 }
+
 /** Swap the onboarding sample menu for `items`, through the real editor. */
 async function replaceMenu(page, boothId, items) {
   await page.goto(`${state.baseUrl}/dashboard/booths/${boothId}/menu`, {
@@ -606,6 +607,10 @@ async function replaceMenu(page, boothId, items) {
   await pause(page, 800);
   await dismissTour(page);
   const actions = page.getByRole("button", { name: "More actions" });
+  await actions
+    .first()
+    .waitFor({ timeout: 5000 })
+    .catch(() => {});
   while ((await actions.count()) > 0) {
     await actions.first().click();
     await page.getByRole("menuitem", { name: "Remove" }).click();
