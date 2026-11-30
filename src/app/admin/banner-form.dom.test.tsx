@@ -31,6 +31,26 @@ describe("BannerForm", () => {
     );
   });
 
+  it("marks the save button busy and disabled while saving", async () => {
+    let finish!: (result: { success: boolean }) => void;
+    setBannerMock.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(
+      <BannerForm initial={{ banner_enabled: false, banner_message: "" }} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save banner" }));
+    const pending = await screen.findByRole("button", { name: "Saving…" });
+    expect(pending).toBeDisabled();
+    expect(pending).toHaveAttribute("aria-busy", "true");
+    finish({ success: true });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save banner" })).toBeEnabled(),
+    );
+  });
+
   it("starts reflecting the initial enabled state", () => {
     render(
       <BannerForm

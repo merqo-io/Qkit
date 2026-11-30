@@ -20,6 +20,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Adopted more shared `@merqo/ui` components: the reset-password form (`ResetPasswordForm`), the admin and dashboard 404 pages (`NotFound`), the board's no-booths, all-caught-up and empty-column states (`EmptyState`), and the Save buttons on the banner, booth, menu, onboarding and feedback forms (`AsyncSubmitButton`, now with a spinner and `aria-busy` while saving). Copy is unchanged; the reset-password "Checking your reset link" line is now announced as a status.
+- Touch: the booth list's QR and copy-link icons and the board's settings link show a text label on touch devices instead of relying on a hover tooltip; the booth colour dots no longer rely on a hover-only `title`.
 - Shared `@merqo/ui` is now v0.64.1 (commit `855c2fd`; the release only makes `authErrorMessage` match rate-limit and network messages on word boundaries), replacing local time, money and polling code: dates and times use `formatTime`, `formatDate`, `formatShortDate` and `startOfSgDay`; CSV prices use `parseDollarsToCents` (so `S$1.80` and `1,234.50` now import); chart axes use `formatMoneyCompact`; the local `usePolling` is gone.
 - The order page's "Last checked" time and a booking's event date now always show Singapore time and the shared format (`1:30 pm`, `1 Sep 2026` instead of the device's locale format).
 - The printer status and the menu's stock counts refresh through `usePolling`: they pause on a hidden tab and also refresh when the window regains focus.

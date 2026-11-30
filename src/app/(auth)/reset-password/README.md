@@ -7,7 +7,7 @@ Password-reset page reached from a Supabase recovery-email link — lets a vendo
 ## Contents
 
 - `page.tsx` — `ResetPasswordPage` server component (`revalidate = 0`). Renders the qkit brand lockup and hands off to `ResetPasswordForm`; no data fetching of its own.
-- `reset-password-form.tsx` — `ResetPasswordForm` client component. On mount calls `supabase.auth.getUser()` to check whether a recovery session exists (`"checking" | "ready" | "no-session"` state). If no session, shows an expired-link message with a link back to `/login`. If ready, renders a form validated with `passwordChangeSchema` (from `@/lib/schemas`); on submit calls `supabase.auth.updateUser({ password })`, toasts success/failure, then `router.push("/dashboard")` + `router.refresh()`, awaiting `navigatingAway()` from `@/hooks/use-async-action` to avoid a state update after navigation.
+- `reset-password-form.tsx` — `ResetPasswordForm` client component. On mount calls `supabase.auth.getUser()` to check whether a recovery session exists (`"checking" | "ready" | "expired" | "failed"` state). If no session, shows an expired-link message with a link back to `/login`. If ready, renders a form validated with `passwordChangeSchema` (from `@/lib/schemas`); on submit calls `supabase.auth.updateUser({ password })`, toasts success/failure, then `router.push("/dashboard")` + `router.refresh()`, awaiting `navigatingAway()` from `@/hooks/use-async-action` to avoid a state update after navigation.
 
 ## Connectivity
 
@@ -15,7 +15,7 @@ Reached after `/auth/callback` exchanges the Supabase recovery-link code for a s
 
 `reset-password-form.tsx` shows `PASSWORD_REQUIREMENTS_HINT` (`@/lib/weak-password`) in a tap `InfoTooltip` ("Password requirements"), and turns a `weak_password` error into rule-specific copy via `passwordErrorToast`.
 
-`reset-password-form.tsx` takes `FORM_LABEL_CLASS` and `FORM_ERROR_CLASS` from `@merqo/ui`.
+`reset-password-form.tsx` wraps the shared `ResetPasswordForm` from `@merqo/ui` in a `Ticket`; the shared form owns the fields, validation and pending state, and qkit supplies the session check, the Supabase `updateUser` call, the toasts and the redirect.
 
 ## Parent
 

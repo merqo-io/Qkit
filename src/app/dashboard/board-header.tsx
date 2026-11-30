@@ -160,10 +160,13 @@ export function BoardHeader({
               asChild
               variant="outline"
               size="icon"
-              className="hidden rounded-full sm:inline-flex"
+              className="hidden rounded-full sm:inline-flex [@media(pointer:coarse)]:w-auto [@media(pointer:coarse)]:gap-1.5 [@media(pointer:coarse)]:px-3"
             >
               <Link href="/dashboard/settings" aria-label="Board settings">
                 <SettingsIcon className="size-3.5" />
+                <span className="hidden text-xs font-semibold [@media(pointer:coarse)]:inline">
+                  Settings
+                </span>
               </Link>
             </Button>
           </TooltipTrigger>

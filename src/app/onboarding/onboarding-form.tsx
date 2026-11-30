@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Store } from "lucide-react";
-import { Button, Input, Label } from "@merqo/ui/primitives";
+import { AsyncSubmitButton } from "@merqo/ui";
+import { Input, Label } from "@merqo/ui/primitives";
 
 import { Ticket } from "@/components/widgets/ticket";
 import { vendorSchema, type VendorInput } from "@/lib/schemas";
@@ -84,14 +85,13 @@ export function OnboardingForm() {
                 )}
               </div>
 
-              <Button
-                type="submit"
-                size="lg"
+              <AsyncSubmitButton
+                pending={loading}
+                pendingChildren="Saving…"
                 className="h-12 w-full rounded-xl text-base font-semibold"
-                disabled={loading}
               >
-                {loading ? "Saving…" : "Open my stall →"}
-              </Button>
+                Open my stall →
+              </AsyncSubmitButton>
             </form>
           </div>
 

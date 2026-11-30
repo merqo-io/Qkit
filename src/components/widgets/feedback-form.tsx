@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Star } from "lucide-react";
+import { AsyncSubmitButton } from "@merqo/ui";
 import {
-  Button,
   cn,
   Textarea,
   ToggleGroup,
@@ -150,14 +150,20 @@ export function FeedbackForm({
         maxLength={2000}
         className="rounded-lg text-sm"
       />
-      <Button
-        type="button"
-        className="h-11 w-full rounded-xl font-semibold"
-        onClick={send}
-        disabled={pending}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
       >
-        {pending ? "Sending…" : "Send feedback"}
-      </Button>
+        <AsyncSubmitButton
+          pending={pending}
+          pendingChildren="Sending…"
+          className="h-11 w-full rounded-xl font-semibold"
+        >
+          Send feedback
+        </AsyncSubmitButton>
+      </form>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { downloadBlob } from "@merqo/ui";
+import { AsyncSubmitButton, downloadBlob } from "@merqo/ui";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -453,16 +453,20 @@ export function MenuManager({
         onSave={onSaveLibrary}
       />
 
-      <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-6 py-6">
-        <Button
-          type="button"
-          size="lg"
+      <form
+        className="flex items-center gap-3 rounded-2xl border border-border bg-card px-6 py-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave();
+        }}
+      >
+        <AsyncSubmitButton
+          pending={busy}
+          pendingChildren={saving ? "Saving…" : "Save menu"}
           className="h-12 flex-1 rounded-xl text-base font-semibold"
-          disabled={busy}
-          onClick={onSave}
         >
-          {saving ? "Saving…" : "Save menu"}
-        </Button>
+          Save menu
+        </AsyncSubmitButton>
         <Button
           type="button"
           variant="outline"
@@ -474,7 +478,7 @@ export function MenuManager({
         >
           Cancel
         </Button>
-      </div>
+      </form>
     </div>
   );
 }

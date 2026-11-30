@@ -169,6 +169,14 @@ describe("BoothList", () => {
     },
   );
 
+  it("labels the QR and copy icons in text for touch devices", () => {
+    render(<BoothList maxBooths={1} booths={[BOOTH]} />);
+    for (const text of ["QR code", "Copy link"]) {
+      const label = screen.getByText(text);
+      expect(label).toHaveClass("hidden", "[@media(pointer:coarse)]:inline");
+    }
+  });
+
   it("no longer links straight to the display page", () => {
     render(<BoothList maxBooths={1} booths={[BOOTH]} />);
     expect(
