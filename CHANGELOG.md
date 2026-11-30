@@ -34,6 +34,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Landing page: the Pro card shows a live "N of 20 spots left" Founders block from merqo, hidden when the offer is closed, sold out or the catalog is unavailable. Pin @merqo/ui v0.65.0.
 - First-time onboarding now creates one paused booth named after the stall with three sample drinks and sends the vendor straight to that booth's Go live page, where a new "Open for orders" step opens it. Vendors who already have a booth are unaffected, and if seeding fails they land on the dashboard as before.
 - A setup checklist on the dashboard shows each step (booth, menu, payment, go live, test order, optional TV), which are done, and a link to the next one. It hides when the steps are done or when you tap Hide. The booths tour now points at it.
 - The booth form explains Name & photo, Opening hours and Social links with tap-to-open hints, and the Pickup hint now says when to turn the kiosk on.
