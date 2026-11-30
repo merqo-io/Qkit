@@ -51,7 +51,7 @@ type Fixtures = {
     is_active: boolean;
   }[];
   entitlement?: {
-    tier: "free" | "starter" | "qkit";
+    tier: "free" | "qkit";
     founder: boolean;
     stats_window: "24h" | "90d";
     event_pass_starts_at: string | null;
@@ -251,7 +251,7 @@ describe("GET /api/merqo/vendor-activity", () => {
       users: [{ id: "u1", email: "vendor@example.com" }],
       vendor: { id: "u1", created_at: "2026-01-01T00:00:00Z" },
       entitlement: {
-        tier: "starter",
+        tier: "qkit",
         founder: false,
         stats_window: "24h",
         event_pass_starts_at: new Date(now - 3_600_000).toISOString(),

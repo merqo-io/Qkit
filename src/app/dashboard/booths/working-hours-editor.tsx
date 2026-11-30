@@ -48,13 +48,13 @@ export function WorkingHoursEditor({
     value?.mode === "weekly" ? value.days : emptyWeek(),
   );
 
-  // Scheduled auto-close needs Starter or higher. Free booths open/close with the Active
+  // Scheduled auto-close needs Pro or an Event Pass. Free booths open/close with the Active
   // toggle only; show a locked card that nudges to the plan page. (After hooks
   // so hook order stays stable across renders.)
   if (!entitlement.autoCloseHours) {
     return (
       <div className="space-y-2">
-        <ProLock feature="auto_close_hours" label="Starter" />
+        <ProLock feature="auto_close_hours" label="Pro" />
         <p className="text-xs text-muted-foreground">
           Scheduled hours are not on your plan. They stop orders automatically,
           so there is no need to pause the booth by hand.

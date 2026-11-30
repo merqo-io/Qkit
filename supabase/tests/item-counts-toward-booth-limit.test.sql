@@ -6,6 +6,9 @@ select no_plan();
 insert into auth.users (id, instance_id, aud, role, email) values
  ('31000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','limit-a@test.local');
 insert into qkit.vendors(id) values ('31000000-0000-0000-0000-000000000001');
+-- The booth limit is a Pro setting, so it only binds an entitled vendor.
+insert into qkit.vendor_entitlements (vendor_id, tier, stats_window, issued_at)
+values ('31000000-0000-0000-0000-000000000001', 'qkit', '90d', now());
 
 insert into qkit.booths (id, vendor_id, name, is_active, daily_cup_cap, max_items_per_order, menu_items) values
  ('31000000-0000-0000-0000-0000000000b1','31000000-0000-0000-0000-000000000001','Limit Cart',true,5,null,

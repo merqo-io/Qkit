@@ -1,14 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  orderHasCounterOps,
-  orderHasCounterOpsForAction,
-  vendorHasCounterOps,
-} from "./counter-ops";
-
-const { serviceClient } = vi.hoisted(() => ({ serviceClient: vi.fn() }));
-vi.mock("@/lib/supabase/server", () => ({
-  createServiceClient: serviceClient,
-}));
+import { vendorHasCounterOps } from "./counter-ops";
 
 type Client = Parameters<typeof vendorHasCounterOps>[0];
 
@@ -40,10 +31,9 @@ describe("vendorHasCounterOps", () => {
     expect(await vendorHasCounterOps(c, "v", NOW)).toBe(false);
   });
 
-  it("is false on free and starter, true on qkit", async () => {
+  it("is false on free, true on qkit", async () => {
     for (const [tier, expected] of [
       ["free", false],
-      ["starter", false],
       ["qkit", true],
     ] as const) {
       const c = entitlementClient({ data: row({ tier }), error: null });
@@ -82,63 +72,5 @@ describe("vendorHasCounterOps", () => {
     expect(await vendorHasCounterOps(c, "v", NOW)).toBe(false);
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
-  });
-});
-
-describe("orderHasCounterOps", () => {
-  function chain(tables: Record<string, { data: unknown; error?: unknown }>) {
-    return {
-      from: (table: string) => ({
-        select: () => ({
-          eq: () => ({
-            maybeSingle: () =>
-              Promise.resolve({ error: null, ...tables[table] }),
-          }),
-        }),
-      }),
-    } as unknown as Client;
-  }
-
-  it("resolves order to booth to vendor entitlement", async () => {
-    const c = chain({
-      orders: { data: { booth_id: "b" } },
-      booths: { data: { vendor_id: "v" } },
-      vendor_entitlements: { data: row({ tier: "qkit" }) },
-    });
-    expect(await orderHasCounterOps(c, "o")).toBe(true);
-  });
-
-  it("is false for an unknown order or booth", async () => {
-    expect(
-      await orderHasCounterOps(chain({ orders: { data: null } }), "o"),
-    ).toBe(false);
-    expect(
-      await orderHasCounterOps(
-        chain({ orders: { data: { booth_id: "b" } }, booths: { data: null } }),
-        "o",
-      ),
-    ).toBe(false);
-  });
-});
-
-describe("orderHasCounterOpsForAction", () => {
-  it("builds the service client and resolves the order's vendor entitlement", async () => {
-    const tables: Record<string, unknown> = {
-      orders: { booth_id: "b" },
-      booths: { vendor_id: "v" },
-      vendor_entitlements: row({ tier: "qkit" }),
-    };
-    serviceClient.mockResolvedValue({
-      from: (table: string) => ({
-        select: () => ({
-          eq: () => ({
-            maybeSingle: () =>
-              Promise.resolve({ data: tables[table], error: null }),
-          }),
-        }),
-      }),
-    });
-    expect(await orderHasCounterOpsForAction("o")).toBe(true);
-    expect(serviceClient).toHaveBeenCalledOnce();
   });
 });

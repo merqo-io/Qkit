@@ -79,7 +79,7 @@ describe("loadEntitlement", () => {
     });
     maybeSingleEntitlement.mockResolvedValue({
       data: {
-        tier: "starter",
+        tier: "qkit",
         founder: false,
         stats_window: "24h",
         event_pass_starts_at: null,
@@ -92,7 +92,7 @@ describe("loadEntitlement", () => {
       social_links: {},
     });
     const result = await loadEntitlement();
-    expect(result.entitlement.tier).toBe("starter");
+    expect(result.entitlement.tier).toBe("qkit");
     expect(result.vendor?.board_settings).toEqual(DEFAULT_BOARD_SETTINGS);
   });
   it("merges the merqo profile's stall_name/social_links onto the vendor row", async () => {
