@@ -2,6 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { WalkupMenuSection } from "./walkup-menu-grid";
+import userEvent from "@testing-library/user-event";
+import { cartKey } from "@/lib/cart";
 import { menuItemActionLabel } from "@/lib/utils";
 import type { MenuItem } from "@/lib/types";
 
@@ -67,6 +69,43 @@ describe("WalkupMenuSection", () => {
     renderGrid({});
     fireEvent.click(screen.getByRole("button", { name: "Mark sold out" }));
     expect(onToggleSoldOut).toHaveBeenCalled();
+  });
+
+  it("sizes the add control to a 44px hit area on coarse pointers", async () => {
+    const user = userEvent.setup();
+    renderGrid({});
+    const button = screen.getByRole("button", { name: add });
+    expect(button).toHaveClass("pointer-coarse:h-11");
+    await user.pointer({ keys: "[TouchA]", target: button });
+  });
+
+  it("sizes the quantity steppers to a 44px hit area on coarse pointers", () => {
+    render(
+      <WalkupMenuSection
+        boothCount={1}
+        loading={false}
+        menuItems={[
+          {
+            id: "1",
+            name: "Teh",
+            price_cents: 200,
+            available: true,
+          } as MenuItem,
+        ]}
+        cart={new Map([[cartKey("1"), { quantity: 1 }]]) as never}
+        remaining={{} as never}
+        onDecrement={vi.fn()}
+        onIncrement={vi.fn()}
+        onAddClick={vi.fn()}
+        onToggleSoldOut={onToggleSoldOut}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Remove one Teh" })).toHaveClass(
+      "pointer-coarse:size-11",
+    );
+    expect(screen.getByRole("button", { name: "Add one Teh" })).toHaveClass(
+      "pointer-coarse:size-11",
+    );
   });
 
   it("offers to restock a sold-out item", () => {
