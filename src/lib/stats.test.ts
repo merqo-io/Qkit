@@ -75,6 +75,29 @@ describe("computeStats", () => {
     expect(s.aov_cents).toBe(1000);
   });
 
+  it("counts revenue only for paid orders, but still counts every order", () => {
+    const paid = {
+      ...order("preparing", 500),
+      payment_status: "confirmed" as const,
+    };
+    const pending = {
+      ...order("preparing", 700),
+      payment_status: "pending" as const,
+    };
+    const claimed = {
+      ...order("preparing", 900),
+      payment_status: "claimed" as const,
+    };
+    const free = {
+      ...order("preparing", 300),
+      payment_status: "not_required" as const,
+    };
+    const s = computeStats([paid, pending, claimed, free]);
+    expect(s.revenue_cents).toBe(800);
+    expect(s.orderCount).toBe(4);
+    expect(s.aov_cents).toBe(400);
+  });
+
   it("rounds AOV to integer cents", () => {
     const s = computeStats([order("completed", 100), order("completed", 101)]);
     expect(s.aov_cents).toBe(101); // 201 / 2 = 100.5 -> 101

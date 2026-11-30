@@ -475,6 +475,8 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
 - `stats.ts` — `rangeStartMs(range, nowMs, floorMs)`/`RANGE_DAYS`: the start of a
   stats window (`"24h"` is 00:00 SGT yesterday, so Free and Starter see today
   and yesterday; longer ranges roll back whole days; never before the floor).
+  `isRevenueOrder` marks money actually collected (not `pending`/`claimed`);
+  revenue, AOV, the revenue series and per-item revenue use only those orders.
   `computeStats(orders, topN)`: the core stats/margin engine —
   revenue, AOV, cancellation/refund/fulfilment rates, per-item revenue/cost/
   profit aggregation (`topItems`, capped at 50, plus uncapped `itemTotals`),
