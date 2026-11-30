@@ -128,6 +128,38 @@ beforeEach(() => {
   saveBooth.mockResolvedValue({ success: true, boothId: "b1" });
 });
 
+describe("BoothForm leave guard", () => {
+  it("asks before an internal link once edited, and raises no prompt while saving and navigating", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(
+      <>
+        <a href="/dashboard/plan">Plan</a>
+        <BoothForm
+          vendorId="v1"
+          entitlement={ENTITLEMENT}
+          vendorSocialLinks={{}}
+          paymentSetup={NO_SETUP}
+        />
+      </>,
+    );
+    await user.click(screen.getByRole("link", { name: "Plan" }));
+    expect(confirm).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText("Booth name"), "Ice Cream Cart");
+    await user.click(screen.getByRole("link", { name: "Plan" }));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(confirm).toHaveBeenCalledWith(
+      "You have changes that are not saved. Leave without saving?",
+    );
+
+    await user.click(screen.getByRole("button", { name: /save booth/i }));
+    await waitFor(() => expect(routerReplace).toHaveBeenCalled());
+    expect(confirm).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+  });
+});
+
 describe("BoothForm walk-up-default toggle", () => {
   it("reports uncertain save failures without clearing inputs or deleting uploaded objects", async () => {
     saveBooth.mockRejectedValueOnce(new Error("Offline"));

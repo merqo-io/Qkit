@@ -4,9 +4,11 @@
 
 One user-guide article at `/dashboard/help/<slug>`.
 
+The article title, its category (as the eyebrow) and summary render through the shared `PageHeader`.
+
 ## Contents
 
-- `page.tsx` ï¿½ `HelpArticlePage({ params })` (async `params`): looks the slug up with `getPublishedArticle`, shows a breadcrumb (Help / category / title), the body through `ArticleBody` (`../article-body.tsx`), previous/next links in global sidebar order (`orderedArticles`) and, from `xl`, an "On this page" TOC of level-2 headings. A draft or unknown slug calls `notFound()`. `generateStaticParams` pre-renders the published slugs, and `generateMetadata` titles the page `<article> | User guide`.
+- `page.tsx` — `HelpArticlePage({ params })` (async `params`): looks the slug up with `getPublishedArticle`, shows a breadcrumb (Help / category / title), the body through `ArticleBody` (`../article-body.tsx`), previous/next links in global sidebar order (`orderedArticles`) and, from `xl`, an "On this page" TOC of level-2 headings. A draft or unknown slug calls `notFound()`. `generateStaticParams` pre-renders the published slugs, and `generateMetadata` titles the page `<article> | User guide`.
 
 ## Conventions
 
@@ -16,5 +18,3 @@ One user-guide article at `/dashboard/help/<slug>`.
 ## Parent
 
 [help](../README.md)
-
-The article title, its category (as the eyebrow) and summary render through the shared `PageHeader`.

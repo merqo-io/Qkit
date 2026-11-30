@@ -4,6 +4,8 @@
 
 Create-booth page — the plan-gated entry point for a vendor's first (or next) booth.
 
+The "New booth" and "Set up for an event" titles render through the shared `PageHeader`; the event intro is its description.
+
 ## Contents
 
 - `page.tsx` — `NewBoothPage({ searchParams })` (server, `revalidate = 0`): counts the vendor's existing booths and redirects to `/dashboard/plan` if `canAddBooth(entitlement, count)` is false (RLS is the real backstop; this just avoids sending the vendor into a form that will fail to save), otherwise renders `BoothForm` (from `../booth-form`) with no `initial` data, passing the vendor's `social_links` as `vendorSocialLinks` for the form's "Social links" override section and what the vendor has on file in paykit (`vendorPaymentSetup`, `@/lib/paykit/payment-setup`) as `paymentSetup`, which the Payment section names read-only: the new booth still opens taking no payment. When `?mode=event` is present (the "Set up for an event" entry point), swaps the plain "New booth" heading for event-mode intro copy plus a "buy an event pass" link to `/dashboard/plan`, and passes `eventMode` down to `BoothForm` so its walk-up-default state (migration 0080) starts on. The create form no longer shows that toggle, so it is submitted as on and can be changed under "More settings" after the first save.
@@ -18,5 +20,3 @@ The new-booth gate sends vendors on a plan without multi-booth (anything but the
 ## Parent
 
 [booths](../README.md)
-
-The "New booth" and "Set up for an event" titles render through the shared `PageHeader`; the event intro is its description.

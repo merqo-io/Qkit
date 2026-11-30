@@ -177,7 +177,7 @@ export function CustomerScreenButton({
                 <label
                   key={b.id}
                   className={cn(
-                    "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
+                    "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                     b.id === booth.id
                       ? "border-primary bg-primary/10 text-primary"
                       : "border-border text-muted-foreground",

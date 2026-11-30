@@ -326,9 +326,9 @@ export function MenuManager({
 
       <PageHeader
         className="mb-0"
-        title={
-          <span className="inline-flex items-center gap-1.5">
-            Menu
+        title="Menu"
+        action={
+          <div className="flex items-center gap-2">
             <InfoTooltip
               content={
                 <span className="block max-w-64">
@@ -342,10 +342,6 @@ export function MenuManager({
               ariaLabel="CSV column format"
               trigger="tap"
             />
-          </span>
-        }
-        action={
-          <div className="flex gap-2">
             <Button
               type="button"
               variant="outline"

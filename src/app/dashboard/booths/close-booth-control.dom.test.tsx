@@ -80,6 +80,72 @@ describe("CloseBoothControl (active)", () => {
     expect(toggleBoothActive).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      "Keep it open",
+      async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.click(screen.getByRole("button", { name: "Keep it open" }));
+      },
+    ],
+    [
+      "Escape",
+      async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.keyboard("{Escape}");
+      },
+    ],
+  ])(
+    "leaves the booth active when dismissed with %s",
+    async (_label, dismiss) => {
+      const onChanged = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <CloseBoothControl
+          boothId={BOOTH_ID}
+          boothName="Kopi Corner"
+          isActive={true}
+          onChanged={onChanged}
+        />,
+      );
+      await user.click(screen.getByRole("button", { name: /pause booth/i }));
+      await dismiss(user);
+
+      await waitFor(() =>
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+      );
+      expect(toggleBoothActive).not.toHaveBeenCalled();
+      expect(onChanged).not.toHaveBeenCalled();
+      expect(screen.getByText("Open")).toBeInTheDocument();
+    },
+  );
+
+  it("pauses after a 3-second touch hold", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(
+        <CloseBoothControl
+          boothId={BOOTH_ID}
+          boothName="Kopi Corner"
+          isActive={true}
+          onChanged={vi.fn()}
+        />,
+      );
+      await user.click(screen.getByRole("button", { name: /pause booth/i }));
+      const hold = screen.getByRole("button", { name: /hold for 3 seconds/i });
+
+      await user.pointer({ keys: "[TouchA>]", target: hold });
+      await vi.advanceTimersByTimeAsync(2900);
+      expect(toggleBoothActive).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(200);
+
+      await waitFor(() =>
+        expect(toggleBoothActive).toHaveBeenCalledWith(BOOTH_ID, false),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("closes after a full 3-second hold, undoes via the toast action, and reports both", async () => {
     const onChanged = vi.fn();
     render(

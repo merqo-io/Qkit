@@ -184,6 +184,7 @@ export function CloseBoothControl({
           Taking orders. The switch on the live board pauses it too.
         </span>
       </span>
+      {/* ConfirmDialog requires confirmLabel and onConfirm even with hideConfirm; the hold button is the real confirm. */}
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
