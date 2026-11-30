@@ -62,6 +62,7 @@ export function ResetPasswordForm() {
       <SharedResetPasswordForm
         state={state}
         onSubmit={onSubmit}
+        title="Set a new password"
         signInHref="/login"
         LinkComponent={Link}
         passwordLabelSlot={

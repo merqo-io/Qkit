@@ -63,7 +63,7 @@ function IconTip({
 }
 
 // A tooltip needs hover, so on a touch device the control names itself in text.
-const TOUCH_LABEL = "hidden [@media(pointer:coarse)]:inline";
+const TOUCH_LABEL = "hidden pointer-coarse:inline";
 
 const subscribeNever = () => () => {};
 
@@ -144,7 +144,7 @@ export function BoothList({
                     asChild
                     size="sm"
                     variant="outline"
-                    className="rounded-lg"
+                    className="rounded-lg pointer-coarse:h-11 pointer-coarse:min-w-11"
                     aria-label="Booth QR code"
                   >
                     <Link href={`/dashboard/booths/${booth.id}/qr`}>
@@ -156,7 +156,7 @@ export function BoothList({
                 <IconTip label="Copy order link">
                   <CopyButton
                     value={orderLink(booth.shortCode)}
-                    className="rounded-lg"
+                    className="rounded-lg pointer-coarse:h-11 pointer-coarse:min-w-11"
                     aria-label="Copy order link"
                     label={<span className={TOUCH_LABEL}>Copy link</span>}
                     copiedLabel={

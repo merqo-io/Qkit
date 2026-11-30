@@ -160,11 +160,11 @@ export function BoardHeader({
               asChild
               variant="outline"
               size="icon"
-              className="hidden rounded-full sm:inline-flex [@media(pointer:coarse)]:w-auto [@media(pointer:coarse)]:gap-1.5 [@media(pointer:coarse)]:px-3"
+              className="hidden rounded-full sm:inline-flex pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:w-auto pointer-coarse:gap-1.5 pointer-coarse:px-3"
             >
               <Link href="/dashboard/settings" aria-label="Board settings">
                 <SettingsIcon className="size-3.5" />
-                <span className="hidden text-xs font-semibold [@media(pointer:coarse)]:inline">
+                <span className="hidden text-xs font-semibold pointer-coarse:inline">
                   Settings
                 </span>
               </Link>

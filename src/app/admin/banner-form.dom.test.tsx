@@ -31,6 +31,16 @@ describe("BannerForm", () => {
     );
   });
 
+  it("calls setBanner once for one submit", async () => {
+    setBannerMock.mockReset();
+    setBannerMock.mockResolvedValue({ success: true });
+    render(
+      <BannerForm initial={{ banner_enabled: false, banner_message: "" }} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save banner" }));
+    await waitFor(() => expect(setBannerMock).toHaveBeenCalledTimes(1));
+  });
+
   it("marks the save button busy and disabled while saving", async () => {
     let finish!: (result: { success: boolean }) => void;
     setBannerMock.mockReturnValue(

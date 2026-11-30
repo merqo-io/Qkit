@@ -5,6 +5,7 @@ import {
   screen,
   fireEvent,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
@@ -169,12 +170,14 @@ describe("BoothList", () => {
     },
   );
 
-  it("labels the QR and copy icons in text for touch devices", () => {
+  it("names the QR and copy icons in text a touch user can read", async () => {
+    const user = userEvent.setup();
     render(<BoothList maxBooths={1} booths={[BOOTH]} />);
-    for (const text of ["QR code", "Copy link"]) {
-      const label = screen.getByText(text);
-      expect(label).toHaveClass("hidden", "[@media(pointer:coarse)]:inline");
-    }
+    const qr = screen.getByRole("link", { name: "Booth QR code" });
+    const copy = screen.getByRole("button", { name: "Copy order link" });
+    await user.pointer({ keys: "[TouchA]", target: qr });
+    expect(within(qr).getByText("QR code")).toBeVisible();
+    expect(within(copy).getByText("Copy link")).toBeVisible();
   });
 
   it("no longer links straight to the display page", () => {

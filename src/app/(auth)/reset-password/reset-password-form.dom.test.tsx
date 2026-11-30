@@ -59,6 +59,24 @@ describe("password recovery", () => {
     ).toHaveAttribute("href", "/login");
   });
 
+  it("shows the heading, both labelled fields and a way back when ready", async () => {
+    render(<ResetPasswordForm />);
+    expect(
+      await screen.findByRole("heading", { name: "Set a new password" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("New password")).toHaveAttribute(
+      "type",
+      "password",
+    );
+    expect(screen.getByLabelText("Confirm new password")).toHaveAttribute(
+      "type",
+      "password",
+    );
+    expect(
+      screen.getByRole("link", { name: "Back to sign in" }),
+    ).toHaveAttribute("href", "/login");
+  });
+
   it("rejects mismatched passwords before the auth API", async () => {
     render(<ResetPasswordForm />);
     await enterPasswords("long-password", "different-password");
