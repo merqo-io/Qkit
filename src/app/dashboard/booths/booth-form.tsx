@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Button, Checkbox, Input, Label, Switch } from "@merqo/ui/primitives";
 
-import { ImageUploader, resizeToWebp } from "@merqo/ui";
+import { AsyncSubmitButton, ImageUploader, resizeToWebp } from "@merqo/ui";
 import { Section } from "@/components/widgets/ticket-section";
 import { MediaImage } from "@/components/widgets/media-image";
 import { uploadQkitImage } from "@/lib/image-upload-adapter";
@@ -204,14 +204,13 @@ export function BoothForm({
 
   const saveCancelRow = (
     <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-6 py-6">
-      <Button
-        type="submit"
-        size="lg"
+      <AsyncSubmitButton
+        pending={saving}
+        pendingChildren="Saving…"
         className="h-12 flex-1 rounded-xl text-base font-semibold"
-        disabled={saving}
       >
-        {saving ? "Saving…" : "Save booth"}
-      </Button>
+        Save booth
+      </AsyncSubmitButton>
       <Button
         type="button"
         variant="outline"

@@ -31,7 +31,7 @@ broken dashboard.
 - `seed-first-booth.test.ts` — tests seeding, the zero-booth guard, retry
   idempotency and the failure fallbacks.
 - `actions.test.ts` — tests `createVendor` including the seeding hand-off.
-- `onboarding-form.tsx` — `OnboardingForm` client component: a single
+- `onboarding-form.tsx` — `OnboardingForm` client component (its submit is the shared `AsyncSubmitButton`): a single
   "Stall name" input (`react-hook-form` + `zodResolver(vendorSchema)`) inside
   a `Ticket` card, styled as "Step 1 of 1". On submit calls `createVendor`
   then `router.replace` to the new booth's Go live page

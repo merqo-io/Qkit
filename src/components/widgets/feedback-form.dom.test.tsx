@@ -120,7 +120,9 @@ describe("feedback submission", () => {
       target: { value: "Feedback" },
     });
     send();
-    expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
+    const pendingButton = screen.getByRole("button", { name: "Sending…" });
+    expect(pendingButton).toBeDisabled();
+    expect(pendingButton).toHaveAttribute("aria-busy", "true");
     finish({ success: true });
     await screen.findByText(/Thanks for the feedback/);
     expect(submit).toHaveBeenCalledTimes(1);

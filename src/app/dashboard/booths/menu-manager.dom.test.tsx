@@ -118,6 +118,33 @@ describe("MenuManager save", () => {
     expect(routerReplace).toHaveBeenCalledWith(`/dashboard/booths/${BOOTH_ID}`);
   });
 
+  it("saves once per submit and shows the pending state meanwhile", async () => {
+    let finish!: (result: { success: boolean }) => void;
+    saveMenuItems.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <MenuManager
+        vendorId="v1"
+        boothId={BOOTH_ID}
+        boothName="Kopitiam Cart"
+        entitlement={ENTITLEMENT}
+        initialItems={[makeItem()]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Save menu" }));
+    const pending = (
+      await screen.findAllByRole("button", { name: "Saving…" })
+    ).find((button) => button.getAttribute("aria-busy") === "true");
+    expect(pending).toBeDisabled();
+    finish({ success: true });
+    await waitFor(() => expect(routerReplace).toHaveBeenCalled());
+    expect(saveMenuItems).toHaveBeenCalledTimes(1);
+  });
+
   it("routes to the QR page instead, on a new booth's first menu save", async () => {
     const user = userEvent.setup();
     render(

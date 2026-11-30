@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button, Label, Switch, Textarea } from "@merqo/ui/primitives";
+import { AsyncSubmitButton } from "@merqo/ui";
+import { Label, Switch, Textarea } from "@merqo/ui/primitives";
 
 import type { PlatformSettingsConfig } from "@/lib/platform-settings";
 import { setBanner } from "./actions";
@@ -58,14 +59,20 @@ export function BannerForm({ initial }: { initial: PlatformSettingsConfig }) {
           placeholder="e.g. Scheduled maintenance 10pm-11pm SGT, some things may be slow."
         />
       </div>
-      <Button
-        type="button"
-        className="rounded-lg"
-        onClick={onSave}
-        disabled={pending}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave();
+        }}
       >
-        {pending ? "Saving…" : "Save banner"}
-      </Button>
+        <AsyncSubmitButton
+          pending={pending}
+          pendingChildren="Saving…"
+          className="rounded-lg"
+        >
+          Save banner
+        </AsyncSubmitButton>
+      </form>
       <p className="text-xs text-muted-foreground">
         Informational only. Never blocks ordering or the dashboard. Shown to
         every visitor, including anonymous customers.

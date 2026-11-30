@@ -174,7 +174,6 @@ export function BoothRow({
         <span
           className="size-2 shrink-0 rounded-full"
           style={{ backgroundColor: color }}
-          title={boothDotTitle(b.name)}
           role="img"
           aria-label={boothDotTitle(b.name)}
         />

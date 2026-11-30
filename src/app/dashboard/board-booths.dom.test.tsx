@@ -50,9 +50,9 @@ describe("BoothRow touch", () => {
       />,
       { wrapper: TooltipProvider },
     );
-    expect(
-      screen.getByRole("img", { name: /Kopi Cart's colour/ }),
-    ).toBeInTheDocument();
+    const dot = screen.getByRole("img", { name: /Kopi Cart's colour/ });
+    expect(dot).toBeInTheDocument();
+    expect(dot).not.toHaveAttribute("title");
   });
 });
 
