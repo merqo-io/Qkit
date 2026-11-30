@@ -7,7 +7,15 @@ import { getLandingNavUser } from "@/lib/landing-nav-user";
 import { SiteFooter } from "@/components/widgets/site-footer";
 import { LandingCta } from "@/components/landing/landing-cta";
 import { HeroPreviewCarousel } from "@/components/landing/hero-preview-carousel";
-import { BackToTop, ElevatedCard, FaqRows, type FaqRow } from "@merqo/ui";
+import {
+  BackToTop,
+  ElevatedCard,
+  FaqRows,
+  FoundersSpots,
+  fetchPlanCatalog,
+  type FaqRow,
+} from "@merqo/ui";
+import { merqoAuthHeaders } from "@/lib/merqo/customer-notify";
 import { ScanLine } from "lucide-react";
 import { TryIt } from "@/components/landing/journey/try-it";
 import { VendorShowcase } from "@/components/landing/vendor-showcase";
@@ -58,6 +66,12 @@ export default async function LandingPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // A catalog failure must never break the public landing page.
+  const catalog = await fetchPlanCatalog(
+    process.env.MERQO_BASE_URL ?? "https://www.merqo.io",
+    { headers: merqoAuthHeaders() },
+  ).catch(() => null);
 
   const primaryHref = user ? "/dashboard" : "/login?mode=signup";
   const primaryLabel = user ? "Go to dashboard" : "Get started";
@@ -145,6 +159,12 @@ export default async function LandingPage() {
                       <p className="text-sm text-muted-foreground">
                         {plan.detail}
                       </p>
+                      {plan === PRICING.pro && (
+                        <FoundersSpots
+                          founders={catalog?.founders ?? null}
+                          className="mt-2"
+                        />
+                      )}
                     </ElevatedCard>
                   ))}
                 </div>
