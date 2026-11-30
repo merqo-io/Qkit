@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Discount codes: paid vendors (Pro or a running Event Pass) create, switch off and delete percent or fixed codes with an optional last day and use cap at Dashboard > Codes. Customers enter a code at checkout; the order total, the order page and the live board card show the discount, and the server re-checks the code when the order is placed. Free vendors see an upgrade prompt. Adds a service-role-only `issue_reward_code` function for other kits (migration 0129, apply before deploying).
 - Live board: an open order the customer has not paid for now gets a blue border, and an order the customer says they paid gets a blue background wash (overdue red and aging amber still outrank the says-paid wash). Vendors can turn the unpaid border off with "Highlight unpaid orders" in Settings; the says-paid wash is always on. Needs migration `0128_board_settings_show_unpaid_border.sql` applied before the app ships.
 
 ### Changed

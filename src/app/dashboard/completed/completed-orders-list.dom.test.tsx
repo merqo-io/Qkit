@@ -28,6 +28,8 @@ function makeOrder(overrides: Partial<BoardOrder> = {}): BoardOrder {
     items: [{ menuItemId: "m1", name: "Kopi", price_cents: 350, quantity: 2 }],
     status: "completed",
     total_cents: 700,
+    discount_code: null,
+    discount_cents: 0,
     payment_status: "not_required",
     payment_method_kind: null,
     paid_at: null,

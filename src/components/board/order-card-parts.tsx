@@ -209,10 +209,14 @@ export function TicketItems({
   items,
   optionCodes,
   showPrices,
+  discountCode,
+  discountCents = 0,
 }: {
   items: ReturnType<typeof parseOrderItems>;
   optionCodes?: OptionCodes;
   showPrices: boolean;
+  discountCode?: string | null;
+  discountCents?: number;
 }) {
   return (
     <ul className="space-y-2.5 px-4 py-3.5">
@@ -248,6 +252,14 @@ export function TicketItems({
           </li>
         );
       })}
+      {showPrices && discountCode && discountCents > 0 && (
+        <li className="flex items-baseline justify-between gap-3 text-sm font-medium text-muted-foreground">
+          <span>
+            Code <span className="font-mono font-bold">{discountCode}</span>
+          </span>
+          <span className="font-mono">-{formatMoney(discountCents)}</span>
+        </li>
+      )}
     </ul>
   );
 }

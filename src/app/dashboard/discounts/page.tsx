@@ -1,0 +1,40 @@
+import { BackButton, PageHeader } from "@merqo/ui";
+import { createServerClient } from "@/lib/supabase/server";
+import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
+import { DiscountCodesManager, type CodeRow } from "./discount-codes-manager";
+
+export const revalidate = 0;
+
+export default async function DiscountsPage() {
+  const { vendor, entitlement } = await requireEntitledVendor();
+  const supabase = await createServerClient();
+
+  const { data } = await supabase
+    .from("discount_codes")
+    .select("id, code, kind, value, expires_at, max_uses, uses, active")
+    .eq("vendor_id", vendor.id)
+    .is("source_ref", null)
+    .order("created_at", { ascending: false });
+
+  return (
+    <div className="mx-auto max-w-lg space-y-8 md:max-w-4xl">
+      <PageHeader
+        eyebrow="Sales"
+        title="Discount codes"
+        className="mb-8"
+        back={
+          <div className="-ml-2.5">
+            <BackButton href="/dashboard" label="Back to board" />
+          </div>
+        }
+      >
+        Customers type a code at checkout to take money off their order.
+      </PageHeader>
+
+      <DiscountCodesManager
+        codes={(data ?? []) as CodeRow[]}
+        canCreate={entitlement.discountCodes}
+      />
+    </div>
+  );
+}
