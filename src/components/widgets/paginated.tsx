@@ -90,7 +90,7 @@ export function Paginated({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="size-8"
+                className="size-8 pointer-coarse:size-11"
                 disabled={clamped === 0}
                 onClick={() => setPage(clamped - 1)}
                 aria-label="Previous page"
@@ -101,7 +101,7 @@ export function Paginated({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="size-8"
+                className="size-8 pointer-coarse:size-11"
                 disabled={clamped >= pages - 1}
                 onClick={() => setPage(clamped + 1)}
                 aria-label="Next page"

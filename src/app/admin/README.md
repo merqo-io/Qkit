@@ -33,7 +33,7 @@ Internal admin dashboard, vendor management, activation stats, and support-reque
 
 Fleet queries read all API pages in stable order. An incomplete page fails the render instead of displaying partial totals or false stuck-order alerts. The recent audit log remains intentionally limited to 60 entries. Vendor profile names resolve in batches of eight concurrent RPCs, retaining input order and surfacing lookup failures.
 
-- `loading.tsx` — skeleton for every admin route below the layout (overview, vendors, feedback, vendor detail), all of which await queries. The layout's header and tabs render at once; this fills the content area.
+- `loading.tsx` — skeleton for every admin route below the layout (overview, vendors, feedback, vendor detail), all of which await queries. The layout's header and tabs render at once; this fills the content area. Blocks are the shared `Skeleton` primitive, not hand-rolled pulse divs.
 - `loading.dom.test.tsx` — status role, accessible "Loading" label and the hidden decorative skeleton.
 
 ## Connectivity

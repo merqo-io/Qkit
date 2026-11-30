@@ -141,7 +141,7 @@ the current (non-legacy) customer ordering entry point.
   could not be made, and the caller keeps what it was showing.
 - `hold-actions.test.ts` — unit tests (RPC mocked): the hold and read calls,
   validation refusing before any RPC, the per-IP guard, and null on error.
-- `loading.tsx` — animated skeleton (title bar + 5 placeholder menu rows)
+- `loading.tsx` — skeleton (heading bars from `Skeleton`, rows from `@merqo/ui`'s `ListSkeleton`) (title bar + 5 placeholder menu rows)
   shown while `page.tsx`'s server fetch resolves — the QR-scan hot path,
   where event-site network can be slow.
 

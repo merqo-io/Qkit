@@ -49,7 +49,7 @@ notice.
   stubbed out (own dedicated test file): the notFound branches for an
   invalid boothId and a missing booth, and that a real booth's name/id/
   initial orders reach `QueueDisplay` as props.
-- `queue-display.tsx` — `QueueDisplay({ boothId, boothName, initialOrders })`
+- `queue-display.tsx` — `QueueDisplay({ boothId, boothName, initialOrders })` Below `sm` the Preparing and Ready tile areas scroll (the grid splits into two equal rows) instead of clipping; from `sm` up they stay clipped to the visible count as before.
   client component: carries the `ScreenSizeControl` (`display` key) and the
   "Enable sound" button in a header group that fades out after 5s without
   mousemove, pointerdown, keydown or focusin and returns on any of them
@@ -145,7 +145,7 @@ notice.
   once and a TV stays on for hours, so the order page owns the closed and
   paused states.
 
-- `loading.tsx` — deliberately plain dark screen with one pulsing bar while the service-client queries run; this is a venue TV, so no shaped skeleton. It sits here, not in `[boothId]/`, so it does not wrap the order status or pickup pages.
+- `loading.tsx` — deliberately plain dark screen with one pulsing bar while the service-client queries run; this is a venue TV, so no shaped skeleton. It sits here, not in `[boothId]/`, so it does not wrap the order status or pickup pages. Its bar is the shared `Skeleton` primitive.
 - `loading.dom.test.tsx` — status role, accessible "Loading" label and the hidden decorative bar.
 
 ## Connectivity

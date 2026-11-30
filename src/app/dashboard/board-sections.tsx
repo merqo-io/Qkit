@@ -28,7 +28,7 @@ export function OrderSection({
 }) {
   return (
     <section className={cn("min-w-0", hiddenOnPhone && "hidden lg:block")}>
-      <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
+      <div className="mb-3 flex min-h-8 pointer-coarse:min-h-11 items-center justify-between gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           {label} ({orders.length})
         </h2>

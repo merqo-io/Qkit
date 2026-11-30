@@ -60,7 +60,7 @@ subscription)`: saves the customer's web push subscription for the
   notification text and link are computed server-side.
 - `push-actions.test.ts` — unit tests for the save, bad ref, foreign host,
   rate limit, unknown order, not-waiting and per-order cap branches.
-- `loading.tsx` — animated skeleton matching the real ticket's shadow/layout,
+- `loading.tsx` — animated skeleton matching the real ticket's shadow/layout, Blocks are the shared `Skeleton` primitive.
   shown while `page.tsx`'s server reads resolve.
 - `order-status-poller.tsx` — `OrderStatusPoller` client component: polls
   `getOrderStatus` + `getWaitEstimate` every 5s (`usePolling`, paused once
