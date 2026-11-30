@@ -12,6 +12,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Live board: the ticket is now compact at the default text size (smaller order number, tighter padding and gaps, 44px buttons kept), and on wide screens each status column fits more than one ticket per row. The A-/A+ text size control is unchanged.
+
 - Demo recorder gains the Free-plan scenes `intro`, `rush` and `sold-out-free` (scripts only, no app change).
 - Demo recorder gains the Free-plan scenes `pause`, `two-phones` and `cash-only`, a PHONE A / PHONE B pane label, and `im-here` works again on the onboarding booth (scripts only, no app change).
 - Shared `@merqo/ui` is now v0.65.1 (commit `35444a3`). In the signed-in landing header, Dashboard now sits beside About with the same small gap as FAQ and About from the small breakpoint up, so the links read evenly. The release also decodes avatar and upload preview images asynchronously and renders legal documents on the server; no kit code changed.

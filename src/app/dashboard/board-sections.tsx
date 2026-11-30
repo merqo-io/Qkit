@@ -37,7 +37,9 @@ export function OrderSection({
       {orders.length === 0 ? (
         empty
       ) : (
-        <div className="grid grid-cols-1 gap-4">{orders.map(renderCard)}</div>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]">
+          {orders.map(renderCard)}
+        </div>
       )}
     </section>
   );
