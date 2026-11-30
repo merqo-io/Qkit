@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Customer alerts help article re-checked against the current UI after the touch-size and shared-skeleton sweep; no text had drifted, so only its reviewed date moved to 2026-11-30.
+
 - Loading screens (admin, dashboard, mfa, onboarding, booth menu, order status, pay, queue display) use the shared `Skeleton` primitive, and the booth menu uses `ListSkeleton`, instead of hand-rolled pulse blocks. The queue display keeps its plain dark screen and the order ticket and centred-card shapes keep their layouts, as no shared skeleton has those shapes.
 - Walk-up stepper and add buttons, the pager buttons and the board column header row grow to a 44px hit area on touch screens.
 
