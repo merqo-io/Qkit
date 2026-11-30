@@ -142,12 +142,14 @@ select lives_ok($$ update qkit.discount_codes set active = false where code = 'T
   'a vendor deactivates their code');
 select throws_ok($$ update qkit.discount_codes set uses = 0 where code = 'ONCE' $$,
   '42501', null, 'a vendor cannot reset the usage counter');
-select is((select count(*)::int from (
-    delete from qkit.discount_codes where code = 'THEIRS' returning 1) d), 0,
-  'a vendor cannot delete another vendor''s code');
-select is((select count(*)::int from (
-    delete from qkit.discount_codes where code = 'MINE' returning 1) d), 1,
+select lives_ok($$ delete from qkit.discount_codes where code = 'THEIRS' $$,
+  'deleting another vendor''s code matches no rows');
+select is((select count(*)::int from qkit.discount_codes where code = 'THEIRS'), 0,
+  'another vendor''s code is not visible to this vendor');
+select lives_ok($$ delete from qkit.discount_codes where code = 'MINE' $$,
   'a vendor deletes their own code');
+select is((select count(*)::int from qkit.discount_codes where code = 'MINE'), 0,
+  'the deleted code is gone');
 
 select set_config('request.jwt.claims',
   '{"sub":"0129d000-0000-0000-0000-000000000002","role":"authenticated"}', true);
