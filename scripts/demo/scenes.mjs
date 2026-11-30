@@ -211,6 +211,50 @@ export const SCENES = [
     },
     note: "Needs the merqo mock (pnpm demo:merqo) and a dev server started with its env; the socials are seeded by seed-socials.sql.",
   },
+  {
+    name: "intro",
+    maskPrices: true,
+    episode: 14,
+    mode: "split",
+    status: "implemented",
+    hook: "What is qkit?",
+    endLine: "qkit by Merqo. For event carts and pop-ups in Singapore.",
+    captions: {
+      order: "Customers scan your QR and order on their own phone",
+      pay: "They pay by PayNow and tap I've paid",
+      board: "Every order lands on one board",
+      confirm: "You check your bank app, then tap Confirm",
+      ready: "They see when it's ready",
+      built: "Built because carts lose orders in a rush",
+    },
+    note: "Pinned intro reel. Runs against the paykit mock (pnpm demo:paykit). Free plan only.",
+  },
+  {
+    name: "rush",
+    maskPrices: true,
+    episode: 15,
+    mode: "single",
+    status: "implemented",
+    hook: "Rush hour, one board.",
+    captions: {
+      land: "Orders land live",
+      work: "Start, Ready, Picked up",
+    },
+    note: "Free plan only. Orders come from unrecorded phones loaded ahead of time.",
+  },
+  {
+    name: "sold-out-free",
+    maskPrices: true,
+    episode: 16,
+    mode: "single",
+    status: "implemented",
+    hook: "Stop taking orders you can't make",
+    captions: {
+      mark: "Tap Mark sold out",
+      menu: "Customers see Sold out",
+    },
+    note: "Free plan only: the manual Mark sold out button in New order, no stock limits.",
+  },
 ];
 
 const DEFAULT_SCENE = "tour";
@@ -224,7 +268,7 @@ export function formatSceneList() {
   const pad = (v, n) => String(v).padEnd(n);
   return SCENES.map((s) => {
     const episode = s.episode === null ? "-" : "ep" + s.episode;
-    return `  ${pad(s.name, 12)} ${pad(episode, 5)} ${pad(s.mode, 7)} ${s.status}`;
+    return `  ${pad(s.name, 14)} ${pad(episode, 5)} ${pad(s.mode, 7)} ${s.status}`;
   }).join("\n");
 }
 

@@ -22,21 +22,21 @@ import {
 import { assertLoopback, localDemoDbUrl } from "../scripts/demo/base-url.mjs";
 
 describe("demo scene registry", () => {
-  it("has unique names and the thirteen episodes plus the tour", () => {
+  it("has unique names and the sixteen episodes plus the tour", () => {
     const names = SCENES.map((s) => s.name);
     expect(new Set(names).size).toBe(names.length);
     expect(names).toContain("tour");
     const episodes = SCENES.map((s) => s.episode).filter((e) => e !== null);
     expect(episodes.sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 13 }, (_, i) => i + 1),
+      Array.from({ length: 16 }, (_, i) => i + 1),
     );
   });
 
-  it("uses split mode for episodes 1, 3, 4, 7 and 12", () => {
+  it("uses split mode for episodes 1, 3, 4, 7, 12 and 14", () => {
     const split = SCENES.filter((s) => s.mode === "split").map(
       (s) => s.episode,
     );
-    expect(split).toEqual([1, 3, 4, 7, 12]);
+    expect(split).toEqual([1, 3, 4, 7, 12, 14]);
   });
 
   it.each(SCENES.map((s) => [s.name, s] as const))(
