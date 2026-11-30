@@ -56,7 +56,7 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
   `addBlock`/`fitCart` and skip the booth's daily total, while the per-order
   limit and the item's own stock still apply. Display and courtesy only;
   `place_order` and the cap triggers are the real limits.
-- `min-order-qty.ts` — `validateMinOrderQty`: rejects a menu-item minimum above the item's sold-out limit or the booth's per-order limit before `saveMenuItems` writes.
+- `min-order-qty.ts` — `validateMinOrderQty`: rejects a menu-item minimum above 20, the item's sold-out limit or the booth's per-order limit before `saveMenuItems` writes.
 - `availability.test.ts` — tests parsing, each block reason and its order of
   precedence, the messages, trimming and items excluded from the booth limit.
 - `cart-storage.ts` — `saveCart`/`loadCart`/`clearCart`: persists the

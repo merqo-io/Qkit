@@ -431,6 +431,15 @@ describe("saveMenuItems", () => {
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 
+  it("rejects a minimum order above the 20-per-line cap", async () => {
+    const res = await saveMenuItems(BOOTH_ID, [
+      makeItem({ name: "Skewer", minOrderQty: 21 }),
+    ]);
+
+    expect(res.success).toBe(false);
+    expect(h.updateSpy).not.toHaveBeenCalled();
+  });
+
   it("saves a valid minimum order on any plan", async () => {
     const res = await saveMenuItems(BOOTH_ID, [makeItem({ minOrderQty: 2 })]);
 

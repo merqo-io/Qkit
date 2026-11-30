@@ -13,17 +13,23 @@ import {
 } from "@merqo/ui/primitives";
 
 import { ProLock } from "@/components/widgets/pro-lock";
-import type { MenuItemFormInput } from "@/lib/schemas";
+import { MAX_LINE_QTY, type MenuItemFormInput } from "@/lib/schemas";
 import type { MenuCategory } from "@/lib/types";
 
 // Radix Select reserves "" for "no selection" — a real sentinel stands in
 // for "no section" instead.
 const NO_CATEGORY = "__none__";
 
-function minOrderQtyError(item: MenuItemFormInput): string | null {
+function minOrderQtyError(
+  item: MenuItemFormInput,
+  maxItemsPerOrder: number | null,
+): string | null {
   const min = item.minOrderQty;
   if (min === undefined) return null;
   if (min < 2) return "Use 2 or more, or leave blank.";
+  if (min > MAX_LINE_QTY) return `Use ${MAX_LINE_QTY} or fewer.`;
+  if (maxItemsPerOrder !== null && min > maxItemsPerOrder)
+    return "More than the items allowed per order.";
   if (typeof item.stock === "number" && min > item.stock)
     return "More than the sold-out limit.";
   return null;
@@ -45,6 +51,7 @@ export function MenuItemPricingFields({
   categories,
   stockCaps,
   hasBoothLimit = false,
+  maxItemsPerOrder = null,
   onPrice,
   onCost,
   onStock,
@@ -60,6 +67,8 @@ export function MenuItemPricingFields({
   stockCaps: boolean;
   // Whether the booth has a daily item limit; without one the tick is moot.
   hasBoothLimit?: boolean;
+  // The booth's per-order item cap, which a minimum may not exceed.
+  maxItemsPerOrder?: number | null;
   onPrice: (cents: number | undefined) => void;
   onCost: (cents: number | undefined) => void;
   // The raw text typed into the sold-out limit, parsed by the editor.
@@ -69,7 +78,7 @@ export function MenuItemPricingFields({
   onCountsTowardLimit?: (counts: boolean) => void;
   onCategory: (category: string | null) => void;
 }) {
-  const minQtyError = minOrderQtyError(item);
+  const minQtyError = minOrderQtyError(item, maxItemsPerOrder);
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="min-w-[8rem] flex-1 space-y-1">

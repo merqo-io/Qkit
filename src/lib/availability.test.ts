@@ -323,4 +323,13 @@ describe("minimum order quantity", () => {
       minUnreachable(skewer, { ...NO_LIMITS, left: 1 }, new Set(["s"])),
     ).toBe(false);
   });
+
+  it("is unreachable above the 20-per-line order cap", () => {
+    expect(minUnreachable({ ...skewer, minOrderQty: 21 }, NO_LIMITS)).toBe(
+      true,
+    );
+    expect(minUnreachable({ ...skewer, minOrderQty: 20 }, NO_LIMITS)).toBe(
+      false,
+    );
+  });
 });

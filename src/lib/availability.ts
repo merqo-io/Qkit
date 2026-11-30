@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CartItem } from "@/lib/types";
+import { MAX_LINE_QTY } from "@/lib/schemas";
 import { parseRemaining, remainingFor, type Remaining } from "@/lib/stock";
 
 /**
@@ -214,6 +215,7 @@ export function minUnreachable(
 ): boolean {
   const min = item.minOrderQty;
   if (min === undefined) return false;
+  if (min > MAX_LINE_QTY) return true;
   const left = remainingFor(a.remaining, item.id);
   if (left !== null && left < min) return true;
   if (a.maxPerOrder !== null && a.maxPerOrder < min) return true;

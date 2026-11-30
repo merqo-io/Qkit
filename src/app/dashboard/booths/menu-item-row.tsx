@@ -70,6 +70,7 @@ interface Props {
   vendorId: string;
   entitlement: Entitlement;
   hasBoothLimit?: boolean;
+  maxItemsPerOrder?: number | null;
   categories: MenuCategory[];
   atItemCap: boolean;
   isOpen: boolean;
@@ -90,6 +91,7 @@ export function MenuItemRow({
   vendorId,
   entitlement,
   hasBoothLimit = false,
+  maxItemsPerOrder = null,
   categories,
   atItemCap,
   isOpen,
@@ -211,6 +213,7 @@ export function MenuItemRow({
             categories={categories}
             stockCaps={entitlement.stockCaps}
             hasBoothLimit={hasBoothLimit}
+            maxItemsPerOrder={maxItemsPerOrder}
             onCountsTowardLimit={(counts) =>
               update(index, {
                 excludeFromBoothLimit: counts ? undefined : true,
