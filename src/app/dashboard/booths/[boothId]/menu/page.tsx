@@ -43,6 +43,7 @@ export default async function BoothMenuPage({ params, searchParams }: Props) {
     available: m.available,
     stock: m.stock,
     excludeFromBoothLimit: m.excludeFromBoothLimit,
+    minOrderQty: m.minOrderQty,
     category: m.category,
   }));
   const categories = parseMenuCategories(booth.menu_categories);

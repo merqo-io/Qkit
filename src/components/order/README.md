@@ -23,7 +23,9 @@ closed, remaining })`: the full menu + cart + checkout UI. Seeds the cart on
   the saved attempt rather than asserting that nothing was placed.
   Tracks a `Map<string, CartItem>` cart keyed by `cartKey(menuItemId,
 options)`, persists it on every change (`saveCart`), enforces per-item
-  stock caps (`remainingFor`/`blockedByStock`), and opens `ItemCustomizer` for
+  stock caps (`remainingFor`/`blockedByStock`), starts an item with a
+  `minOrderQty` at that quantity, drops the whole item when decremented below
+  it, and opens `ItemCustomizer` for
   items with option groups. Anonymous basket holds show advisory competition
   for stock; they never disable purchases or trim a cart. Eligibility uses
   unsold stock including held items and the vendor's per-order limit. Stock

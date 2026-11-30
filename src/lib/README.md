@@ -49,11 +49,14 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
   `holdsApply`, `addBlock` + `addBlockMessage` (why one more of an item cannot
   go in: the item's stock, the booth's daily total, or the per-order limit,
   each told apart from "held in another basket"), and `fitCart` (cuts a basket
-  to what is available, trimming from the end). Items flagged
+  to what is available, trimming from the end), and `minShortfalls`/
+  `minUnreachable` (an item's `minOrderQty`: baskets below it, and minimums
+  stock or limits make impossible). Items flagged
   `excludeFromBoothLimit` (collected by `boothLimitExcludedIds`) are passed to
   `addBlock`/`fitCart` and skip the booth's daily total, while the per-order
   limit and the item's own stock still apply. Display and courtesy only;
   `place_order` and the cap triggers are the real limits.
+- `min-order-qty.ts` — `validateMinOrderQty`: rejects a menu-item minimum above the item's sold-out limit or the booth's per-order limit before `saveMenuItems` writes.
 - `availability.test.ts` — tests parsing, each block reason and its order of
   precedence, the messages, trimming and items excluded from the booth limit.
 - `cart-storage.ts` — `saveCart`/`loadCart`/`clearCart`: persists the

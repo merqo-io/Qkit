@@ -107,6 +107,7 @@ export function MenuItemRow({
     setPrice,
     setCost,
     setStock,
+    setMinOrderQty,
     removeItem,
     duplicateItem,
   } = mutations;
@@ -218,6 +219,7 @@ export function MenuItemRow({
             onPrice={(cents) => setPrice(index, cents)}
             onCost={(cents) => setCost(index, cents)}
             onStock={(raw) => setStock(index, raw)}
+            onMinOrderQty={(raw) => setMinOrderQty(index, raw)}
             onCategory={(category) => update(index, { category })}
           />
 

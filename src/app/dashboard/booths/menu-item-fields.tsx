@@ -20,6 +20,15 @@ import type { MenuCategory } from "@/lib/types";
 // for "no section" instead.
 const NO_CATEGORY = "__none__";
 
+function minOrderQtyError(item: MenuItemFormInput): string | null {
+  const min = item.minOrderQty;
+  if (min === undefined) return null;
+  if (min < 2) return "Use 2 or more, or leave blank.";
+  if (typeof item.stock === "number" && min > item.stock)
+    return "More than the sold-out limit.";
+  return null;
+}
+
 /**
  * Price/cost/sold-out limit/section as one compact row, each
  * field with a persistent label (not just a placeholder, which
@@ -39,6 +48,7 @@ export function MenuItemPricingFields({
   onPrice,
   onCost,
   onStock,
+  onMinOrderQty = () => {},
   onCountsTowardLimit = () => {},
   onCategory,
 }: {
@@ -54,9 +64,12 @@ export function MenuItemPricingFields({
   onCost: (cents: number | undefined) => void;
   // The raw text typed into the sold-out limit, parsed by the editor.
   onStock: (raw: string) => void;
+  // The raw text typed into the minimum order quantity, parsed by the editor.
+  onMinOrderQty?: (raw: string) => void;
   onCountsTowardLimit?: (counts: boolean) => void;
   onCategory: (category: string | null) => void;
 }) {
+  const minQtyError = minOrderQtyError(item);
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="min-w-[8rem] flex-1 space-y-1">
@@ -140,6 +153,33 @@ export function MenuItemPricingFields({
           <span className="text-xs text-muted-foreground">Sold-out limit</span>
         </div>
       )}
+      <div className="min-w-[8rem] flex-1 space-y-1">
+        <div className="flex items-center gap-1">
+          <Label
+            htmlFor={`menu-item-${index}-min-qty`}
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Minimum per order
+          </Label>
+          <InfoTooltip
+            content="Customers must order at least this many of this item. Leave blank for no minimum."
+            ariaLabel="About minimum per order"
+            trigger="tap"
+          />
+        </div>
+        <Input
+          id={`menu-item-${index}-min-qty`}
+          inputMode="numeric"
+          placeholder="None"
+          value={item.minOrderQty === undefined ? "" : String(item.minOrderQty)}
+          onChange={(e) => onMinOrderQty(e.target.value)}
+          aria-invalid={minQtyError !== null}
+          className="h-9 w-full rounded-lg"
+        />
+        {minQtyError && (
+          <p className="text-xs text-destructive">{minQtyError}</p>
+        )}
+      </div>
       {categories.length > 0 && (
         <div className="min-w-[8rem] flex-1 space-y-1">
           <Label

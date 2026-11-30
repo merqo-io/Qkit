@@ -40,7 +40,9 @@ through `saveMenuItems` and `saveMenuCategories`. `MenuEditor` owns grouping,
 item/section reorder, availability and duplication. Its pure ordering rules
 live in `menu-order.ts`, its drag-and-drop wrappers in `menu-sortables.tsx`
 and an item's price, cost, sold-out limit and section row in
-`menu-item-fields.tsx`, which also holds the "Counts toward booth limit" tick
+`menu-item-fields.tsx`, which also holds the "Minimum per order" field
+(`minOrderQty`, any plan; `saveMenuItems` rejects one above the item's stock or
+the booth's per-order limit) and the "Counts toward booth limit" tick
 (`excludeFromBoothLimit`, shown only with stock caps and a booth daily limit,
 and stripped on save without stock caps); `OptionGroupsEditor`
 owns choices, prices, costs and allergens. These are the exclusive application

@@ -39,6 +39,8 @@ function messageFor(raw: string): string {
     return "This stall has served everything it had.";
   if (raw.includes("ORDER_TOO_LARGE"))
     return "That is more than this stall takes in one order. Remove a few items and try again.";
+  if (raw.includes("ORDER_BELOW_MIN"))
+    return "An item in your order is below its minimum quantity. Adjust your order and try again.";
   if (raw.includes("ORDER_BUSY"))
     return "This stall has a lot of orders waiting for payment. Try again in a minute.";
   if (raw.includes("ORDER_RATE_LIMITED"))
