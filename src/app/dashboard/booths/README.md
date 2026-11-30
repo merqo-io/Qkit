@@ -154,4 +154,6 @@ Booth creation, menu item and option-group caps follow the cached tier (free: 1 
   saves it with `saveModifierGroups` before the items, and re-expands linked
   item copies as the library is edited.
 
-The confirm dialogs in `booth-danger-zone.tsx` and `close-booth-control.tsx`, the row menu in `menu-item-row.tsx` (capped to the available height, scrolls) and the toggle groups in `option-groups-editor.tsx` use the `AlertDialog*`, `DropdownMenu*` and `ToggleGroup*` primitives from `@merqo/ui/primitives`.
+`close-booth-control.tsx` pauses a booth through the shared `ConfirmDialog` (`hideConfirm`, with the hold-to-pause button as its `body`). `menu-manager.tsx` titles the page with the shared `PageHeader` (the CSV help tooltip sits in the title, the import and export buttons are its action). The booth picker in `../customer-screen-dialog.tsx` is the shared `RadioGroup`, and its icon-only trigger shows the words "Customer screen" on touch screens.
+
+The confirm dialog in `booth-danger-zone.tsx`, the row menu in `menu-item-row.tsx` (capped to the available height, scrolls) and the toggle groups in `option-groups-editor.tsx` use the `AlertDialog*`, `DropdownMenu*` and `ToggleGroup*` primitives from `@merqo/ui/primitives`.

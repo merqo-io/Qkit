@@ -2,20 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { undoToast } from "@merqo/ui";
+import { ConfirmDialog, undoToast } from "@merqo/ui";
 import { Power, PowerOff } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Button,
-  cn,
-} from "@merqo/ui/primitives";
+import { Button, cn } from "@merqo/ui/primitives";
 
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { toggleBoothActive } from "./actions";
@@ -195,8 +184,11 @@ export function CloseBoothControl({
           Taking orders. The switch on the live board pauses it too.
         </span>
       </span>
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogTrigger asChild>
+      {/* ConfirmDialog requires confirmLabel and onConfirm even with hideConfirm; the hold button is the real confirm. */}
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        trigger={
           <Button
             type="button"
             variant="outline"
@@ -206,23 +198,16 @@ export function CloseBoothControl({
             <PowerOff className="size-4" />
             {closing ? "Pausing…" : "Pause booth"}
           </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Pause “{boothName}”?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Stops new orders from landing. Existing orders on the board stay
-              exactly as they are. You can resume anytime, and you have 60
-              seconds to undo right after pausing. Hold the button below for 3
-              seconds to confirm.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <HoldToCloseButton onConfirm={close} />
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it open</AlertDialogCancel>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        }
+        title={`Pause “${boothName}”?`}
+        description="Stops new orders from landing. Existing orders on the board stay exactly as they are. You can resume anytime, and you have 60 seconds to undo right after pausing. Hold the button below for 3 seconds to confirm."
+        variant="destructive"
+        hideConfirm
+        confirmLabel="Pause booth"
+        cancelLabel="Keep it open"
+        body={<HoldToCloseButton onConfirm={close} />}
+        onConfirm={close}
+      />
     </div>
   );
 }

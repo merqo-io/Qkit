@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import { canAddBooth } from "@/lib/plan";
@@ -35,18 +36,13 @@ export default async function NewBoothPage({ searchParams }: Props) {
   return (
     <div className="mx-auto max-w-lg md:max-w-4xl">
       {eventMode ? (
-        <div className="mb-6 space-y-1.5">
-          <h1 className="font-display text-3xl font-semibold">
-            Set up for an event
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            This booth defaults to staff entering every order at the counter, no
-            QR scanning required. To take payments and cover the whole event,
-            set up payment in the Payment section below.
-          </p>
-        </div>
+        <PageHeader
+          title="Set up for an event"
+          description="This booth defaults to staff entering every order at the counter, no QR scanning required. To take payments and cover the whole event, set up payment in the Payment section below."
+          className="mb-6"
+        />
       ) : (
-        <h1 className="font-display mb-6 text-3xl font-semibold">New booth</h1>
+        <PageHeader title="New booth" className="mb-6" />
       )}
       <BoothForm
         vendorId={vendor.id}

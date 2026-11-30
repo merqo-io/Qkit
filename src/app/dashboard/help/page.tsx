@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
+import { PageHeader } from "@merqo/ui";
 import {
   HELP_CATEGORIES,
   articlesInCategory,
@@ -24,13 +25,16 @@ export default function HelpIndexPage() {
   return (
     <div className="space-y-10">
       <section className="space-y-4 rounded-2xl border border-border bg-card px-5 py-8 sm:px-8 sm:py-10">
-        <h1 className="font-display text-3xl font-semibold leading-none sm:text-4xl">
-          User guide
-        </h1>
-        <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-          Step-by-step answers for running your stall on qkit. Search, or pick a
-          topic below. Press / to jump to search.
-        </p>
+        <PageHeader
+          title="User guide"
+          className="mb-0"
+          description={
+            <p className="max-w-xl leading-relaxed">
+              Step-by-step answers for running your stall on qkit. Search, or
+              pick a topic below. Press / to jump to search.
+            </p>
+          }
+        />
         <div className="max-w-2xl pt-2">
           <HelpSearch index={buildSearchIndex()} size="large" hotkey />
         </div>

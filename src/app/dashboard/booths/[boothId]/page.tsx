@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { PageHeader } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import {
@@ -63,7 +64,7 @@ export default async function EditBoothPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-lg md:max-w-4xl">
-      <h1 className="font-display mb-6 text-3xl font-semibold">Edit booth</h1>
+      <PageHeader title="Edit booth" className="mb-6" />
       <BoothForm
         vendorId={vendor.id}
         entitlement={entitlement}

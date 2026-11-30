@@ -16,11 +16,16 @@ import {
 } from "lucide-react";
 import { Button, Checkbox, Input, Label, Switch } from "@merqo/ui/primitives";
 
-import { AsyncSubmitButton, ImageUploader, resizeToWebp } from "@merqo/ui";
+import {
+  AsyncSubmitButton,
+  ImageUploader,
+  resizeToWebp,
+  useLeaveGuard,
+} from "@merqo/ui";
+import { UNSAVED_CHANGES_MESSAGE } from "@/hooks/leave-message";
 import { Section } from "@/components/widgets/ticket-section";
 import { MediaImage } from "@/components/widgets/media-image";
 import { uploadQkitImage } from "@/lib/image-upload-adapter";
-import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { WorkingHoursEditor } from "./working-hours-editor";
 import { PaymentSection } from "./payment-section";
 import { PrintingSection } from "./printing-section";
@@ -172,7 +177,10 @@ export function BoothForm({
     maxItemsPerOrder,
   ]);
   const [openedWith] = useState(snapshot);
-  const confirmLeave = useUnsavedChanges(snapshot !== openedWith);
+  const confirmLeave = useLeaveGuard(
+    snapshot !== openedWith,
+    UNSAVED_CHANGES_MESSAGE,
+  );
   const { deleting, onDelete } = useBoothDelete(initial?.boothId);
   const isEdit = Boolean(initial?.boothId);
   const [moreOpen, setMoreOpen] = useState(false);
