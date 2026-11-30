@@ -14,7 +14,7 @@ free-plan total-booth cap under concurrent writes.
   themselves in a hover tooltip. A booth beyond the plan's serve limit shows a
   visible "Over plan limit" explanation under its badge, with the live-booth
   count taken from the `maxBooths` prop (the plan's limit).
-- `new/page.tsx` renders `BoothForm` after the plan gate. `?mode=event`
+- `new/page.tsx` renders `BoothForm` (prefilled with the stall name while the vendor has no booths) after the plan gate. `?mode=event`
   seeds walk-up mode for a new booth.
 - `[boothId]/page.tsx` loads an owned booth, what the vendor has on file in
   Paykit, and booking status.
@@ -136,6 +136,7 @@ Booth creation, menu item and option-group caps follow the cached tier (free: 1 
   Limits card (daily item limit, per-order limit, Start new service with a one-line explainer, shown when a daily or per-item Sold-out limit is saved) and
   `booth-danger-zone.tsx` the delete confirmation.
 - `seed-sample-menu.ts` — `seedSampleMenu(boothId)` server action behind the sample-menu button.
+- `turn-on-booth-payment.ts` — `turnOnBoothPayment(boothId)`: one-tap Take payment on from the Go live card; writes the kind paykit holds, refuses unless paykit has usable details. `turn-on-booth-payment.test.ts` covers it.
 - `sample-menu-prompt.tsx` — `SampleMenuPrompt`: the "Start with a sample menu" button `menu-manager.tsx` shows while the menu is empty; calls `seedSampleMenu` and hands the saved items back. `sample-menu-prompt.dom.test.tsx` tests it.
 - `menu-editor.tsx` holds the section and item layout and drag-and-drop; an empty menu shows the shared `EmptyState`.
   `use-menu-mutations.ts` owns every item and category edit (add, remove with

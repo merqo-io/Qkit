@@ -53,6 +53,7 @@ export default async function NewBoothPage({ searchParams }: Props) {
         entitlement={entitlement}
         vendorSocialLinks={vendor.social_links}
         paymentSetup={paymentSetup}
+        defaultName={count ? undefined : vendor.name}
         eventMode={eventMode}
       />
     </div>
