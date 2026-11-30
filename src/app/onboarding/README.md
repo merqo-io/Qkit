@@ -16,11 +16,26 @@ broken dashboard.
   double-submit or back-nav retry is harmless. On both the fresh-insert and
   the already-exists path, seeds the chosen stall name into the shared merqo
   vendor-profile table via `getOrCreateVendorProfile(supabase, user.id, name)`
-  (`@/lib/merqo/vendor-profile`, idempotent).
+  (`@/lib/merqo/vendor-profile`, idempotent). Only when its own insert created
+  the row (not on `23505`) it calls `seedFirstBooth`; the unique key makes
+  that atomic across concurrent submits. Returns `{ boothId }` (null when
+  nothing was seeded).
+- `seed-first-booth.ts` — `seedFirstBooth(supabase, vendorId, stallName)`:
+  when the vendor has zero booths, creates one paused (`is_active: false`)
+  booth named for the stall through `saveBooth` and writes the unmodified
+  sample drinks (`sampleMenuItems()`) through `saveMenuItems`, so plan caps
+  and RLS apply as in the normal flows. The vendor opens it from the Go live
+  page. Returns the booth id, or null if the booth or menu write fails;
+  never throws, so a failure leaves the vendor on the empty dashboard
+  instead of blocking signup.
+- `seed-first-booth.test.ts` — tests seeding, the zero-booth guard, retry
+  idempotency and the failure fallbacks.
+- `actions.test.ts` — tests `createVendor` including the seeding hand-off.
 - `onboarding-form.tsx` — `OnboardingForm` client component: a single
   "Stall name" input (`react-hook-form` + `zodResolver(vendorSchema)`) inside
   a `Ticket` card, styled as "Step 1 of 1". On submit calls `createVendor`
-  then `router.replace("/dashboard")` (replace, not push, so Back can't
+  then `router.replace` to the new booth's Go live page
+  (`/dashboard/booths/[boothId]/qr`), or `/dashboard` when no booth was seeded (replace, not push, so Back can't
   return to onboarding) and awaits `navigatingAway()` to keep the pending
   state visible through the navigation.
 - `page.tsx` — `OnboardingPage` (route entry, `revalidate=0`): redirects to
@@ -36,11 +51,13 @@ Reached at `/onboarding`, typically right after sign-up (see the `(auth)`
 route group). `onboarding-form.tsx` calls this folder's own
 `actions.ts#createVendor`; the resulting `vendors` row is what
 `page.tsx`'s own guard (and `requireEntitledVendor()` elsewhere) checks for
-on every subsequent visit to gate dashboard access. A fresh vendor with no
-booths yet lands on `/dashboard`'s own "No booths yet" empty state
-(`dashboard/realtime-order-board.tsx`), which is where the "Set up for an
-event" alternative to "Add your first booth" lives — not here, since this
-page has nothing booth-related of its own to gate.
+on every subsequent visit to gate dashboard access. A fresh vendor normally lands on
+their seeded booth's Go live page; only when seeding fails do they reach
+`/dashboard`'s own "No booths yet" empty state
+(`dashboard/realtime-order-board.tsx`), where the "Set up for an event"
+alternative to "Add your first booth" lives. Seeding reuses
+`dashboard/booths/actions.ts` (`saveBooth`, `saveMenuItems`) and
+`lib/booth/sample-menu.ts`.
 
 ## Parent
 

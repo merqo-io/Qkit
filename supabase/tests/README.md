@@ -13,6 +13,7 @@ from the Vitest/Playwright tests elsewhere in the repo.
 
 ## Contents
 
+- `pricing-2027.test.sql` — `0126`: the starter tier is rejected, an over-cap free menu can be toggled, renamed and shrunk but not grown, and the daily limit, sold-out limits and opening hours are ignored on free but enforced on qkit tier and a running pass (`place_order`, walk-up), with manual pause still blocking.
 - `booth-servable-parity.test.sql` — runs `qkit.booth_servable` over the shared `fixtures/booth-servable.json`; `src/lib/booth/servable-parity.test.ts` runs `servableBoothIds` over the same file and checks this file embeds an identical literal.
 - `review-hardening.test.sql` — rolled-back regression fixtures for migration
   `0095`: plan and printer-id INSERT restrictions, service-only order numbering,
@@ -42,6 +43,7 @@ from the Vitest/Playwright tests elsewhere in the repo.
 - `modifier-groups.test.sql` — `0125`: the backfill promotes a group repeated identically on 2+ items into `booths.modifier_groups` and links each copy with `shared_id`, leaves single-item and differing groups alone, never changes inline content or ids, is idempotent, `place_order` still prices a linked choice, and another vendor cannot read or update the column.
 - `db-hygiene.test.sql` — `0109` foreign key indexes, RLS on every table, own-vendor-only `payments` reads, and no anon/authenticated access to `rate_limits` or `booth_item_sold`.
 - `item-stock-window.test.sql` — `0120`: a per-item Sold-out limit counts only the current service window (orders before midnight or before Start new service and cancelled orders do not count), Start new service restores full stock, and `place_order` still refuses a limit reached inside the window with `ORDER_SOLD_OUT`.
+- `sold-out-item-order.test.sql` — `0127`: the order page payload keeps an unavailable item (flagged `available=false`, cost stripped) while `place_order` still refuses it with `ORDER_ITEM_UNAVAILABLE`.
 - `order-limiter-hardening.test.sql` — `0111`: a payment-first booth accepts the 30th open unpaid order and refuses the 31st with `ORDER_BUSY`, an idempotent replay still returns at the cap, counter booths, orders older than 30 minutes and cancelled orders do not count, the basket-hold bucket stores holds through 180 calls a minute and drops the 181st, and `place_order`/`hold_cart` grants, `SECURITY DEFINER` and `search_path`.
 
 These new regression fixtures are prepared but have not been executed in this

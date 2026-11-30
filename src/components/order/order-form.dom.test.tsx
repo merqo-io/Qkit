@@ -842,7 +842,9 @@ describe("OrderForm cart", () => {
   it("disables ordering when the booth is closed", () => {
     renderForm(true);
     expect(screen.getByRole("button", { name: "Booth closed" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Add" }),
+    ).not.toBeInTheDocument();
   });
 });
 

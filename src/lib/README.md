@@ -325,7 +325,7 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   without the vendor's session. Reads the `vendor_entitlements` cache and
   answers false on a read error.
 - `counter-ops.test.ts`, tiers, running/scheduled/ended passes, lapsed
-  expiry, fail-closed read errors and the order-to-vendor lookup.
+  expiry, fail-closed read errors.
 - `plan.ts`, the entitlement model: `Tier` (`free | starter | qkit`),
   `StoredEntitlement` (the cached merqo push), `resolveEntitlement(stored,
 nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
@@ -431,7 +431,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   (including cell-quoting of values containing commas/quotes/newlines).
 - `download.ts` — `downloadBlob(blob, filename)`: saves a Blob through a transient anchor; the one place that creates and revokes the object URL (CSV exports, QR poster PNG).
 - `download.test.ts` — tests the anchor click, filename and URL revoke.
-- `setup-checklist.ts` — `deriveChecklist({ booth, hasOrders, flags })`: pure derivation of the dashboard setup checklist (six steps, five required) from the earliest booth, whether any order exists and the browser flags.
+- `setup-checklist.ts` — `deriveChecklist({ booth, hasOrders, flags })`: pure derivation of the dashboard setup checklist (six steps, five required) from the earliest booth, whether any order exists and the browser flags. A vendor with orders counts as live even when the booth is closed.
 - `setup-checklist.test.ts` — each step's done rule, the skipped-payment and orders shortcuts, and the optional TV step.
 - `setup-checklist-storage.ts` — try/catch localStorage reads and writes for the checklist flags (payment skipped and QR seen per booth, TV opened per vendor) and its Hide state.
 - `setup-checklist-storage.test.ts` — per-booth keys and the per-vendor TV flag.
@@ -475,6 +475,8 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
 - `stats.ts` — `rangeStartMs(range, nowMs, floorMs)`/`RANGE_DAYS`: the start of a
   stats window (`"24h"` is 00:00 SGT yesterday, so Free and Starter see today
   and yesterday; longer ranges roll back whole days; never before the floor).
+  `isRevenueOrder` marks money actually collected (not `pending`/`claimed`);
+  revenue, AOV, the revenue series and per-item revenue use only those orders.
   `computeStats(orders, topN)`: the core stats/margin engine —
   revenue, AOV, cancellation/refund/fulfilment rates, per-item revenue/cost/
   profit aggregation (`topItems`, capped at 50, plus uncapped `itemTotals`),

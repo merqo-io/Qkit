@@ -24,6 +24,7 @@ import { remainingFor, type Remaining } from "@/lib/stock";
 import { count, itemHasChoices, orderHasPricing } from "@/lib/utils";
 import { placeOrderSchema, type PlaceOrderInput } from "@/lib/schemas";
 import { getWalkupMenu } from "./walkup-menu-actions";
+import { setItemAvailability } from "./item-availability-actions";
 import { placeWalkupOrder, type WalkupPayment } from "./walkup-actions";
 import { confirmOrderPayment } from "./order-payment-actions";
 import { WalkupPayStep } from "./walkup-pay-step";
@@ -204,6 +205,26 @@ export function WalkupOrderDialog({
     }
   }
 
+  // Sold-out shortcut: flips the item on the server, then mirrors it locally
+  // and drops it from the order so staff don't submit a line the RPC rejects.
+  async function toggleSoldOut(item: MenuItem) {
+    const available = !item.available;
+    const res = await setItemAvailability(boothId, item.id, available);
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    setMenuItems((prev) =>
+      prev.map((m) => (m.id === item.id ? { ...m, available } : m)),
+    );
+    if (!available) {
+      setCart(
+        (prev) =>
+          new Map([...prev].filter(([, line]) => line.menuItemId !== item.id)),
+      );
+    }
+  }
+
   const staysOpen =
     booths.find((b) => b.id === boothId)?.walkup_default === true;
 
@@ -374,6 +395,7 @@ export function WalkupOrderDialog({
                 onDecrement={decrement}
                 onIncrement={increment}
                 onAddClick={onAddClick}
+                onToggleSoldOut={toggleSoldOut}
               />
             </div>
 

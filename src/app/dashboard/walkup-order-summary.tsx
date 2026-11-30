@@ -124,7 +124,7 @@ export function WalkupOrderSummary({
           />
         ) : (
           <p className="text-sm text-muted-foreground">
-            No items yet. Tap items on the left to add them.
+            No items yet. Add items from the menu to start the order.
           </p>
         )}
 

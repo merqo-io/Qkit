@@ -10,15 +10,23 @@ vi.mock("@/components/widgets/zoomable-image", () => ({
   ),
 }));
 
-function renderCard(item: Partial<MenuItem>) {
+function renderCard(item: Partial<MenuItem>, closed = false) {
   return render(
     <MenuItemCard
-      item={{ id: "1", name: "Teh", price_cents: 200, ...item } as MenuItem}
+      item={
+        {
+          id: "1",
+          name: "Teh",
+          price_cents: 200,
+          available: true,
+          ...item,
+        } as MenuItem
+      }
       plainQuantity={undefined}
       configuredInCart={0}
       left={null}
       held={false}
-      closed={false}
+      closed={closed}
       onAdd={() => {}}
       onIncrement={() => {}}
       onDecrement={() => {}}
@@ -60,5 +68,18 @@ describe("MenuItemCard", () => {
     expect(
       screen.getByRole("button", { name: "Customize" }),
     ).toBeInTheDocument();
+  });
+
+  it("greys out an unavailable item as sold out and disables Add", () => {
+    renderCard({ available: false });
+    expect(screen.getAllByText("Sold out").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Sold out" })).toBeDisabled();
+  });
+
+  it("drops the Add control while the booth is closed or paused", () => {
+    renderCard({}, true);
+    expect(
+      screen.queryByRole("button", { name: "Add" }),
+    ).not.toBeInTheDocument();
   });
 });

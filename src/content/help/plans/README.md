@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The "Plans" user-guide article: what Free, Starter and Pro include, the optional Event Pass and what "Over plan limit" means.
+The "Plans" user-guide article: what Free and Pro include, the optional Event Pass and what "Over plan limit" means.
 
 ## Contents
 

@@ -1,4 +1,4 @@
-export type Tier = "free" | "starter" | "qkit";
+export type Tier = "free" | "qkit";
 
 export type StatsRange = "24h" | "7d" | "30d" | "90d";
 
@@ -9,9 +9,14 @@ export type StatsRange = "24h" | "7d" | "30d" | "90d";
  */
 export const TIER_LABEL: Record<Tier, string> = {
   free: "Free",
-  starter: "Starter",
   qkit: "Pro",
 };
+
+/**
+ * Order-ready alerts are part of the free order flow: Free never blocks a
+ * sale or the customer's way to follow it, so no plan gates them.
+ */
+export const orderReadyAlerts = true;
 
 const ALL_RANGES: readonly StatsRange[] = ["24h", "7d", "30d", "90d"];
 
@@ -57,7 +62,7 @@ export interface Entitlement {
   maxOptionGroupsPerItem: number | null;
   autoCloseHours: boolean;
   stockCaps: boolean;
-  /** Customer TV display, printkit labels and order-ready push. */
+  /** Customer TV display and printkit labels. Order-ready alerts are tier-free: see `orderReadyAlerts`. */
   counterOps: boolean;
   statsRanges: readonly StatsRange[];
   /** Stats may not reach before this instant (a pass-only vendor), else null. */
@@ -70,14 +75,6 @@ const FREE_CAPS = {
   maxOptionGroupsPerItem: 3,
   autoCloseHours: false,
   stockCaps: false,
-} as const;
-
-const STARTER_CAPS = {
-  maxBooths: 1,
-  maxMenuItems: null,
-  maxOptionGroupsPerItem: null,
-  autoCloseHours: true,
-  stockCaps: true,
 } as const;
 
 const QKIT_CAPS = {
@@ -159,7 +156,7 @@ function liveTier(
 
 function capsFor(tier: Tier, qkitCapable: boolean) {
   if (qkitCapable) return QKIT_CAPS;
-  return tier === "starter" ? STARTER_CAPS : FREE_CAPS;
+  return tier === "qkit" ? QKIT_CAPS : FREE_CAPS;
 }
 
 function resolveEventPass(

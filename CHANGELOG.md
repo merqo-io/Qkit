@@ -8,11 +8,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Walk-up order: sold-out items show disabled and marked "Sold out" instead of being rejected on submit, and the empty-order hint no longer says "left". A new "Mark sold out" / "Back in stock" shortcut on each menu card flips an item without leaving the live board.
+- Dashboard stats revenue, average order value and the revenue chart count only paid orders (confirmed, or a booth with no payment step); orders awaiting payment still count as orders.
+- Customer order page: an item marked sold out now shows greyed out as "Sold out" instead of disappearing (migration 0127), and a paused or closed booth no longer shows Add buttons. Sold-out items are still rejected server-side.
+- Board actions that never reach the server (offline) now show an error toast with a Retry button and leave the card in its real state.
+- Order status page: the Telegram disclosure line reads cleanly (no comma splice, "Merqo's" capitalised, no nested parentheses).
+- Go live: when PayNow is on file in paykit but the booth's Take payment switch is off, the Payment row stays unticked and offers a one-tap Turn on payments. Place a test order now ticks once the booth has any order.
+- The board setup checklist counts a vendor with orders as live even when the booth is closed, so it no longer says to open your booth after orders arrived and hides once every step is done.
+- New booth form is prefilled with the stall name when the vendor has no booths yet.
 - Landing try-it mockup: below 960px the device grid is capped to its column and clipped, so the un-hydrated render can no longer push the page 10px past a 390px viewport.
 
 ### Changed
 
-- Shared `@merqo/ui` is now v0.63.0, replacing local time, money and polling code: dates and times use `formatTime`, `formatDate`, `formatShortDate` and `startOfSgDay`; CSV prices use `parseDollarsToCents` (so `S$1.80` and `1,234.50` now import); chart axes use `formatMoneyCompact`; the local `usePolling` is gone.
+- Shared `@merqo/ui` is now v0.64.1 (commit `855c2fd`; the release only makes `authErrorMessage` match rate-limit and network messages on word boundaries), replacing local time, money and polling code: dates and times use `formatTime`, `formatDate`, `formatShortDate` and `startOfSgDay`; CSV prices use `parseDollarsToCents` (so `S$1.80` and `1,234.50` now import); chart axes use `formatMoneyCompact`; the local `usePolling` is gone.
 - The order page's "Last checked" time and a booking's event date now always show Singapore time and the shared format (`1:30 pm`, `1 Sep 2026` instead of the device's locale format).
 - The printer status and the menu's stock counts refresh through `usePolling`: they pause on a hidden tab and also refresh when the window regains focus.
 - Colour literals are now theme tokens (`--solid-foreground`, `--scrim`, `--paper` for QR frames, shadow tokens), and `--gold` and `--gold-foreground` exist for the shared gold badge. The booth on/off control and the menu section name field are 44px on touch devices, and booth colour dots are labelled for screen readers.
@@ -24,6 +32,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- First-time onboarding now creates one paused booth named after the stall with three sample drinks and sends the vendor straight to that booth's Go live page, where a new "Open for orders" step opens it. Vendors who already have a booth are unaffected, and if seeding fails they land on the dashboard as before.
 - A setup checklist on the dashboard shows each step (booth, menu, payment, go live, test order, optional TV), which are done, and a link to the next one. It hides when the steps are done or when you tap Hide. The booths tour now points at it.
 - The booth form explains Name & photo, Opening hours and Social links with tap-to-open hints, and the Pickup hint now says when to turn the kiosk on.
 

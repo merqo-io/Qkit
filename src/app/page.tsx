@@ -19,17 +19,17 @@ export const revalidate = 0;
 
 const PRICING = {
   pilotLine:
-    "Free while we pilot. These are the prices after, with 30 days' notice.",
+    "Charging starts 1 January 2027. Free stays free: the whole order flow, including ready alerts.",
   eventPass: {
     name: "Event Pass",
-    price: "S$14 to S$28 per event",
-    unit: "15c a cup",
-    detail: "Pro features for one event, up to 2 days.",
+    price: "Flat S$14 per event",
+    unit: "Up to 3 consecutive days",
+    detail: "Pro features for one event. Buy it before the event starts.",
   },
   pro: {
     name: "Pro",
     price: "S$19.90/month",
-    unit: null,
+    unit: "or S$199/year",
     detail: "Pro features, every day you sell.",
   },
 };

@@ -6,6 +6,7 @@ import {
   resolveEntitlement,
   storedFromRow,
   isStatsRange,
+  orderReadyAlerts,
   type StoredEntitlement,
 } from "./plan";
 
@@ -34,9 +35,7 @@ describe("resolveEntitlement: tier", () => {
   });
 
   it("a stored tier with no expiry holds", () => {
-    expect(resolveEntitlement(stored({ tier: "starter" }), NOW).tier).toBe(
-      "starter",
-    );
+    expect(resolveEntitlement(stored({ tier: "qkit" }), NOW).tier).toBe("qkit");
   });
 
   it("a stored tier holds until valid_until, then lapses to free", () => {
@@ -82,17 +81,12 @@ describe("resolveEntitlement: caps", () => {
     });
   });
 
-  it("starter: one booth, unlimited items, auto-close and stock caps, no counter ops", () => {
-    const ent = resolveEntitlement(stored({ tier: "starter" }), NOW);
-    expect(ent).toMatchObject({
-      maxBooths: 1,
-      maxMenuItems: null,
-      maxOptionGroupsPerItem: null,
-      autoCloseHours: true,
-      stockCaps: true,
-      counterOps: false,
-      statsRanges: ["24h"],
-    });
+  it("order-ready alerts are on for every tier, counter ops only on Pro", () => {
+    expect(orderReadyAlerts).toBe(true);
+    expect(resolveEntitlement(null, NOW).counterOps).toBe(false);
+    expect(resolveEntitlement(stored({ tier: "qkit" }), NOW).counterOps).toBe(
+      true,
+    );
   });
 
   it("qkit: unlimited booths, counter ops, stats per stats_window", () => {
@@ -194,7 +188,7 @@ describe("storedFromRow", () => {
   it("maps snake_case columns to the camelCase shape", () => {
     expect(
       storedFromRow({
-        tier: "starter",
+        tier: "qkit",
         founder: true,
         stats_window: "90d",
         event_pass_starts_at: "a",
@@ -202,7 +196,7 @@ describe("storedFromRow", () => {
         valid_until: "c",
       }),
     ).toEqual({
-      tier: "starter",
+      tier: "qkit",
       founder: true,
       statsWindow: "90d",
       eventPassStartsAt: "a",

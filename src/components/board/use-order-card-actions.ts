@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ADVANCE } from "@/lib/orders";
 import {
@@ -68,6 +68,47 @@ async function cancelOrderOrThrow(
   if (failure) throw failure;
 }
 
+// A rejected server action (offline, dropped request) would otherwise vanish
+// silently. Nothing is applied optimistically, so `restore` just puts the card
+// back on its real status. Only transport failures offer Retry (there is
+// deliberately no offline queue); other throws get a plain error toast.
+function isTransportFailure(error: unknown): boolean {
+  return (
+    error instanceof TypeError ||
+    (typeof navigator !== "undefined" && navigator.onLine === false)
+  );
+}
+
+function useGuardedRun(restore: () => void) {
+  const { pending, run: runAction } = useAsyncAction();
+  const inFlight = useRef(false);
+  const restoreRef = useRef(restore);
+  useEffect(() => {
+    restoreRef.current = restore;
+  });
+  function run(fn: () => Promise<void>, isRetry = false): Promise<void> {
+    if (isRetry && inFlight.current) return Promise.resolve();
+    inFlight.current = true;
+    return runAction(async () => {
+      try {
+        await fn();
+      } catch (error) {
+        restoreRef.current();
+        if (isTransportFailure(error)) {
+          toast.error("Could not reach the server. Check your connection.", {
+            action: { label: "Retry", onClick: () => void run(fn, true) },
+          });
+        } else {
+          toast.error("Something went wrong. Try again.");
+        }
+      } finally {
+        inFlight.current = false;
+      }
+    });
+  }
+  return { pending, run };
+}
+
 /**
  * The ticket's local state and every mutation it can make. All mutations go
  * through validated server actions (the order-*-actions.ts files); the DB
@@ -106,7 +147,9 @@ export function useOrderCardActions({
     bumpedLocally ||
     (order.priority_bumped_at !== null &&
       order.priority_bumped_at !== undefined);
-  const { pending: updating, run } = useAsyncAction();
+  const { pending: updating, run } = useGuardedRun(() =>
+    setStatus(order.status),
+  );
 
   const { pendingUndo, setPendingUndo, openUndoWindow, stopTimer } =
     useUndoWindow(order.id, undoMs, onUndoWindowChange);

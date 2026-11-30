@@ -5,7 +5,7 @@ select no_plan();
 
 insert into auth.users(id,instance_id,aud,role,email) values
  ('00e10000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ent-free@test.local'),
- ('00e10000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ent-starter@test.local'),
+ ('00e10000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ent-pushed@test.local'),
  ('00e10000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ent-qkit@test.local'),
  ('00e10000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ent-lapsed@test.local'),
  ('00e10000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ent-pass@test.local'),
@@ -27,7 +27,7 @@ select ok(not has_function_privilege('authenticated', 'qkit.vendor_effective_tie
   'authenticated cannot call vendor_effective_tier');
 
 -- apply_vendor_entitlement: first write, newer wins, stale and replayed are no-ops.
-select is(qkit.apply_vendor_entitlement('00e10000-0000-0000-0000-000000000002','starter',false,'24h',null,null,null,'2026-11-01T00:00:00Z'),
+select is(qkit.apply_vendor_entitlement('00e10000-0000-0000-0000-000000000002','free',false,'24h',null,null,null,'2026-11-01T00:00:00Z'),
   true, 'a first push is written');
 select is(qkit.apply_vendor_entitlement('00e10000-0000-0000-0000-000000000002','qkit',true,'90d',null,null,null,'2026-11-02T00:00:00Z'),
   true, 'a newer push overwrites');
@@ -43,10 +43,10 @@ select is((select tier from qkit.vendor_entitlements where vendor_id='00e10000-0
 -- A push issued before the backfill ran still applies over a seeded row.
 insert into qkit.vendor_entitlements(vendor_id,tier,founder,stats_window,issued_at) values
  ('00e10000-0000-0000-0000-000000000001','qkit',true,'90d','1970-01-01T00:00:00Z');
-select is(qkit.apply_vendor_entitlement('00e10000-0000-0000-0000-000000000001','starter',false,'24h',null,null,null,'2026-01-01T00:00:00Z'),
+select is(qkit.apply_vendor_entitlement('00e10000-0000-0000-0000-000000000001','free',false,'24h',null,null,null,'2026-01-01T00:00:00Z'),
   true, 'a push older than the migration still beats an epoch-seeded row');
 select is((select tier from qkit.vendor_entitlements where vendor_id='00e10000-0000-0000-0000-000000000001'),
-  'starter', 'the pre-migration push replaced the backfilled row');
+  'free', 'the pre-migration push replaced the backfilled row');
 delete from qkit.vendor_entitlements where vendor_id='00e10000-0000-0000-0000-000000000001';
 
 -- Table checks reject out-of-contract values.

@@ -23,6 +23,7 @@ function MenuItemCard({
   onDecrement,
   onIncrement,
   onAddClick,
+  onToggleSoldOut,
 }: {
   item: MenuItem;
   inCart: { quantity: number } | undefined;
@@ -30,9 +31,10 @@ function MenuItemCard({
   onDecrement: () => void;
   onIncrement: () => void;
   onAddClick: () => void;
+  onToggleSoldOut: () => void;
 }) {
   const hasOptions = itemHasChoices(item);
-  const soldOut = left !== null && left <= 0;
+  const soldOut = !item.available || (left !== null && left <= 0);
   let cardTone: string;
   if (soldOut) cardTone = "border-border opacity-60";
   else if (inCart) cardTone = "border-primary/40 bg-primary/[0.04]";
@@ -48,12 +50,21 @@ function MenuItemCard({
             <Money cents={item.price_cents} />
           </p>
         )}
-        {left !== null && (
+        {(soldOut || left !== null) && (
           <p className="text-xs text-muted-foreground">
             {soldOut ? "Sold out" : `${left} left`}
           </p>
         )}
       </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-7 justify-start px-1 text-xs text-muted-foreground"
+        onClick={onToggleSoldOut}
+      >
+        {item.available ? "Mark sold out" : "Back in stock"}
+      </Button>
       {inCart ? (
         <div className="flex items-center gap-2">
           <Button
@@ -104,6 +115,7 @@ interface Props {
   onDecrement: (key: string) => void;
   onIncrement: (key: string) => void;
   onAddClick: (item: MenuItem) => void;
+  onToggleSoldOut: (item: MenuItem) => void;
 }
 
 /** The menu pane's body: the empty and loading messages, or the item cards. */
@@ -116,6 +128,7 @@ export function WalkupMenuSection({
   onDecrement,
   onIncrement,
   onAddClick,
+  onToggleSoldOut,
 }: Props) {
   if (boothCount === 0) {
     return (
@@ -142,6 +155,7 @@ export function WalkupMenuSection({
             onDecrement={() => onDecrement(plainKey)}
             onIncrement={() => onIncrement(plainKey)}
             onAddClick={() => onAddClick(item)}
+            onToggleSoldOut={() => onToggleSoldOut(item)}
           />
         );
       })}
