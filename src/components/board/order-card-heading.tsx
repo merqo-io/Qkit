@@ -48,7 +48,7 @@ export function TicketHeading({
 }) {
   const numberSplit = splitTrailingDigit(number);
   return (
-    <div className="flex items-start gap-3 px-4 pt-5 pb-3">
+    <div className="flex items-start gap-2.5 px-3 pt-4 pb-2">
       {selectable && (
         // The label is the touch target: the box itself is 16px, far too
         // small to hit mid-service, so the padding around it (pulled back
@@ -82,7 +82,7 @@ export function TicketHeading({
             one-handed and often with wet hands, so it is the largest thing
             on the ticket and nothing else competes with it. */}
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <h3 className="font-mono text-3xl leading-none font-bold tracking-tight">
+          <h3 className="font-mono text-2xl leading-none font-bold tracking-tight">
             #{numberSplit.lead}
             {/* Emphasized: staff slotting a pickup by a physical shelf's
                 last-digit position (bubble-tea-chain style) read this digit

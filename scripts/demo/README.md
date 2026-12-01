@@ -42,8 +42,11 @@ exit non-zero with the list.
 | `intro`         | 14      | split  | implemented   | Free plan, pinned "What is qkit?" reel. Order, PayNow and I've paid (paykit mock, `pnpm demo:paykit`), ticket on the board, vendor taps Mark paid & start after checking the bank, Mark Ready and the status page updates, then the end card. Captions never say qkit verifies payments.                                                             |
 | `rush`          | 15      | single | implemented   | Free plan. Four pre-loaded phones place orders half a second apart, then Start, Ready and Picked Up on the first. About 10s.                                                                                                                                                                                                                         |
 | `sold-out-free` | 16      | single | implemented   | Free plan. New order dialog, Mark sold out, then the order page shows Sold out. No stock limits, no tier grant.                                                                                                                                                                                                                                      |
+| `pause`         | 17      | split  | implemented   | Free plan. Vendor taps Pause on the board header, the customer page shows Not taking orders, Resume brings the Add buttons back.                                                                                                                                                                                                                     |
+| `two-phones`    | 18      | split  | implemented   | Free plan. Two signed-in sessions of one vendor, panes labelled PHONE A and PHONE B. A taps Start now, B updates live.                                                                                                                                                                                                                               |
+| `cash-only`     | 19      | split  | implemented   | Free plan. Vendor taps Skip, take payment at the counter, the customer checkout says Pay at the counter, the order lands on the board. Prices are set unrecorded and blurred.                                                                                                                                                                        |
 
-The 14-16 scenes show Free-plan features only and never run the tier grant.
+The 14-19 scenes show Free-plan features only and never run the tier grant.
 
 Never on camera: label or sticker printing, iOS web-push prompts, loopkit
 loyalty stamps, card payments.
@@ -51,7 +54,7 @@ loyalty stamps, card payments.
 Shared setup (sign up, onboarding, booth and menu) runs **unrecorded** for every
 scene except `tour` and `setup`, so the clip opens on the interesting part. `setup`
 records the booth and menu itself and only signs up and names the stall unrecorded.
-Onboarding seeds a paused first booth with the Kopi, Teh and Milo sample menu, so shared setup opens that booth and uses the sample menu (the `items` and `arrival` options now apply only to extra booths).
+Onboarding seeds a paused first booth with the Kopi, Teh and Milo sample menu, so shared setup opens that booth and uses the sample menu (the `items` and `arrival` options now apply only to extra booths). A scene that needs other items on the first booth passes `firstMenu`, which removes the sample items and adds its own through the menu editor (`options` does).
 A scene's optional `endLine` in `scenes.mjs` replaces the end card's subtitle.
 
 ## Files

@@ -359,6 +359,13 @@ sheet.replaceSync("[data-sonner-toaster], [data-sonner-toast] { opacity: 0 !impo
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 `;
 
+// The dev server's issue badge is not part of the product; keep it off camera.
+const HIDE_DEV_BADGE_SCRIPT = `
+const sheet = new CSSStyleSheet();
+sheet.replaceSync("nextjs-portal { display: none !important; }");
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+`;
+
 /** A recorded context. startMs is when its video begins on the scene clock. */
 async function openRecorded(browser, sceneDir, role, opts = {}) {
   const viewport = opts.viewport ?? PHONE;
@@ -370,6 +377,7 @@ async function openRecorded(browser, sceneDir, role, opts = {}) {
   });
   await context.addInitScript(CURSOR_SCRIPT);
   await context.addInitScript(HIDE_OFF_CAMERA_SCRIPT);
+  await context.addInitScript(HIDE_DEV_BADGE_SCRIPT);
   await context.addInitScript(maskScript(state.maskPrices));
   if (opts.hideToasts) await context.addInitScript(HIDE_TOASTS_SCRIPT);
   // The scene clock starts at the first recorded context, so unrecorded setup
@@ -590,6 +598,32 @@ async function createBooth(page, opts = {}) {
   await pause(page, 900);
   return boothId;
 }
+
+/** Swap the onboarding sample menu for `items`, through the real editor. */
+async function replaceMenu(page, boothId, items) {
+  await page.goto(`${state.baseUrl}/dashboard/booths/${boothId}/menu`, {
+    waitUntil: "domcontentloaded",
+  });
+  await pause(page, 800);
+  await dismissTour(page);
+  const actions = page.getByRole("button", { name: "More actions" });
+  await actions
+    .first()
+    .waitFor({ timeout: 5000 })
+    .catch(() => {});
+  while ((await actions.count()) > 0) {
+    await actions.first().click();
+    await page.getByRole("menuitem", { name: "Remove" }).click();
+    await pause(page, 150);
+  }
+  for (const item of items) await addMenuItem(page, item);
+  await pause(page, 300);
+  const saveMenu = page.getByRole("button", { name: "Save menu" });
+  await center(page, saveMenu);
+  await glideClick(page, saveMenu);
+  await page.getByText(/^Menu saved/).waitFor();
+}
+
 /** Give every menu item a price, and optionally a per-item sold-out limit. */
 async function editMenu(page, boothId, { prices = false, stock = {} } = {}) {
   await page.goto(`${state.baseUrl}/dashboard/booths/${boothId}/menu`, {
@@ -597,12 +631,11 @@ async function editMenu(page, boothId, { prices = false, stock = {} } = {}) {
   });
   await pause(page, 800);
   if (prices) {
-    const fields = page.getByPlaceholder("Optional");
-    // Each item has a Price and a Cost field, in that order.
-    const items = (await fields.count()) / 2;
+    const fields = page.locator('[id^="menu-item-"][id$="-price"]');
+    const items = await fields.count();
     for (let i = 0; i < items; i++) {
-      await fields.nth(i * 2).fill("4.50");
-      await fields.nth(i * 2).press("Tab");
+      await fields.nth(i).fill("4.50");
+      await fields.nth(i).press("Tab");
     }
   }
   for (const [index, limit] of Object.entries(stock)) {
@@ -654,21 +687,22 @@ async function enablePayment(page, boothId) {
  * "form" (stop with the checkout sheet's Place order tapped, no wait).
  */
 async function customerOrder(page, boothId, opts) {
-  const { name, after = "status", plainIndex = 0 } = opts;
+  const { name, after = "status", plainIndex = 0, tight = false } = opts;
+  const wait = (p, ms) => pause(p, tight ? ms / 2 : ms);
   const boothUrl = `${state.baseUrl}/order/${boothId}`;
   if (new URL(page.url()).pathname !== `/order/${boothId}`) {
     await page.goto(boothUrl, { waitUntil: "domcontentloaded" });
   }
-  await pause(page, 1100);
+  await wait(page, 1100);
   if (opts.customize) {
     // The customizable item shows "Customize" and opens the options sheet.
     await glideClick(page, page.getByRole("button", { name: "Customize" }));
-    await pause(page, 700);
+    await wait(page, 700);
     // Single-select choices render as a radiogroup (item-customizer.tsx), so
     // the accessible role is "radio", not "button".
     for (const choice of opts.customize) {
       await glideClick(page, page.getByRole("radio", { name: choice }));
-      await pause(page, 500);
+      await wait(page, 500);
     }
     await glideClick(page, page.getByRole("button", { name: /Add to order/ }));
   } else {
@@ -677,13 +711,14 @@ async function customerOrder(page, boothId, opts) {
       page.getByRole("button", { name: "Add", exact: true }).nth(plainIndex),
     );
   }
-  await pause(page, 600);
+  await wait(page, 600);
   // The sticky bar is a checkout trigger: it opens a sheet holding the name
   // field and the real submit.
   await glideClick(page, page.getByRole("button", { name: /Continue/ }));
-  await pause(page, 700);
+  await wait(page, 700);
   const sheet = page.getByRole("dialog");
   await slowType(page, sheet.locator("#customerName"), name);
+  if (opts.beforePlace) await opts.beforePlace(sheet);
   await glideClick(page, sheet.getByRole("button", { name: /Place order/ }));
   if (after === "status") {
     const landed = () =>
@@ -702,7 +737,7 @@ async function customerOrder(page, boothId, opts) {
       timeout: 20000,
     });
   }
-  await pause(page, 1000);
+  await wait(page, 1000);
 }
 
 // 1x1 transparent PNG, standing in for a payment screenshot.
@@ -861,6 +896,23 @@ function runDemoSql(file) {
   if (res.status !== 0) throw new Error(`psql failed running ${file}`);
 }
 
+/** Turn on "Hold prep until arrival" for an existing booth (the onboarding booth has no form pass of its own). */
+async function holdUntilArrival(page, boothId) {
+  await page.goto(`${state.baseUrl}/dashboard/booths/${boothId}`, {
+    waitUntil: "domcontentloaded",
+  });
+  await dismissTour(page);
+  const hold = page.getByRole("switch", { name: "Hold prep until arrival" });
+  if (!(await hold.isVisible())) {
+    await page.getByRole("button", { name: "More settings" }).click();
+  }
+  await hold.click();
+  await page.getByRole("button", { name: /Save booth/ }).click();
+  await page.waitForURL((u) => !u.pathname.endsWith(boothId), {
+    timeout: 15000,
+  });
+}
+
 /**
  * Unrecorded prerequisite: sign up, name the stall, create the booth(s) and
  * return the vendor's session plus the booth ids, so a scene's clip starts on
@@ -888,6 +940,8 @@ async function seedVendor(browser, scene, opts = {}) {
     });
     boothIds.push(id);
   }
+  if (opts.firstMenu) await replaceMenu(page, boothIds[0], opts.firstMenu);
+  if (opts.arrival) await holdUntilArrival(page, boothIds[0]);
   if (opts.prices) await editMenu(page, boothIds[0], { prices: true });
   if (opts.payment) await enablePayment(page, boothIds[0]);
   const storageState = await context.storageState();
@@ -1401,7 +1455,7 @@ async function tvScene({ browser, scene, dir }) {
 
 async function optionsScene({ browser, scene, dir }) {
   const C = scene.captions;
-  const seed = await seedVendor(browser, scene, { items: OPTION_ITEMS });
+  const seed = await seedVendor(browser, scene, { firstMenu: OPTION_ITEMS });
   const page = await openRecorded(browser, dir, "main", {
     storageState: seed.storageState,
   });
@@ -1636,6 +1690,126 @@ async function imHereScene({ browser, scene, dir }) {
   });
 }
 
+const TOGGLE = /is (open|paused)\. Tap to (pause|resume)\./;
+
+async function pauseScene({ browser, scene, dir }) {
+  const C = scene.captions;
+  const seed = await seedVendor(browser, scene);
+  const phoneOpening = openCustomer(browser, dir, seed.boothId);
+  const board = await openRecorded(browser, dir, "vendor", {
+    storageState: seed.storageState,
+  });
+  const [phone] = await Promise.all([phoneOpening, openBoard(board)]);
+  const toggle = board.getByRole("button", { name: TOGGLE });
+  const reload = async () => {
+    await phone.reload({ waitUntil: "domcontentloaded" });
+    await settled(phone);
+  };
+
+  await step(C.pause, async () => {
+    await beat(500);
+    await glideClick(board, toggle);
+    await board
+      .getByRole("button", { name: /is paused\. Tap to resume\./ })
+      .waitFor({ timeout: 15000 });
+    await beat(800);
+  });
+  await step(C.paused, async () => {
+    await reload();
+    await phone
+      .getByRole("button", { name: "Add", exact: true })
+      .first()
+      .waitFor({ state: "detached", timeout: 15000 });
+    await beat(1800);
+  });
+  await step(C.resume, async () => {
+    await glideClick(board, toggle);
+    await board
+      .getByRole("button", { name: /is open\. Tap to pause\./ })
+      .waitFor({ timeout: 15000 });
+    await beat(400);
+    await reload();
+    const add = phone.getByRole("button", { name: "Add", exact: true }).first();
+    await add.waitFor({ timeout: 15000 });
+    await glideClick(phone, add);
+    await beat(1400);
+  });
+}
+
+async function twoPhonesScene({ browser, scene, dir }) {
+  const C = scene.captions;
+  const seed = await seedVendor(browser, scene, { items: PLAIN_ITEMS });
+  for (const name of RUSH_NAMES) {
+    await backgroundOrder(browser, seed.boothId, name);
+  }
+  const a = await openRecorded(browser, dir, "phone-a", {
+    storageState: seed.storageState,
+    hideToasts: true,
+  });
+  const b = await openRecorded(browser, dir, "phone-b", {
+    storageState: seed.storageState,
+    hideToasts: true,
+  });
+  await Promise.all([openBoard(a), openBoard(b)]);
+  const [first] = RUSH_NAMES;
+
+  await step(C.same, async () => {
+    await revealTicket(a, first);
+    await revealTicket(b, first);
+    for (const page of [a, b]) {
+      await center(
+        page,
+        ticket(page, first).getByRole("button", { name: /Start now/ }),
+      );
+    }
+    await beat(1800);
+  });
+  await step(C.start, async () => {
+    await tapTicket(a, first, /Start now/);
+    await beat(1200);
+  });
+  await step(C.live, async () => {
+    await showTab(b, /^Preparing/);
+    await ticket(b, first).waitFor({ state: "visible", timeout: 15000 });
+    await beat(2200);
+  });
+}
+
+async function cashOnlyScene({ browser, scene, dir }) {
+  const C = scene.captions;
+  const seed = await seedVendor(browser, scene, { prices: true });
+  const phoneOpening = openCustomer(browser, dir, seed.boothId);
+  const board = await openRecorded(browser, dir, "vendor", {
+    storageState: seed.storageState,
+  });
+  const [phone] = await Promise.all([phoneOpening, openBoard(board)]);
+
+  await step(C.off, async () => {
+    const skip = board
+      .getByRole("button", { name: /Skip, take payment at the counter/ })
+      .first();
+    await skip.waitFor({ timeout: 15000 });
+    await beat(300);
+    await glideClick(board, skip);
+    await beat(800);
+  });
+  await step(C.order, async () => {
+    await customerOrder(phone, seed.boothId, {
+      name: CUSTOMER,
+      tight: true,
+      beforePlace: async (sheet) => {
+        await sheet.getByText(/Pay at the counter/).waitFor({ timeout: 10000 });
+        await beat(900);
+      },
+    });
+  });
+  await step(C.board, async () => {
+    await revealTicket(board, CUSTOMER);
+    markPop();
+    await beat(1200);
+  });
+}
+
 // The footer needs social links on the booth (seeded by SQL, unrecorded) and
 // the Telegram link needs a merqo to hand out a connect token, so this scene
 // expects `pnpm demo:merqo` and a dev server started with its env (README).
@@ -1724,6 +1898,9 @@ const RUNNERS = {
   intro: introScene,
   rush: rushScene,
   "sold-out-free": soldOutFreeScene,
+  pause: pauseScene,
+  "two-phones": twoPhonesScene,
+  "cash-only": cashOnlyScene,
   status: statusScene,
   "tv-screen": tvScene,
   options: optionsScene,

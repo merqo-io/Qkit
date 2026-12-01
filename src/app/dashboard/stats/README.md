@@ -11,6 +11,7 @@ The live review list keeps its explicit 500-row recent limit.
 
 ## Contents
 
+- `loading.tsx`: Suspense skeleton mirroring this route's page layout, built from `src/components/skeletons/`.
 - `busy-heatmap.tsx` — `BusyHeatmap({ summary })`: a pure-CSS 7×24 day×hour
   grid coloured by order volume (opacity scaled to the max cell), with a
   computed "Peak <day> <hour>" caption; no chart library.
@@ -34,7 +35,7 @@ The live review list keeps its explicit 500-row recent limit.
   module because one tile file is a Client Component: a Server Component
   importing a string from it would get a client reference, not the string.
 - `kpi-row.tsx` — `StatTile` (qkit's bordered/fade-rise card shell wrapping
-  `@merqo/ui`'s shared `StatCard` content — label + delta pill + mono value
+  `@merqo/ui`'s shared `StatTile card` content — label + delta pill + mono value
   - caption) and `KpiRow({ summary, deltas, pro, rangeLabel,
 allTime })`: renders Revenue/Orders (as `StatBreakdownTile`s with a
     per-item hover/tap breakdown) + Avg order, and (trends only) Fulfilled

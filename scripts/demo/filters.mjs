@@ -191,7 +191,7 @@ export function buildVideoGraph({
       prev = out;
     });
     const labels = videos.map((v, i) =>
-      roleLabel(v.role.toUpperCase(), i, fontPath),
+      roleLabel(v.role.toUpperCase().replaceAll("-", " "), i, fontPath),
     );
     graph.push(finish(prev, labels));
   } else {

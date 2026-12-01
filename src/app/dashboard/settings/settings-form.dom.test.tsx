@@ -244,7 +244,7 @@ describe("SettingsForm customer notify toggle", () => {
 });
 
 describe("SettingsForm unpaid border toggle", () => {
-  it("sits in Board timing, defaults checked and saves the moment it is flipped", async () => {
+  it("sits in its own Unpaid orders card, defaults checked and saves the moment it is flipped", async () => {
     updateBoardSettings.mockResolvedValue({ success: true });
     const user = userEvent.setup();
     render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
@@ -253,7 +253,9 @@ describe("SettingsForm unpaid border toggle", () => {
       name: /highlight unpaid orders/i,
     });
     expect(toggle).toBeChecked();
-    expect(toggle.closest("section")).toHaveTextContent(/^Board timing/);
+    const card = toggle.closest("section");
+    expect(card).toHaveTextContent(/^Unpaid orders/);
+    expect(card).not.toHaveTextContent(/board timing/i);
 
     await user.click(toggle);
 
@@ -298,6 +300,24 @@ describe("SettingsForm unpaid border toggle", () => {
     });
     await user.click(toggle);
     await waitFor(() => expect(toggle).toBeChecked());
+  });
+});
+
+describe("SettingsForm customer order screen helper lines", () => {
+  it("explains each setting under its label and nests backup prep under the estimate", () => {
+    render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
+    const card = screen
+      .getByText("Customer order screen")
+      .closest("section") as HTMLElement;
+    expect(card).toHaveTextContent(/start again each day, instead of 0847/i);
+    expect(card).toHaveTextContent(/how many minutes until their order/i);
+    expect(card).toHaveTextContent(/until you have 10 finished orders/i);
+    const prep = screen.getByLabelText(/backup prep time/i);
+    const nest = prep.closest("div.border-l-2");
+    expect(nest).not.toBeNull();
+    expect(nest).not.toContainElement(
+      screen.getByRole("switch", { name: /wait-time estimate/i }),
+    );
   });
 });
 
