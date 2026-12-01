@@ -34,6 +34,7 @@ function renderColumns(controls: BatchControls) {
       incoming={[]}
       preparing={[]}
       ready={[completed]}
+      showReadyColumn
       phoneSection="ready"
       onPhoneSectionChange={vi.fn()}
       batch={controls}
@@ -58,6 +59,51 @@ describe("BoardColumns Ready header", () => {
     renderColumns(batch({ readyIds: ["r"], batchableIds: ["r"] }));
     expect(
       screen.getByRole("button", { name: /^select$/i }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("BoardColumns without a Ready column", () => {
+  afterEach(cleanup);
+
+  const making = { id: "m", status: "preparing" } as unknown as BoardOrder;
+  const waiting = { id: "r", status: "ready" } as unknown as BoardOrder;
+
+  function renderTwo() {
+    render(
+      <BoardColumns
+        incoming={[]}
+        preparing={[making]}
+        ready={[waiting]}
+        showReadyColumn={false}
+        phoneSection="ready"
+        onPhoneSectionChange={vi.fn()}
+        batch={batch({ preparingIds: ["m"], readyIds: ["r"] })}
+        renderCard={(o) => <div key={o.id}>card {o.id}</div>}
+      />,
+      { wrapper: TooltipProvider },
+    );
+  }
+
+  it("shows only Incoming and Preparing, ready orders last in Preparing", () => {
+    renderTwo();
+    expect(
+      screen.queryByRole("heading", { name: /^ready/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Preparing (2)" }),
+    ).toBeInTheDocument();
+    const cards = screen.getAllByText(/^card /).map((n) => n.textContent);
+    expect(cards).toEqual(["card m", "card r"]);
+  });
+
+  it("drops the Ready tab and counts ready orders under Preparing", () => {
+    renderTwo();
+    expect(
+      screen.queryByRole("button", { name: /^ready \(/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Preparing (2)", pressed: true }),
     ).toBeInTheDocument();
   });
 });

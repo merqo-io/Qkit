@@ -534,6 +534,8 @@ const boardSettingsFields = z.object({
   // Opt-out for the same reason: rows saved before this key existed must keep
   // the blue unpaid border they would get by default.
   show_unpaid_border: z.boolean().default(true),
+  // Opt-in: a missing key reads as false so the board defaults to two columns.
+  show_ready_column: z.boolean().default(false),
 });
 
 export const boardSettingsSchema = boardSettingsFields.refine(
@@ -549,6 +551,7 @@ export const boardSettingsPatchSchema = boardSettingsFields
   .extend({
     customer_telegram_notify_enabled: z.boolean().optional(),
     show_unpaid_border: z.boolean().optional(),
+    show_ready_column: z.boolean().optional(),
   })
   .strict()
   .refine(
