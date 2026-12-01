@@ -7,6 +7,7 @@ import type {
   SocialLinks,
 } from "@/lib/types";
 import type { BoothHours } from "@/lib/hours";
+import { discountCodeInputSchema } from "@/lib/discount";
 import { OPTION_CODE_MAX } from "@/lib/ticket";
 import { isNil } from "@/lib/utils";
 
@@ -144,6 +145,7 @@ const customerPhone = z.string().trim().max(30).optional();
 export const placeOrderSchema = z.object({
   customerName: z.string().min(1, "Your name is required").max(100),
   customerPhone,
+  discountCode: discountCodeInputSchema.optional(),
   items: z
     .array(
       z.object({
@@ -630,6 +632,8 @@ export const orderRowSchema = z.object({
   items: z.array(orderItemSchema),
   status: orderStatusSchema,
   total_cents: z.number().int().nonnegative(),
+  discount_code: z.string().nullable(),
+  discount_cents: z.number().int().nonnegative(),
   payment_status: paymentStatusSchema,
   payment_method_kind: z
     .enum(["pointer", "paynow"])
