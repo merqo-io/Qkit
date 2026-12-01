@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-02
+
+### Changed
+
+- Discount codes: cancelling an order now gives the use back to the exact code it redeemed (matched by id), so deleting a code and creating a new one with the same text no longer lets old cancelled orders reduce the new code's uses.
+
 ## [0.8.0] - 2026-12-02
 
 ### Added
