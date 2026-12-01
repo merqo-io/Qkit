@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "customer-alerts",
   title: "Customer alerts",
   summary: "What customers see at each stage and how ready alerts reach them.",
-  reviewed: "2026-11-30",
+  reviewed: "2026-12-01",
   uiLabels: [
     "Alert me when it's ready",
     "Notify customers on Telegram when their order is ready",
@@ -20,6 +20,8 @@ export const article: HelpArticle = {
   covers: [
     "src/lib/order-alerts.ts",
     "src/lib/push/send.ts",
+    "src/lib/email/order-ready.ts",
+    "src/components/order/checkout-sheet.tsx",
     "src/lib/merqo/customer-notify.ts",
     "src/app/dashboard/settings/settings-form.tsx",
     "src/app/dashboard/order-action-helpers.ts",
@@ -72,8 +74,14 @@ export const article: HelpArticle = {
       items: [
         "The switch is on unless you turn it off. Turning it off stops your booths using the Telegram ping, and does not disconnect the customer.",
         "If Merqo is unreachable, the Telegram link is simply left off the page. Ordering and your Mark Ready tap are never held up.",
-        "Telegram and the browser alerts above are the only ways customers are alerted.",
+        "Telegram, the browser alerts and the optional email are the only ways customers are alerted.",
       ],
+    },
+
+    { type: "heading", level: 2, text: "Email when ready" },
+    {
+      type: "paragraph",
+      text: "At checkout a customer can tick Email me when my order is ready and type an address. When you mark the order ready they get one email naming your booth and the order number, with a link to their order page. The address is used only for that notice and is deleted once it is sent, or when the order is completed or cancelled. It is on every plan and needs no setup from you. Walk-up orders have no checkout, so they never get an email.",
     },
 
     { type: "heading", level: 2, text: "Show the queue on a screen" },

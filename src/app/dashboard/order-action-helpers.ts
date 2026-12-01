@@ -4,6 +4,7 @@ import { getUser } from "@/lib/supabase/get-user";
 import { boardSettingsSchema } from "@/lib/schemas";
 import { notifyCustomer } from "@/lib/merqo/customer-notify";
 import { sendOrderReadyPush } from "@/lib/push/send";
+import { sendOrderReadyEmail } from "@/lib/email/order-ready";
 import { recordOrderIncident } from "@/lib/ops-events";
 import { fail, type ActionResult } from "@/lib/action-result";
 import type { OrderStatus } from "@/lib/types";
@@ -79,7 +80,8 @@ async function customerNotifyEnabled(
 }
 
 /**
- * The customer alerts for a fresh `ready`: web push and the Telegram ping.
+ * The customer alerts for a fresh `ready`: web push, the opt-in email and the
+ * Telegram ping.
  * Neither may change advanceOrder's result, so every failure stays in here.
  */
 export async function notifyOrderReady(
@@ -94,7 +96,10 @@ export async function notifyOrderReady(
   try {
     after(async () => {
       // Ready alerts are tier-free: no plan check here.
-      await sendOrderReadyPush(orderId);
+      await Promise.allSettled([
+        sendOrderReadyPush(orderId),
+        sendOrderReadyEmail(orderId),
+      ]);
     });
   } catch (err) {
     console.error("advanceOrder: scheduling web push failed", err);
