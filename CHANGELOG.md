@@ -26,6 +26,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Discount codes: cancelling an order now gives the use back to the exact code it redeemed (matched by id), so deleting a code and creating a new one with the same text no longer lets old cancelled orders reduce the new code's uses.
 - Walk-up order: sold-out items show disabled and marked "Sold out" instead of being rejected on submit, and the empty-order hint no longer says "left". A new "Mark sold out" / "Back in stock" shortcut on each menu card flips an item without leaving the live board.
 - Dashboard stats revenue, average order value and the revenue chart count only paid orders (confirmed, or a booth with no payment step); orders awaiting payment still count as orders.
 - Customer order page: an item marked sold out now shows greyed out as "Sold out" instead of disappearing (migration 0127), and a paused or closed booth no longer shows Add buttons. Sold-out items are still rejected server-side.
