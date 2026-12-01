@@ -114,4 +114,21 @@ describe("WalkupMenuSection", () => {
       screen.getByRole("button", { name: "Back in stock" }),
     ).toBeInTheDocument();
   });
+
+  it("keeps the restock button out of the faded wrapper", () => {
+    renderGrid({ available: false });
+    const button = screen.getByRole("button", { name: "Back in stock" });
+    expect(button.closest(".opacity-60")).toBeNull();
+    expect(
+      screen.getByText("Sold out", { selector: "p" }).closest(".opacity-60"),
+    ).not.toBeNull();
+  });
+
+  it("keeps the mark sold out button full width and touch sized", () => {
+    renderGrid({});
+    expect(screen.getByRole("button", { name: "Mark sold out" })).toHaveClass(
+      "w-full",
+      "pointer-coarse:h-11",
+    );
+  });
 });
