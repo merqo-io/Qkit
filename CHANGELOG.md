@@ -12,7 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Live board: defaults to two columns, Incoming and Preparing. Ready orders sit at the bottom of Preparing with their Picked up action until collected, and the phone switcher drops its Ready tab. Vendors can bring the Ready column back with "Show a Ready column" in Settings. The Settings "Unpaid orders" card is now "Board display" with both switches and a colour key for the two blues. Needs migration `0129_board_settings_show_ready_column.sql` applied to save the new setting; until then the board stays on two columns.
+- Live board: defaults to two columns, Incoming and Preparing. Ready orders sit at the bottom of Preparing with their Picked up action until collected, and the phone switcher drops its Ready tab. Vendors can bring the Ready column back with "Show a Ready column" in Settings. The Settings "Unpaid orders" card is now "Board display" with both switches and a colour key for the two blues. Needs migration `0133_board_settings_show_ready_column.sql` applied to save the new setting; until then the board stays on two columns.
 - Demo recorder `options` scene now replaces the onboarding sample menu with the Milk and Sugar items, so the clip shows the option choices (scripts only, no app change).
 - Live board: the ticket is now compact at the default text size (smaller order number, tighter padding and gaps, 44px buttons kept), and on wide screens each status column fits more than one ticket per row. The A-/A+ text size control is unchanged.
 - Admin and dashboard stat tiles use the shared `StatTile card` instead of the deprecated `StatCard`; the featured admin tile keeps its tinted border, fill and primary-coloured value (no visual change).
