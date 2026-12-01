@@ -169,7 +169,8 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   secret).
 - `menu-csv.ts` — `menuItemsToCsv(items)`/`csvToMenuItems(text)`/
   `optionGroupsFromCsvChoices(choices)`: the qkit-side of the menu-manager's
-  CSV bulk export/import, 10 fixed columns —
+  CSV bulk export/import (cells escaped by the shared `csvCell` after
+  `spreadsheet-text.ts`'s stricter formula guard), 10 fixed columns —
   `name,description,price,cost,available,group_name,group_type,choice_label,choice_price,choice_code`
   (`choice_code` is the choice's short code on the order ticket, at most
   `OPTION_CODE_MAX` characters; it is last so a file exported before it
@@ -396,6 +397,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   events) and the fold logic for each event type.
 - `recent-orders.ts` — `getRecentOrders`/`getRecentOrdersForBooth`/
   `addRecentOrder`: customer order history in `localStorage`
+  through the shared `readStored`/`writeStored`
   (`qkit:recent-orders`, capped at 10), since unauthenticated customers have no
   server-side link between a device and its orders. A payment-required order
   is recorded at placement with its access token and no `orderNumber` (it is

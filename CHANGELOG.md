@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.3] - 2026-12-02
+
+### Changed
+
+- Sales and menu CSV downloads use the shared `downloadCsv`, so the files now start with a UTF-8 BOM and Excel reads non-ASCII text correctly. The menu CSV and recent-orders list use the shared `csvCell`, `readStored` and `writeStored` instead of local copies.
+
 ## [0.6.2] - 2026-12-01
 
 ### Changed

@@ -5,10 +5,10 @@ import userEvent from "@testing-library/user-event";
 import { ExportButton } from "./export-button";
 import type { StatsSummary } from "@/lib/stats";
 
-const { downloadBlob } = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
+const { downloadCsv } = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
 vi.mock("@merqo/ui", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  downloadBlob,
+  downloadCsv,
 }));
 vi.mock("@/lib/sales-summary", () => ({
   toSalesSummaryV1: () => ({}),
@@ -29,7 +29,7 @@ describe("ExportButton", () => {
       keys: "[TouchA]",
       target: screen.getByRole("button", { name: "Export CSV" }),
     });
-    await waitFor(() => expect(downloadBlob).toHaveBeenCalledTimes(1));
-    expect(downloadBlob.mock.calls[0]![1]).toBe("qkit-sales-7d.csv");
+    await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
+    expect(downloadCsv.mock.calls[0]![0]).toBe("qkit-sales-7d.csv");
   });
 });
