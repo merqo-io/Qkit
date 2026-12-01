@@ -63,24 +63,31 @@ values
   ('00000000-0000-0000-0000-0000000f0d02', 'b@example.com', null);
 
 set local role service_role;
-select lives_ok(
-  $$insert into qkit.order_ready_emails (order_id, email)
-    values ('00000000-0000-0000-0000-0000000f0d01', 'c@example.com')
-    on conflict do nothing$$,
-  'service_role can insert a ready email');
+insert into qkit.order_ready_emails (order_id, email)
+values ('00000000-0000-0000-0000-0000000f0d01', 'c@example.com')
+on conflict do nothing;
+create temp table claimed as
+with d as (
+  delete from qkit.order_ready_emails
+  where order_id = '00000000-0000-0000-0000-0000000f0d02'
+  returning email)
+select email from d;
+reset role;
+
 select is(
   (select email from qkit.order_ready_emails
    where order_id = '00000000-0000-0000-0000-0000000f0d01'),
-  'a@example.com', 'a second insert for the same order does not overwrite');
+  'a@example.com',
+  'service_role can insert, and a second insert for the same order does not overwrite');
 select is(
-  (select count(*)::int from (
-     delete from qkit.order_ready_emails
-     where order_id = '00000000-0000-0000-0000-0000000f0d02'
-     returning email) d),
-  1, 'service_role delete returning gives the claimed row back');
+  (select email from claimed), 'b@example.com',
+  'service_role delete returning gives the claimed row back');
+select is(
+  (select count(*)::int from qkit.order_ready_emails
+   where order_id = '00000000-0000-0000-0000-0000000f0d02'),
+  0, 'the claimed row is gone');
 insert into qkit.order_ready_emails (order_id, email)
 values ('00000000-0000-0000-0000-0000000f0d02', 'b@example.com');
-reset role;
 
 update qkit.orders set status = 'ready'
 where id = '00000000-0000-0000-0000-0000000f0d01';
