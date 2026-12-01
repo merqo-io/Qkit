@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus, Settings as SettingsIcon, Store } from "lucide-react";
-import { PageHeader } from "@merqo/ui";
+import { PageHeader, ScreenSizeControl } from "@merqo/ui";
 import {
   Button,
   cn,
@@ -10,7 +10,6 @@ import {
 } from "@merqo/ui/primitives";
 
 import { BoothToggle, type BoothView } from "./board-booths";
-import { ScreenSizeControl } from "@/components/widgets/screen-size-control";
 import { CustomerScreenButton } from "./customer-screen-dialog";
 
 const HEADER_BUTTON = "rounded-full";
@@ -168,7 +167,7 @@ export function BoardHeader({
             </TooltipTrigger>
             <TooltipContent>Board settings</TooltipContent>
           </Tooltip>
-          <ScreenSizeControl screen="board" />
+          <ScreenSizeControl storageKey="qkit:scale:board" />
           <ActiveCountPill idle={idle} count={visibleCount} />
         </div>
       }
