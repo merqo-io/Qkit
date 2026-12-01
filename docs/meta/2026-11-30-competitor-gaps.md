@@ -37,11 +37,11 @@ Queue number, live board, TV display, pickup kiosk, per-event S$14 pass, no tran
 
 Competitors by segment:
 
-| Segment                                      | Direct                               | Adjacent                                                  |
-| -------------------------------------------- | ------------------------------------ | --------------------------------------------------------- |
-| Event booths and carts                       | HitPay                               | Cococart, Take.app, GrabFood, foodpanda                   |
-| Hawkers                                      | HitPay, Warely                       | Dinggo, Tabao Us, Take.app, Cococart, GrabFood, foodpanda |
-| Home-based preorder sellers (shopkit ground) | Dinggo, Tabao Us, Take.app, Cococart | none                                                      |
+| Segment                                      | Direct                               | Adjacent                                                        |
+| -------------------------------------------- | ------------------------------------ | --------------------------------------------------------------- |
+| Event booths and carts                       | HitPay                               | Cococart, Take.app, GrabFood, foodpanda                         |
+| Hawkers                                      | HitPay, Warely, Hawker POS, Rewardly | EPOS, Dinggo, Tabao Us, Take.app, Cococart, GrabFood, foodpanda |
+| Home-based preorder sellers (shopkit ground) | Dinggo, Tabao Us, Take.app, Cococart | none                                                            |
 
 Deliveroo exited Singapore (announced 25 Feb 2026, service ended 4 Mar 2026) and is not a competitor. The one rival that is direct at the booth is HitPay, and its edge is payment (automatic PayNow confirmation, cards, GrabPay), not ordering. Rivals lead on the always-on storefront (store link, preorder pickup slots, delivery, discount codes), which is shopkit ground, not qkit's. GrabFood and foodpanda are adjacent and act as the price anchor more than a like-for-like rival.
 
