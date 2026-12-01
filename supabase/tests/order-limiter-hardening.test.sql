@@ -122,9 +122,9 @@ select is((select count(*)::int from qkit.cart_holds
              and session_id = '01110000-0000-0000-0000-0000000000d3'),
           0, 'the hold over 180 a minute is not stored');
 
-select ok(has_function_privilege('anon', 'qkit.place_order(text,text,jsonb,uuid,text)', 'EXECUTE'),
+select ok(has_function_privilege('anon', 'qkit.place_order(text,text,jsonb,uuid,text,text)', 'EXECUTE'),
           'anon can place an order');
-select ok(has_function_privilege('authenticated', 'qkit.place_order(text,text,jsonb,uuid,text)', 'EXECUTE'),
+select ok(has_function_privilege('authenticated', 'qkit.place_order(text,text,jsonb,uuid,text,text)', 'EXECUTE'),
           'authenticated can place an order');
 select ok(has_function_privilege('anon', 'qkit.hold_cart(uuid,uuid,jsonb)', 'EXECUTE'),
           'anon can hold a cart');
@@ -134,7 +134,7 @@ select ok(has_function_privilege('service_role', 'qkit.hold_cart(uuid,uuid,jsonb
           'service_role can hold a cart');
 select ok(not exists (
             select 1 from pg_proc p, aclexplode(p.proacl) a
-            where p.oid = 'qkit.place_order(text,text,jsonb,uuid,text)'::regprocedure
+            where p.oid = 'qkit.place_order(text,text,jsonb,uuid,text,text)'::regprocedure
               and a.grantee = 0),
           'PUBLIC has no EXECUTE on place_order');
 select ok(not exists (
@@ -143,13 +143,13 @@ select ok(not exists (
               and a.grantee = 0),
           'PUBLIC has no EXECUTE on hold_cart');
 select ok((select prosecdef from pg_proc
-           where oid = 'qkit.place_order(text,text,jsonb,uuid,text)'::regprocedure),
+           where oid = 'qkit.place_order(text,text,jsonb,uuid,text,text)'::regprocedure),
           'place_order is SECURITY DEFINER');
 select ok((select prosecdef from pg_proc
            where oid = 'qkit.hold_cart(uuid,uuid,jsonb)'::regprocedure),
           'hold_cart is SECURITY DEFINER');
 select is((select proconfig from pg_proc
-           where oid = 'qkit.place_order(text,text,jsonb,uuid,text)'::regprocedure),
+           where oid = 'qkit.place_order(text,text,jsonb,uuid,text,text)'::regprocedure),
           array['search_path=qkit'], 'place_order pins search_path to qkit');
 select is((select proconfig from pg_proc
            where oid = 'qkit.hold_cart(uuid,uuid,jsonb)'::regprocedure),

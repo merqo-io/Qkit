@@ -18,6 +18,7 @@ const LINKS = [
   { href: "/dashboard/completed", label: "Completed" },
   { href: "/dashboard/booths", label: "Booths" },
   { href: "/dashboard/stats", label: "Stats" },
+  { href: "/dashboard/discounts", label: "Codes" },
 ];
 
 function isActive(path: string, href: string): boolean {

@@ -1,0 +1,240 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import { Button, Input, Label, Switch } from "@merqo/ui/primitives";
+
+import { ProLock } from "@/components/widgets/pro-lock";
+import { describeDiscount, type DiscountKind } from "@/lib/discount";
+import {
+  createDiscountCode,
+  deleteDiscountCode,
+  setDiscountCodeActive,
+} from "./actions";
+
+export interface CodeRow {
+  id: string;
+  code: string;
+  kind: DiscountKind;
+  value: number;
+  expires_at: string | null;
+  max_uses: number | null;
+  uses: number;
+  active: boolean;
+}
+
+function status(row: CodeRow): string {
+  if (row.expires_at && Date.parse(row.expires_at) <= Date.now())
+    return "Expired";
+  if (row.max_uses !== null && row.uses >= row.max_uses) return "Used up";
+  return row.active ? "Active" : "Off";
+}
+
+function CodeItem({ row }: { row: CodeRow }) {
+  const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+
+  function run(action: () => Promise<{ success: boolean; error?: string }>) {
+    startTransition(async () => {
+      const result = await action();
+      if (!result.success) toast.error(result.error ?? "Something went wrong");
+    });
+  }
+
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-4 py-3">
+      <div className="min-w-0 space-y-0.5">
+        <p className="font-mono text-base font-semibold">{row.code}</p>
+        <p className="text-sm text-muted-foreground">
+          {describeDiscount(row.kind, row.value)} · {status(row)} · Used{" "}
+          {row.uses}
+          {row.max_uses !== null ? ` of ${row.max_uses}` : ""}
+          {row.expires_at
+            ? ` · Ends ${new Date(row.expires_at).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Singapore" })}`
+            : ""}
+        </p>
+      </div>
+      <div className="flex items-center gap-3">
+        <Switch
+          checked={row.active}
+          disabled={pending}
+          aria-label={`${row.code} active`}
+          onCheckedChange={(checked) =>
+            run(() => setDiscountCodeActive(row.id, checked))
+          }
+        />
+        {confirming ? (
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            disabled={pending}
+            onClick={() => run(() => deleteDiscountCode(row.id))}
+          >
+            Confirm delete
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={pending}
+            onClick={() => setConfirming(true)}
+          >
+            Delete
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function NewCodeForm() {
+  const [pending, startTransition] = useTransition();
+  const [code, setCode] = useState("");
+  const [kind, setKind] = useState<DiscountKind>("percent");
+  const [value, setValue] = useState("");
+  const [expiresOn, setExpiresOn] = useState("");
+  const [maxUses, setMaxUses] = useState("");
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    startTransition(async () => {
+      const result = await createDiscountCode({
+        code,
+        kind,
+        value: Number(value),
+        expiresOn,
+        maxUses: maxUses === "" ? undefined : Number(maxUses),
+      });
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success("Code created");
+      setCode("");
+      setValue("");
+      setExpiresOn("");
+      setMaxUses("");
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="discount-code">Code</Label>
+          <Input
+            id="discount-code"
+            value={code}
+            maxLength={24}
+            placeholder="WELCOME10"
+            autoComplete="off"
+            className="h-10 rounded-lg font-mono uppercase"
+            onChange={(e) => setCode(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="discount-value">
+            {kind === "percent" ? "Percent off" : "Dollars off"}
+          </Label>
+          <div className="flex gap-2">
+            <Input
+              id="discount-value"
+              type="number"
+              inputMode="decimal"
+              min={kind === "percent" ? 1 : 0.01}
+              max={kind === "percent" ? 100 : undefined}
+              step={kind === "percent" ? 1 : 0.01}
+              value={value}
+              className="h-10 rounded-lg"
+              onChange={(e) => setValue(e.target.value)}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 rounded-lg"
+              onClick={() => setKind(kind === "percent" ? "fixed" : "percent")}
+            >
+              {kind === "percent" ? "% off" : "$ off"}
+            </Button>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="discount-expiry">Last day (optional)</Label>
+          <Input
+            id="discount-expiry"
+            type="date"
+            value={expiresOn}
+            className="h-10 rounded-lg"
+            onChange={(e) => setExpiresOn(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="discount-max-uses">Total uses (optional)</Label>
+          <Input
+            id="discount-max-uses"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            placeholder="No limit"
+            value={maxUses}
+            className="h-10 rounded-lg"
+            onChange={(e) => setMaxUses(e.target.value)}
+          />
+        </div>
+      </div>
+      <Button
+        type="submit"
+        className="h-11 rounded-xl"
+        disabled={pending || code.trim() === "" || value === ""}
+      >
+        {pending ? "Creating…" : "Create code"}
+      </Button>
+    </form>
+  );
+}
+
+export function DiscountCodesManager({
+  codes,
+  canCreate,
+}: {
+  codes: CodeRow[];
+  canCreate: boolean;
+}) {
+  return (
+    <div className="space-y-8">
+      {canCreate ? (
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-semibold">New code</h2>
+          <NewCodeForm />
+        </section>
+      ) : (
+        <section className="space-y-3 rounded-xl border border-border px-4 py-4">
+          <h2 className="font-display text-lg font-semibold">
+            Discount codes are a Pro feature
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Pro or an Event Pass lets you create codes your customers enter at
+            checkout. Codes you made earlier stay here and apply again when Pro
+            or a pass is active.
+          </p>
+          <ProLock feature="discount_codes" label="Pro" />
+        </section>
+      )}
+
+      <section className="space-y-3">
+        <h2 className="font-display text-lg font-semibold">Your codes</h2>
+        {codes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No codes yet.</p>
+        ) : (
+          <ul className="space-y-2">
+            {codes.map((row) => (
+              <CodeItem key={row.id} row={row} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

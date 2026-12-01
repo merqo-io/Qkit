@@ -20,3 +20,5 @@ The hand-written `Database["qkit"]` shape, split by table group so no single fil
 ## Parent
 
 [lib](../README.md)
+
+`account-tables.ts` and `order-tables.ts` carry `discount_codes` and the `orders.discount_code` / `discount_cents` columns; `functions.ts` the discount RPCs.
