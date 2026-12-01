@@ -76,11 +76,6 @@ tooltip, children })`: thin local wrapper around `@merqo/ui`'s `Section`,
 - `zoomable-image.tsx` — `ZoomableImage({ src, alt, sizes })`: a menu photo
   that opens fullscreen in a `Dialog` on tap, with a corner expand-icon
   affordance.
-- `screen-size-control.tsx` — `ScreenSizeControl({ screen, className })`: the
-  A- / percent-reset / A+ group (40px targets) driving `useScreenScale` for the
-  queue display or the kitchen board.
-- `screen-size-control.dom.test.tsx` — step, reset, disabled-at-default and
-  per-screen storage key.
 
 `feedback-form.tsx` sends through the shared `AsyncSubmitButton` inside a form and uses the shared `ToggleGroup` from `@merqo/ui/primitives`; its 0 to 10 score items keep the 44px touch size; the row is six columns below `sm` (two rows) and eleven from `sm` up.
 
