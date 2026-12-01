@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.7.0] - 2026-12-01
+
+### Added
+
+- Minimum order quantity: vendors can set a minimum per menu item ("Minimum per order" in the menu editor, any plan). Customers adding the item start at the minimum, going below it removes the item, and the order is refused below it on the server. The minimum can be at most 20. An item whose minimum is above its stock or the per-order limit shows as unavailable, and the editor will not save such a minimum. Migration 0130 adds the check (apply before deploying).
+
 ## [0.6.2] - 2026-12-01
 
 ### Changed
@@ -15,8 +23,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Security
 
 - Pinned `cross-spawn` to 7.1.2 through a pnpm override to clear advisory GHSA-ghv9-86vm-4v8m.
-
-## [0.6.0] - 2026-12-01
 
 ## [0.6.0] - 2026-12-01
 

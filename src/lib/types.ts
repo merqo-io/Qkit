@@ -202,6 +202,8 @@ export type MenuItem = {
   // true = does not use up the booth's daily limit (booths.daily_cup_cap).
   // Absent or false counts, so existing menus are unchanged.
   excludeFromBoothLimit?: boolean;
+  // Fewest of this item one customer order may carry (2 or more). Absent = none.
+  minOrderQty?: number;
   // Only fixed/inherent allergens that no customization changes — see
   // OptionChoice.allergens for anything that varies by choice.
   allergens?: AllergenTag[];

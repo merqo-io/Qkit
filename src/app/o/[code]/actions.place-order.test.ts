@@ -613,6 +613,24 @@ describe("placeOrder basket hold", () => {
   });
 });
 
+describe("minimum order quantity", () => {
+  it("explains an order below an item's minimum", async () => {
+    rpc.mockImplementation((name: string) => {
+      if (name === "check_rate_limit") return Promise.resolve({ data: true });
+      return Promise.resolve({
+        data: null,
+        error: { message: "ORDER_BELOW_MIN: item m1 needs at least 2" },
+      });
+    });
+    const res = await placeOrder("code123", validInput, IDEM);
+    expect(res).toEqual({
+      success: false,
+      error:
+        "An item in your order is below its minimum quantity. Adjust your order and try again.",
+    });
+  });
+});
+
 describe("discount codes", () => {
   it("forwards a normalised discount code to place_order", async () => {
     let args: Record<string, unknown> | undefined;

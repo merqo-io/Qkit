@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CartItem } from "@/lib/types";
+import { MAX_LINE_QTY } from "@/lib/schemas";
 import { parseRemaining, remainingFor, type Remaining } from "@/lib/stock";
 
 /**
@@ -198,4 +199,40 @@ export function fitCart(
   }
 
   return { items: trimmed === 0 ? items : kept, trimmed };
+}
+
+type MinMenuItem = { id: string; name: string; minOrderQty?: number };
+
+/**
+ * True when the item's minimum can never be met right now: the minimum is more
+ * than the item's stock, the booth's remaining total or the per-order limit.
+ * The customer sees the item as unavailable instead of getting stuck.
+ */
+export function minUnreachable(
+  item: MinMenuItem,
+  a: Availability,
+  excluded: ReadonlySet<string> = NO_EXCLUDED,
+): boolean {
+  const min = item.minOrderQty;
+  if (min === undefined) return false;
+  if (min > MAX_LINE_QTY) return true;
+  const left = remainingFor(a.remaining, item.id);
+  if (left !== null && left < min) return true;
+  if (a.maxPerOrder !== null && a.maxPerOrder < min) return true;
+  return !excluded.has(item.id) && a.left !== null && a.left < min;
+}
+
+/** Items in the basket below their minimum, summing every line of an item. */
+export function minShortfalls(
+  items: CartItem[],
+  menu: ReadonlyArray<MinMenuItem>,
+): Array<{ id: string; name: string; min: number }> {
+  const out: Array<{ id: string; name: string; min: number }> = [];
+  for (const m of menu) {
+    if (m.minOrderQty === undefined) continue;
+    const have = quantityOf(items, m.id);
+    if (have > 0 && have < m.minOrderQty)
+      out.push({ id: m.id, name: m.name, min: m.minOrderQty });
+  }
+  return out;
 }
