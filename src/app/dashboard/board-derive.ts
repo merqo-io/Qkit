@@ -49,7 +49,8 @@ export function groupVisibleOrders(
       o.status === "cancelled",
   );
   const preparing = visible.filter((o) => o.status === "preparing");
-  // A picked-up order stays in Ready for its undo window.
+  // A picked-up order stays in Ready for its undo window. With the Ready
+  // column off the board appends this list to Preparing, so Undo stays reachable.
   const ready = visible.filter(
     (o) => o.status === "ready" || o.status === "completed",
   );

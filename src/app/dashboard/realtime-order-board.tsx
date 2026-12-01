@@ -228,6 +228,7 @@ export function RealtimeOrderBoard({
           incoming={groups.incoming}
           preparing={groups.preparing}
           ready={groups.ready}
+          showReadyColumn={boardSettings.show_ready_column === true}
           phoneSection={phoneSection}
           onPhoneSectionChange={setPhoneSection}
           batch={{

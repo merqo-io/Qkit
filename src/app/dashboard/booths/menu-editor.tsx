@@ -43,6 +43,7 @@ interface Props {
   onChange: (items: MenuItemFormInput[]) => void;
   entitlement: Entitlement;
   hasBoothLimit?: boolean;
+  maxItemsPerOrder?: number | null;
   categories?: MenuCategory[];
   onCategoriesChange?: (categories: MenuCategory[]) => void;
   library?: OptionGroup[];
@@ -56,6 +57,7 @@ export function MenuEditor({
   onChange,
   entitlement,
   hasBoothLimit = false,
+  maxItemsPerOrder = null,
   categories = [],
   onCategoriesChange = () => {},
   library,
@@ -203,6 +205,7 @@ export function MenuEditor({
         vendorId={vendorId}
         entitlement={entitlement}
         hasBoothLimit={hasBoothLimit}
+        maxItemsPerOrder={maxItemsPerOrder}
         categories={categories}
         atItemCap={atItemCap}
         isOpen={expanded.has(item.id)}

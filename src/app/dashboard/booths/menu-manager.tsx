@@ -60,6 +60,7 @@ interface Props {
   // True when the booth has a daily item limit, which is what makes the
   // per-item "Counts toward booth limit" tick meaningful.
   hasBoothLimit?: boolean;
+  maxItemsPerOrder?: number | null;
   initialItems: MenuItemFormInput[];
   initialCategories?: MenuCategory[];
   initialLibrary?: OptionGroup[];
@@ -97,6 +98,7 @@ export function MenuManager({
   boothName,
   entitlement,
   hasBoothLimit = false,
+  maxItemsPerOrder = null,
   initialItems,
   initialCategories = [],
   initialLibrary = [],
@@ -440,6 +442,7 @@ export function MenuManager({
         onChange={setItems}
         entitlement={entitlement}
         hasBoothLimit={hasBoothLimit}
+        maxItemsPerOrder={maxItemsPerOrder}
         categories={categories}
         onCategoriesChange={setCategories}
         library={library}

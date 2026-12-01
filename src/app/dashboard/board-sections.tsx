@@ -57,16 +57,19 @@ export function SectionSwitcher({
   value,
   onChange,
   counts,
+  showReady = true,
 }: {
+  showReady?: boolean;
   value: PhoneSection;
   onChange: (next: PhoneSection) => void;
   counts: Record<PhoneSection, number>;
 }) {
-  const tabs: { key: PhoneSection; label: string; count: number }[] = [
+  const allTabs: { key: PhoneSection; label: string; count: number }[] = [
     { key: "incoming", label: "Incoming", count: counts.incoming },
     { key: "preparing", label: "Preparing", count: counts.preparing },
     { key: "ready", label: "Ready", count: counts.ready },
   ];
+  const tabs = allTabs.filter((tab) => showReady || tab.key !== "ready");
   return (
     <div
       role="group"
