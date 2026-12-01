@@ -50,7 +50,7 @@ notice.
   invalid boothId and a missing booth, and that a real booth's name/id/
   initial orders reach `QueueDisplay` as props.
 - `queue-display.tsx` — `QueueDisplay({ boothId, boothName, initialOrders })` Below `sm` the Preparing and Ready tile areas scroll (the grid splits into two equal rows) instead of clipping; from `sm` up they stay clipped to the visible count as before.
-  client component: carries the `ScreenSizeControl` (`display` key) and the
+  client component: carries the shared `ScreenSizeControl` (`qkit:scale:display`) and the
   "Enable sound" button in a header group that fades out after 5s without
   mousemove, pointerdown, keydown or focusin and returns on any of them
   (stays focusable while hidden; the fade only animates under
