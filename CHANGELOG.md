@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-01
+
+### Changed
+
+- FAQ: the cost section is now "Cost and plans" and says qkit finished its pilot in Sep 2026 and is open for founding vendors, with charging from 1 January 2027. Paykit answers now say it is deployed and in early access instead of "still in build".
+
 ## [0.6.0] - 2026-12-01
 
 ### Added
