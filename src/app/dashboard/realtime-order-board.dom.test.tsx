@@ -403,7 +403,7 @@ describe("RealtimeOrderBoard phone section switcher", () => {
           order({ id: "waiting", status: "pending" }),
           order({ id: "making", status: "preparing" }),
         ]}
-        boardSettings={DEFAULT_BOARD_SETTINGS}
+        boardSettings={{ ...DEFAULT_BOARD_SETTINGS, show_ready_column: true }}
       />,
       { wrapper: TooltipProvider },
     );
@@ -459,7 +459,7 @@ describe("RealtimeOrderBoard phone section switcher", () => {
       <RealtimeOrderBoard
         booths={BOOTHS}
         initialOrders={[order({ id: "in", status: "pending" })]}
-        boardSettings={DEFAULT_BOARD_SETTINGS}
+        boardSettings={{ ...DEFAULT_BOARD_SETTINGS, show_ready_column: true }}
       />,
       { wrapper: TooltipProvider },
     );
@@ -1528,12 +1528,15 @@ describe("RealtimeOrderBoard batch mark-ready", () => {
   });
 });
 
-function renderBoard(orders: BoardOrder[]) {
+function renderBoard(orders: BoardOrder[], showReadyColumn = false) {
   render(
     <RealtimeOrderBoard
       booths={BOOTHS}
       initialOrders={orders}
-      boardSettings={DEFAULT_BOARD_SETTINGS}
+      boardSettings={{
+        ...DEFAULT_BOARD_SETTINGS,
+        show_ready_column: showReadyColumn,
+      }}
     />,
     { wrapper: TooltipProvider },
   );
@@ -1627,14 +1630,17 @@ describe("RealtimeOrderBoard Preparing header", () => {
   });
 });
 
-describe("RealtimeOrderBoard three-column split", () => {
+describe("RealtimeOrderBoard Ready column on", () => {
   it("puts pending, preparing and ready orders in their own columns", () => {
-    renderBoard([
-      order({ id: "o1", order_number: "0001", status: "pending" }),
-      order({ id: "o2", order_number: "0002", status: "confirmed" }),
-      order({ id: "o3", order_number: "0003", status: "preparing" }),
-      order({ id: "o4", order_number: "0004", status: "ready" }),
-    ]);
+    renderBoard(
+      [
+        order({ id: "o1", order_number: "0001", status: "pending" }),
+        order({ id: "o2", order_number: "0002", status: "confirmed" }),
+        order({ id: "o3", order_number: "0003", status: "preparing" }),
+        order({ id: "o4", order_number: "0004", status: "ready" }),
+      ],
+      true,
+    );
     expect(
       screen.getByRole("heading", { name: "Incoming (2)" }),
     ).toBeInTheDocument();
@@ -1647,7 +1653,7 @@ describe("RealtimeOrderBoard three-column split", () => {
   });
 
   it("keeps every column, with an empty state, when only one has orders", () => {
-    renderBoard([order({ id: "o1", status: "preparing" })]);
+    renderBoard([order({ id: "o1", status: "preparing" })], true);
     expect(
       screen.getByRole("heading", { name: "Incoming (0)" }),
     ).toBeInTheDocument();
@@ -1659,10 +1665,13 @@ describe("RealtimeOrderBoard three-column split", () => {
   });
 
   it("offers Select in the Ready header and no bulk mark-ready there", () => {
-    renderBoard([
-      order({ id: "o1", order_number: "0001", status: "ready" }),
-      order({ id: "o2", order_number: "0002", status: "ready" }),
-    ]);
+    renderBoard(
+      [
+        order({ id: "o1", order_number: "0001", status: "ready" }),
+        order({ id: "o2", order_number: "0002", status: "ready" }),
+      ],
+      true,
+    );
     const header = screen.getByRole("heading", { name: "Ready (2)" })
       .parentElement as HTMLElement;
     expect(
@@ -1671,6 +1680,59 @@ describe("RealtimeOrderBoard three-column split", () => {
     expect(
       screen.queryByRole("button", { name: /^mark all/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("keeps the phone switcher at three tabs", () => {
+    renderBoard([order({ id: "o1", status: "ready" })], true);
+    const group = screen.getByRole("group", { name: "Which orders to show" });
+    expect(within(group).getAllByRole("button")).toHaveLength(3);
+  });
+});
+
+describe("RealtimeOrderBoard Ready column off (default)", () => {
+  it("shows two columns with ready orders last in Preparing", () => {
+    renderBoard([
+      order({ id: "o1", order_number: "0001", status: "pending" }),
+      order({ id: "o3", order_number: "0003", status: "ready" }),
+      order({ id: "o4", order_number: "0004", status: "preparing" }),
+    ]);
+    expect(
+      screen.getByRole("heading", { name: "Incoming (1)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Preparing (2)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: /^Ready \(/ }),
+    ).not.toBeInTheDocument();
+    const column = screen
+      .getByRole("heading", { name: "Preparing (2)" })
+      .closest("section") as HTMLElement;
+    const picked = within(column).getByRole("button", {
+      name: "Mark Picked Up",
+    });
+    const making = within(column).getByRole("button", { name: "Mark Ready" });
+    expect(
+      making.compareDocumentPosition(picked) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("offers two phone tabs, with ready orders counted under Preparing", () => {
+    renderBoard([order({ id: "o1", status: "ready" })]);
+    const group = screen.getByRole("group", { name: "Which orders to show" });
+    expect(within(group).getAllByRole("button")).toHaveLength(2);
+    expect(
+      within(group).getByRole("button", { name: "Preparing (1)" }),
+    ).toBeInTheDocument();
+  });
+
+  it("selects across Preparing and ready orders from the Preparing header", () => {
+    renderBoard([order({ id: "o1", order_number: "0001", status: "ready" })]);
+    const header = screen.getByRole("heading", { name: "Preparing (1)" })
+      .parentElement as HTMLElement;
+    expect(
+      within(header).getByRole("button", { name: /^select$/i }),
+    ).toBeInTheDocument();
   });
 });
 
