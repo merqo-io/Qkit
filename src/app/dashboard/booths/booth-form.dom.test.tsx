@@ -617,6 +617,24 @@ describe("BoothForm short create form", () => {
 });
 
 describe("BoothForm More settings on edit", () => {
+  it("groups the cards into two balanced columns by topic", async () => {
+    await renderEdit({});
+    const titles = (column: string) => {
+      const el = document.querySelector(`[data-settings-column="${column}"]`);
+      expect(el).not.toBeNull();
+      return within(el as HTMLElement)
+        .getAllByRole("heading")
+        .map((h) => h.textContent);
+    };
+    const operations = titles("operations");
+    const customer = titles("customer");
+    expect(operations).toEqual(["Order flow", "Limits", "Printing", "Pickup"]);
+    expect(customer).toEqual(["Menu", "Payment", "Social links"]);
+    expect(Math.abs(operations.length - customer.length)).toBeLessThanOrEqual(
+      1,
+    );
+  });
+
   it("keeps the rest collapsed behind a labelled, expandable control", async () => {
     const user = await renderEdit({}, { expand: false });
     const toggle = screen.getByRole("button", { name: "More settings" });
