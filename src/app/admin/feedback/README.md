@@ -6,6 +6,7 @@ Admin view of submitted vendor/customer feedback — qkit's own vendor loyalty m
 
 ## Contents
 
+- `loading.tsx`: Suspense skeleton mirroring this route's page layout, built from `src/components/skeletons/`.
 - `page.tsx` — `AdminFeedbackPage` async server component (`revalidate = 0`). Gated by `requireAdmin()`. Fetches the local `feedback`, `booths`, and `vendors` tables via `createServerClient()`, plus vendor NPS via a separate service-role read of the shared `merqo.vendor_feedback` table (`kit_slug = 'qkit'`), then:
   - the merqo-sourced vendor NPS rows feed `npsBreakdown()` (from `@/lib/nps`) for the headline NPS score, detractor/passive/promoter bar, and any written NPS comments (paginated via `Paginated`) — vendor feedback converged to the shared cross-kit table (`merqo.submit_vendor_feedback`, called from `qkit.submit_feedback`'s vendor branch); qkit no longer writes new vendor rows to its own local `feedback` table, see `docs/superpowers/specs/2026-07-23-qkit-vendor-feedback-convergence-design.md` in the merqo repo.
   - local `customer`-source rows (unchanged, still qkit's own) feed `summarizeReviews()` (from `@/lib/reviews`) for a platform-wide CSAT average, star distribution, and rating-count histogram.
