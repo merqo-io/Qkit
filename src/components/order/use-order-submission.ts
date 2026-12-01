@@ -141,6 +141,9 @@ export function useOrderSubmission({
     const input: PlaceOrderInput = {
       customerName: formData.customerName,
       customerPhone: formData.customerPhone,
+      ...(formData.emailOptIn
+        ? { customerEmail: formData.customerEmail, emailOptIn: true }
+        : {}),
       items: cartItems,
       ...(discountCode ? { discountCode } : {}),
     };
