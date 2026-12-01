@@ -1,7 +1,7 @@
 import { cn } from "@merqo/ui/primitives";
 
 import type { StatsSummary } from "@/lib/stats";
-import { StatCard, DeltaPill, formatMoney } from "@merqo/ui";
+import { StatTile as SharedStatTile, DeltaPill, formatMoney } from "@merqo/ui";
 import { StatBreakdownTile, type BreakdownRow } from "./stat-breakdown";
 import { WIDE_ON_PHONE } from "./tile-layout";
 
@@ -23,7 +23,7 @@ function Delta({ pct }: { pct: number | null }) {
 
 /**
  * The one tile the whole stats strip is built from — wraps `@merqo/ui`'s shared
- * `StatCard` with its elevated shell flattened back to qkit's bordered,
+ * `StatTile` with its elevated shell flattened back to qkit's bordered,
  * fade-rise-animated frame with an ember `primary` accent. Money KPIs, order counts, and
  * the qualitative context tiles (best seller, busiest hour, avg wait) all render
  * through this, so the strip reads as one grid instead of a mix of styles.
@@ -55,7 +55,8 @@ export function StatTile({
       className={cn("fade-rise", wide && WIDE_ON_PHONE)}
       style={{ animationDelay: `${index * 60}ms` }}
     >
-      <StatCard
+      <SharedStatTile
+        card
         label={label}
         value={value}
         className={cn(

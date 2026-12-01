@@ -6,6 +6,7 @@ Printable QR-code poster page for one booth, with a token-regenerate action for 
 
 ## Contents
 
+- `loading.tsx`: Suspense skeleton mirroring this route's page layout, built from `src/components/skeletons/`.
 - `booth-qr-poster.tsx` — `BoothQrPoster({ boothId, name, isActive, overLimit, maxBooths, code, goLive })` client component: renders the booth name, an `react-qr-code` `QRCode` for `${origin}${orderPath(code)}` (origin resolved client-side via `useSyncExternalStore` to avoid an SSR hydration mismatch, with a `NEXT_PUBLIC_DEMO_ORIGIN_OVERRIDE` escape hatch for demo recordings so localhost never shows on camera), a fallback link to type manually, a screen-only "booth is off" notice when `!isActive` and a screen-only over-plan-limit warning when `overLimit` (naming how many live booths the plan serves, from `maxBooths`), Print (`window.print()`) and Download PNG (renders the SVG to a 1024px canvas via an offscreen `Image`+`canvas`, downloads as `{slug}-qr.png`) buttons, and embeds `RegenerateButton`.
 - `mark-qr-viewed.tsx` — `MarkQrViewed({ boothId })`: records in localStorage that the QR page was seen, which the dashboard setup checklist uses for its Go live step.
 - `open-booth-button.tsx` — `OpenBoothButton({ boothId })`: client button that calls `toggleBoothActive(boothId, true)` (so the plan's open-booth cap applies) and refreshes the page.
