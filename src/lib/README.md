@@ -317,6 +317,7 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   pending/payment-status matrix.
 - `push/` — order-ready web push: subscription schema and push-host
   allowlist, the server-side sender, and the browser subscribe helper.
+- `email/` — order-ready email: `resend.ts` (`sendEmail`, a fetch call to Resend that never throws and skips when `RESEND_API_KEY` or `RESEND_FROM` is unset) and `order-ready.ts` (`buildOrderReadyEmail`, `escapeHtml`, `sendOrderReadyEmail`, which claims the opted-in address by deleting it and sends once); see its own README.
 - `loopkit/` — `earn-offer.ts`: `getEarnOffer`, the service-role RPC behind the order page's "Earn a stamp" link.
 - `paykit/` — server-only HTTP client for paykit's `/api/v1/*` checkout API
   (vendor config upsert + full read-back, checkout create/claim/unclaim/

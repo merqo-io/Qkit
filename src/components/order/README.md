@@ -174,7 +174,7 @@ are what stash the reorder handoff `OrderForm` reads on mount.
 - `basket-limits.tsx`: the low-stock and per-order limit notices above the menu.
 - `order-menu.tsx`: the grouped (section nav) or flat menu list.
 - `cart-summary.tsx`: the collapsible "Your order" ticket.
-- `checkout-sheet.tsx`: the bottom sheet with the order summary, name and
+- `checkout-sheet.tsx`: the bottom sheet with the order summary, an unticked "Email me when my order is ready" checkbox that reveals an email field, name and
   phone fields and the Place order button.
 - `powered-by-merqo.tsx`: the small "Powered by Merqo" link to merqo.io shown
   on the customer pages for Free vendors.

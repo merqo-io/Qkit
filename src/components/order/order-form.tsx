@@ -2,7 +2,7 @@
 
 import { formatMoney } from "@merqo/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { MenuItemCard } from "@/components/order/menu-item-card";
@@ -10,7 +10,7 @@ import { ItemCustomizer } from "@/components/order/item-customizer";
 import { Ticket } from "@/components/widgets/ticket";
 import { Button } from "@merqo/ui/primitives";
 
-import { placeOrderSchema } from "@/lib/schemas";
+import { checkoutFormSchema } from "@/lib/schemas";
 import { count, itemHasChoices, orderHasPricing } from "@/lib/utils";
 import { cartKey, cartTotal } from "@/lib/cart";
 import { useCart } from "@/hooks/use-cart";
@@ -30,7 +30,7 @@ import {
 import { useCartAvailability } from "./use-cart-availability";
 import { BasketLimits } from "./basket-limits";
 import { CartSummary } from "./cart-summary";
-import { CheckoutSheet } from "./checkout-sheet";
+import { CheckoutSheet, type CheckoutFormValues } from "./checkout-sheet";
 import type { AppliedDiscount } from "./discount-code-field";
 import { OrderMenu } from "./order-menu";
 import { useOrderSubmission } from "./use-order-submission";
@@ -99,12 +99,13 @@ export function OrderForm({
     register,
     handleSubmit,
     setValue,
+    control,
     formState: { errors },
-  } = useForm<{ customerName: string; customerPhone?: string }>({
-    resolver: zodResolver(
-      placeOrderSchema.pick({ customerName: true, customerPhone: true }),
-    ),
+  } = useForm<CheckoutFormValues>({
+    resolver: zodResolver(checkoutFormSchema),
   });
+
+  const emailOptIn = useWatch({ control, name: "emailOptIn" }) === true;
 
   // Funnel: a QR landing (this form mounted). Fire-and-forget; paired with the
   // order_placed event to measure scan→order. Coarse — a refresh or back-nav
@@ -423,6 +424,10 @@ export function OrderForm({
         onSubmit={handleSubmit(onSubmit)}
         register={register}
         errors={errors}
+        emailOptIn={emailOptIn}
+        onEmailOptInChange={(checked) =>
+          setValue("emailOptIn", checked, { shouldValidate: true })
+        }
       />
 
       <ItemCustomizer
