@@ -37,7 +37,9 @@ export function OrderSection({
       {orders.length === 0 ? (
         empty
       ) : (
-        <div className="grid grid-cols-1 gap-4">{orders.map(renderCard)}</div>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]">
+          {orders.map(renderCard)}
+        </div>
       )}
     </section>
   );
@@ -55,16 +57,19 @@ export function SectionSwitcher({
   value,
   onChange,
   counts,
+  showReady = true,
 }: {
+  showReady?: boolean;
   value: PhoneSection;
   onChange: (next: PhoneSection) => void;
   counts: Record<PhoneSection, number>;
 }) {
-  const tabs: { key: PhoneSection; label: string; count: number }[] = [
+  const allTabs: { key: PhoneSection; label: string; count: number }[] = [
     { key: "incoming", label: "Incoming", count: counts.incoming },
     { key: "preparing", label: "Preparing", count: counts.preparing },
     { key: "ready", label: "Ready", count: counts.ready },
   ];
+  const tabs = allTabs.filter((tab) => showReady || tab.key !== "ready");
   return (
     <div
       role="group"

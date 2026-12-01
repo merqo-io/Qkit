@@ -33,8 +33,16 @@ export interface BatchControls {
  * tap, and Select. Both step aside while Select is on; its bar has the
  * controls then.
  */
-function PreparingAction({ batch }: { batch: BatchControls }) {
+function PreparingAction({
+  batch,
+  includesReady,
+}: {
+  batch: BatchControls;
+  includesReady: boolean;
+}) {
   const { preparingIds, advancing, paymentById } = batch;
+  const canSelect =
+    preparingIds.length > 0 || (includesReady && batch.readyIds.length > 0);
   return (
     <div className="flex items-center gap-2">
       {preparingIds.length > 1 && (
@@ -49,9 +57,7 @@ function PreparingAction({ batch }: { batch: BatchControls }) {
           Mark all {preparingIds.length} ready
         </Button>
       )}
-      {preparingIds.length > 0 && (
-        <SelectButton onStart={batch.onStartSelect} />
-      )}
+      {canSelect && <SelectButton onStart={batch.onStartSelect} />}
     </div>
   );
 }
@@ -76,6 +82,7 @@ export function BoardColumns({
   incoming,
   preparing,
   ready,
+  showReadyColumn = false,
   phoneSection,
   onPhoneSectionChange,
   batch,
@@ -84,24 +91,37 @@ export function BoardColumns({
   incoming: BoardOrder[];
   preparing: BoardOrder[];
   ready: BoardOrder[];
+  showReadyColumn?: boolean;
   phoneSection: PhoneSection;
   onPhoneSectionChange: (section: PhoneSection) => void;
   batch: BatchControls;
   renderCard: (order: BoardOrder) => ReactNode;
 }) {
-  const hide = (section: PhoneSection) => phoneSection !== section;
+  const activeSection =
+    !showReadyColumn && phoneSection === "ready" ? "preparing" : phoneSection;
+  const hide = (section: PhoneSection) => activeSection !== section;
+  const preparingOrders = showReadyColumn
+    ? preparing
+    : [...preparing, ...ready];
   return (
     <>
       <SectionSwitcher
-        value={phoneSection}
+        value={activeSection}
         onChange={onPhoneSectionChange}
+        showReady={showReadyColumn}
         counts={{
           incoming: incoming.length,
-          preparing: preparing.length,
+          preparing: preparingOrders.length,
           ready: ready.length,
         }}
       />
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+      <div
+        className={
+          showReadyColumn
+            ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-3"
+            : "grid grid-cols-1 items-start gap-4 lg:grid-cols-2"
+        }
+      >
         <OrderSection
           label="Incoming"
           orders={incoming}
@@ -114,25 +134,31 @@ export function BoardColumns({
         />
         <OrderSection
           label="Preparing"
-          orders={preparing}
+          orders={preparingOrders}
           hiddenOnPhone={hide("preparing")}
-          action={!batch.selectMode && <PreparingAction batch={batch} />}
+          action={
+            !batch.selectMode && (
+              <PreparingAction batch={batch} includesReady={!showReadyColumn} />
+            )
+          }
           empty={<EmptyColumn>Nothing being made</EmptyColumn>}
           renderCard={renderCard}
         />
-        <OrderSection
-          label="Ready"
-          orders={ready}
-          hiddenOnPhone={hide("ready")}
-          action={
-            !batch.selectMode &&
-            batch.readyIds.length > 0 && (
-              <SelectButton onStart={batch.onStartSelect} />
-            )
-          }
-          empty={<EmptyColumn>Nothing waiting for pickup</EmptyColumn>}
-          renderCard={renderCard}
-        />
+        {showReadyColumn && (
+          <OrderSection
+            label="Ready"
+            orders={ready}
+            hiddenOnPhone={hide("ready")}
+            action={
+              !batch.selectMode &&
+              batch.readyIds.length > 0 && (
+                <SelectButton onStart={batch.onStartSelect} />
+              )
+            }
+            empty={<EmptyColumn>Nothing waiting for pickup</EmptyColumn>}
+            renderCard={renderCard}
+          />
+        )}
       </div>
     </>
   );

@@ -11,6 +11,7 @@ The live review list keeps its explicit 500-row recent limit.
 
 ## Contents
 
+- `loading.tsx`: Suspense skeleton mirroring this route's page layout, built from `src/components/skeletons/`.
 - `busy-heatmap.tsx` — `BusyHeatmap({ summary })`: a pure-CSS 7×24 day×hour
   grid coloured by order volume (opacity scaled to the max cell), with a
   computed "Peak <day> <hour>" caption; no chart library.
@@ -22,7 +23,8 @@ The live review list keeps its explicit 500-row recent limit.
 - `chart-format.test.ts` — unit tests for `hourLabel` and `fmtWait` edge
   cases (midnight/noon, sub-minute vs. minute+ rounding).
 - `export-button.tsx` — `ExportButton({ summary, range, boothId })`: builds a
-  `SalesSummaryV1` via `@/lib/sales-summary` and downloads it as a CSV blob
+  `SalesSummaryV1` via `@/lib/sales-summary` and downloads it with the shared
+  `downloadCsv` (UTF-8 BOM) as
   named `qkit-sales-<range>.csv`. The items table lists every item in
   `summary.topItems` (capped at 50 by `computeStats`, not the v1 top 10) plus a
   `Total items`
@@ -34,7 +36,7 @@ The live review list keeps its explicit 500-row recent limit.
   module because one tile file is a Client Component: a Server Component
   importing a string from it would get a client reference, not the string.
 - `kpi-row.tsx` — `StatTile` (qkit's bordered/fade-rise card shell wrapping
-  `@merqo/ui`'s shared `StatCard` content — label + delta pill + mono value
+  `@merqo/ui`'s shared `StatTile card` content — label + delta pill + mono value
   - caption) and `KpiRow({ summary, deltas, pro, rangeLabel,
 allTime })`: renders Revenue/Orders (as `StatBreakdownTile`s with a
     per-item hover/tap breakdown) + Avg order, and (trends only) Fulfilled

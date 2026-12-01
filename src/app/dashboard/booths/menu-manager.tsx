@@ -3,7 +3,7 @@
 import {
   AsyncSubmitButton,
   PageHeader,
-  downloadBlob,
+  downloadCsv,
   useLeaveGuard,
 } from "@merqo/ui";
 import { UNSAVED_CHANGES_MESSAGE } from "@/hooks/leave-message";
@@ -90,10 +90,6 @@ function formatChoiceRow(choice: CsvChoiceRow): string {
   )
     parts.push(`+${formatMoney(choice.choicePrice_cents)}`);
   return parts.join(" ");
-}
-
-function downloadCsv(filename: string, text: string) {
-  downloadBlob(new Blob([text], { type: "text/csv;charset=utf-8" }), filename);
 }
 
 export function MenuManager({

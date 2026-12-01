@@ -3,7 +3,7 @@ allowBuilds:
   sharp: true
   supabase: true
   unrs-resolver: true
-  "@merqo/ui@https://codeload.github.com/merqo-io/merqo-ui/tar.gz/35444a3c9f5f02df1a46a508fca894c00de06556": true
+  "@merqo/ui@https://codeload.github.com/merqo-io/merqo-ui/tar.gz/8d2da3abcb4e5c3bab2b3a3482c740797e2d5c03": true
 
 # Scoped overrides retain patched floors and compatible major versions.
 overrides:
@@ -15,6 +15,7 @@ overrides:
   fast-uri@<4.2.3: ">=4.2.3 <5"
   nanoid@<3.3.17: ">=3.3.17"
   js-yaml@<4.3.1: ">=4.3.1 <5"
+  cross-spawn@<7.1.0: "7.1.2"
   js-yaml@>=5.0.0 <5.4.1: ">=5.4.1 <6"
   brace-expansion@<1.1.21: ">=1.1.21 <2"
   brace-expansion@>=2.0.0 <2.1.2: ">=2.1.2 <3"

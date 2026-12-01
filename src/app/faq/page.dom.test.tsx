@@ -25,7 +25,7 @@ describe("FaqRoute", () => {
       "Getting started",
       "Day to day",
       "Money and payment",
-      "Cost and pilot",
+      "Cost and plans",
     ]) {
       expect(
         screen.getByRole("heading", { level: 2, name: heading }),

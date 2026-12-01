@@ -65,7 +65,7 @@ function ProofReview({
     action();
   };
   return (
-    <div className="px-4 pb-3">
+    <div className="px-3 pb-2">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
           <button
@@ -97,7 +97,7 @@ function ProofReview({
             <Button
               type="button"
               variant="outline"
-              className="h-12 text-base font-semibold text-destructive hover:text-destructive"
+              className="h-11 text-base font-semibold text-destructive hover:text-destructive"
               onClick={decide(onDecline)}
               disabled={busy}
             >
@@ -105,7 +105,7 @@ function ProofReview({
             </Button>
             <Button
               type="button"
-              className="h-12 bg-status-payment-claimed text-base font-bold text-solid-foreground hover:bg-status-payment-claimed/90"
+              className="h-11 bg-status-payment-claimed text-base font-bold text-solid-foreground hover:bg-status-payment-claimed/90"
               onClick={decide(onAccept)}
               disabled={busy}
             >
@@ -135,7 +135,7 @@ export type PendingUndo = {
 // across on a tablet, one line of that overflowed the button, so these wrap
 // and grow instead: a minimum of the usual height, never a fixed one.
 const PAYMENT_BUTTON =
-  "h-auto min-h-12 w-full rounded-lg bg-status-payment-claimed py-2 text-left text-base leading-tight font-bold whitespace-normal text-solid-foreground hover:bg-status-payment-claimed/90";
+  "h-auto min-h-11 w-full rounded-lg bg-status-payment-claimed py-2 text-left text-base leading-tight font-bold whitespace-normal text-solid-foreground hover:bg-status-payment-claimed/90";
 
 // The amount owed, set off at the far end of a payment button. Absent for an
 // order with no prices, where there is nothing to check.
@@ -219,7 +219,7 @@ export function TicketItems({
   discountCents?: number;
 }) {
   return (
-    <ul className="space-y-2.5 px-4 py-3.5">
+    <ul className="space-y-1.5 px-3 py-2">
       {items.map((item, i) => {
         const options = ticketOptions(item, optionCodes);
         return (
@@ -332,7 +332,7 @@ export function TicketActions({
       {status !== "cancelled" &&
         status !== "pending" &&
         payStatus === "claimed" && (
-          <div className="px-4 pb-3">
+          <div className="px-3 pb-2">
             <Button
               className={PAYMENT_BUTTON}
               onClick={onConfirmPayment}
@@ -346,7 +346,7 @@ export function TicketActions({
       {status !== "cancelled" &&
         status !== "pending" &&
         payStatus === "pending" && (
-          <div className="px-4 pb-3">
+          <div className="px-3 pb-2">
             <Button
               size="sm"
               className="h-10 w-full rounded-lg bg-status-payment-claimed font-semibold text-solid-foreground hover:bg-status-payment-claimed/90"
@@ -362,7 +362,7 @@ export function TicketActions({
       {/* Reconciled "Mark paid & start" review action — see
           paymentReviewNeeded above. */}
       {!closed && paymentReviewNeeded && (
-        <div className="px-4 pb-3">
+        <div className="px-3 pb-2">
           <Button
             className={PAYMENT_BUTTON}
             onClick={onConfirmPaymentAndStart}
@@ -382,11 +382,11 @@ export function TicketActions({
           // Instant tap, no confirm gate on the advance itself — this is
           // the recovery path instead: a few seconds to catch a mis-tap,
           // draining left-to-right so the deadline is visible at a glance.
-          <div className="px-4 pb-4">
+          <div className="px-3 pb-3">
             <Button
               type="button"
               variant="outline"
-              className="relative h-12 w-full overflow-hidden rounded-lg text-base font-semibold"
+              className="relative h-11 w-full overflow-hidden rounded-lg text-base font-semibold"
               onClick={onUndo}
               disabled={updating}
             >
@@ -403,9 +403,9 @@ export function TicketActions({
         ) : (
           advance &&
           !paymentReviewNeeded && (
-            <div className="px-4 pb-4">
+            <div className="px-3 pb-3">
               <Button
-                className="relative h-12 w-full overflow-hidden rounded-lg text-base font-semibold"
+                className="relative h-11 w-full overflow-hidden rounded-lg text-base font-semibold"
                 onClick={onAdvance}
                 disabled={updating}
               >
@@ -426,11 +426,11 @@ export function TicketActions({
         ))}
 
       {closed && !pendingUndo && order.auto_completed && (
-        <div className="px-4 pb-4">
+        <div className="px-3 pb-3">
           <Button
             type="button"
             variant="outline"
-            className="h-12 w-full rounded-lg text-base font-semibold"
+            className="h-11 w-full rounded-lg text-base font-semibold"
             onClick={onRestore}
             disabled={updating}
           >
@@ -440,7 +440,7 @@ export function TicketActions({
       )}
 
       {showDate && (
-        <div className="flex items-baseline justify-between border-t border-border/60 px-4 py-2.5 font-mono text-xs text-muted-foreground">
+        <div className="flex items-baseline justify-between border-t border-border/60 px-3 py-2 font-mono text-xs text-muted-foreground">
           <span>
             <Timestamp value={order.created_at} variant="datetime" />
           </span>

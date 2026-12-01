@@ -1,7 +1,7 @@
 "use client";
 
 import { Money } from "@merqo/ui";
-import { Minus, Plus } from "lucide-react";
+import { Ban, Minus, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@merqo/ui/primitives";
 
 import { cartKey } from "@/lib/cart";
@@ -13,6 +13,35 @@ import type { MenuItem } from "@/lib/types";
 function MenuMessage({ children }: { children: string }) {
   return (
     <p className="py-8 text-center text-sm text-muted-foreground">{children}</p>
+  );
+}
+
+function SoldOutToggle({
+  available,
+  onClick,
+}: {
+  available: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant={available ? "outline" : "default"}
+      size="sm"
+      className={`h-8 w-full rounded-lg pointer-coarse:h-11 ${
+        available
+          ? "border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          : ""
+      }`}
+      onClick={onClick}
+    >
+      {available ? (
+        <Ban className="size-3.5" aria-hidden="true" />
+      ) : (
+        <RotateCcw className="size-3.5" aria-hidden="true" />
+      )}
+      {available ? "Mark sold out" : "Back in stock"}
+    </Button>
   );
 }
 
@@ -36,14 +65,14 @@ function MenuItemCard({
   const hasOptions = itemHasChoices(item);
   const soldOut = !item.available || (left !== null && left <= 0);
   let cardTone: string;
-  if (soldOut) cardTone = "border-border opacity-60";
+  if (soldOut) cardTone = "border-border";
   else if (inCart) cardTone = "border-primary/40 bg-primary/[0.04]";
   else cardTone = "border-border";
   return (
     <div
       className={`flex flex-col justify-between gap-2 rounded-xl border p-3 transition-colors ${cardTone}`}
     >
-      <div className="min-w-0">
+      <div className={`min-w-0 ${soldOut ? "opacity-60" : ""}`}>
         <p className="truncate text-sm font-medium">{item.name}</p>
         {item.price_cents !== null && item.price_cents !== undefined && (
           <p className="font-mono text-xs text-muted-foreground">
@@ -51,20 +80,18 @@ function MenuItemCard({
           </p>
         )}
         {(soldOut || left !== null) && (
-          <p className="text-xs text-muted-foreground">
+          <p
+            className={
+              soldOut
+                ? "text-xs font-medium text-destructive"
+                : "text-xs text-muted-foreground"
+            }
+          >
             {soldOut ? "Sold out" : `${left} left`}
           </p>
         )}
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="h-7 justify-start px-1 text-xs text-muted-foreground"
-        onClick={onToggleSoldOut}
-      >
-        {item.available ? "Mark sold out" : "Back in stock"}
-      </Button>
+      <SoldOutToggle available={item.available} onClick={onToggleSoldOut} />
       {inCart ? (
         <div className="flex items-center gap-2">
           <Button
