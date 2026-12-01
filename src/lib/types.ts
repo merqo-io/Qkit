@@ -80,6 +80,9 @@ export type BoardSettings = {
   // Blue border on open orders that are not paid yet. Default true; the
   // says-paid wash is not governed by this.
   show_unpaid_border: boolean;
+  // Separate Ready column on the board. Default false: ready orders sit at the
+  // bottom of Preparing until picked up.
+  show_ready_column: boolean;
 };
 
 // Falls back to this until migration 0050 (board_settings column) has been
@@ -98,6 +101,7 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   ready_auto_clear_min: 3,
   customer_telegram_notify_enabled: true,
   show_unpaid_border: true,
+  show_ready_column: false,
 };
 
 export type PaymentStatus =

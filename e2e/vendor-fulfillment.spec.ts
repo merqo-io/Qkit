@@ -62,6 +62,18 @@ test("vendor starts, readies and hands over a customer's order", async ({
   await expect(markReady).toBeVisible({ timeout: 20_000 });
   await markReady.click();
 
+  // The board defaults to two columns: the ready order waits at the bottom of
+  // Preparing, still offering its Picked up action, and no Ready column exists.
+  await expect(board.getByRole("heading", { name: /^Ready \(/ })).toHaveCount(
+    0,
+  );
+  await expect(
+    board
+      .locator("section")
+      .filter({ has: board.getByRole("heading", { name: /^Preparing \(/ }) })
+      .getByRole("button", { name: `More actions for order #${number}` }),
+  ).toBeVisible({ timeout: 20_000 });
+
   // The customer's page polls; it turns to ready on its own.
   await expect(customer.getByText("It's ready").first()).toBeVisible({
     timeout: 30_000,
