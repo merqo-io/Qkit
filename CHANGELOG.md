@@ -14,8 +14,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.6.0] - 2026-12-01
 
-## [0.6.0] - 2026-12-01
-
 ### Added
 
 - Discount codes: paid vendors (Pro or a running Event Pass) create, switch off and delete percent or fixed codes with an optional last day and use cap at Dashboard > Codes. Customers enter a code at checkout; the order total, the order page and the live board card show the discount, and the server re-checks the code when the order is placed. Free vendors see an upgrade prompt. A cancelled order (including an unpaid one swept after its payment window) gives its code use back. Adds a service-role-only `issue_reward_code` function for other kits (migration 0129, apply before deploying).
