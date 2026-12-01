@@ -7,6 +7,7 @@ free-plan total-booth cap under concurrent writes.
 
 ## Entry points
 
+- `loading.tsx`: Suspense skeleton mirroring this route's page layout, built from `src/components/skeletons/`.
 - `page.tsx` lists booths; `booth-list.tsx` supplies edit, QR (shows "QR code" in text on touch devices), copy-link (shows "Copy link" on touch devices) and
   a per-booth "Customer screen" button, the board header's own
   `CustomerScreenButton` (`../customer-screen-dialog.tsx`, `iconOnly` here), so

@@ -598,6 +598,32 @@ async function createBooth(page, opts = {}) {
   await pause(page, 900);
   return boothId;
 }
+
+/** Swap the onboarding sample menu for `items`, through the real editor. */
+async function replaceMenu(page, boothId, items) {
+  await page.goto(`${state.baseUrl}/dashboard/booths/${boothId}/menu`, {
+    waitUntil: "domcontentloaded",
+  });
+  await pause(page, 800);
+  await dismissTour(page);
+  const actions = page.getByRole("button", { name: "More actions" });
+  await actions
+    .first()
+    .waitFor({ timeout: 5000 })
+    .catch(() => {});
+  while ((await actions.count()) > 0) {
+    await actions.first().click();
+    await page.getByRole("menuitem", { name: "Remove" }).click();
+    await pause(page, 150);
+  }
+  for (const item of items) await addMenuItem(page, item);
+  await pause(page, 300);
+  const saveMenu = page.getByRole("button", { name: "Save menu" });
+  await center(page, saveMenu);
+  await glideClick(page, saveMenu);
+  await page.getByText(/^Menu saved/).waitFor();
+}
+
 /** Give every menu item a price, and optionally a per-item sold-out limit. */
 async function editMenu(page, boothId, { prices = false, stock = {} } = {}) {
   await page.goto(`${state.baseUrl}/dashboard/booths/${boothId}/menu`, {
@@ -914,6 +940,7 @@ async function seedVendor(browser, scene, opts = {}) {
     });
     boothIds.push(id);
   }
+  if (opts.firstMenu) await replaceMenu(page, boothIds[0], opts.firstMenu);
   if (opts.arrival) await holdUntilArrival(page, boothIds[0]);
   if (opts.prices) await editMenu(page, boothIds[0], { prices: true });
   if (opts.payment) await enablePayment(page, boothIds[0]);
@@ -1428,7 +1455,7 @@ async function tvScene({ browser, scene, dir }) {
 
 async function optionsScene({ browser, scene, dir }) {
   const C = scene.captions;
-  const seed = await seedVendor(browser, scene, { items: OPTION_ITEMS });
+  const seed = await seedVendor(browser, scene, { firstMenu: OPTION_ITEMS });
   const page = await openRecorded(browser, dir, "main", {
     storageState: seed.storageState,
   });

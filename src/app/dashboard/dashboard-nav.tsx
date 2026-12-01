@@ -99,6 +99,7 @@ export function DashboardNav({
       }}
       signOutAction={signOut}
       kitLocalSettingsHref="/dashboard/settings"
+      textSizeKey="qkit:scale:board"
       switchKits={getSwitchKits("qkit")}
       tierBadge={<TierChip tier={tier} />}
       getHelp={{

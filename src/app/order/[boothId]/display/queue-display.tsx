@@ -7,8 +7,7 @@ import { QrCode, Volume2 } from "lucide-react";
 
 import { orderPath } from "@/lib/booth/code";
 import { splitTrailingDigit } from "@/lib/orders";
-import { usePolling } from "@merqo/ui";
-import { ScreenSizeControl } from "@/components/widgets/screen-size-control";
+import { ScreenSizeControl, usePolling } from "@merqo/ui";
 import { playReadyChime, unlockAudio } from "@/lib/order-alerts";
 import { getBoothQueueDisplay, type QueueDisplayOrder } from "./actions";
 import type { OrderStatus } from "@/lib/types";
@@ -196,7 +195,7 @@ export function QueueDisplay({
             controlsVisible ? "opacity-100" : "opacity-0",
           )}
         >
-          <ScreenSizeControl screen="display" />
+          <ScreenSizeControl storageKey="qkit:scale:display" />
           <button
             type="button"
             aria-pressed={qrHidden}
