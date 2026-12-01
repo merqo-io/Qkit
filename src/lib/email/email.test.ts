@@ -75,7 +75,7 @@ describe("buildOrderReadyEmail", () => {
       orderNumber: "0007",
       link: "https://x.merqo.io/o",
     });
-    expect(mail.subject).toBe("Order #0007 is ready");
+    expect(mail.subject).toBe("Your order is ready");
     expect(mail.text).toContain("please collect");
     expect(mail.text).toContain("Kopi Cart");
     expect(mail.text).toContain("https://x.merqo.io/o");
@@ -139,7 +139,7 @@ describe("sendOrderReadyEmail", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.to).toEqual(["ada@example.com"]);
-    expect(body.subject).toBe("Order #0007 is ready");
+    expect(body.subject).toBe("Your order is ready");
   });
 
   it("sends nothing when no address was stored or it was already claimed", async () => {

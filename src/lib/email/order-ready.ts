@@ -21,7 +21,7 @@ export function buildOrderReadyEmail(input: {
   link: string | null;
 }): { subject: string; text: string; html: string } {
   const { boothName, orderNumber, link } = input;
-  const subject = `Order #${orderNumber} is ready`;
+  const subject = "Your order is ready";
   const headline = `Your order is ready, please collect it from ${boothName}.`;
   const text = [
     headline,

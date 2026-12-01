@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { upsertMock, orderResult, originMock, upsertResult } = vi.hoisted(
-  () => ({
-    upsertMock: vi.fn(),
+const { insertMock, inMock, orderResult, originMock, insertResult } =
+  vi.hoisted(() => ({
+    insertMock: vi.fn(),
+    inMock: vi.fn(),
     orderResult: { current: { data: { id: "order-1" } } as unknown },
     originMock: vi.fn(),
-    upsertResult: { current: { error: null } as unknown },
-  }),
-);
+    insertResult: { current: { error: null } as unknown },
+  }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: async () => ({
     from: (table: string) => {
@@ -17,16 +18,21 @@ vi.mock("@/lib/supabase/server", () => ({
           select: () => ({
             eq: () => ({
               eq: () => ({
-                maybeSingle: () => Promise.resolve(orderResult.current),
+                in: (...args: unknown[]) => {
+                  inMock(...args);
+                  return {
+                    maybeSingle: () => Promise.resolve(orderResult.current),
+                  };
+                },
               }),
             }),
           }),
         };
       }
       return {
-        upsert: (...args: unknown[]) => {
-          upsertMock(...args);
-          return Promise.resolve(upsertResult.current);
+        insert: (...args: unknown[]) => {
+          insertMock(...args);
+          return Promise.resolve(insertResult.current);
         },
       };
     },
@@ -41,9 +47,9 @@ import { storeReadyEmail } from "./ready-email";
 const placed = { boothId: "b1", orderNumber: "0007", accessToken: "tok7" };
 
 beforeEach(() => {
-  upsertMock.mockClear();
+  insertMock.mockClear();
   orderResult.current = { data: { id: "order-1" } };
-  upsertResult.current = { error: null };
+  insertResult.current = { error: null };
   originMock.mockResolvedValue("https://qkit.merqo.io");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -54,14 +60,11 @@ describe("storeReadyEmail", () => {
       { customerEmail: " ada@example.com ", emailOptIn: true },
       placed,
     );
-    expect(upsertMock).toHaveBeenCalledWith(
-      {
-        order_id: "order-1",
-        email: "ada@example.com",
-        link_url: "https://qkit.merqo.io/order/b1/0007?t=tok7",
-      },
-      { onConflict: "order_id" },
-    );
+    expect(insertMock).toHaveBeenCalledWith({
+      order_id: "order-1",
+      email: "ada@example.com",
+      link_url: "https://qkit.merqo.io/order/b1/0007?t=tok7",
+    });
   });
 
   it("stores nothing when the box is unticked, even with an address typed", async () => {
@@ -70,7 +73,7 @@ describe("storeReadyEmail", () => {
       placed,
     );
     await storeReadyEmail({ customerEmail: "ada@example.com" }, placed);
-    expect(upsertMock).not.toHaveBeenCalled();
+    expect(insertMock).not.toHaveBeenCalled();
   });
 
   it("stores nothing for an invalid address", async () => {
@@ -78,7 +81,7 @@ describe("storeReadyEmail", () => {
       { customerEmail: "not-an-email", emailOptIn: true },
       placed,
     );
-    expect(upsertMock).not.toHaveBeenCalled();
+    expect(insertMock).not.toHaveBeenCalled();
   });
 
   it("stores the address without a link when the origin is unknown", async () => {
@@ -87,9 +90,8 @@ describe("storeReadyEmail", () => {
       { customerEmail: "ada@example.com", emailOptIn: true },
       placed,
     );
-    expect(upsertMock).toHaveBeenCalledWith(
+    expect(insertMock).toHaveBeenCalledWith(
       expect.objectContaining({ link_url: null }),
-      expect.anything(),
     );
   });
 
@@ -99,11 +101,41 @@ describe("storeReadyEmail", () => {
       { customerEmail: "ada@example.com", emailOptIn: true },
       placed,
     );
-    expect(upsertMock).not.toHaveBeenCalled();
+    expect(insertMock).not.toHaveBeenCalled();
+  });
+
+  it("only looks up an order that is still unfinished", async () => {
+    await storeReadyEmail(
+      { customerEmail: "ada@example.com", emailOptIn: true },
+      placed,
+    );
+    expect(inMock).toHaveBeenCalledWith("status", [
+      "pending",
+      "confirmed",
+      "preparing",
+    ]);
+  });
+
+  it("stores nothing for a finished order the lookup excludes", async () => {
+    orderResult.current = { data: null };
+    await storeReadyEmail(
+      { customerEmail: "late@example.com", emailOptIn: true },
+      placed,
+    );
+    expect(insertMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the first address when a replay hits the unique key, without logging", async () => {
+    insertResult.current = { error: { code: "23505", message: "dup" } };
+    await storeReadyEmail(
+      { customerEmail: "ada@example.com", emailOptIn: true },
+      placed,
+    );
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("never throws when the write fails", async () => {
-    upsertResult.current = { error: { message: "boom" } };
+    insertResult.current = { error: { message: "boom" } };
     await expect(
       storeReadyEmail(
         { customerEmail: "ada@example.com", emailOptIn: true },
