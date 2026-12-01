@@ -4,7 +4,7 @@
 
 The public `/faq` page: full answers for vendors beyond the three rows on the
 landing page, in four groups (getting started, day to day, money and payment,
-cost and pilot).
+cost and plans).
 
 ## Contents
 
