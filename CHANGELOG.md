@@ -16,6 +16,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Live board: defaults to two columns, Incoming and Preparing. Ready orders sit at the bottom of Preparing with their Picked up action until collected, and the phone switcher drops its Ready tab. Vendors can bring the Ready column back with "Show a Ready column" in Settings. The Settings "Unpaid orders" card is now "Board display" with both switches and a colour key for the two blues. Needs migration `0133_board_settings_show_ready_column.sql` applied to save the new setting; until then the board stays on two columns.
 
+## [0.7.1] - 2026-12-02
+
+### Changed
+
+- Sales and menu CSV downloads use the shared `downloadCsv`, so the files now start with a UTF-8 BOM and Excel reads non-ASCII text correctly. The menu CSV and recent-orders list use the shared `csvCell`, `readStored` and `writeStored` instead of local copies.
+
 ## [0.7.0] - 2026-12-01
 
 ### Added

@@ -4,6 +4,7 @@
 // surface "track your recent order" links. Best-effort only: private mode or a
 // cleared cache simply yields an empty list.
 
+import { readStored, writeStored } from "@merqo/ui";
 import type { ReorderLine } from "@/lib/reorder";
 
 export interface RecentOrder {
@@ -48,24 +49,21 @@ function sameOrder(a: RecentOrder, b: Omit<RecentOrder, "placedAt">): boolean {
 }
 
 function read(): RecentOrder[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (o): o is RecentOrder =>
-        !!o &&
-        typeof o === "object" &&
-        typeof (o as RecentOrder).boothId === "string" &&
-        reachable(o as RecentOrder) &&
-        typeof (o as RecentOrder).customerName === "string" &&
-        typeof (o as RecentOrder).placedAt === "number",
-    );
-  } catch {
-    return [];
-  }
+  return (
+    readStored<RecentOrder[]>(KEY, (parsed) =>
+      Array.isArray(parsed)
+        ? parsed.filter(
+            (o): o is RecentOrder =>
+              !!o &&
+              typeof o === "object" &&
+              typeof (o as RecentOrder).boothId === "string" &&
+              reachable(o as RecentOrder) &&
+              typeof (o as RecentOrder).customerName === "string" &&
+              typeof (o as RecentOrder).placedAt === "number",
+          )
+        : null,
+    ) ?? []
+  );
 }
 
 export function getRecentOrders(): RecentOrder[] {
@@ -79,15 +77,11 @@ export function getRecentOrdersForBooth(boothId: string): RecentOrder[] {
 
 export function addRecentOrder(order: Omit<RecentOrder, "placedAt">): void {
   if (typeof window === "undefined") return;
-  try {
-    const deduped = read().filter((o) => !sameOrder(o, order));
-    // Stamp the time here (in a plain module) rather than in the calling
-    // component, where Date.now() trips react-hooks/purity.
-    const next = [{ ...order, placedAt: Date.now() }, ...deduped].slice(0, MAX);
-    window.localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    // Storage unavailable (private mode / quota) — silently skip.
-  }
+  const deduped = read().filter((o) => !sameOrder(o, order));
+  // Stamp the time here (in a plain module) rather than in the calling
+  // component, where Date.now() trips react-hooks/purity.
+  const next = [{ ...order, placedAt: Date.now() }, ...deduped].slice(0, MAX);
+  writeStored(KEY, next);
 }
 
 /**
@@ -103,21 +97,16 @@ export function noteDisplayNumber(
   token?: string,
 ): void {
   if (typeof window === "undefined") return;
-  try {
-    const all = read();
-    const entry = all.find((o) =>
-      sameOrder(o, { boothId, orderNumber, token, customerName: "" }),
-    );
-    if (
-      !entry ||
-      (entry.orderNumber === orderNumber &&
-        entry.displayNumber === displayNumber)
-    )
-      return;
-    entry.orderNumber = orderNumber;
-    entry.displayNumber = displayNumber;
-    window.localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    // Storage unavailable (private mode / quota) — silently skip.
-  }
+  const all = read();
+  const entry = all.find((o) =>
+    sameOrder(o, { boothId, orderNumber, token, customerName: "" }),
+  );
+  if (
+    !entry ||
+    (entry.orderNumber === orderNumber && entry.displayNumber === displayNumber)
+  )
+    return;
+  entry.orderNumber = orderNumber;
+  entry.displayNumber = displayNumber;
+  writeStored(KEY, all);
 }
