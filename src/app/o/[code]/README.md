@@ -165,3 +165,5 @@ call at all.
 ## Parent
 
 [o](../README.md)
+
+`actions.ts` also exports `checkDiscountCode`, the checkout preview (it never reads the codes table directly), and `placeOrder` forwards the optional `discountCode` to `qkit.place_order`.

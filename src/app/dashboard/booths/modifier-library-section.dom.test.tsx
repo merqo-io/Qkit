@@ -19,6 +19,7 @@ const PRO: Entitlement = {
   founder: false,
   eventPass: null,
   counterOps: true,
+  discountCodes: true,
   statsSince: null,
 };
 const FREE: Entitlement = { ...PRO, tier: "free", maxOptionGroupsPerItem: 3 };
