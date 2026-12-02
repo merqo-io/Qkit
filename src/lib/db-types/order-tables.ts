@@ -106,6 +106,8 @@ export type OrderTables = {
       items: Json;
       status: OrderStatus;
       total_cents: number;
+      discount_code: string | null;
+      discount_cents: number;
       payment_status: PaymentStatus;
       payment_method_kind: PaymentKind | null;
       paid_at: string | null;
@@ -131,6 +133,8 @@ export type OrderTables = {
       items: Json;
       status?: OrderStatus;
       total_cents: number;
+      discount_code?: string | null;
+      discount_cents?: number;
       payment_status?: PaymentStatus;
       payment_method_kind?: PaymentKind | null;
       paid_at?: string | null;
@@ -156,6 +160,8 @@ export type OrderTables = {
       items?: Json;
       status?: OrderStatus;
       total_cents?: number;
+      discount_code?: string | null;
+      discount_cents?: number;
       payment_status?: PaymentStatus;
       payment_method_kind?: PaymentKind | null;
       paid_at?: string | null;
@@ -270,6 +276,35 @@ export type OrderTables = {
     Relationships: [
       {
         foreignKeyName: "order_push_subscriptions_order_id_fkey";
+        columns: ["order_id"];
+        referencedRelation: "orders";
+        referencedColumns: ["id"];
+      },
+    ];
+  };
+  // Service-role only (migration 0131): no anon/authenticated grant.
+  order_ready_emails: {
+    Row: {
+      order_id: string;
+      email: string;
+      link_url: string | null;
+      created_at: string;
+    };
+    Insert: {
+      order_id: string;
+      email: string;
+      link_url?: string | null;
+      created_at?: string;
+    };
+    Update: {
+      order_id?: string;
+      email?: string;
+      link_url?: string | null;
+      created_at?: string;
+    };
+    Relationships: [
+      {
+        foreignKeyName: "order_ready_emails_order_id_fkey";
         columns: ["order_id"];
         referencedRelation: "orders";
         referencedColumns: ["id"];

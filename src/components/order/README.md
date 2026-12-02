@@ -23,7 +23,9 @@ closed, remaining })`: the full menu + cart + checkout UI. Seeds the cart on
   the saved attempt rather than asserting that nothing was placed.
   Tracks a `Map<string, CartItem>` cart keyed by `cartKey(menuItemId,
 options)`, persists it on every change (`saveCart`), enforces per-item
-  stock caps (`remainingFor`/`blockedByStock`), and opens `ItemCustomizer` for
+  stock caps (`remainingFor`/`blockedByStock`), starts an item with a
+  `minOrderQty` at that quantity, drops the whole item when decremented below
+  it, and opens `ItemCustomizer` for
   items with option groups. Anonymous basket holds show advisory competition
   for stock; they never disable purchases or trim a cart. Eligibility uses
   unsold stock including held items and the vendor's per-order limit. Stock
@@ -172,7 +174,7 @@ are what stash the reorder handoff `OrderForm` reads on mount.
 - `basket-limits.tsx`: the low-stock and per-order limit notices above the menu.
 - `order-menu.tsx`: the grouped (section nav) or flat menu list.
 - `cart-summary.tsx`: the collapsible "Your order" ticket.
-- `checkout-sheet.tsx`: the bottom sheet with the order summary, name and
+- `checkout-sheet.tsx`: the bottom sheet with the order summary, an unticked "Email me when my order is ready" checkbox that reveals an email field, name and
   phone fields and the Place order button.
 - `powered-by-merqo.tsx`: the small "Powered by Merqo" link to merqo.io shown
   on the customer pages for Free vendors.
@@ -182,3 +184,5 @@ are what stash the reorder handoff `OrderForm` reads on mount.
   recent-orders write and redirect. A synchronous in-flight guard drops a
   second tap, and the attempt key lives in a ref so storage failures can't
   mint a second key.
+
+`discount-code-field.tsx` is the "Have a code?" row in the checkout sheet. It previews a code through the `checkDiscountCode` action; the code is sent again with the order and re-validated server side, so the previewed total is only a display.

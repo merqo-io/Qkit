@@ -15,14 +15,13 @@ describe("BoardSkeleton", () => {
     expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it("lays out three columns at lg, two of them hidden below it", () => {
+  it("lays out two columns at lg, one of them hidden below it", () => {
     render(<BoardSkeleton />);
     const columns = screen.getAllByTestId("board-skeleton-column");
-    expect(columns).toHaveLength(3);
+    expect(columns).toHaveLength(2);
     expect(columns[0].className).not.toContain("hidden");
     expect(columns[1].className).toContain("hidden lg:block");
-    expect(columns[2].className).toContain("hidden lg:block");
-    expect(columns[0].parentElement?.className).toContain("lg:grid-cols-3");
+    expect(columns[0].parentElement?.className).toContain("lg:grid-cols-2");
   });
 });
 

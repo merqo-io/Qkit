@@ -3,6 +3,48 @@ import type { Tier } from "@/lib/plan";
 import type { BoardSettings, Json, ToursSeen } from "@/lib/types";
 
 export type AccountTables = {
+  discount_codes: {
+    Row: {
+      id: string;
+      vendor_id: string;
+      code: string;
+      kind: "percent" | "fixed";
+      value: number;
+      expires_at: string | null;
+      max_uses: number | null;
+      uses: number;
+      active: boolean;
+      source_ref: string | null;
+      created_at: string;
+    };
+    Insert: {
+      id?: string;
+      vendor_id?: string;
+      code: string;
+      kind: "percent" | "fixed";
+      value: number;
+      expires_at?: string | null;
+      max_uses?: number | null;
+      uses?: number;
+      active?: boolean;
+      source_ref?: string | null;
+      created_at?: string;
+    };
+    Update: {
+      id?: string;
+      vendor_id?: string;
+      code?: string;
+      kind?: "percent" | "fixed";
+      value?: number;
+      expires_at?: string | null;
+      max_uses?: number | null;
+      uses?: number;
+      active?: boolean;
+      source_ref?: string | null;
+      created_at?: string;
+    };
+    Relationships: [];
+  };
   help_feedback: {
     Row: {
       id: string;

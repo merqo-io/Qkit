@@ -23,7 +23,8 @@ The live review list keeps its explicit 500-row recent limit.
 - `chart-format.test.ts` — unit tests for `hourLabel` and `fmtWait` edge
   cases (midnight/noon, sub-minute vs. minute+ rounding).
 - `export-button.tsx` — `ExportButton({ summary, range, boothId })`: builds a
-  `SalesSummaryV1` via `@/lib/sales-summary` and downloads it as a CSV blob
+  `SalesSummaryV1` via `@/lib/sales-summary` and downloads it with the shared
+  `downloadCsv` (UTF-8 BOM) as
   named `qkit-sales-<range>.csv`. The items table lists every item in
   `summary.topItems` (capped at 50 by `computeStats`, not the v1 top 10) plus a
   `Total items`

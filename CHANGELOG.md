@@ -6,13 +6,64 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-02
+
+### Changed
+
+- Discount codes: cancelling an order now gives the use back to the exact code it redeemed (matched by id), so deleting a code and creating a new one with the same text no longer lets old cancelled orders reduce the new code's uses.
+
+## [0.9.0] - 2026-12-02
+
+### Changed
+
+- Account menu: Text size is now a submenu under a Preferences label ("Text size · 100%") with a preset list from 75% to 200%, replacing the inline A-/100%/A+ buttons. Re-pins `@merqo/ui` to v0.68.0.
+
+## [0.8.0] - 2026-12-02
+
 ### Added
 
+- Order-ready email: at checkout a customer can tick "Email me when my order is ready" and give an address. When the vendor marks the order Ready they get one email with the booth name, order number and a link to their order page. The address is kept only for that, in a table no customer or board view can read, and is deleted once the email is sent or the order completes or is cancelled. Available on every plan; needs `RESEND_API_KEY` and `RESEND_FROM` (skipped when unset) and migration 0131. Walk-up orders never get it.
+
+### Changed
+
+- Live board: defaults to two columns, Incoming and Preparing. Ready orders sit at the bottom of Preparing with their Picked up action until collected, and the phone switcher drops its Ready tab. Vendors can bring the Ready column back with "Show a Ready column" in Settings. The Settings "Unpaid orders" card is now "Board display" with both switches and a colour key for the two blues. Needs migration `0133_board_settings_show_ready_column.sql` applied to save the new setting; until then the board stays on two columns.
+
+## [0.7.1] - 2026-12-02
+
+### Changed
+
+- Sales and menu CSV downloads use the shared `downloadCsv`, so the files now start with a UTF-8 BOM and Excel reads non-ASCII text correctly. The menu CSV and recent-orders list use the shared `csvCell`, `readStored` and `writeStored` instead of local copies.
+
+## [0.7.0] - 2026-12-01
+
+### Added
+
+- Minimum order quantity: vendors can set a minimum per menu item ("Minimum per order" in the menu editor, any plan). Customers adding the item start at the minimum, going below it removes the item, and the order is refused below it on the server. The minimum can be at most 20. An item whose minimum is above its stock or the per-order limit shows as unavailable, and the editor will not save such a minimum. Migration 0130 adds the check (apply before deploying).
+
+## [0.6.2] - 2026-12-01
+
+### Changed
+
+- FAQ: the cost section is now "Cost and plans" and says qkit finished its pilot in Sep 2026 and is open for founding vendors, with charging from 1 January 2027. Paykit answers now say it is deployed and in early access instead of "still in build".
+
+## [0.6.1] - 2026-12-01
+
+### Security
+
+- Pinned `cross-spawn` to 7.1.2 through a pnpm override to clear advisory GHSA-ghv9-86vm-4v8m.
+
+## [0.6.0] - 2026-12-01
+
+### Added
+
+- Discount codes: paid vendors (Pro or a running Event Pass) create, switch off and delete percent or fixed codes with an optional last day and use cap at Dashboard > Codes. Customers enter a code at checkout; the order total, the order page and the live board card show the discount, and the server re-checks the code when the order is placed. Free vendors see an upgrade prompt. A cancelled order (including an unpaid one swept after its payment window) gives its code use back. Adds a service-role-only `issue_reward_code` function for other kits (migration 0129, apply before deploying).
 - Live board: an open order the customer has not paid for now gets a blue border, and an order the customer says they paid gets a blue background wash (overdue red and aging amber still outrank the says-paid wash). Vendors can turn the unpaid border off with "Highlight unpaid orders" in Settings; the says-paid wash is always on. Needs migration `0128_board_settings_show_unpaid_border.sql` applied before the app ships.
 
 ### Changed
 
 - Booth edit: More settings is now two balanced columns, with Order flow, Limits, Printing and Pickup on the left and Menu, Payment and Social links on the right, instead of a short left column and a long right one.
+- The account menu now has a Text size row (A-, 100%, A+) and the text size control comes from `@merqo/ui` v0.67.0 instead of a local copy. It shares the board's saved value, so every vendor's existing text size is kept.
+- Demo recorder `options` scene now replaces the onboarding sample menu with the Milk and Sugar items, so the clip shows the option choices (scripts only, no app change).
 - Live board: the ticket is now compact at the default text size (smaller order number, tighter padding and gaps, 44px buttons kept), and on wide screens each status column fits more than one ticket per row. The A-/A+ text size control is unchanged.
 - Admin and dashboard stat tiles use the shared `StatTile card` instead of the deprecated `StatCard`; the featured admin tile keeps its tinted border, fill and primary-coloured value (no visual change).
 - Walk-up order dialog: "Mark sold out" and "Back in stock" are now full-width bordered buttons with an icon (filled for "Back in stock") instead of grey caption text, and stay at full opacity on sold-out cards.

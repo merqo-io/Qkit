@@ -41,6 +41,7 @@ const DEFAULTS: BoardSettings = {
   ready_auto_clear_min: 3,
   customer_telegram_notify_enabled: true,
   show_unpaid_border: true,
+  show_ready_column: false,
 };
 
 const PREP_ESTIMATE = { avgMinutes: null, sampleCount: 0, minSample: 10 };
@@ -244,7 +245,7 @@ describe("SettingsForm customer notify toggle", () => {
 });
 
 describe("SettingsForm unpaid border toggle", () => {
-  it("sits in its own Unpaid orders card, defaults checked and saves the moment it is flipped", async () => {
+  it("sits in the Board display card, defaults checked and saves the moment it is flipped", async () => {
     updateBoardSettings.mockResolvedValue({ success: true });
     const user = userEvent.setup();
     render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
@@ -254,7 +255,7 @@ describe("SettingsForm unpaid border toggle", () => {
     });
     expect(toggle).toBeChecked();
     const card = toggle.closest("section");
-    expect(card).toHaveTextContent(/^Unpaid orders/);
+    expect(card).toHaveTextContent(/^Board display/);
     expect(card).not.toHaveTextContent(/board timing/i);
 
     await user.click(toggle);
@@ -615,5 +616,47 @@ describe("SettingsForm customer order screen", () => {
     expect(
       screen.queryByText(/not enough recent order history yet/i),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("SettingsForm Ready column toggle", () => {
+  it("defaults off, shares the Board display card and saves when flipped", async () => {
+    updateBoardSettings.mockResolvedValue({ success: true });
+    const user = userEvent.setup();
+    render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
+
+    const toggle = screen.getByRole("switch", { name: /show a ready column/i });
+    expect(toggle).not.toBeChecked();
+    expect(toggle.closest("section")).toHaveTextContent(
+      /highlight unpaid orders/i,
+    );
+
+    await user.click(toggle);
+
+    await waitFor(() =>
+      expect(updateBoardSettings).toHaveBeenCalledWith({
+        show_ready_column: true,
+      }),
+    );
+  });
+
+  it("reads a legacy row without the key as off", () => {
+    const { show_ready_column: _omit, ...legacyRest } = DEFAULTS;
+    render(
+      <SettingsForm
+        initial={legacyRest as unknown as BoardSettings}
+        prepEstimate={PREP_ESTIMATE}
+      />,
+    );
+    expect(
+      screen.getByRole("switch", { name: /show a ready column/i }),
+    ).not.toBeChecked();
+  });
+
+  it("explains the two blues in a colour key", () => {
+    render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
+    const key = screen.getByRole("list", { name: /colour key/i });
+    expect(key).toHaveTextContent(/blue background.*mark paid/i);
+    expect(key).toHaveTextContent(/blue border.*not paid yet/i);
   });
 });

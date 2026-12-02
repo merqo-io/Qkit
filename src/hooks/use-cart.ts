@@ -39,8 +39,8 @@ export function useCart() {
     });
   }
 
-  /** Adds one of this item with these options, as a new line or one more. */
-  function add(item: MenuItem, options: SelectedOption[]) {
+  /** Adds `qty` (default one) of this item with these options, as a new line or more. */
+  function add(item: MenuItem, options: SelectedOption[], qty = 1) {
     // The line's price folds in the chosen options' deltas. Display only: the
     // order RPCs re-derive every price from the stored menu. An unpriced item
     // whose options add nothing stays unpriced, so it still reads "Free".
@@ -53,7 +53,7 @@ export function useCart() {
       name: item.name,
       price_cents,
       options: options.length ? options : undefined,
-      quantity: existing ? existing.quantity + 1 : 1,
+      quantity: existing ? existing.quantity + qty : qty,
     }));
   }
 

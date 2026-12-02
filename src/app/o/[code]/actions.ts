@@ -2,6 +2,8 @@
 import { z } from "zod";
 import { headers } from "next/headers";
 import { createServerClient } from "@/lib/supabase/server";
+// eslint-disable-next-line no-restricted-imports -- the preview RPC is service-role only so the per-IP limit cannot be bypassed
+import { createServiceClient } from "@/lib/supabase/server";
 import { clientIp, rateLimitStrict } from "@/lib/rate-limit";
 import { orderSessionId } from "@/lib/order-session";
 import {
@@ -11,7 +13,9 @@ import {
 } from "@/lib/schemas";
 import { logEvent } from "@/app/actions/events";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { discountCodeInputSchema, discountErrorMessage } from "@/lib/discount";
 import { notifyVendorTelegram } from "./notify";
+import { storeReadyEmail } from "./ready-email";
 
 type Result = ActionResult<{
   orderNumber: string | null;
@@ -25,6 +29,8 @@ const GENERIC_FAILURE = "Could not place order. Please try again.";
 
 // Map a place_order RAISE prefix to a customer-facing message.
 function messageFor(raw: string): string {
+  const discount = discountErrorMessage(raw);
+  if (discount) return discount;
   if (raw.includes("ORDER_EXPIRED")) return "This code expired. Please rescan.";
   if (raw.includes("ORDER_UNSERVABLE"))
     return "This booth isn't taking orders right now.";
@@ -34,6 +40,8 @@ function messageFor(raw: string): string {
     return "This stall has served everything it had.";
   if (raw.includes("ORDER_TOO_LARGE"))
     return "That is more than this stall takes in one order. Remove a few items and try again.";
+  if (raw.includes("ORDER_BELOW_MIN"))
+    return "An item in your order is below its minimum quantity. Adjust your order and try again.";
   if (raw.includes("ORDER_BUSY"))
     return "This stall has a lot of orders waiting for payment. Try again in a minute.";
   if (raw.includes("ORDER_RATE_LIMITED"))
@@ -103,6 +111,7 @@ export async function placeOrder(
     p_items: parsed.data.items,
     p_idempotency_key: idempotencyKey,
     p_customer_phone: phone,
+    p_discount_code: parsed.data.discountCode,
   });
   if (error) {
     const message = messageFor(error.message);
@@ -130,6 +139,11 @@ export async function placeOrder(
   // it can't fail a placed order.
   await logEvent("order_placed", { boothId: out.data.booth_id });
   await releaseHold(supabase, out.data.booth_id, holdSession);
+  await storeReadyEmail(parsed.data, {
+    boothId: out.data.booth_id,
+    orderNumber: out.data.order_number,
+    accessToken: out.data.access_token,
+  });
 
   if (out.data.order_number) {
     await notifyVendorTelegram(out.data.booth_id, out.data.order_number);
@@ -140,4 +154,43 @@ export async function placeOrder(
     boothId: out.data.booth_id,
     accessToken: out.data.access_token,
   });
+}
+
+type DiscountPreview = ActionResult<{ code: string; discountCents: number }>;
+
+/** Prices a code for the order page's "Have a code?" field; place_order re-checks and redeems it. */
+export async function checkDiscountCode(
+  code: string,
+  discountCode: string,
+  subtotalCents: number,
+): Promise<DiscountPreview> {
+  const input = discountCodeInputSchema.safeParse(discountCode);
+  if (
+    !codeSchema.safeParse(code).success ||
+    !input.success ||
+    !Number.isInteger(subtotalCents)
+  )
+    return fail("Code not valid");
+
+  const ip = clientIp(await headers());
+  if (!(await rateLimitStrict(`discount:${code}:${ip}`, 20, 60)))
+    return fail("Too many tries. Wait a moment and try again.");
+
+  const supabase = await createServiceClient();
+
+  const { data, error } = await supabase.rpc("preview_discount", {
+    p_short_code: code,
+    p_code: input.data,
+    p_subtotal_cents: subtotalCents,
+  });
+  if (error) {
+    return fail(
+      discountErrorMessage(error.message) ?? "Could not check that code.",
+    );
+  }
+  const out = z
+    .object({ code: z.string(), discount_cents: z.number().int() })
+    .safeParse(data);
+  if (!out.success) return fail("Could not check that code.");
+  return ok({ code: out.data.code, discountCents: out.data.discount_cents });
 }

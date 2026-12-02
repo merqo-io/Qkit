@@ -2,7 +2,7 @@
 
 import { formatMoney } from "@merqo/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { MenuItemCard } from "@/components/order/menu-item-card";
@@ -10,7 +10,7 @@ import { ItemCustomizer } from "@/components/order/item-customizer";
 import { Ticket } from "@/components/widgets/ticket";
 import { Button } from "@merqo/ui/primitives";
 
-import { placeOrderSchema } from "@/lib/schemas";
+import { checkoutFormSchema } from "@/lib/schemas";
 import { count, itemHasChoices, orderHasPricing } from "@/lib/utils";
 import { cartKey, cartTotal } from "@/lib/cart";
 import { useCart } from "@/hooks/use-cart";
@@ -23,12 +23,15 @@ import {
   addBlockMessage,
   boothLimitExcludedIds,
   fitCart,
+  minShortfalls,
+  minUnreachable,
   type Availability,
 } from "@/lib/availability";
 import { useCartAvailability } from "./use-cart-availability";
 import { BasketLimits } from "./basket-limits";
 import { CartSummary } from "./cart-summary";
-import { CheckoutSheet } from "./checkout-sheet";
+import { CheckoutSheet, type CheckoutFormValues } from "./checkout-sheet";
+import type { AppliedDiscount } from "./discount-code-field";
 import { OrderMenu } from "./order-menu";
 import { useOrderSubmission } from "./use-order-submission";
 import { logEvent } from "@/app/actions/events";
@@ -50,6 +53,13 @@ interface Props {
   // The booth takes no payment through qkit, so a priced basket is paid in
   // person and the sheet says so.
   paysInPerson?: boolean;
+}
+
+function applyDiscount(subtotal: number, discount: AppliedDiscount | null) {
+  return {
+    total: Math.max(subtotal - (discount?.discountCents ?? 0), 0),
+    discountCode: discount?.code,
+  };
 }
 
 export function OrderForm({
@@ -89,12 +99,13 @@ export function OrderForm({
     register,
     handleSubmit,
     setValue,
+    control,
     formState: { errors },
-  } = useForm<{ customerName: string; customerPhone?: string }>({
-    resolver: zodResolver(
-      placeOrderSchema.pick({ customerName: true, customerPhone: true }),
-    ),
+  } = useForm<CheckoutFormValues>({
+    resolver: zodResolver(checkoutFormSchema),
   });
+
+  const emailOptIn = useWatch({ control, name: "emailOptIn" }) === true;
 
   // Funnel: a QR landing (this form mounted). Fire-and-forget; paired with the
   // order_placed event to measure scan→order. Coarse — a refresh or back-nav
@@ -201,21 +212,23 @@ export function OrderForm({
 
   // Remove items only when actual stock or a vendor's order limit has changed.
   useEffect(() => {
-    const fitted = fitCart(
-      Array.from(cart.values()),
-      availability,
-      boothLimitExcluded,
+    const lines = Array.from(cart.values());
+    const fitted = fitCart(lines, availability, boothLimitExcluded);
+    const short = new Set(
+      minShortfalls(fitted.items, menuItems).map((s) => s.id),
     );
-    if (fitted.trimmed === 0) return;
+    if (fitted.trimmed === 0 && short.size === 0) return;
+    const kept = fitted.items.filter((it) => !short.has(it.menuItemId));
     setCart(
-      new Map(
-        fitted.items.map((it) => [cartKey(it.menuItemId, it.options), it]),
-      ),
+      new Map(kept.map((it) => [cartKey(it.menuItemId, it.options), it])),
     );
+    const removed =
+      lines.reduce((n, it) => n + it.quantity, 0) -
+      kept.reduce((n, it) => n + it.quantity, 0);
     toast.error(
-      `${count(fitted.trimmed, "item")} no longer available, removed from your order`,
+      `${count(removed, "item")} no longer available, removed from your order`,
     );
-  }, [availability, boothLimitExcluded, cart, setCart]);
+  }, [availability, boothLimitExcluded, cart, menuItems, setCart]);
 
   /** Block (and explain) when one more would exceed stock or a booth limit. */
   function blockedByStock(menuItemId: string): boolean {
@@ -231,8 +244,31 @@ export function OrderForm({
   }
 
   function addConfigured(item: MenuItem, options: SelectedOption[]) {
+    if (minUnreachable(item, availability, boothLimitExcluded)) {
+      toast.error(`${item.name} needs ${item.minOrderQty} or more per order`);
+      return;
+    }
     if (blockedByStock(item.id)) return;
-    addLine(item, options);
+    const inCart = cartItems.some((it) => it.menuItemId === item.id);
+    addLine(item, options, inCart ? 1 : (item.minOrderQty ?? 1));
+  }
+
+  // Going below an item's minimum takes the whole item out of the basket.
+  function decrementLine(key: string) {
+    const entry = cart.get(key);
+    const min = menuItems.find((m) => m.id === entry?.menuItemId)?.minOrderQty;
+    const total = cartItems
+      .filter((it) => it.menuItemId === entry?.menuItemId)
+      .reduce((n, it) => n + it.quantity, 0);
+    if (!entry || min === undefined || total > min) {
+      decrement(key);
+      return;
+    }
+    setCart(
+      new Map(
+        Array.from(cart).filter(([, it]) => it.menuItemId !== entry.menuItemId),
+      ),
+    );
   }
 
   function increment(key: string) {
@@ -249,7 +285,9 @@ export function OrderForm({
     }
   }
 
-  const total = cartTotal(cartItems);
+  const subtotal = cartTotal(cartItems);
+  const [discount, setDiscount] = useState<AppliedDiscount | null>(null);
+  const { total, discountCode } = applyDiscount(subtotal, discount);
   const itemCount = cartItems.reduce((n, it) => n + it.quantity, 0);
 
   const { submitting, submitError, onSubmit } = useOrderSubmission({
@@ -258,8 +296,14 @@ export function OrderForm({
     closed,
     cartItems,
     holdSession,
+    discountCode,
   });
 
+  const minimums = new Map(
+    menuItems.flatMap((m) =>
+      m.minOrderQty ? [[m.id, m.minOrderQty] as const] : [],
+    ),
+  );
   const hasItems = cartItems.length > 0;
   const cartPriced = orderHasPricing(cartItems);
   const sections = groupByCategory(menuItems, menuCategories);
@@ -281,12 +325,16 @@ export function OrderForm({
         item={item}
         plainQuantity={plainInCart?.quantity}
         configuredInCart={configuredInCart}
-        left={remainingFor(availability.remaining, item.id)}
+        left={
+          minUnreachable(item, availability, boothLimitExcluded)
+            ? 0
+            : remainingFor(availability.remaining, item.id)
+        }
         held={(availability.held[item.id] ?? 0) > 0}
         closed={closed}
         onAdd={() => onAddClick(item)}
         onIncrement={() => increment(plainKey)}
-        onDecrement={() => decrement(plainKey)}
+        onDecrement={() => decrementLine(plainKey)}
       />
     );
   }
@@ -334,7 +382,8 @@ export function OrderForm({
           priced={cartPriced}
           expanded={cartExpanded}
           onToggle={() => setCartExpanded((v) => !v)}
-          onDecrement={decrement}
+          onDecrement={decrementLine}
+          minimums={minimums}
           onIncrement={increment}
         />
       )}
@@ -363,6 +412,10 @@ export function OrderForm({
         hasItems={hasItems}
         priced={cartPriced}
         total={total}
+        boothCode={code}
+        subtotal={subtotal}
+        discount={discount}
+        onDiscountChange={setDiscount}
         paysInPerson={paysInPerson}
         closed={closed}
         submitting={submitting}
@@ -371,6 +424,10 @@ export function OrderForm({
         onSubmit={handleSubmit(onSubmit)}
         register={register}
         errors={errors}
+        emailOptIn={emailOptIn}
+        onEmailOptInChange={(checked) =>
+          setValue("emailOptIn", checked, { shouldValidate: true })
+        }
       />
 
       <ItemCustomizer

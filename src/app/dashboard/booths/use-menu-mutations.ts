@@ -115,6 +115,17 @@ export function useMenuMutations({
     update(index, { stock: value });
   }
 
+  function setMinOrderQty(index: number, raw: string) {
+    const trimmed = raw.trim();
+    if (trimmed === "") {
+      update(index, { minOrderQty: undefined });
+      return;
+    }
+    const value = Number(trimmed);
+    if (!Number.isInteger(value) || value < 0 || value > 1000) return;
+    update(index, { minOrderQty: value });
+  }
+
   function addItem() {
     onChange([
       ...items,
@@ -168,6 +179,7 @@ export function useMenuMutations({
     setPrice,
     setCost,
     setStock,
+    setMinOrderQty,
     addItem,
     removeItem,
     duplicateItem,

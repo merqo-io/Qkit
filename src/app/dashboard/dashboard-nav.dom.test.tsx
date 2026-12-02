@@ -66,7 +66,7 @@ describe("DashboardNav", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("account menu has Switch products, Profile, Settings, Plan, Get help, Feedback, User guide, Theme (in that order), then Sign out", async () => {
+  it("account menu has Switch products, Profile, Settings, Plan, Get help, Feedback, User guide, Theme, Text size (in that order), then Sign out", async () => {
     const user = userEvent.setup();
     render(<DashboardNav {...baseProps} />);
     const accountButton = screen.getByRole("button", {
@@ -84,8 +84,10 @@ describe("DashboardNav", () => {
       "Feedback",
       "User guide",
       "Theme · System",
+      "Text size · 100%",
       "Sign out",
     ]);
+    expect(screen.getByText("Preferences")).toBeInTheDocument();
     expect(
       screen.getByRole("menuitem", { name: "User guide" }),
     ).toHaveAttribute("href", "/dashboard/help");

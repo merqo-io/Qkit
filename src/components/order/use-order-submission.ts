@@ -24,6 +24,7 @@ interface Args {
   closed: boolean;
   cartItems: PlaceOrderInput["items"];
   holdSession: ReturnType<typeof useCartAvailability>["holdSession"];
+  discountCode?: string;
 }
 
 function usePendingOrderNotice(boothId: string) {
@@ -94,6 +95,7 @@ export function useOrderSubmission({
   closed,
   cartItems,
   holdSession,
+  discountCode,
 }: Args) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
@@ -139,7 +141,11 @@ export function useOrderSubmission({
     const input: PlaceOrderInput = {
       customerName: formData.customerName,
       customerPhone: formData.customerPhone,
+      ...(formData.emailOptIn
+        ? { customerEmail: formData.customerEmail, emailOptIn: true }
+        : {}),
       items: cartItems,
+      ...(discountCode ? { discountCode } : {}),
     };
     const idem = await prepareOrderAttempt(
       boothId,

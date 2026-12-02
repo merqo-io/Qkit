@@ -75,6 +75,7 @@ describe("resolveEntitlement: caps", () => {
       maxOptionGroupsPerItem: 3,
       autoCloseHours: false,
       stockCaps: false,
+      discountCodes: false,
       counterOps: false,
       statsRanges: ["24h"],
       statsSince: null,
@@ -87,6 +88,22 @@ describe("resolveEntitlement: caps", () => {
     expect(resolveEntitlement(stored({ tier: "qkit" }), NOW).counterOps).toBe(
       true,
     );
+  });
+
+  it("discount codes need Pro or a running Event Pass", () => {
+    expect(resolveEntitlement(null, NOW).discountCodes).toBe(false);
+    expect(
+      resolveEntitlement(stored({ tier: "qkit" }), NOW).discountCodes,
+    ).toBe(true);
+    expect(
+      resolveEntitlement(
+        stored({
+          eventPassStartsAt: new Date(NOW - 3_600_000).toISOString(),
+          eventPassEndsAt: new Date(NOW + 3_600_000).toISOString(),
+        }),
+        NOW,
+      ).discountCodes,
+    ).toBe(true);
   });
 
   it("qkit: unlimited booths, counter ops, stats per stats_window", () => {

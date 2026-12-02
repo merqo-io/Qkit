@@ -3,7 +3,7 @@
 import {
   AsyncSubmitButton,
   PageHeader,
-  downloadBlob,
+  downloadCsv,
   useLeaveGuard,
 } from "@merqo/ui";
 import { UNSAVED_CHANGES_MESSAGE } from "@/hooks/leave-message";
@@ -60,6 +60,7 @@ interface Props {
   // True when the booth has a daily item limit, which is what makes the
   // per-item "Counts toward booth limit" tick meaningful.
   hasBoothLimit?: boolean;
+  maxItemsPerOrder?: number | null;
   initialItems: MenuItemFormInput[];
   initialCategories?: MenuCategory[];
   initialLibrary?: OptionGroup[];
@@ -91,16 +92,13 @@ function formatChoiceRow(choice: CsvChoiceRow): string {
   return parts.join(" ");
 }
 
-function downloadCsv(filename: string, text: string) {
-  downloadBlob(new Blob([text], { type: "text/csv;charset=utf-8" }), filename);
-}
-
 export function MenuManager({
   vendorId,
   boothId,
   boothName,
   entitlement,
   hasBoothLimit = false,
+  maxItemsPerOrder = null,
   initialItems,
   initialCategories = [],
   initialLibrary = [],
@@ -444,6 +442,7 @@ export function MenuManager({
         onChange={setItems}
         entitlement={entitlement}
         hasBoothLimit={hasBoothLimit}
+        maxItemsPerOrder={maxItemsPerOrder}
         categories={categories}
         onCategoriesChange={setCategories}
         library={library}
