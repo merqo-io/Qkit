@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@merqo/ui/primitives";
 
@@ -24,6 +25,12 @@ import { createServerClient } from "@/lib/supabase/server";
 import { CONTAINER } from "@/components/landing/rhythm";
 
 export const revalidate = 0;
+
+export const metadata: Metadata = {
+  title: { absolute: "QKit | Take orders, not queues" },
+  description:
+    "Customers scan your QR or open your link, order and pay by PayNow. You run every order from one live board.",
+};
 
 const PRICING = {
   pilotLine:

@@ -6,8 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Admin vendor detail page returns 404 for a non-UUID id instead of a 500; admin tabs are 44px tall and mark the current page.
+
 ### Changed
 
+- App shell: toasts use the shared `@merqo/ui` Toaster, and the site now sets `metadataBase`, Open Graph and Twitter tags with a generated share image; `/` and `/about` have their own title and description.
 - Brand casing: kit names read QKit, PayKit, PrintKit, LoopKit and StockKit, and the umbrella brand reads merqo, in page titles, the app manifest, help articles, FAQ, and on-screen copy. Slugs, domains and the database schema stay lowercase.
 - Re-pinned `@merqo/ui` to v0.70.1 (`kitDisplayName`, so the shared footer, metadata and About page render QKit; the dashboard's two text size controls now share the root font size, restored only when the last unmounts).
 

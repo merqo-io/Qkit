@@ -38,15 +38,17 @@ vi.mock("./showcase-toggle", () => ({
 }));
 import VendorPage from "./page";
 
+const VENDOR_ID = "3f1c9a52-7b8e-4d6a-9c1e-2a5b6d7e8f90";
+
 const renderPage = () =>
-  VendorPage({ params: Promise.resolve({ id: "vendor-a" }) });
+  VendorPage({ params: Promise.resolve({ id: VENDOR_ID }) });
 const created_at = "2026-01-01T00:00:00Z";
 beforeEach(() => {
   vi.clearAllMocks();
   gate.mockResolvedValue({ id: "admin" });
   profile.mockResolvedValue({ stall_name: "Coffee stall" });
   for (const key of Object.keys(fixtures)) delete fixtures[key];
-  fixtures.vendors = { id: "vendor-a", created_at, showcase_on_landing: true };
+  fixtures.vendors = { id: VENDOR_ID, created_at, showcase_on_landing: true };
   from.mockImplementation((table: string) => {
     const result = {
       data:
@@ -81,6 +83,13 @@ beforeEach(() => {
 });
 
 describe("admin vendor detail", () => {
+  it("returns not found for a non-uuid id without querying", async () => {
+    await expect(
+      VendorPage({ params: Promise.resolve({ id: "not-a-uuid" }) }),
+    ).rejects.toThrow("NOT_FOUND");
+    expect(from).not.toHaveBeenCalled();
+  });
+
   it("gates access before reading vendor data", async () => {
     gate.mockRejectedValue(new Error("Denied"));
     await expect(renderPage()).rejects.toThrow("Denied");
@@ -102,17 +111,17 @@ describe("admin vendor detail", () => {
     expect(screen.getAllByText("Free").length).toBeGreaterThan(0);
     expect(screen.getByTestId("showcase")).toHaveTextContent("true");
     expect(from).not.toHaveBeenCalledWith("orders");
-    expect(predicates).toHaveBeenCalledWith("vendors", "id", "vendor-a");
-    expect(predicates).toHaveBeenCalledWith("booths", "vendor_id", "vendor-a");
+    expect(predicates).toHaveBeenCalledWith("vendors", "id", VENDOR_ID);
+    expect(predicates).toHaveBeenCalledWith("booths", "vendor_id", VENDOR_ID);
     expect(predicates).toHaveBeenCalledWith(
       "vendor_entitlements",
       "vendor_id",
-      "vendor-a",
+      VENDOR_ID,
     );
     expect(predicates).toHaveBeenCalledWith(
       "support_messages",
       "user_id",
-      "vendor-a",
+      VENDOR_ID,
     );
     expect(predicates).toHaveBeenCalledWith(
       "support_messages",
@@ -215,7 +224,7 @@ it("uses the authorized service path when lazily provisioning vendor names", asy
   await renderPage();
   expect(profile).toHaveBeenCalledWith(
     expect.objectContaining({ schema: expect.any(Function) }),
-    "vendor-a",
+    VENDOR_ID,
     null,
   );
 });

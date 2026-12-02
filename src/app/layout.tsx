@@ -34,13 +34,28 @@ const spaceMono = Space_Mono({
   display: "swap",
 });
 
+const SITE_TITLE = "QKit | Take orders, not queues";
+const SITE_DESCRIPTION =
+  "Customers scan your QR or open your link, order and pay by PayNow. You run every order from one live board.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://qkit.merqo.io"),
   title: {
-    default: "QKit | Take orders, not queues",
+    default: SITE_TITLE,
     template: "%s | QKit",
   },
-  description:
-    "Customers scan your QR or open your link, order and pay by PayNow. You run every order from one live board.",
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    siteName: "QKit",
+    type: "website",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
   // iOS standalone PWA chrome (status bar + home-screen title).
   appleWebApp: { capable: true, title: "QKit", statusBarStyle: "default" },
 };
