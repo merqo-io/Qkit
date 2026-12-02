@@ -15,7 +15,8 @@ wedding-coffee-cart story), linked from the landing `Nav` and `Footer`. The nav 
   own `/about` and every other kit's) — this page supplies only
   `Nav`/`Footer` and a "See how QKit works" CTA (`/#how`) as
   `AboutMerqo`'s `children`.
-- `page.dom.test.tsx` — covers the origin-story copy, the `kitName`
+- `generateMetadata` in `page.tsx` builds the page's own Open Graph and Twitter title and description through `pageMetadata` (`@/lib/page-metadata`), because Next replaces those objects per page.
+- `page.dom.test.tsx` — covers the share metadata, the origin-story copy, the `kitName`
   closing line, the CTA link, and the signed-in-vendor Dashboard link.
 
 ## Connectivity

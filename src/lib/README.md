@@ -23,6 +23,7 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
   cron route turns `failed > 0` or `!ok` into a 500, while `deleteBooth` runs it
   best-effort and ignores the result.
 - `landing/showcase.ts` — `getShowcaseVendors()`: the admin-curated "Vendors on QKit" list (`{ name, logoUrl }[]`) from the anon `get_showcase_vendors` RPC through a cookie-less publishable-key client, Zod-parsed (bad rows dropped), cached an hour under the `showcase-vendors` tag, `[]` on any error. `landing/showcase.test.ts` covers parsing and the error paths.
+- `page-metadata.ts` — `pageMetadata({ title, description? }, parent)` plus the `SITE_*` constants shared with the root layout. Next replaces `openGraph`/`twitter` per page, so each page builds its own share title and description here and carries the root share image over from the resolved `parent`. `page-metadata.test.ts` covers it.
 - `landing-nav-user.ts` — `getLandingNavUser(user)`: the public nav's `NavUser`, named after the vendor's stall via `loadEntitlement()` and `toNavUser` from `@merqo/ui`; falls back to the auth-user name when the vendor read fails.
 - `landing-nav-user.test.ts` — tests the stall name, the no-vendor-row fallback, the failed-read fallback and the signed-out null.
 - `action-result.ts` — `ActionResult<T>` discriminated union plus the `ok(data?)` and `fail(error)` constructors; build Server Action results with these, never `{ success }` literals (import them, a `"use server"` file cannot re-export them)
