@@ -119,7 +119,7 @@ describe("LoginPage", () => {
     expect(window.location.search).toContain("mode=signup");
   });
 
-  it("gives the mode toggle a 44px touch target", async () => {
+  it("gives the mode toggle a 44px touch target (focus ring styling is owned by @merqo/ui)", async () => {
     search.value = "";
     render(<LoginPage />);
     const toggle = screen.getByRole("button", { name: "Create an account" });
