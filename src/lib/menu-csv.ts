@@ -1,4 +1,4 @@
-import { centsToDollarString, parseDollarsToCents } from "@merqo/ui";
+import { centsToDollarString, csvCell, parseDollarsToCents } from "@merqo/ui";
 import type { MenuItemFormInput } from "./schemas";
 import type { OptionGroup } from "./types";
 import { spreadsheetText } from "./spreadsheet-text";
@@ -6,9 +6,9 @@ import { OPTION_CODE_MAX } from "./ticket";
 
 // Quoted fields retain their embedded line breaks across export and import.
 
+// spreadsheetText also catches formulas behind leading whitespace, which csvCell misses.
 function csvField(raw: string): string {
-  const value = spreadsheetText(raw);
-  return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+  return csvCell(spreadsheetText(raw));
 }
 
 // choice_code (the choice's short code on the order ticket) is the last

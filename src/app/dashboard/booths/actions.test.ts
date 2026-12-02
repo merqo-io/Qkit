@@ -403,6 +403,53 @@ describe("saveMenuItems", () => {
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 
+  it("rejects a minimum order above the sold-out limit", async () => {
+    h.loadEntitlementMock.mockResolvedValue({
+      user: { id: "v1" },
+      entitlement: ENTITLEMENTS.qkit,
+    });
+    const res = await saveMenuItems(BOOTH_ID, [
+      makeItem({ name: "Skewer", stock: 3, minOrderQty: 4 }),
+    ]);
+
+    expect(res).toEqual({
+      success: false,
+      error: "Skewer: the minimum order is more than its sold-out limit",
+    });
+    expect(h.updateSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects a minimum order above the booth's per-order limit", async () => {
+    h.state.prevResult = {
+      data: { menu_items: [], max_items_per_order: 3 },
+    };
+    const res = await saveMenuItems(BOOTH_ID, [
+      makeItem({ name: "Skewer", minOrderQty: 4 }),
+    ]);
+
+    expect(res.success).toBe(false);
+    expect(h.updateSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects a minimum order above the 20-per-line cap", async () => {
+    const res = await saveMenuItems(BOOTH_ID, [
+      makeItem({ name: "Skewer", minOrderQty: 21 }),
+    ]);
+
+    expect(res.success).toBe(false);
+    expect(h.updateSpy).not.toHaveBeenCalled();
+  });
+
+  it("saves a valid minimum order on any plan", async () => {
+    const res = await saveMenuItems(BOOTH_ID, [makeItem({ minOrderQty: 2 })]);
+
+    expect(res).toEqual({ success: true });
+    const row = h.updateSpy.mock.calls[0]![0] as {
+      menu_items: Array<Record<string, unknown>>;
+    };
+    expect(row.menu_items[0]).toHaveProperty("minOrderQty", 2);
+  });
+
   it("strips per-item stock on a free-plan save", async () => {
     const res = await saveMenuItems(BOOTH_ID, [makeItem({ stock: 10 })]);
 

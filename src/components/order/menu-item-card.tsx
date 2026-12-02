@@ -46,6 +46,15 @@ function StockNote({
   );
 }
 
+function MinNote({ min }: { min: number | undefined }) {
+  if (min === undefined) return null;
+  return (
+    <p className="mt-1 text-xs font-medium text-muted-foreground">
+      Minimum {min} per order
+    </p>
+  );
+}
+
 /**
  * One item on the customer's menu: photo, name, price, allergens and stock,
  * with the control that fits it. An item with no options gets "Add" and then
@@ -115,6 +124,7 @@ export function MenuItemCard({
           )}
           <AllergenBadges tags={item.allergens ?? []} />
           <StockNote left={left} held={held} soldOut={soldOut} />
+          <MinNote min={soldOut ? undefined : item.minOrderQty} />
           {configuredInCart > 0 && (
             <p className="mt-1 text-xs font-semibold text-primary">
               {configuredInCart} in your order

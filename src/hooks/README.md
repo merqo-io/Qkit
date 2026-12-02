@@ -39,7 +39,7 @@ order-status page.
   dirty.
 - `use-cart.ts` — `useCart()`: the basket both order forms build (the
   customer's page and the staff walk-up dialog). Returns `{ cart, setCart,
-entries, items, add, increment, decrement }`: lines keyed by item plus
+entries, items, add, increment, decrement }` (`add` takes an optional quantity): lines keyed by item plus
   chosen options (`cartKey`), a chosen option's price folded into its line,
   an unpriced item left unpriced. It knows nothing about stock or limits:
   each form asks its own "may one more be added?" before calling `add` or

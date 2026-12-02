@@ -108,6 +108,45 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("OrderForm minimum order quantity", () => {
+  const SKEWER: MenuItem = {
+    id: "skewer",
+    name: "Skewer",
+    description: "",
+    price_cents: 200,
+    available: true,
+    minOrderQty: 2,
+  };
+
+  it("starts the basket at the minimum and removes the item below it", async () => {
+    const user = userEvent.setup();
+    renderForm(false, [SKEWER]);
+    expect(screen.getByText("Minimum 2 per order")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    expect(
+      screen.getByRole("button", { name: /Continue · 2 items · S\$4\.00/ }),
+    ).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Remove one Skewer" }));
+    expect(
+      screen.getByRole("button", { name: "Add items to order" }),
+    ).toBeDisabled();
+  });
+
+  it("treats an item whose minimum exceeds its stock as unavailable", () => {
+    render(
+      <OrderForm
+        code="code123"
+        boothId="b1"
+        menuItems={[SKEWER]}
+        remaining={{ skewer: 1 }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Sold out/ })).toBeDisabled();
+  });
+});
+
 describe("OrderForm cart", () => {
   it("adds a plain item and totals it", async () => {
     const user = userEvent.setup();

@@ -7,6 +7,8 @@ import {
   fitCart,
   hasLimits,
   holdsApply,
+  minShortfalls,
+  minUnreachable,
   parseAvailability,
   type Availability,
 } from "./availability";
@@ -290,5 +292,44 @@ describe("boothLimitExcludedIds", () => {
         { id: "c" },
       ]),
     ).toEqual(new Set(["a"]));
+  });
+});
+
+describe("minimum order quantity", () => {
+  const skewer = { id: "s", name: "Skewer", minOrderQty: 2 };
+
+  it("flags an item in the basket below its minimum, summing lines", () => {
+    expect(minShortfalls([line("s", 1)], [skewer])).toEqual([
+      { id: "s", name: "Skewer", min: 2 },
+    ]);
+    expect(minShortfalls([line("s", 1), line("s", 1)], [skewer])).toEqual([]);
+    expect(minShortfalls([line("x", 1)], [skewer])).toEqual([]);
+    expect(
+      minShortfalls([line("s", 1)], [{ id: "s", name: "Skewer" }]),
+    ).toEqual([]);
+  });
+
+  it("is unreachable when stock, the order limit or the booth total is below it", () => {
+    expect(minUnreachable(skewer, NO_LIMITS)).toBe(false);
+    expect(minUnreachable(skewer, { ...NO_LIMITS, remaining: { s: 1 } })).toBe(
+      true,
+    );
+    expect(minUnreachable(skewer, { ...NO_LIMITS, remaining: { s: 2 } })).toBe(
+      false,
+    );
+    expect(minUnreachable(skewer, { ...NO_LIMITS, maxPerOrder: 1 })).toBe(true);
+    expect(minUnreachable(skewer, { ...NO_LIMITS, left: 1 })).toBe(true);
+    expect(
+      minUnreachable(skewer, { ...NO_LIMITS, left: 1 }, new Set(["s"])),
+    ).toBe(false);
+  });
+
+  it("is unreachable above the 20-per-line order cap", () => {
+    expect(minUnreachable({ ...skewer, minOrderQty: 21 }, NO_LIMITS)).toBe(
+      true,
+    );
+    expect(minUnreachable({ ...skewer, minOrderQty: 20 }, NO_LIMITS)).toBe(
+      false,
+    );
   });
 });
