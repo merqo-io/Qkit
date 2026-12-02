@@ -70,7 +70,7 @@ describe("DashboardLayout", () => {
 
     const footer = container.querySelector("footer");
     expect(footer?.parentElement).toHaveClass("contents", "print:hidden");
-    expect(footer).toHaveTextContent("© 2026 QKit");
+    expect(footer).toHaveTextContent("© 2026 merqo");
     expect(footer).not.toHaveTextContent("Vendor sign in");
   });
 

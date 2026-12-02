@@ -11,7 +11,7 @@ describe("SiteFooter", () => {
       screen.getByRole("link", { name: "QKit home, back to top" }),
     ).toHaveAttribute("href", "/#top");
     expect(screen.getByText("a merqo kit")).toBeInTheDocument();
-    expect(screen.getByText("© 2026 QKit")).toBeInTheDocument();
+    expect(screen.getByText("© 2026 merqo")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Vendor sign in →" }),
     ).toHaveAttribute("href", "/login");

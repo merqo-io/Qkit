@@ -20,7 +20,7 @@ export function SiteFooter({ showSignIn = false }: { showSignIn?: boolean }) {
       }
       tagline="a merqo kit"
       kitName="qkit"
-      copyright="© 2026 QKit"
+      copyright="© 2026 merqo"
       showSignIn={showSignIn}
       faqHref="/faq"
       layout="compact"
