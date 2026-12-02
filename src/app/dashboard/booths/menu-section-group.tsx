@@ -72,7 +72,7 @@ export function MenuSectionGroup({
                     aria-label={
                       collapsed ? "Expand section" : "Collapse section"
                     }
-                    className="shrink-0 text-muted-foreground hover:text-foreground"
+                    className="flex shrink-0 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                   >
                     {collapsed ? (
                       <ChevronRight className="size-4" />
@@ -82,7 +82,7 @@ export function MenuSectionGroup({
                   </button>
                   <button
                     type="button"
-                    className="shrink-0 cursor-grab touch-none text-muted-foreground hover:text-foreground active:cursor-grabbing"
+                    className="flex shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-foreground active:cursor-grabbing"
                     aria-label="Reorder section"
                     {...attributes}
                     {...listeners}

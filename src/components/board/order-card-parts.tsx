@@ -68,13 +68,15 @@ function ProofReview({
     <div className="px-3 pb-2">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <button
+          <Button
             type="button"
-            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-muted-foreground/40 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-accent"
+            variant="outline"
+            size="sm"
+            className="w-full gap-1.5 border-dashed text-xs font-semibold text-muted-foreground"
           >
             <ImageIcon className="size-3.5" aria-hidden="true" />
             View payment proof
-          </button>
+          </Button>
         </DialogTrigger>
         {/* Portaled, but React still bubbles its clicks to the ticket, whose
             tap handler would toggle the ticket's selection. */}
