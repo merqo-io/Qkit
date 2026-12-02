@@ -13,7 +13,7 @@ export const revalidate = 0;
 export const metadata: Metadata = {
   title: "FAQ",
   description:
-    "How qkit works at a stall, how payment and cost work, and what it does with your orders and your customers' details.",
+    "How QKit works at a stall, how payment and cost work, and what it does with your orders and your customers' details.",
 };
 
 export default async function FaqRoute() {

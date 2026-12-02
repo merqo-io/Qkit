@@ -78,7 +78,7 @@ function SkipPayment({ onSkip }: { onSkip: () => void }) {
         Skip, take payment at the counter
       </Button>
       <Hint label="About skipping payment">
-        Customers can still order, but they cannot pay through qkit. You collect
+        Customers can still order, but they cannot pay through QKit. You collect
         payment in person. You can set up payment later from the booth page.
       </Hint>
     </span>

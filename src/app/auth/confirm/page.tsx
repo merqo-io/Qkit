@@ -4,7 +4,7 @@ import { AuthConfirmForm, AuthConfirmInvalid } from "@merqo/ui";
 import { readAuthConfirmParams } from "@merqo/ui/auth";
 
 export const metadata: Metadata = {
-  title: "Continue | qkit",
+  title: "Continue | QKit",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
@@ -23,7 +23,7 @@ export default async function AuthConfirmPage({
         <div className="mb-8 text-center">
           <Link
             href="/"
-            aria-label="qkit home"
+            aria-label="QKit home"
             className="font-display inline-flex items-baseline gap-0.5 text-4xl font-semibold tracking-tight transition-opacity hover:opacity-80"
           >
             <span className="text-primary">Q</span>Kit

@@ -13,7 +13,7 @@ cost and plans).
   JSON-LD on and no `closing` line.
 - `faq-content.ts` - the title, intro and `FAQ_GROUPS` copy. Copy rules: no
   prices or plan names, no em dash, no exclamation marks, no readiness claims.
-- `page.dom.test.tsx` - covers the groups and rows, the paykit PayNow answer,
+- `page.dom.test.tsx` - covers the groups and rows, the PayKit PayNow answer,
   no closing line, the JSON-LD, the nav and footer, and the copy rules.
 
 ## Connectivity

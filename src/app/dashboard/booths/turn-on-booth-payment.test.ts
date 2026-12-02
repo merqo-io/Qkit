@@ -54,21 +54,21 @@ describe("turnOnBoothPayment", () => {
     expect(res).toEqual({ success: false, error: "Not authenticated" });
   });
 
-  it("stores the kind paykit holds for the vendor", async () => {
+  it("stores the kind PayKit holds for the vendor", async () => {
     h.vendorPaymentSetup.mockResolvedValue({ state: "paynow", name: "Cart" });
     const res = await turnOnBoothPayment(BOOTH_ID);
     expect(res).toEqual({ success: true });
     expect(h.update).toHaveBeenCalledWith({ payment: { kind: "paynow" } });
   });
 
-  it("refuses when paykit has nothing on file", async () => {
+  it("refuses when PayKit has nothing on file", async () => {
     h.vendorPaymentSetup.mockResolvedValue({ state: "none" });
     const res = await turnOnBoothPayment(BOOTH_ID);
     expect(res.success).toBe(false);
     expect(h.update).not.toHaveBeenCalled();
   });
 
-  it("refuses when paykit cannot be reached", async () => {
+  it("refuses when PayKit cannot be reached", async () => {
     h.vendorPaymentSetup.mockResolvedValue({ state: "unreachable" });
     const res = await turnOnBoothPayment(BOOTH_ID);
     expect(res.success).toBe(false);

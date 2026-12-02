@@ -159,7 +159,7 @@ export function DesktopNotifySection({
             hover tooltip: this one is written for iPhone and iPad, where a
             hover tooltip cannot be opened at all. */}
         <Hint label="About notifications on iPhone and iPad">
-          Works on Android and desktop browsers. On iPhone or iPad, add qkit to
+          Works on Android and desktop browsers. On iPhone or iPad, add QKit to
           your Home Screen first. A regular Safari tab cannot show these.
         </Hint>
       </div>
@@ -168,7 +168,7 @@ export function DesktopNotifySection({
           <p className="text-xs text-muted-foreground">
             {isNotifySupported()
               ? "Not allowed in this browser yet. This device won't show popups until you enable it."
-              : "Not supported in this browser. On iPhone or iPad, add qkit to your Home Screen first."}
+              : "Not supported in this browser. On iPhone or iPad, add QKit to your Home Screen first."}
           </p>
           {isNotifySupported() && (
             <Button

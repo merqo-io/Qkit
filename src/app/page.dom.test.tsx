@@ -121,12 +121,12 @@ describe("public landing page", () => {
       }),
     );
   });
-  it("says PayNow checkout exists and that qkit does not hold the money", async () => {
+  it("says PayNow checkout exists and that QKit does not hold the money", async () => {
     render(await LandingPage());
     expect(
       screen.getByText(/Yes\. The customer pays in their banking app/),
     ).toHaveTextContent(
-      /qkit never holds it\. Online card payment is not available\.$/,
+      /QKit never holds it\. Online card payment is not available\.$/,
     );
     expect(screen.queryByText(/^Not yet\./)).not.toBeInTheDocument();
   });
@@ -142,7 +142,7 @@ describe("public landing page", () => {
     expect(container.querySelector("#faq")).toBeInTheDocument();
     expect(container.querySelectorAll("details[data-faq-row]")).toHaveLength(3);
     expect(screen.queryByText(/Up and running in three steps/)).toBeNull();
-    expect(screen.queryByText("What qkit does")).toBeNull();
+    expect(screen.queryByText("What QKit does")).toBeNull();
   });
   it("drops the trust line and the dark pain band", async () => {
     render(await LandingPage());
@@ -206,7 +206,7 @@ describe("public landing page", () => {
     expect(text).not.toMatch(
       /\b(live|now|available today|proven|shopkit|reachkit|Pte|GST)\b/i,
     );
-    expect(text).not.toContain("QKit");
-    expect(text).not.toContain("Qkit");
+    expect(text).toContain("QKit");
+    expect(text).not.toMatch(/(?<![\w./@:-])(qkit|Qkit|Merqo)(?![\w./@:-])/);
   });
 });

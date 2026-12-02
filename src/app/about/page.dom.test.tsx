@@ -10,18 +10,18 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 describe("AboutPage", () => {
-  it("renders the Merqo origin story and a link back to how qkit works", async () => {
+  it("renders the merqo origin story and a link back to how QKit works", async () => {
     getUser.mockResolvedValue({ data: { user: null } });
 
     render(await AboutPage());
 
-    expect(screen.getByText("Why Merqo")).toBeInTheDocument();
+    expect(screen.getByText("Why merqo")).toBeInTheDocument();
     expect(
       screen.getByText(/wedding, in the queue for a coffee cart/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/reading this on qkit/)).toBeInTheDocument();
+    expect(screen.getByText(/reading this on QKit/)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "See how qkit works" }),
+      screen.getByRole("link", { name: "See how QKit works" }),
     ).toHaveAttribute("href", "/#how");
   });
 

@@ -50,13 +50,13 @@ describe("PrinterStatus", () => {
     expect(screen.queryByText("Printer offline")).not.toBeInTheDocument();
   });
 
-  it("says printkit is unreachable without blaming the printer", () => {
+  it("says PrintKit is unreachable without blaming the printer", () => {
     render(<PrinterStatus view={{ kind: "unreachable" }} />);
 
     expect(screen.getByText(/can't reach printkit/i)).toBeInTheDocument();
   });
 
-  it("says printing is not configured when qkit has no printkit settings", () => {
+  it("says printing is not configured when QKit has no PrintKit settings", () => {
     render(<PrinterStatus view={{ kind: "unconfigured" }} />);
 
     expect(

@@ -18,7 +18,7 @@ export async function TelegramConnect({
 }) {
   const connect = await mintCustomerConnectToken(
     vendorId,
-    "qkit",
+    "QKit",
     `qkit:${orderId}`,
   );
 
@@ -26,7 +26,7 @@ export async function TelegramConnect({
     <CustomerTelegramConnect
       deepLink={connect?.deep_link}
       linkLabel="Get notified on Telegram when it's ready →"
-      disclosure="We'll message you on Telegram when your order is ready, and about other Merqo services you use. No marketing. You can block the bot any time. See Merqo's disclosure page."
+      disclosure="We'll message you on Telegram when your order is ready, and about other merqo services you use. No marketing. You can block the bot any time. See merqo's disclosure page."
     />
   );
 }

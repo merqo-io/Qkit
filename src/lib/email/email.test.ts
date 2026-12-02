@@ -49,7 +49,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset().mockResolvedValue({ ok: true, status: 200 });
   vi.stubEnv("RESEND_API_KEY", "re_test");
-  vi.stubEnv("RESEND_FROM", "Merqo <noreply@mail.merqo.io>");
+  vi.stubEnv("RESEND_FROM", "merqo <noreply@mail.merqo.io>");
   rows.claimed = {
     data: [{ email: "ada@example.com", link_url: "https://x.merqo.io/o" }],
     error: null,
@@ -113,7 +113,7 @@ describe("sendEmail", () => {
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.headers.Authorization).toBe("Bearer re_test");
     expect(JSON.parse(init.body)).toMatchObject({
-      from: "Merqo <noreply@mail.merqo.io>",
+      from: "merqo <noreply@mail.merqo.io>",
       to: ["a@b.co"],
       subject: "s",
     });

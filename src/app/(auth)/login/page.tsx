@@ -152,7 +152,7 @@ function LoginForm() {
           <ElevatedCard className="px-7 py-10">
             <Link
               href="/"
-              aria-label="qkit home"
+              aria-label="QKit home"
               className="inline-block transition-opacity hover:opacity-80"
             >
               <Wordmark size="lg" />
@@ -203,7 +203,7 @@ function LoginForm() {
         <div className="mb-8 text-center">
           <Link
             href="/"
-            aria-label="qkit home"
+            aria-label="QKit home"
             className="inline-block transition-opacity hover:opacity-80"
           >
             <Wordmark size="xl" />
@@ -317,7 +317,7 @@ function LoginForm() {
 
           <div className="border-t" />
           <p className="px-7 py-1 text-center text-sm text-muted-foreground">
-            {isSignin ? "New to qkit? " : "Already have an account? "}
+            {isSignin ? "New to QKit? " : "Already have an account? "}
             <button
               type="button"
               className="inline-flex min-h-11 items-center rounded-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"

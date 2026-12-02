@@ -71,22 +71,22 @@ export function PrintingSection({
   return (
     <div className="space-y-3">
       <SettingRow
-        label="Print via printkit"
+        label="Print via PrintKit"
         hint="Auto-print a label for every QR order placed on this booth. While off, new orders wait in Incoming until you tap Start now."
-        hintLabel="About printing via printkit"
+        hintLabel="About printing via PrintKit"
       >
         <Switch
           checked={value}
           onCheckedChange={handleToggle}
           disabled={!available}
-          aria-label="Print via printkit"
+          aria-label="Print via PrintKit"
         />
       </SettingRow>
 
       {!available && (
         <p className="px-1 text-sm text-muted-foreground">
           Order labels are not included in your plan. Change plan from your
-          Merqo account.
+          merqo account.
         </p>
       )}
 
@@ -114,7 +114,7 @@ export function PrintingSection({
             className="font-medium text-primary hover:underline"
           >
             {hasPrinter
-              ? "Manage this booth's printer in printkit →"
+              ? "Manage this booth's printer in PrintKit →"
               : "Choose the printer for this booth →"}
           </a>
         </p>
@@ -128,14 +128,14 @@ export function PrintingSection({
             rel="noopener noreferrer"
             className="font-medium text-primary hover:underline"
           >
-            Open printkit →
+            Open PrintKit →
           </a>
         </p>
       )}
 
       {value && needsSave && (
         <p className="px-1 text-sm text-muted-foreground">
-          Save this booth first to choose its printer in printkit.
+          Save this booth first to choose its printer in PrintKit.
         </p>
       )}
 

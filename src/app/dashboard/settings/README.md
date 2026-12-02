@@ -12,7 +12,7 @@ backup prep-time estimate. Self-checkout pickup moved to each booth's edit
 page on 2026-10-16 (`booths.pickup_scan_enabled`, migration 0104). Settings are
 stored on the vendor's own row and
 sync across devices. The "Connect Telegram" section that used to live here
-(a one-time deep-link QR against qkit's own Telegram bot) was retired
+(a one-time deep-link QR against QKit's own Telegram bot) was retired
 2026-08-16 in favor of merqo's shared bot — a vendor now connects once via
 merqo's own `/profile` page instead; see
 `docs/superpowers/specs/2026-08-16-vendor-telegram-connect-design.md`.

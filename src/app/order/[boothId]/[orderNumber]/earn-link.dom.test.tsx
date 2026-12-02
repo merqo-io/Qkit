@@ -19,7 +19,7 @@ const props = {
 };
 
 describe("EarnLink", () => {
-  it("renders nothing and never asks loopkit when NEXT_PUBLIC_LOOPKIT_URL is unset", async () => {
+  it("renders nothing and never asks LoopKit when NEXT_PUBLIC_LOOPKIT_URL is unset", async () => {
     vi.stubEnv("NEXT_PUBLIC_LOOPKIT_URL", "");
     const result = await EarnLink({ orderId: "o1", vendorId: "v1" });
 

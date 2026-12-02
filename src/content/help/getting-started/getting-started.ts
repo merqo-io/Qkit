@@ -47,7 +47,7 @@ export const article: HelpArticle = {
     {
       type: "steps",
       items: [
-        "Open the qkit sign-up page and choose Create account, or choose Continue with Google.",
+        "Open the QKit sign-up page and choose Create account, or choose Continue with Google.",
         "If you used an email and password, open the confirmation email and click the link, then sign in. Google sign-in skips this step.",
         "You land on your dashboard, which shows No booths yet until you make one.",
       ],

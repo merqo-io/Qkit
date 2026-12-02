@@ -224,7 +224,7 @@ describe("help article page", () => {
         name: "I regenerated my QR and my printed codes stopped working",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /paykit/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /PayKit/ })).toHaveAttribute(
       "target",
       "_blank",
     );

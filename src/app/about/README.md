@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The public "Why Merqo" page — the origin story (the qkit
+The public "Why merqo" page — the origin story (the QKit
 wedding-coffee-cart story), linked from the landing `Nav` and `Footer`. The nav account comes from `getLandingNavUser(user)`.
 
 ## Contents
@@ -13,7 +13,7 @@ wedding-coffee-cart story), linked from the landing `Nav` and `Footer`. The nav 
   in"/"Get started" otherwise. The story itself is `@merqo/ui`'s shared
   `AboutMerqo` component (`kitName="qkit"`, one source reused by merqo's
   own `/about` and every other kit's) — this page supplies only
-  `Nav`/`Footer` and a "See how qkit works" CTA (`/#how`) as
+  `Nav`/`Footer` and a "See how QKit works" CTA (`/#how`) as
   `AboutMerqo`'s `children`.
 - `page.dom.test.tsx` — covers the origin-story copy, the `kitName`
   closing line, the CTA link, and the signed-in-vendor Dashboard link.

@@ -26,7 +26,7 @@ The text of the vendor user guide, one typed module per article. Rendered by `sr
 2. List every UI string the body quotes in `uiLabels`, exactly as the screen shows it. Pick strings that sit on one line in a `.ts`/`.tsx` file and avoid apostrophes in JSX text (they are written `&apos;` there).
 3. List the source files the article describes in `covers`, repo-relative.
 4. Register a new file in `index.ts`.
-5. Keep help to what the vendor sees in qkit. Payment and printing set-up belong to paykit and printkit: link out with a `link` block.
+5. Keep help to what the vendor sees in QKit. Payment and printing set-up belong to PayKit and PrintKit: link out with a `link` block.
 
 No em dash in any article string.
 

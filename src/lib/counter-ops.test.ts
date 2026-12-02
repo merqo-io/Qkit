@@ -31,7 +31,7 @@ describe("vendorHasCounterOps", () => {
     expect(await vendorHasCounterOps(c, "v", NOW)).toBe(false);
   });
 
-  it("is false on free, true on qkit", async () => {
+  it("is false on free, true on QKit", async () => {
     for (const [tier, expected] of [
       ["free", false],
       ["qkit", true],
@@ -55,7 +55,7 @@ describe("vendorHasCounterOps", () => {
     expect(await vendorHasCounterOps(pass(-2000, -1000), "v", NOW)).toBe(false);
   });
 
-  it("is false once a qkit tier has lapsed", async () => {
+  it("is false once a QKit tier has lapsed", async () => {
     const c = entitlementClient({
       data: row({
         tier: "qkit",

@@ -61,7 +61,7 @@ describe("admin feedback privacy and summaries", () => {
     await expect(FeedbackPage()).rejects.toThrow("Denied");
     expect(from).not.toHaveBeenCalled();
   });
-  it("handles absent feedback and restricts shared feedback to qkit", async () => {
+  it("handles absent feedback and restricts shared feedback to QKit", async () => {
     render(await FeedbackPage());
     expect(screen.getByText("0 responses")).toBeInTheDocument();
     expect(screen.getByText("0 ratings")).toBeInTheDocument();

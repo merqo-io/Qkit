@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Endpoint reporting how many cups a vendor sold inside a time window, so the Merqo product can settle an Event Pass top-up (`clamp(cups x 15c, 1400, 2800) - 1400`) without querying the qkit schema directly.
+Endpoint reporting how many cups a vendor sold inside a time window, so the merqo product can settle an Event Pass top-up (`clamp(cups x 15c, 1400, 2800) - 1400`) without querying the QKit schema directly.
 
 ## Contents
 
@@ -14,7 +14,7 @@ Endpoint reporting how many cups a vendor sold inside a time window, so the Merq
 
 ## Connectivity
 
-Calls `createServiceClient()` (service-role, bypasses RLS) and the `vendor_cups_between` function typed in `@/lib/types`. Shares `bearerOk()` with the other read-only Merqo routes.
+Calls `createServiceClient()` (service-role, bypasses RLS) and the `vendor_cups_between` function typed in `@/lib/types`. Shares `bearerOk()` with the other read-only merqo routes.
 
 ## Parent
 

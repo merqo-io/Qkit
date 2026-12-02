@@ -1,11 +1,11 @@
 # lib
 
-Printing policy (2026-10-27): placement and payment claims never queue labels. Confirmed payments queue after the local payment mirror is written; non-payment orders queue after vendor Start. The helper rechecks current status and printing opt-in. Migration `0107` makes new printing-enabled non-payment orders wait for Start, including walk-ups. Customer arrival records `confirmed` fulfillment on these booths so Start stays available. Printkit deduplicates by order UUID. See `docs/meta/2026-10-27-printing-stage-gate.md`.
+Printing policy (2026-10-27): placement and payment claims never queue labels. Confirmed payments queue after the local payment mirror is written; non-payment orders queue after vendor Start. The helper rechecks current status and printing opt-in. Migration `0107` makes new printing-enabled non-payment orders wait for Start, including walk-ups. Customer arrival records `confirmed` fulfillment on these booths so Start stays available. PrintKit deduplicates by order UUID. See `docs/meta/2026-10-27-printing-stage-gate.md`.
 
 ## Purpose
 
 Business rules, validation, database types and server/browser integration helpers
-for qkit. Pure helpers accept data and clocks from callers and can be tested
+for QKit. Pure helpers accept data and clocks from callers and can be tested
 without a DOM or database. Browser alerts, React icon rendering, Supabase clients
 and cross-kit HTTP/RPC adapters retain their own platform dependencies.
 
@@ -22,7 +22,7 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
   (`ok` is false on a queue read or clear error or a caught exception); the
   cron route turns `failed > 0` or `!ok` into a 500, while `deleteBooth` runs it
   best-effort and ignores the result.
-- `landing/showcase.ts` — `getShowcaseVendors()`: the admin-curated "Vendors on qkit" list (`{ name, logoUrl }[]`) from the anon `get_showcase_vendors` RPC through a cookie-less publishable-key client, Zod-parsed (bad rows dropped), cached an hour under the `showcase-vendors` tag, `[]` on any error. `landing/showcase.test.ts` covers parsing and the error paths.
+- `landing/showcase.ts` — `getShowcaseVendors()`: the admin-curated "Vendors on QKit" list (`{ name, logoUrl }[]`) from the anon `get_showcase_vendors` RPC through a cookie-less publishable-key client, Zod-parsed (bad rows dropped), cached an hour under the `showcase-vendors` tag, `[]` on any error. `landing/showcase.test.ts` covers parsing and the error paths.
 - `landing-nav-user.ts` — `getLandingNavUser(user)`: the public nav's `NavUser`, named after the vendor's stall via `loadEntitlement()` and `toNavUser` from `@merqo/ui`; falls back to the auth-user name when the vendor read fails.
 - `landing-nav-user.test.ts` — tests the stall name, the no-vendor-row fallback, the failed-read fallback and the signed-out null.
 - `action-result.ts` — `ActionResult<T>` discriminated union plus the `ok(data?)` and `fail(error)` constructors; build Server Action results with these, never `{ success }` literals (import them, a `"use server"` file cannot re-export them)
@@ -70,7 +70,7 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
   or missing storage.
 - `powered-by.ts` — `showPoweredByMerqo(vendorId)` and
   `showPoweredByMerqoForBooth(boothId)`: server-only service-client reads that
-  say whether the customer pages show the "Powered by Merqo" line. True only
+  say whether the customer pages show the "Powered by merqo" line. True only
   for Free with no running Event Pass; a vendor with no entitlement row counts
   as Free; any read error hides the line.
 - `powered-by.test.ts` — tests Free, no row, Starter, Pro, a running pass, a
@@ -155,7 +155,7 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
 - `weak-password.ts` — `PASSWORD_REQUIREMENTS_HINT` (the single statement of password rules shown to users), `weakPasswordMessage({ reasons, message })` (friendly, rule-specific copy built from the `weak_password` reasons and message Supabase returns, with no hardcoded policy numbers), and `passwordErrorToast(error)` (the toast text: friendly if weak, else the server message).
 - `weak-password.test.ts` — covers length with and without a number, parsed, full-message and unparseable character rules, pwned, several reasons, inference from the message alone, the generic fallback and `passwordErrorToast` passing other errors through.
 - `legal-gate.ts` — `checkLegalAcceptance(email)` and its guard companion
-  `requireCurrentLegalAcceptance(email)`. qkit owns no legal-acceptance
+  `requireCurrentLegalAcceptance(email)`. QKit owns no legal-acceptance
   record (merqo does), so checking currency is a bearer-authed
   `GET /api/merqo/legal-status` call, its result compared against
   `@merqo/ui`'s `LEGAL_VERSIONS` via `isLegalCurrent` and cached in the
@@ -238,10 +238,10 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   `{vendorId, kind, ref, code}` row and never throws (logs
   `ops_events insert failed` plus an error code). `recordOrderIncident(kind,
 orderId, code)` opens its own service client, resolves the vendor from the
-  order's booth in qkit's own tables, and records nothing for a non-uuid or
+  order's booth in QKit's own tables, and records nothing for a non-uuid or
   unknown order. `summarizeIncidents(supabase, vendorId, sinceHours = 72)`
   returns counts per kind (most frequent first) and the newest 10 rows, or
-  `null` when the read fails. Kinds come from `@merqo/ui/contracts`; qkit
+  `null` when the read fails. Kinds come from `@merqo/ui/contracts`; QKit
   writes only `webhook_rejected` and `action_error`. No PII: `ref` is an order
   id, `code` a short machine code or action name.
 - `ops-events.test.ts` — insert shape, insert error and client throw both
@@ -297,7 +297,7 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   `ABANDONED_PAYMENT_MS` + `isAbandonedPayment(createdAt, nowMs)` (whether an
   unpaid QR order has waited past its 30-minute payment window),
   `paymentDeadline(createdAt)` (the end of that window as ISO 8601 UTC, taken
-  from `created_at` so every call for one order agrees; sent to paykit as a
+  from `created_at` so every call for one order agrees; sent to PayKit as a
   checkout's `expires_at`; null for an unreadable date),
   `needsPaymentReview(status, paymentStatus)` (pure: whether a
   still-`pending` order with an outstanding payment claim needs
@@ -319,14 +319,14 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   allowlist, the server-side sender, and the browser subscribe helper.
 - `email/` — order-ready email: `resend.ts` (`sendEmail`, a fetch call to Resend that never throws and skips when `RESEND_API_KEY` or `RESEND_FROM` is unset) and `order-ready.ts` (`buildOrderReadyEmail`, `escapeHtml`, `sendOrderReadyEmail`, which claims the opted-in address by deleting it and sends once); see its own README.
 - `loopkit/` — `earn-offer.ts`: `getEarnOffer`, the service-role RPC behind the order page's "Earn a stamp" link.
-- `paykit/` — server-only HTTP client for paykit's `/api/v1/*` checkout API
+- `paykit/` — server-only HTTP client for PayKit's `/api/v1/*` checkout API
   (vendor config upsert + full read-back, checkout create/claim/unclaim/
   confirm/status); see its own README. Replaced the local PayNow QR builder
   and payment-method adapter registry that used to live at `payments/`
-  (deleted in the paykit cutover).
+  (deleted in the PayKit cutover).
 - `counter-ops.ts`, `vendorHasCounterOps(supabase, vendorId)` and
   `orderHasCounterOps(supabase, orderId)`: the server-side counter-ops check
-  (customer TV display, printkit labels, order-ready push) for paths that run
+  (customer TV display, PrintKit labels, order-ready push) for paths that run
   without the vendor's session. Reads the `vendor_entitlements` cache and
   answers false on a read error.
 - `counter-ops.test.ts`, tiers, running/scheduled/ended passes, lapsed
@@ -358,7 +358,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   it, called when an admin saves the banner.
 - `platform-settings.test.ts` — reuse inside the window, a fresh read after
   it, the one-request fallback on a failed read, and forgetting.
-- `printkit/` — server-only HTTP client for printkit's job-creation,
+- `printkit/` — server-only HTTP client for PrintKit's job-creation,
   location-registration and printer-status APIs; see its own README. Unlike
   `paykit/`, an unset `NEXT_PUBLIC_PRINTKIT_URL` has no fallback host — it
   fails closed rather than guessing a deployment.
@@ -366,7 +366,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   check against `PRINTKIT_CALLBACK_SECRET` for `POST
 /api/printkit/print-status` — a plain shared secret, no `kit_slug:` prefix
   (mirrors `merqo-auth.ts`'s `bearerOk`, not `paykit/client.ts`'s outbound
-  `qkit:<secret>` convention), since printkit has exactly one caller
+  `qkit:<secret>` convention), since PrintKit has exactly one caller
   registered for this endpoint.
 - `qkit-printkit-auth.test.ts` — tests the unset-secret, missing-header,
   mismatched-secret, and matching-secret cases.
@@ -377,8 +377,8 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   route has its own secret.
 - `qkit-paykit-auth.test.ts` — tests the unset, empty, missing-header,
   wrong-scheme, mismatched, different-length and matching cases, and that the
-  printkit callback secret is not accepted.
-- `request-origin.ts` — `requestOrigin()`: this app's own origin from the request's `host` header (or `x-forwarded-host`, only when it also passes the allowlist of localhost, `.merqo.io` and `.vercel.app`), `null` when neither does. Used for the order status page's QR address, as the `return_url` origin sent to paykit, and for the `return_to` on the Go live card's paykit link. Defaults to `http` for a localhost host with no `x-forwarded-proto`, `https` otherwise.
+  PrintKit callback secret is not accepted.
+- `request-origin.ts` — `requestOrigin()`: this app's own origin from the request's `host` header (or `x-forwarded-host`, only when it also passes the allowlist of localhost, `.merqo.io` and `.vercel.app`), `null` when neither does. Used for the order status page's QR address, as the `return_url` origin sent to PayKit, and for the `return_to` on the Go live card's PayKit link. Defaults to `http` for a localhost host with no `x-forwarded-proto`, `https` otherwise.
 - `rate-limit.ts` — `clientIp(headers)` (best-effort, spoofable fairness key —
   not an authz signal) and `rateLimit(supabase, key, limit, windowSeconds)`,
   which calls the `check_rate_limit` RPC and fails OPEN (with a logged error)
@@ -445,8 +445,8 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   `loginSchema`, `vendorSchema`, `menuItemFormSchema`/`menuItemSchema`,
   `optionGroupSchema`/`sanitizeOptionGroups`, `boothHoursSchema`/
   `parseBoothHours`, `paymentMarkerSchema` (the `{kind}` marker `booths.payment`
-  stores: `pointer` or `paynow`. qkit keeps no rule about payee names, UENs,
-  mobile numbers, links or QR images; paykit validates those, in the one form
+  stores: `pointer` or `paynow`. QKit keeps no rule about payee names, UENs,
+  mobile numbers, links or QR images; PayKit validates those, in the one form
   that edits them. `boothFormSchema` carries the form's switch as
   `takes_payment`), `placeOrderSchema`, `orderRowSchema`/
   `parseRealtimeOrderEvent`'s dependency, `parseOrderRef` (validates the
@@ -546,7 +546,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   booths, now also `walkup_default:
 boolean`, migration 0080 — orders, booth_item_sold —
   `vendor_telegram`/`telegram_link_tokens` from migration 0076 were dropped
-  again in migration 0077, Phase A2's retirement of qkit's own Telegram bot;
+  again in migration 0077, Phase A2's retirement of QKit's own Telegram bot;
   RPCs
   `next_order_number`, `booth_remaining_stock`, `booth_servable`,
   `check_rate_limit`, `place_order`, `place_walkup_order` (now with `p_paid`,
@@ -597,7 +597,7 @@ boolean`, migration 0080 — orders, booth_item_sold —
   and pluralization.
 - `admin/` — admin-only logic (access gate, fleet stats, vendor health, vendor names). See its own README.
 - `booth/` — booth helpers (access and serve limits, short codes, colours, image paths). See its own README.
-- `merqo/` — everything between qkit and merqo, the hub (route auth, metrics, plan requests, vendor status/activity/profile, support, notify calls). See its own README.
+- `merqo/` — everything between QKit and merqo, the hub (route auth, metrics, plan requests, vendor status/activity/profile, support, notify calls). See its own README.
 
 ## Connectivity
 
@@ -625,11 +625,11 @@ feeds `booth-access.ts`'s serveability calculation, mirroring the
 
 ## Shared package note
 
-`safe-redirect.ts` and `image-resize.ts` moved to `@merqo/ui` (v0.31.0) — both were duplicated across all five repos. Import `safeRedirectPath` and `resizeToWebp` from `@merqo/ui` instead. `image-upload-adapter.ts` stays local: the Storage bucket and object path are qkit's own.
+`safe-redirect.ts` and `image-resize.ts` moved to `@merqo/ui` (v0.31.0) — both were duplicated across all five repos. Import `safeRedirectPath` and `resizeToWebp` from `@merqo/ui` instead. `image-upload-adapter.ts` stays local: the Storage bucket and object path are QKit's own.
 
 ## Replaced-avatar cleanup
 
-`image-upload-adapter.ts` also exports `removeReplacedAvatar(url)`, a best-effort delete of an avatar image that is no longer referenced. `ImageUploader` writes every upload under a fresh random name, so without it each avatar change left the previous image in storage forever. It checks every public avatar bucket (`booth-images`, `vendor-images`, `vendor-avatars`), because all five Merqo apps share one signed-in user and so one `avatar_url`, which may have been set from any of them. It uses `@merqo/ui`'s `storagePathFromPublicUrl`, so an OAuth provider picture (a Google profile photo) is never treated as ours to delete, and it never throws. Each bucket's owner-folder DELETE policy still bounds what a vendor can remove.
+`image-upload-adapter.ts` also exports `removeReplacedAvatar(url)`, a best-effort delete of an avatar image that is no longer referenced. `ImageUploader` writes every upload under a fresh random name, so without it each avatar change left the previous image in storage forever. It checks every public avatar bucket (`booth-images`, `vendor-images`, `vendor-avatars`), because all five merqo apps share one signed-in user and so one `avatar_url`, which may have been set from any of them. It uses `@merqo/ui`'s `storagePathFromPublicUrl`, so an OAuth provider picture (a Google profile photo) is never treated as ours to delete, and it never throws. Each bucket's owner-folder DELETE policy still bounds what a vendor can remove.
 
 ## Deferred-upload cleanup
 
@@ -641,7 +641,7 @@ best-effort delete for failures before anything is written, and
 `failedSaveUploadPaths(urls, vendorId)` in `booth-images.ts` is the
 pure filter `saveBooth` uses server-side. The filter only ever returns
 booth-images objects in the vendor's own folder, since the list comes from
-the client. A payment QR image is uploaded in paykit, not here.
+the client. A payment QR image is uploaded in PayKit, not here.
 
 ## Parent
 

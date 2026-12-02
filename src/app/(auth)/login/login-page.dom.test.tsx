@@ -43,7 +43,7 @@ describe("LoginPage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Welcome back" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "qkit home" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "QKit home" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Continue with Google/ }),
     ).toBeInTheDocument();

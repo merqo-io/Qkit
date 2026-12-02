@@ -269,7 +269,7 @@ export default async function AdminVendorDetailPage({
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Plans are managed from the Merqo admin.
+            Plans are managed from the merqo admin.
           </p>
         </div>
       </section>

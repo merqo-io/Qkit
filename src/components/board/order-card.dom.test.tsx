@@ -745,7 +745,7 @@ describe("OrderCard payment", () => {
     );
   });
 
-  it("a failed Paykit confirmation leaves a completed order unpaid and retryable", async () => {
+  it("a failed PayKit confirmation leaves a completed order unpaid and retryable", async () => {
     const user = userEvent.setup();
     confirmOrderPayment.mockResolvedValue({
       success: false,
@@ -1074,7 +1074,7 @@ describe("OrderCard — reconciled payment+start", () => {
       screen.queryByRole("button", { name: /mark paid.*start/i }),
     ).not.toBeInTheDocument();
     expect(toast.success).toHaveBeenCalledWith(
-      "Payment stays confirmed. Refund via paykit if needed.",
+      "Payment stays confirmed. Refund via PayKit if needed.",
     );
   });
 });
@@ -1122,7 +1122,7 @@ describe("OrderCard — payment proof review", () => {
     expect(screen.queryByTestId("proof-viewer")).not.toBeInTheDocument();
   });
 
-  it("shows the trigger for a claimed order with no proof path of its own (paykit holds the photo)", () => {
+  it("shows the trigger for a claimed order with no proof path of its own (PayKit holds the photo)", () => {
     render(
       <OrderCard
         order={makeOrder({

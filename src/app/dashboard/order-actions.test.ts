@@ -528,7 +528,7 @@ describe("revertOrderAdvance payment isolation", () => {
 
 describe("confirmPaymentAndStart", () => {
   it.each(["pending", "claimed"])(
-    "does not advance when Paykit returns %s",
+    "does not advance when PayKit returns %s",
     async (status) => {
       maybeSingle.mockResolvedValue({
         data: {
@@ -546,7 +546,7 @@ describe("confirmPaymentAndStart", () => {
       expect(update).not.toHaveBeenCalled();
     },
   );
-  it("confirms payment via paykit and advances to preparing in one write", async () => {
+  it("confirms payment via PayKit and advances to preparing in one write", async () => {
     maybeSingle.mockResolvedValue({
       data: {
         id: ID,
@@ -710,7 +710,7 @@ describe("confirmPaymentAndStart", () => {
     });
   });
 
-  it("reports a failure when paykit's lookup fails", async () => {
+  it("reports a failure when PayKit's lookup fails", async () => {
     maybeSingle.mockResolvedValue({
       data: {
         id: ID,
@@ -730,7 +730,7 @@ describe("confirmPaymentAndStart", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it("reports a failure when paykit's confirm call fails", async () => {
+  it("reports a failure when PayKit's confirm call fails", async () => {
     maybeSingle.mockResolvedValue({
       data: {
         id: ID,
@@ -757,7 +757,7 @@ describe("confirmPaymentAndStart", () => {
 });
 
 describe("revertPaymentAndStart", () => {
-  it("reverts status only, leaving payment_status confirmed (paykit's confirm can't be undone)", async () => {
+  it("reverts status only, leaving payment_status confirmed (PayKit's confirm can't be undone)", async () => {
     maybeSingle.mockResolvedValue({
       data: { id: ID, status: "preparing", payment_status: "confirmed" },
     });
@@ -795,7 +795,7 @@ describe("declinePaymentClaim", () => {
     },
   };
 
-  it("unclaims in paykit and mirrors the order back to unpaid", async () => {
+  it("unclaims in PayKit and mirrors the order back to unpaid", async () => {
     maybeSingle.mockResolvedValue(claimed);
     unclaimCheckoutMock.mockResolvedValue({
       ok: true,
@@ -810,7 +810,7 @@ describe("declinePaymentClaim", () => {
     );
   });
 
-  it("does not mirror a revert paykit refused because the payment was confirmed", async () => {
+  it("does not mirror a revert PayKit refused because the payment was confirmed", async () => {
     maybeSingle.mockResolvedValue(claimed);
     unclaimCheckoutMock.mockResolvedValue({
       ok: true,
@@ -823,7 +823,7 @@ describe("declinePaymentClaim", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it("fails without a local write when paykit errors", async () => {
+  it("fails without a local write when PayKit errors", async () => {
     maybeSingle.mockResolvedValue(claimed);
     unclaimCheckoutMock.mockResolvedValue({
       ok: false,
@@ -882,7 +882,7 @@ describe("declinePaymentClaim", () => {
 
 describe("confirmOrderPayment", () => {
   it.each(["pending", "claimed"])(
-    "does not confirm locally when Paykit returns %s",
+    "does not confirm locally when PayKit returns %s",
     async (status) => {
       maybeSingle.mockResolvedValue({
         data: {
@@ -900,7 +900,7 @@ describe("confirmOrderPayment", () => {
       expect(update).not.toHaveBeenCalled();
     },
   );
-  it("confirms a claimed order via paykit and mirrors paid_at locally", async () => {
+  it("confirms a claimed order via PayKit and mirrors paid_at locally", async () => {
     maybeSingle.mockResolvedValue({
       data: {
         id: ID,
@@ -970,7 +970,7 @@ describe("confirmOrderPayment", () => {
     expect(recordAuditMock).not.toHaveBeenCalled();
   });
 
-  it("creates the checkout when paykit has none for this order", async () => {
+  it("creates the checkout when PayKit has none for this order", async () => {
     maybeSingle.mockResolvedValue({
       data: {
         id: ID,
@@ -995,7 +995,7 @@ describe("confirmOrderPayment", () => {
     expect(confirmCheckoutMock).toHaveBeenCalledWith("tx1");
   });
 
-  it("refuses to confirm when paykit's amount differs from the order's", async () => {
+  it("refuses to confirm when PayKit's amount differs from the order's", async () => {
     maybeSingle.mockResolvedValue({
       data: {
         id: ID,
@@ -1012,7 +1012,7 @@ describe("confirmOrderPayment", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it("is idempotent when already confirmed (no paykit call, no write)", async () => {
+  it("is idempotent when already confirmed (no PayKit call, no write)", async () => {
     maybeSingle.mockResolvedValue({
       data: {
         id: ID,
@@ -1044,7 +1044,7 @@ describe("confirmOrderPayment", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it("reports a failure when paykit's lookup fails", async () => {
+  it("reports a failure when PayKit's lookup fails", async () => {
     maybeSingle.mockResolvedValue({
       data: {
         id: ID,
@@ -1064,7 +1064,7 @@ describe("confirmOrderPayment", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it("reports a failure when paykit's confirm call fails", async () => {
+  it("reports a failure when PayKit's confirm call fails", async () => {
     maybeSingle.mockResolvedValue({
       data: {
         id: ID,
@@ -1536,7 +1536,7 @@ describe("print dispatch after vendor actions", () => {
       );
     },
   );
-  it("does not print when paykit refuses confirmation", async () => {
+  it("does not print when PayKit refuses confirmation", async () => {
     maybeSingle.mockResolvedValue({
       data: {
         id: ID,

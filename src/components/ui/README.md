@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Nothing is kept locally any more. Every primitive qkit uses, including
+Nothing is kept locally any more. Every primitive QKit uses, including
 `AlertDialog*`, `DropdownMenu*`, `Popover`, `Sheet*`, `Toggle` and
 `ToggleGroup`, comes from `@merqo/ui/primitives` and is imported from there.
 Add a primitive to `@merqo/ui` rather than copying it here;
