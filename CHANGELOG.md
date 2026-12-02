@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Admin vendor detail page returns 404 for a non-UUID id instead of a 500; admin tabs are 44px tall and mark the current page.
+
+### Changed
+
+- App shell: toasts use the shared `@merqo/ui` Toaster, and the site now sets `metadataBase`, Open Graph and Twitter tags with a generated share image; `/` and `/about` have their own title and description.
+
 ## [0.11.0] - 2026-12-03
 
 ### Added
