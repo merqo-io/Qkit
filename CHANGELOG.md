@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-02
+
+### Fixed
+
+- Every text size is now rem-based, so the Text size setting scales the landing page, the admin badge, the feedback scale labels and the stats chart axis ticks.
+
+## [0.10.1] - 2026-12-02
+
+### Changed
+
+- Booth edit: More settings is now two balanced columns, with Order flow, Limits, Printing and Pickup on the left and Menu, Payment and Social links on the right, instead of a short left column and a long right one.
+
 ## [0.10.0] - 2026-12-02
 
 ### Changed
@@ -61,7 +73,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Booth edit: More settings is now two balanced columns, with Order flow, Limits, Printing and Pickup on the left and Menu, Payment and Social links on the right, instead of a short left column and a long right one.
 - The account menu now has a Text size row (A-, 100%, A+) and the text size control comes from `@merqo/ui` v0.67.0 instead of a local copy. It shares the board's saved value, so every vendor's existing text size is kept.
 - Demo recorder `options` scene now replaces the onboarding sample menu with the Milk and Sugar items, so the clip shows the option choices (scripts only, no app change).
 - Live board: the ticket is now compact at the default text size (smaller order number, tighter padding and gaps, 44px buttons kept), and on wide screens each status column fits more than one ticket per row. The A-/A+ text size control is unchanged.
