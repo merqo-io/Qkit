@@ -993,8 +993,8 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@merqo/ui@https://codeload.github.com/merqo-io/merqo-ui/tar.gz/9182269dce6b8a1305187efe1bc75579f185e661':
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/merqo-io/merqo-ui/tar.gz/9182269dce6b8a1305187efe1bc75579f185e661}
-    version: 0.69.1
+    resolution: {gitHosted: true, integrity: sha512-1eY6V7aWNkOg4Y+62MmMx/FBCqc99WBfrW2G12s3wV+k1BcOpV5G1zQTQPT1/z0lA6Gr+0jyHAxIeT/1+UjHJA==, tarball: https://codeload.github.com/merqo-io/merqo-ui/tar.gz/9182269dce6b8a1305187efe1bc75579f185e661}
+    version: 0.70.1
     engines: {node: '>=24'}
     peerDependencies:
       '@eslint-community/eslint-plugin-eslint-comments': '>=4.8.1'
