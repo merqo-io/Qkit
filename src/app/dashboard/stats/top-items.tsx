@@ -68,7 +68,7 @@ export function TopItems({
             type="category"
             dataKey="label"
             width={140}
-            tick={{ fontSize: 12 }}
+            tick={{ fontSize: "0.75rem" }}
             tickLine={false}
             axisLine={false}
           />

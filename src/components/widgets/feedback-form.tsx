@@ -109,7 +109,7 @@ export function FeedbackForm({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          <div className="flex justify-between text-[11px] font-medium text-muted-foreground">
+          <div className="flex justify-between text-[0.6875rem] font-medium text-muted-foreground">
             <span>Not likely</span>
             <span>Very likely</span>
           </div>

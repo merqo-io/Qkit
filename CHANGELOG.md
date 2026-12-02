@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-02
+
+### Fixed
+
+- Every text size is now rem-based, so the Text size setting scales the landing page, the admin badge, the feedback scale labels and the stats chart axis ticks.
+
 ## [0.10.1] - 2026-12-02
 
 ### Changed
