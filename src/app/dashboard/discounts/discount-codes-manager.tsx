@@ -83,7 +83,7 @@ function CodeItem({ row }: { row: CodeRow }) {
           description="Customers can no longer use this code at checkout."
           consequence="This cannot be undone."
           confirmLabel="Delete code"
-          pendingLabel="Deleting…"
+          pendingLabel="Deletingâ€¦"
           variant="destructive"
           errorMessage="Could not delete the code. Try again."
           onConfirm={async () => {
