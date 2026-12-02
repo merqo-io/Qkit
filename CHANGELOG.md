@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Sign-in and sign-up now use the shared `LoginForm` inside `AuthShell`, and the MFA, email-confirm and reset-password pages use `AuthShell`. Auth errors show safe generic copy (wrong credentials, unconfirmed email, rate limit, weak password) instead of the raw Supabase message, and the login page loads behind a skeleton.
 - Brand casing: kit names read QKit, PayKit, PrintKit, LoopKit and StockKit, and the umbrella brand reads merqo, in page titles, the app manifest, help articles, FAQ, and on-screen copy. Slugs, domains and the database schema stay lowercase.
 - Re-pinned `@merqo/ui` to v0.70.0 (`kitDisplayName`, so the shared footer, metadata and About page render QKit).
 

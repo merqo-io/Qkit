@@ -55,11 +55,10 @@ export function weakPasswordMessage({
   return rules.map((rule) => sentences[rule]!(message)).join(" ");
 }
 
-/** Toast text for a signup or password-update error: friendly if weak, else the server message. */
+/** Toast text for a signup or password-update error: friendly if weak, else the given safe fallback. The server message is never returned. */
 export function passwordErrorToast(
   error: { code?: string; message: string } & WeakPasswordInput,
+  fallback: string,
 ): string {
-  return error.code === "weak_password"
-    ? weakPasswordMessage(error)
-    : error.message;
+  return error.code === "weak_password" ? weakPasswordMessage(error) : fallback;
 }

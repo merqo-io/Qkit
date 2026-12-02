@@ -10,7 +10,7 @@ password alone.
 
 - `page.tsx` — server page; `requireTeamMember()` only (it lives outside
   `/admin` so the `aal2` gate cannot loop back), forwards an `aal2` session to
-  `/admin`, otherwise passes the verified TOTP factor (or stale unverified ones)
+  `/admin`, otherwise renders `AuthShell` around the form and passes the verified TOTP factor (or stale unverified ones)
   to the form.
 - `mfa-form.tsx` — thin adapter over `@merqo/ui`'s `MfaForm`: the shared form
   owns the code field and states; this file supplies the Supabase calls (unenrol
