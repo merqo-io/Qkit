@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@merqo/ui/primitives";
+import { Button, cn } from "@merqo/ui/primitives";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import QRCode from "react-qr-code";
 import { QrCode, Volume2 } from "lucide-react";
@@ -196,8 +196,9 @@ export function QueueDisplay({
           )}
         >
           <ScreenSizeControl storageKey="qkit:scale:display" />
-          <button
+          <Button
             type="button"
+            variant="outline"
             aria-pressed={qrHidden}
             aria-label={qrHidden ? "Show QR code" : "Hide QR code"}
             onClick={() => {
@@ -205,23 +206,24 @@ export function QueueDisplay({
               setQrHidden(next);
               writeQrHidden(boothId, next);
             }}
-            className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground"
+            className="min-h-11 shrink-0 text-muted-foreground"
           >
             <QrCode className="size-4" />
             {qrHidden ? "Show QR" : "Hide QR"}
-          </button>
+          </Button>
           {!soundEnabled && (
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => {
                 unlockAudio();
                 setSoundEnabled(true);
               }}
-              className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground"
+              className="min-h-11 shrink-0 text-muted-foreground"
             >
               <Volume2 className="size-4" />
               Enable sound
-            </button>
+            </Button>
           )}
         </div>
       </header>

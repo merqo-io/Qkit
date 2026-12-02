@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@merqo/ui/primitives";
+import { Button, cn } from "@merqo/ui/primitives";
 import {
   Bell,
   BellRing,
@@ -148,15 +148,16 @@ export function ReadyAlerts({
   const granted = permission === "granted";
   if (!armed && !granted)
     return (
-      <button
+      <Button
         type="button"
+        variant="outline"
         onClick={onEnable}
         disabled={requesting}
-        className="mx-auto flex min-h-11 items-center gap-2 rounded-full border border-primary/40 bg-primary/[0.04] px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-60"
+        className="mx-auto min-h-11 rounded-full border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
       >
         <Bell className="size-4" />
         {requesting ? "Just a sec…" : "Alert me when it's ready"}
-      </button>
+      </Button>
     );
   // Be honest about what they'll get: a system popup only where supported.
   const notifyWorks = isNotifySupported() && granted;
