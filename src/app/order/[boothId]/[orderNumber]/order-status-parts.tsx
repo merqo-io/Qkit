@@ -181,7 +181,9 @@ export function StatusHeadline({
   copy,
   misses,
   lastCheckedAt,
+  displayNumber,
 }: {
+  displayNumber?: string;
   status: OrderStatus;
   copy: { headline: string; detail: string };
   misses: number;
@@ -198,6 +200,11 @@ export function StatusHeadline({
           "fade-rise rounded-2xl border-2 border-status-ready bg-status-ready/10 px-4 py-5",
       )}
     >
+      {ready && displayNumber && (
+        <p className="font-mono text-7xl leading-none font-bold text-status-ready">
+          #{displayNumber}
+        </p>
+      )}
       {/* Live region: the status text is always mounted and only its text
         changes on poll, so a screen reader announces the transition (e.g.
         "It's ready") without a visual cue (SC 4.1.3). */}

@@ -8,6 +8,7 @@ import {
   playSound,
   requestNotifyPermission,
   unlockAudio,
+  vibrateReady,
 } from "./order-alerts";
 
 // A mock AudioContext whose calls we can assert. `state` drives the resume path.
@@ -251,5 +252,16 @@ describe("playSound", () => {
     const firstOsc = ctx.createOscillator.mock.results[0].value;
     await playSound("bell");
     expect(firstOsc.stop).toHaveBeenCalled();
+  });
+});
+
+describe("vibrateReady", () => {
+  it("buzzes where supported and is a no-op otherwise", () => {
+    const vibrate = vi.fn();
+    vi.stubGlobal("navigator", { vibrate });
+    vibrateReady();
+    expect(vibrate).toHaveBeenCalled();
+    vi.stubGlobal("navigator", {});
+    expect(() => vibrateReady()).not.toThrow();
   });
 });

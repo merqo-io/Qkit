@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog, SegmentedControl } from "@merqo/ui";
 import { Button, Input, Label, Switch } from "@merqo/ui/primitives";
 
 import { ProLock } from "@/components/widgets/pro-lock";
@@ -23,6 +24,11 @@ export interface CodeRow {
   active: boolean;
 }
 
+const KIND_OPTIONS = [
+  { value: "percent", label: "% off" },
+  { value: "fixed", label: "$ off" },
+] as const;
+
 function status(row: CodeRow): string {
   if (row.expires_at && Date.parse(row.expires_at) <= Date.now())
     return "Expired";
@@ -32,7 +38,6 @@ function status(row: CodeRow): string {
 
 function CodeItem({ row }: { row: CodeRow }) {
   const [pending, startTransition] = useTransition();
-  const [confirming, setConfirming] = useState(false);
 
   function run(action: () => Promise<{ success: boolean; error?: string }>) {
     startTransition(async () => {
@@ -63,27 +68,29 @@ function CodeItem({ row }: { row: CodeRow }) {
             run(() => setDiscountCodeActive(row.id, checked))
           }
         />
-        {confirming ? (
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            disabled={pending}
-            onClick={() => run(() => deleteDiscountCode(row.id))}
-          >
-            Confirm delete
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={pending}
-            onClick={() => setConfirming(true)}
-          >
-            Delete
-          </Button>
-        )}
+        <ConfirmDialog
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={pending}
+            >
+              Delete
+            </Button>
+          }
+          title={`Delete ${row.code}?`}
+          description="Customers can no longer use this code at checkout."
+          consequence="This cannot be undone."
+          confirmLabel="Delete code"
+          pendingLabel="Deleting…"
+          variant="destructive"
+          errorMessage="Could not delete the code. Try again."
+          onConfirm={async () => {
+            const result = await deleteDiscountCode(row.id);
+            if (!result.success) throw new Error(result.error);
+          }}
+        />
       </div>
     </li>
   );
@@ -150,14 +157,12 @@ function NewCodeForm() {
               className="h-10 rounded-lg"
               onChange={(e) => setValue(e.target.value)}
             />
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 rounded-lg"
-              onClick={() => setKind(kind === "percent" ? "fixed" : "percent")}
-            >
-              {kind === "percent" ? "% off" : "$ off"}
-            </Button>
+            <SegmentedControl
+              ariaLabel="Discount type"
+              options={KIND_OPTIONS}
+              value={kind}
+              onChange={setKind}
+            />
           </div>
         </div>
         <div className="space-y-2">

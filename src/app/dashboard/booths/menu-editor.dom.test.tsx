@@ -179,6 +179,30 @@ describe("MenuEditor item-level allergens", () => {
     expect(screen.getByText(/dairy/i)).toBeInTheDocument();
   });
 
+  it("exposes aria-expanded and aria-controls on the Advanced toggle", async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    const toggle = screen.getByRole("button", { name: /advanced/i });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const panelId = toggle.getAttribute("aria-controls");
+    expect(panelId).toBeTruthy();
+    expect(document.getElementById(panelId!)).toBeInTheDocument();
+  });
+
+  it("exposes aria-expanded on the Customization toggle", async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    const toggle = screen.getByRole("button", { name: /customization/i });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      document.getElementById(toggle.getAttribute("aria-controls")!),
+    ).toBeInTheDocument();
+  });
+
   it("renders an icon next to each allergen checkbox label", async () => {
     const user = userEvent.setup();
     render(<Host />);

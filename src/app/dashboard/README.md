@@ -74,7 +74,7 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
 - `use-booth-active.ts` — optimistic booth active flags and the active count.
 - `use-board-lifecycle.ts` — undo-window ids, the walk-up auto-open on load and the periodic order sweeps.
 - `use-board-numbering.ts` — the day's order-number baselines and the number shown for a new order.
-- `board-sections.tsx` — the board's three columns and what frames them: `OrderSection` (one column, with an optional control in its header), `SectionSwitcher` (the Incoming/Preparing switch shown below `lg`, with a Ready tab only when the Ready column is on) and `LoadErrorBanner`. Moved out of `realtime-order-board.tsx` unchanged. On touch screens (`pointer-coarse`) the column header row is at least 44px tall.
+- `board-sections.tsx` — the board's three columns and what frames them: `OrderSection` (one column, with an optional control in its header), `SectionSwitcher` (the Incoming/Preparing switch shown below `lg`, a `@merqo/ui` `SegmentedControl` radio group with the counts in its labels, with a Ready tab only when the Ready column is on) and `LoadErrorBanner`. Moved out of `realtime-order-board.tsx` unchanged. On touch screens (`pointer-coarse`) the column header row is at least 44px tall.
 - `board-sections.dom.test.tsx` — the column header row keeps its 44px touch height.
 - `board-booths.tsx` — the booth controls in the board's header: the `BoothView` and `BoothFilter` types, `BoothToggle` (reads "Not serving" with an "Over plan limit" link to the booths page for an active booth beyond the plan's serve limit, via `BoothView.over_limit`), `BoothRow` (with one pill combining the cup count and Start new service for a booth with a daily limit, or a label-only pill for a booth with just per-item Sold-out limits), `resolveBoothFilter` and `boothFilterLabel`. Moved out unchanged.
 - `start-service-button.tsx` — `StartServiceButton`: "Start new service" behind a confirmation naming the booth, which calls `startNewService` and toasts the result. A labelled pill (`compact`, optionally with the day's count) in the board's booth row, labelled in the booth edit page's Limits card.
@@ -118,6 +118,6 @@ Select all targets eligible preparing orders. While tickets are being ticked the
 - Board settings gain `show_ready_column` (default false, migration 0133): opt-in Ready column; two columns otherwise.
 - Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.
 
-- `discounts/` is the vendor discount codes page (`page.tsx`, `discount-codes-manager.tsx`, `actions.ts`): paid vendors create, switch off and delete codes; free vendors see an upgrade prompt. Linked from the dashboard nav as "Codes".
+- `discounts/` is the vendor discount codes page (`page.tsx`, `discount-codes-manager.tsx`, `actions.ts`): paid vendors create, switch off and delete codes (delete asks through the shared `ConfirmDialog`; the percent or dollar switch is the shared `SegmentedControl`); free vendors see an upgrade prompt. Linked from the dashboard nav as "Codes".
 
 `board-columns.tsx` lays chits out with `grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]` at `lg` and wider, so a wide column holds several chits per row; phone tab view stays one per row.
