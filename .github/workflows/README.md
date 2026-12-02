@@ -4,7 +4,7 @@
 
 GitHub Actions CI pipelines: `ci.yml` (comment hygiene, typecheck, lint, test, build, e2e, db, mutation), `security.yml` (gitleaks secret scan, CodeQL, the `.claude/deps-gate.sh` dependency gate), and `tag-release.yml` (auto-tag patch releases on `main`).
 
-Every job sets imeout-minutes (10 by default, 12 for public-smoke e2e, 16 for order-lifecycle e2e, 15 for CodeQL, 60 for mutation) so a hung run cannot burn hours. ci.yml and security.yml use a per-workflow, per-PR/ref concurrency group that cancels superseded PR runs only; push and scheduled runs are never cancelled.
+Every job sets `timeout-minutes` (10 by default, 12 for public-smoke e2e, 16 for order-lifecycle e2e, 15 for CodeQL, 60 for mutation) so a hung run cannot burn hours. `ci.yml` and `security.yml` use a per-workflow, per-PR/ref `concurrency` group that cancels superseded PR runs only; push and scheduled runs are never cancelled.
 
 ## Contents
 
