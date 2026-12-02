@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Booth menu editor and discount codes on iPad: section chevron, grips and working-hours time fields are 44px touch targets, the item grip no longer overlaps the image uploader, the Advanced and Customization expanders announce expanded state, discount code delete uses a confirm dialog, and the percent or dollar switch is a segmented control.
+
 ### Changed
 
 - Brand casing: kit names read QKit, PayKit, PrintKit, LoopKit and StockKit, and the umbrella brand reads merqo, in page titles, the app manifest, help articles, FAQ, and on-screen copy. Slugs, domains and the database schema stay lowercase.
