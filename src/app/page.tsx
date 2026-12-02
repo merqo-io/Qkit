@@ -85,7 +85,7 @@ export default async function LandingPage() {
           <div className={CONTAINER}>
             <div className="grid items-stretch gap-10 min-[960px]:grid-cols-[1.05fr_1fr] min-[960px]:gap-16">
               <div className="flex min-w-0 flex-col">
-                <p className="text-[15px] text-muted-foreground">
+                <p className="text-[0.9375rem] text-muted-foreground">
                   Built in Singapore for event carts and stalls
                 </p>
                 <span className="mt-3.5 inline-flex items-center gap-2 self-start rounded-full bg-primary/12 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
@@ -141,7 +141,7 @@ export default async function LandingPage() {
                 <h2 className="font-display text-balance text-[clamp(34px,4.4vw,54px)] font-semibold leading-[1.05] tracking-[-0.015em]">
                   Put your menu on it.
                 </h2>
-                <p className="mt-[18px] max-w-[30em] text-lg text-muted-foreground">
+                <p className="mt-[1.125rem] max-w-[30em] text-lg text-muted-foreground">
                   {PRICING.pilotLine}
                 </p>
                 <div className="mt-6 grid max-w-[30em] gap-3 min-[480px]:grid-cols-2">
@@ -180,7 +180,7 @@ export default async function LandingPage() {
               </div>
               <div>
                 <FaqRows rows={FAQ} />
-                <p className="mt-[18px] text-[14.5px] text-muted-foreground">
+                <p className="mt-[1.125rem] text-[0.90625rem] text-muted-foreground">
                   Already selling? Signed-in vendors will find the full guide in
                   the{" "}
                   <Link

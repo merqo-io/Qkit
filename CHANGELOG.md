@@ -11,6 +11,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Brand casing: kit names read QKit, PayKit, PrintKit, LoopKit and StockKit, and the umbrella brand reads merqo, in page titles, the app manifest, help articles, FAQ, and on-screen copy. Slugs, domains and the database schema stay lowercase.
 - Re-pinned `@merqo/ui` to v0.70.0 (`kitDisplayName`, so the shared footer, metadata and About page render QKit).
 
+## [0.10.2] - 2026-12-02
+
+### Fixed
+
+- Every text size is now rem-based, so the Text size setting scales the landing page, the admin badge, the feedback scale labels and the stats chart axis ticks.
+
 ## [0.10.1] - 2026-12-02
 
 ### Changed
