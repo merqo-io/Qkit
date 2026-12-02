@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Customer order pages use merqo-ui `Button` and `Input` instead of raw elements, the pickup page has a loading skeleton, and collection error copy no longer uses a double hyphen as a dash.
 - Brand casing: kit names read QKit, PayKit, PrintKit, LoopKit and StockKit, and the umbrella brand reads merqo, in page titles, the app manifest, help articles, FAQ, and on-screen copy. Slugs, domains and the database schema stay lowercase.
 - Re-pinned `@merqo/ui` to v0.70.0 (`kitDisplayName`, so the shared footer, metadata and About page render QKit).
 

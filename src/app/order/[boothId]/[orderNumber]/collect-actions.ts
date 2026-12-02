@@ -30,7 +30,7 @@ export async function confirmCollection(
 
   const ip = clientIp(await headers());
   const allowed = await rateLimit(`collect:${boothId}:${ip}`, 20, 60);
-  if (!allowed) return fail("Too many attempts -- wait a moment.");
+  if (!allowed) return fail("Too many attempts. Wait a moment.");
 
   const { data: booth } = await supabase
     .from("booths")
@@ -63,7 +63,7 @@ export async function confirmCollection(
     return fail("Could not complete order. Try again.");
   }
   if (!rows || rows.length === 0)
-    return fail("Order changed -- try scanning again.");
+    return fail("Order changed. Try scanning again.");
 
   await recordOrderStatusEvent({
     order_id: order.id,

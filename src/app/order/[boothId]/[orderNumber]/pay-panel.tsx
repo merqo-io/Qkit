@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { toast } from "sonner";
 import type { PaymentStatus } from "@/lib/types";
 import { usePolling } from "@merqo/ui";
+import { Button } from "@merqo/ui/primitives";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { unclaimPayment, getPaymentStatus } from "./payment-actions";
 
@@ -91,14 +92,15 @@ export function PayPanel({
           >
             Payment sent. The stall is checking it.
           </p>
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={unclaim}
             disabled={busy}
-            className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground disabled:opacity-60"
+            className="min-h-11 px-3 text-muted-foreground hover:text-foreground"
           >
             Tapped by mistake? Undo
-          </button>
+          </Button>
         </div>
       </section>
     );
