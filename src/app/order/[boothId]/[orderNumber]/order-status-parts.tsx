@@ -11,7 +11,7 @@ import {
   WifiOff,
 } from "lucide-react";
 
-import { isNotifySupported, needsHomeScreenInstall } from "@/lib/order-alerts";
+import { isNotifySupported } from "@/lib/order-alerts";
 import { staleNotice } from "./order-status-copy";
 import {
   estimateRangeLabel,
@@ -161,20 +161,12 @@ export function ReadyAlerts({
   // Be honest about what they'll get: a system popup only where supported.
   const notifyWorks = isNotifySupported() && granted;
   return (
-    <div className="space-y-1.5">
-      <p className="flex items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground">
-        <BellRing className="size-3.5 text-primary" />
-        {notifyWorks
-          ? "We'll alert you the moment it's ready"
-          : "We'll chime the moment it's ready (keep this tab open)"}
-      </p>
-      {needsHomeScreenInstall() && (
-        <p className="text-sm text-balance text-muted-foreground">
-          To get alerts with your screen locked, tap Share, then Add to Home
-          Screen, and open this order from there.
-        </p>
-      )}
-    </div>
+    <p className="flex items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground">
+      <BellRing className="size-3.5 text-primary" />
+      {notifyWorks
+        ? "We'll alert you the moment it's ready"
+        : "We'll chime the moment it's ready (keep this tab open)"}
+    </p>
   );
 }
 

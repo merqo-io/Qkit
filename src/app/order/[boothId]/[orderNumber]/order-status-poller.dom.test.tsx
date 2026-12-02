@@ -23,7 +23,6 @@ const { getOrderStatus, getWaitEstimate, confirmArrival, alerts } = vi.hoisted(
       playReadyChime: vi.fn(async () => true),
       unlockAudio: vi.fn(),
       vibrateReady: vi.fn(),
-      needsHomeScreenInstall: vi.fn(() => false),
     },
   }),
 );
@@ -115,18 +114,6 @@ describe("OrderStatusPoller", () => {
     renderPoller("preparing");
     await screen.findByText("It's ready");
     expect(screen.getByText("#7")).toBeInTheDocument();
-  });
-
-  it("tells iPhone browser visitors to add the page to the home screen", async () => {
-    alerts.needsHomeScreenInstall.mockReturnValue(true);
-    alerts.notifyPermission.mockReturnValue("default");
-    getOrderStatus.mockResolvedValue("preparing");
-    renderPoller("preparing");
-    await userEvent.click(
-      await screen.findByRole("button", { name: /Alert me when it's ready/ }),
-    );
-    expect(await screen.findByText(/Add to Home/)).toBeInTheDocument();
-    alerts.needsHomeScreenInstall.mockReturnValue(false);
   });
 
   it("shows a 'placed' time stamp once mounted", async () => {
