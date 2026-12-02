@@ -360,7 +360,7 @@ export function BoothForm({
             onToggle={() => setMoreOpen((open) => !open)}
           >
             <div className="grid grid-cols-1 gap-x-5 md:grid-cols-2 md:items-start">
-              <div>
+              <div data-settings-column="operations">
                 <Section
                   icon={<ClipboardList className="size-5" />}
                   eyebrow="How orders come in"
@@ -418,38 +418,6 @@ export function BoothForm({
                   savedDailyCupCap={initial?.daily_cup_cap}
                   hasItemLimits={initial?.hasItemLimits}
                 />
-              </div>
-
-              <div>
-                <Section
-                  icon={<UtensilsCrossed className="size-5" />}
-                  eyebrow="What you sell"
-                  title="Menu"
-                  description="Add items customers can order."
-                >
-                  {initial ? (
-                    <MenuLink
-                      boothId={initial.boothId}
-                      count={initial.menuItemCount}
-                    />
-                  ) : null}
-                </Section>
-
-                <div ref={paymentRef} id="payment" className="scroll-mt-20">
-                  <Section
-                    icon={<Wallet className="size-5" />}
-                    eyebrow="How you get paid"
-                    title="Payment"
-                    description="Optional, but skip it and customers have no way to pay through qkit. You'd collect payment in person instead."
-                  >
-                    <PaymentSection
-                      setup={paymentSetup}
-                      value={takesPayment}
-                      onChange={setTakesPayment}
-                      isNewBooth={!initial?.boothId}
-                    />
-                  </Section>
-                </div>
 
                 <Section
                   icon={<Printer className="size-5" />}
@@ -487,6 +455,38 @@ export function BoothForm({
                     <PickupKioskLink boothId={initial.boothId} />
                   ) : null}
                 </Section>
+              </div>
+
+              <div data-settings-column="customer">
+                <Section
+                  icon={<UtensilsCrossed className="size-5" />}
+                  eyebrow="What you sell"
+                  title="Menu"
+                  description="Add items customers can order."
+                >
+                  {initial ? (
+                    <MenuLink
+                      boothId={initial.boothId}
+                      count={initial.menuItemCount}
+                    />
+                  ) : null}
+                </Section>
+
+                <div ref={paymentRef} id="payment" className="scroll-mt-20">
+                  <Section
+                    icon={<Wallet className="size-5" />}
+                    eyebrow="How you get paid"
+                    title="Payment"
+                    description="Optional, but skip it and customers have no way to pay through qkit. You'd collect payment in person instead."
+                  >
+                    <PaymentSection
+                      setup={paymentSetup}
+                      value={takesPayment}
+                      onChange={setTakesPayment}
+                      isNewBooth={!initial?.boothId}
+                    />
+                  </Section>
+                </div>
 
                 <Section
                   icon={<Share2 className="size-5" />}
