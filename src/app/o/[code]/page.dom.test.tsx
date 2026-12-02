@@ -301,17 +301,31 @@ describe("Powered by merqo line", () => {
   });
 });
 describe("order page title", () => {
+  const images = [{ url: "https://qkit.merqo.io/opengraph-image.png" }];
+  const parent = Promise.resolve({
+    openGraph: { images },
+    twitter: { images },
+  }) as never;
   const title = () =>
-    generateMetadata({ params: Promise.resolve({ code: "qr-code" }) });
-  it("is the booth name", async () => {
-    expect(await title()).toEqual({ title: "Coffee" });
+    generateMetadata({ params: Promise.resolve({ code: "qr-code" }) }, parent);
+  it("is the booth name, with its own share title and the root image", async () => {
+    const meta = await title();
+    expect(meta.title).toBe("Coffee");
+    expect(meta.openGraph).toMatchObject({
+      title: "Coffee | QKit",
+      siteName: "QKit",
+      images,
+    });
+    expect(meta.twitter).toMatchObject({ title: "Coffee | QKit", images });
   });
   it("falls back to Order for an unknown code", async () => {
     rpc.mockReset().mockResolvedValue({ data: null, error: null });
-    expect(await title()).toEqual({ title: "Order" });
+    const meta = await title();
+    expect(meta.title).toBe("Order");
+    expect(meta.openGraph).toMatchObject({ title: "Order | QKit" });
   });
   it("falls back to Order on an RPC error", async () => {
     rpc.mockReset().mockResolvedValue({ data: booth, error: { message: "x" } });
-    expect(await title()).toEqual({ title: "Order" });
+    expect((await title()).title).toBe("Order");
   });
 });

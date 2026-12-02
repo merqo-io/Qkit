@@ -12,6 +12,7 @@ import {
 } from "@/lib/platform-settings";
 import { createServerClient } from "@/lib/supabase/server";
 import { BRAND_KHAKI } from "@/lib/brand";
+import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/page-metadata";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -33,10 +34,6 @@ const spaceMono = Space_Mono({
   variable: "--font-space-mono",
   display: "swap",
 });
-
-const SITE_TITLE = "QKit | Take orders, not queues";
-const SITE_DESCRIPTION =
-  "Customers scan your QR or open your link, order and pay by PayNow. You run every order from one live board.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://qkit.merqo.io"),

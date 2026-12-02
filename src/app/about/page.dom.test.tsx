@@ -1,13 +1,30 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import AboutPage from "./page";
+import AboutPage, { generateMetadata } from "./page";
 
 const { getUser } = vi.hoisted(() => ({ getUser: vi.fn() }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: () => Promise.resolve({ auth: { getUser } }),
 }));
+
+describe("AboutPage metadata", () => {
+  it("sets its own share title and description and keeps the root image", async () => {
+    const images = [{ url: "https://qkit.merqo.io/opengraph-image.png" }];
+    const meta = await generateMetadata(
+      {},
+      Promise.resolve({ openGraph: { images }, twitter: { images } }) as never,
+    );
+    expect(meta.openGraph).toMatchObject({
+      title: "About | QKit",
+      description: expect.stringContaining("booth ordering tool"),
+      siteName: "QKit",
+      images,
+    });
+    expect(meta.twitter).toMatchObject({ title: "About | QKit", images });
+  });
+});
 
 describe("AboutPage", () => {
   it("renders the merqo origin story and a link back to how QKit works", async () => {
