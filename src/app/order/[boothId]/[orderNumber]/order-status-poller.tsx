@@ -236,6 +236,7 @@ export function OrderStatusPoller({
       <StatusHeadline
         status={status}
         copy={copy}
+        displayNumber={displayNumber}
         misses={misses}
         lastCheckedAt={lastCheckedAt}
       />

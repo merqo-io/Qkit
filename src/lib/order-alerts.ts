@@ -17,6 +17,16 @@ export function isNotifySupported(): boolean {
   return typeof window !== "undefined" && "Notification" in window;
 }
 
+/** Long buzz pattern so a phone in hand works as a pager; no-op where unsupported. */
+export function vibrateReady(): void {
+  if (typeof navigator === "undefined" || !("vibrate" in navigator)) return;
+  try {
+    navigator.vibrate([400, 150, 400, 150, 400]);
+  } catch {
+    return;
+  }
+}
+
 export function notifyPermission(): NotificationPermission | null {
   return isNotifySupported() ? Notification.permission : null;
 }
