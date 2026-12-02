@@ -249,6 +249,7 @@ orderId, code)` opens its own service client, resolves the vendor from the
   newest-first order, and a failed read.
 - `order-alerts.ts` — customer/vendor "order ready"/"new order" alerting:
   `isNotifySupported`/`notifyPermission`/`requestNotifyPermission`,
+  `vibrateReady` (phone buzz on ready), `needsHomeScreenInstall` (iOS tab hint),
   `readyNotificationContent` (the ready popup's title, body and tag, shared
   with the server's web push so both coalesce into one popup),
   `fireReadyNotification`/`fireNewOrderNotification` (service-worker

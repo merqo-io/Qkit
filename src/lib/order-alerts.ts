@@ -17,6 +17,29 @@ export function isNotifySupported(): boolean {
   return typeof window !== "undefined" && "Notification" in window;
 }
 
+/** iPhone/iPad Safari outside an installed home-screen app: no push or popups there. */
+export function needsHomeScreenInstall(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined")
+    return false;
+  const ios =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone =
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return ios && !standalone;
+}
+
+/** Long buzz pattern so a phone in hand works as a pager; no-op where unsupported. */
+export function vibrateReady(): void {
+  if (typeof navigator === "undefined" || !("vibrate" in navigator)) return;
+  try {
+    navigator.vibrate([400, 150, 400, 150, 400]);
+  } catch {
+    return;
+  }
+}
+
 export function notifyPermission(): NotificationPermission | null {
   return isNotifySupported() ? Notification.permission : null;
 }

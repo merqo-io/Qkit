@@ -11,7 +11,7 @@ import {
   WifiOff,
 } from "lucide-react";
 
-import { isNotifySupported } from "@/lib/order-alerts";
+import { isNotifySupported, needsHomeScreenInstall } from "@/lib/order-alerts";
 import { staleNotice } from "./order-status-copy";
 import {
   estimateRangeLabel,
@@ -161,12 +161,20 @@ export function ReadyAlerts({
   // Be honest about what they'll get: a system popup only where supported.
   const notifyWorks = isNotifySupported() && granted;
   return (
-    <p className="flex items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground">
-      <BellRing className="size-3.5 text-primary" />
-      {notifyWorks
-        ? "We'll alert you the moment it's ready"
-        : "We'll chime the moment it's ready (keep this tab open)"}
-    </p>
+    <div className="space-y-1.5">
+      <p className="flex items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground">
+        <BellRing className="size-3.5 text-primary" />
+        {notifyWorks
+          ? "We'll alert you the moment it's ready"
+          : "We'll chime the moment it's ready (keep this tab open)"}
+      </p>
+      {needsHomeScreenInstall() && (
+        <p className="text-sm text-balance text-muted-foreground">
+          To get alerts with your screen locked, tap Share, then Add to Home
+          Screen, and open this order from there.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -180,7 +188,9 @@ export function StatusHeadline({
   copy,
   misses,
   lastCheckedAt,
+  displayNumber,
 }: {
+  displayNumber?: string;
   status: OrderStatus;
   copy: { headline: string; detail: string };
   misses: number;
@@ -197,6 +207,11 @@ export function StatusHeadline({
           "fade-rise rounded-2xl border-2 border-status-ready bg-status-ready/10 px-4 py-5",
       )}
     >
+      {ready && displayNumber && (
+        <p className="font-mono text-7xl leading-none font-bold text-status-ready">
+          #{displayNumber}
+        </p>
+      )}
       {/* Live region: the status text is always mounted and only its text
         changes on poll, so a screen reader announces the transition (e.g.
         "It's ready") without a visual cue (SC 4.1.3). */}

@@ -8,6 +8,8 @@ import {
   playSound,
   requestNotifyPermission,
   unlockAudio,
+  vibrateReady,
+  needsHomeScreenInstall,
 } from "./order-alerts";
 
 // A mock AudioContext whose calls we can assert. `state` drives the resume path.
@@ -251,5 +253,42 @@ describe("playSound", () => {
     const firstOsc = ctx.createOscillator.mock.results[0].value;
     await playSound("bell");
     expect(firstOsc.stop).toHaveBeenCalled();
+  });
+});
+
+describe("vibrateReady", () => {
+  it("buzzes where supported and is a no-op otherwise", () => {
+    const vibrate = vi.fn();
+    vi.stubGlobal("navigator", { vibrate });
+    vibrateReady();
+    expect(vibrate).toHaveBeenCalled();
+    vi.stubGlobal("navigator", {});
+    expect(() => vibrateReady()).not.toThrow();
+  });
+});
+
+describe("needsHomeScreenInstall", () => {
+  const tab = { matchMedia: () => ({ matches: false }) };
+
+  it("is true for iPhone Safari in a tab, false once installed", () => {
+    vi.stubGlobal("navigator", {
+      userAgent: "iPhone",
+      platform: "iPhone",
+      maxTouchPoints: 5,
+    });
+    vi.stubGlobal("window", tab);
+    expect(needsHomeScreenInstall()).toBe(true);
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+    expect(needsHomeScreenInstall()).toBe(false);
+  });
+
+  it("is false on Android", () => {
+    vi.stubGlobal("navigator", {
+      userAgent: "Android",
+      platform: "Linux armv8l",
+      maxTouchPoints: 5,
+    });
+    vi.stubGlobal("window", tab);
+    expect(needsHomeScreenInstall()).toBe(false);
   });
 });

@@ -4,7 +4,12 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.11.0] - 2026-12-03
+
+### Added
+
+- The order status page vibrates the phone and shows the order number in large type when the order turns Ready, so a phone in hand works like a pager.
+- iPhone and iPad visitors in a browser tab are told to use Add to Home Screen to get alerts with the screen locked.
 
 ### Changed
 

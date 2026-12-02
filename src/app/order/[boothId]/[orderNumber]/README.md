@@ -116,7 +116,7 @@ subscription)`: saves the customer's web push subscription for the
   a finished order's header stamp already gives the placed time.
 - `order-status-copy.ts` — the status headlines and details, and the stale-connection notice.
 - `order-status-parts.tsx` — `StageTrack`, `StatusHeadline`, `WaitEstimate` and `ReadyAlerts`, the poller's presentational pieces.
-- `use-ready-alert.ts` — `useReadyAlert`: popup, chime and title flash when the order turns ready.
+- `use-ready-alert.ts` — `useReadyAlert`: popup, vibration, chime and title flash when the order turns ready.
 - `order-status-poller.dom.test.tsx` — RTL tests covering the poll loop,
   status transitions, the ready-state alert/notification/title-flash paths,
   and the enable-alerts permission flow.
