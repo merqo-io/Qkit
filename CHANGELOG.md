@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Booth menu editor and discount codes on iPad: section chevron, grips and working-hours time fields are 44px touch targets, the item grip no longer overlaps the image uploader, the Advanced and Customization expanders announce expanded state, discount code delete uses a confirm dialog, and the percent or dollar switch is a segmented control.
+
 ### Changed
 
 - Customer order pages use merqo-ui `Button` and `Input` instead of raw elements, the pickup page has a loading skeleton, and collection error copy no longer uses a double hyphen as a dash.

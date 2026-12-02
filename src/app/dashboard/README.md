@@ -118,6 +118,6 @@ Select all targets eligible preparing orders. While tickets are being ticked the
 - Board settings gain `show_ready_column` (default false, migration 0133): opt-in Ready column; two columns otherwise.
 - Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.
 
-- `discounts/` is the vendor discount codes page (`page.tsx`, `discount-codes-manager.tsx`, `actions.ts`): paid vendors create, switch off and delete codes; free vendors see an upgrade prompt. Linked from the dashboard nav as "Codes".
+- `discounts/` is the vendor discount codes page (`page.tsx`, `discount-codes-manager.tsx`, `actions.ts`): paid vendors create, switch off and delete codes (delete asks through the shared `ConfirmDialog`; the percent or dollar switch is the shared `SegmentedControl`); free vendors see an upgrade prompt. Linked from the dashboard nav as "Codes".
 
 `board-columns.tsx` lays chits out with `grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]` at `lg` and wider, so a wide column holds several chits per row; phone tab view stays one per row.
