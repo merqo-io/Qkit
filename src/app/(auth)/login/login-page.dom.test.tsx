@@ -20,9 +20,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({ auth: authMock }),
 }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-import { toast } from "sonner";
 import LoginPage from "./page";
 
 describe("LoginPage", () => {
@@ -99,19 +97,33 @@ describe("LoginPage", () => {
       target: { value: "Password1!" },
     });
     fireEvent.submit(screen.getByLabelText("Email").closest("form")!);
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
+    expect(
+      await screen.findByText(
         "This password has appeared in a data breach. Choose a different one.",
       ),
-    );
+    ).toBeVisible();
   });
 
-  it("gives the mode toggle a 44px touch target and a focus ring", async () => {
+  it("opens in signup mode for ?mode=signup and keeps the URL in sync when toggling", async () => {
+    search.value = "mode=signup";
+    render(<LoginPage />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Create your account" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Create account" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(window.location.search).not.toContain("mode=signup");
+    fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+    expect(window.location.search).toContain("mode=signup");
+  });
+
+  it("gives the mode toggle a 44px touch target (focus ring styling is owned by @merqo/ui)", async () => {
     search.value = "";
     render(<LoginPage />);
     const toggle = screen.getByRole("button", { name: "Create an account" });
     expect(toggle).toHaveClass("min-h-11", "inline-flex", "items-center");
-    expect(toggle).toHaveClass("focus-visible:ring-[3px]");
     const user = userEvent.setup();
     await user.pointer({ keys: "[TouchA]", target: toggle });
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();

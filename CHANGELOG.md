@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Sign-in and sign-up now use the shared `LoginForm` inside `AuthShell`, and the MFA, email-confirm and reset-password pages use `AuthShell`. Auth errors show safe generic copy (wrong credentials, unconfirmed email, rate limit, weak password) instead of the raw Supabase message, and the login page loads behind a skeleton.
 - Order board touch targets: "View payment proof" is now a standard outline button (44px tall on touch), the phone section switcher uses the shared segmented control with its counts, and the pause toggle drops its hover-only tooltip since its Open/Paused label already says what it does.
 - Customer order pages use merqo-ui `Button` and `Input` instead of raw elements, the pickup page has a loading skeleton, and collection error copy no longer uses a double hyphen as a dash.
 - Brand casing: kit names read QKit, PayKit, PrintKit, LoopKit and StockKit, and the umbrella brand reads merqo, in page titles, the app manifest, help articles, FAQ, and on-screen copy. Slugs, domains and the database schema stay lowercase.

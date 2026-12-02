@@ -90,15 +90,16 @@ describe("weakPasswordMessage", () => {
 });
 
 describe("passwordErrorToast", () => {
-  it("returns friendly copy for weak_password and the server message otherwise", () => {
+  it("returns friendly copy for weak_password and the fallback otherwise", () => {
     expect(
-      passwordErrorToast({
-        code: "weak_password",
-        reasons: ["pwned"],
-        message: "raw",
-      }),
+      passwordErrorToast(
+        { code: "weak_password", reasons: ["pwned"], message: "raw" },
+        "safe",
+      ),
     ).toMatch(/data breach/);
-    expect(passwordErrorToast({ code: "other", message: "x" })).toBe("x");
-    expect(passwordErrorToast({ message: "y" })).toBe("y");
+    expect(passwordErrorToast({ code: "other", message: "x" }, "safe")).toBe(
+      "safe",
+    );
+    expect(passwordErrorToast({ message: "y" }, "safe")).toBe("safe");
   });
 });
