@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@merqo/ui/primitives";
 import { useEffect, useRef, useState } from "react";
 import { confirmCollection } from "../[orderNumber]/collect-actions";
 
@@ -66,7 +67,7 @@ export function PickupScanner({ boothId }: Props) {
     if (parsed.boothId !== boothId) {
       setFlash({
         ok: false,
-        message: "Wrong stall -- this code is for a different booth.",
+        message: "Wrong stall. This code is for a different booth.",
       });
       return;
     }
@@ -96,7 +97,7 @@ export function PickupScanner({ boothId }: Props) {
   return (
     <div className="w-full max-w-md space-y-4 text-center">
       <p className="text-lg font-semibold">Scan to collect</p>
-      <input
+      <Input
         ref={inputRef}
         autoFocus
         disabled={busy}
@@ -104,7 +105,7 @@ export function PickupScanner({ boothId }: Props) {
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={() => inputRef.current?.focus()}
-        className="w-full rounded-lg border border-border bg-card px-4 py-3 text-center"
+        className="h-12 bg-card text-center"
         aria-label="Scan input"
       />
       {flash && (
