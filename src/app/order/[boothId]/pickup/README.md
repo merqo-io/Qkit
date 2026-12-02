@@ -51,6 +51,8 @@ page.tsx`), then reads the booth's `pickup_scan_enabled` flag (service client, t
   keystrokes can never land mid-request and corrupt the parse — cleared and
   re-focused only once the result (success or a specific failure message)
   is flashed beneath the input.
+- `loading.tsx` — Skeleton fallback (merqo-ui) matching the centred scanner layout while the booth flag loads.
+- `pickup-scanner.tsx` uses the merqo-ui `Input`; the ref, `autoFocus` and onBlur refocus are kept so the kiosk scanner never loses focus.
 - `pickup-scanner.dom.test.tsx` — RTL tests for the auto-focus-on-mount, a
   well-formed same-booth scan (calls `confirmCollection`, flashes "Order #N
   collected", clears the input), a different-booth scan (never calls the
