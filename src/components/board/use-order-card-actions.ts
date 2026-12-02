@@ -197,7 +197,7 @@ export function useOrderCardActions({
         // "Undo" also unconfirmed the payment.
         if (pending.action === "paymentAndStart")
           toast.success(
-            "Payment stays confirmed. Refund via paykit if needed.",
+            "Payment stays confirmed. Refund via PayKit if needed.",
           );
       }
       // Clearing the local pendingUndo is enough to restore this card's own

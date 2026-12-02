@@ -7,7 +7,7 @@ describe("PoweredByMerqo", () => {
   it("links to merqo.io", () => {
     render(<PoweredByMerqo />);
     expect(
-      screen.getByRole("link", { name: "Powered by Merqo" }),
+      screen.getByRole("link", { name: "Powered by merqo" }),
     ).toHaveAttribute("href", "https://merqo.io");
   });
 });

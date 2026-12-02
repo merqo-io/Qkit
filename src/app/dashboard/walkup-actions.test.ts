@@ -149,7 +149,7 @@ describe("placeWalkupOrder", () => {
     });
   });
 
-  it("keeps the order payable when paykit cannot be reached", async () => {
+  it("keeps the order payable when PayKit cannot be reached", async () => {
     placedOk();
     orderLookupMock.mockResolvedValue(PENDING_ORDER);
     createCheckoutMock.mockResolvedValue({

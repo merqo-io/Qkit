@@ -36,13 +36,13 @@ const spaceMono = Space_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "qkit | Take orders, not queues",
-    template: "%s | qkit",
+    default: "QKit | Take orders, not queues",
+    template: "%s | QKit",
   },
   description:
     "Customers scan your QR or open your link, order and pay by PayNow. You run every order from one live board.",
   // iOS standalone PWA chrome (status bar + home-screen title).
-  appleWebApp: { capable: true, title: "qkit", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "QKit", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

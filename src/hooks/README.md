@@ -12,7 +12,7 @@ order-status page.
 - `use-async-action.ts` — `useAsyncAction()` returns `{ pending, error, run, reset }`;
   a thin adapter over `@merqo/ui`'s `useAsyncAction`, which binds one action at
   hook-creation time. The adapter binds that fixed action to "call whatever
-  closure you're given" (`(fn) => fn()`), so qkit's call sites keep their original
+  closure you're given" (`(fn) => fn()`), so QKit's call sites keep their original
   per-call-dynamic-closure shape — `run(async () => { … })` per call, not one
   action bound up front — with zero changes needed. `run` still wraps the handler
   in `try/finally` so `pending` always resets even if the handler throws; `error`
@@ -33,7 +33,7 @@ order-status page.
   dirty it raises the browser's leave prompt on unload and asks before a click
   on a link to another page, on this site or another; `confirmLeave()` covers
   a button that navigates in code. The Back button is not covered.
-- `leave-guard.dom.test.tsx` — `useLeaveGuard` with the qkit message: clean and
+- `leave-guard.dom.test.tsx` — `useLeaveGuard` with the QKit message: clean and
   dirty clicks, stay and leave, in-page links left alone, off-site links
   asked about, the code-navigation check, and the unload prompt only while
   dirty.
@@ -90,14 +90,14 @@ refreshCups }`: keeps the board's per-booth "N/cap items" count current by
   `"disconnected"`, and `onChange` reports the booth per change. `useCupsToday`
   is covered through the board's DOM tests.
 - `use-printer-status.ts` — `usePrinterStatus(boothId)` returns a small view
-  of this booth's printer as printkit reports it: `loading`, `unreachable`, `unconfigured` (qkit has no printkit address or
+  of this booth's printer as PrintKit reports it: `loading`, `unreachable`, `unconfigured` (QKit has no PrintKit address or
   secret),
   `none` (no printer set up), or `printer` with its name and whether it is
-  online. `none` and `printer` also carry `manageUrl`, the printkit page for
-  this booth's printer as printkit names it, or null. It polls (shared `usePolling`, also on window focus) qkit's own `/api/printkit/printer-status` route every 30
-  seconds rather than calling printkit directly, because the printkit bearer
+  online. `none` and `printer` also carry `manageUrl`, the PrintKit page for
+  this booth's printer as PrintKit names it, or null. It polls (shared `usePolling`, also on window focus) QKit's own `/api/printkit/printer-status` route every 30
+  seconds rather than calling PrintKit directly, because the PrintKit bearer
   secret must never reach the browser. It replaced a realtime presence
-  subscription that only a Bluetooth bridge could ever feed: printkit now
+  subscription that only a Bluetooth bridge could ever feed: PrintKit now
   owns printer health for every kind of printer, including cloud and 4G
   printers that have no bridge at all.
   Its behaviour is covered from the outside, in
@@ -122,7 +122,7 @@ refreshCups }`: keeps the board's per-booth "N/cap items" count current by
   `navigatingAway` from `@merqo/ui`; it is consumed by dashboard and order-flow
   components that submit server actions from a button (menu editing, order
   status transitions, checkout) to derive their disabled/loading state.
-- `use-printer-status.ts` calls qkit's own `/api/printkit/printer-status` route;
+- `use-printer-status.ts` calls QKit's own `/api/printkit/printer-status` route;
   consumed by `dashboard/booths/printing-section.tsx`.
 
 ## Parent

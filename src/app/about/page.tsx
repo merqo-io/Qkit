@@ -21,7 +21,7 @@ export default async function AboutPage() {
       <Nav user={await getLandingNavUser(user)} signOutAction={signOutToHome} />
       <AboutMerqo kitName="qkit">
         <Button asChild size="lg">
-          <Link href="/#how">See how qkit works</Link>
+          <Link href="/#how">See how QKit works</Link>
         </Button>
       </AboutMerqo>
       <SiteFooter showSignIn />

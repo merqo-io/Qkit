@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Internal admin dashboard, vendor management, activation stats, and support-request resolution. Plans and billing live in Merqo; this console only shows each vendor's cached tier. Every route under this folder is gated by `requireAdmin()` (404s non-admins).
+Internal admin dashboard, vendor management, activation stats, and support-request resolution. Plans and billing live in merqo; this console only shows each vendor's cached tier. Every route under this folder is gated by `requireAdmin()` (404s non-admins).
 
 ## Contents
 

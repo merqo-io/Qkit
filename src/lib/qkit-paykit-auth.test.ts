@@ -43,7 +43,7 @@ describe("paykitCallbackBearerOk", () => {
     expect(paykitCallbackBearerOk(requestWith(authorization))).toBe(false);
   });
 
-  it("does not accept the printkit callback secret", () => {
+  it("does not accept the PrintKit callback secret", () => {
     process.env.PAYKIT_CALLBACK_SECRET = "paykit-secret";
     process.env.PRINTKIT_CALLBACK_SECRET = "printkit-secret";
     expect(paykitCallbackBearerOk(requestWith("Bearer printkit-secret"))).toBe(

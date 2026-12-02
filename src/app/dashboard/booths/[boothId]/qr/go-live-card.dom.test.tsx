@@ -68,12 +68,12 @@ describe("GoLiveCard", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows no tick for payment when paykit did not answer", () => {
+  it("shows no tick for payment when PayKit did not answer", () => {
     render(card("unknown"));
     expect(screen.getAllByLabelText("Done")).toHaveLength(2);
     expect(screen.getAllByLabelText("Not done")).toHaveLength(1);
     expect(
-      screen.getByRole("link", { name: "Check payment in paykit" }),
+      screen.getByRole("link", { name: "Check payment in PayKit" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Set up payment" })).toBeNull();
   });
@@ -89,7 +89,7 @@ describe("GoLiveCard", () => {
     expect(link).not.toHaveAttribute("rel");
   });
 
-  it("shows a placeholder, not a link, while paykit is being asked", () => {
+  it("shows a placeholder, not a link, while PayKit is being asked", () => {
     render(card("checking"));
     expect(screen.getByText("Checking payment...")).toBeInTheDocument();
     expect(screen.getAllByLabelText("Not done")).toHaveLength(1);

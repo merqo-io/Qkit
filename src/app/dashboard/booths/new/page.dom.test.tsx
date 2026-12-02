@@ -122,7 +122,7 @@ describe("NewBoothPage", () => {
     expect(screen.queryByRole("link", { name: /event pass/i })).toBeNull();
   });
 
-  it("hands the form what the vendor has on file in paykit, and no stored setting", async () => {
+  it("hands the form what the vendor has on file in PayKit, and no stored setting", async () => {
     vendorPaymentSetup.mockResolvedValue({ state: "paynow", name: "Cart" });
     const jsx = await NewBoothPage({ searchParams: Promise.resolve({}) });
     render(jsx);

@@ -23,7 +23,7 @@ describe("TelegramConnect", () => {
 
     expect(mintCustomerConnectTokenMock).toHaveBeenCalledWith(
       "v1",
-      "qkit",
+      "QKit",
       "qkit:o1",
     );
     const link = await screen.findByRole("link");

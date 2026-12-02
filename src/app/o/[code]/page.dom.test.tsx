@@ -285,19 +285,19 @@ describe("public QR entry", () => {
   });
 });
 
-describe("Powered by Merqo line", () => {
+describe("Powered by merqo line", () => {
   it("shows for a Free booth and links to merqo.io", async () => {
     poweredBy.mockResolvedValue(true);
     render(await entry());
     expect(poweredBy).toHaveBeenCalledWith("a");
     expect(
-      screen.getByRole("link", { name: "Powered by Merqo" }),
+      screen.getByRole("link", { name: "Powered by merqo" }),
     ).toHaveAttribute("href", "https://merqo.io");
   });
 
   it("is hidden otherwise", async () => {
     render(await entry());
-    expect(screen.queryByText("Powered by Merqo")).toBeNull();
+    expect(screen.queryByText("Powered by merqo")).toBeNull();
   });
 });
 describe("order page title", () => {

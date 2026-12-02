@@ -17,7 +17,7 @@ describe("legal pages", () => {
 
   it("renders the terms with a wordmark linking home", () => {
     render(<TermsPage />);
-    expect(screen.getByRole("link", { name: "qkit home" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "QKit home" })).toHaveAttribute(
       "href",
       "/",
     );
@@ -26,7 +26,7 @@ describe("legal pages", () => {
 
   it("renders the privacy policy with a wordmark linking home", () => {
     render(<PrivacyPage />);
-    expect(screen.getByRole("link", { name: "qkit home" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "QKit home" })).toHaveAttribute(
       "href",
       "/",
     );

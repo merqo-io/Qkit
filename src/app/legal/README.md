@@ -3,7 +3,7 @@
 ## Purpose
 
 The public legal-document pages and the acceptance interstitial. Content lives
-in `@merqo/ui` (one source, shared by merqo and every kit); qkit only routes to
+in `@merqo/ui` (one source, shared by merqo and every kit); QKit only routes to
 it and, on `accept/`, records the vendor's acceptance with merqo.
 
 ## Contents
@@ -13,7 +13,7 @@ it and, on `accept/`, records the vendor's acceptance with merqo.
   client-only `LegalDocument` into `LegalPage` without a client boundary, so
   `LegalPage` rendered straight from a Server Component 500s. Remove once the
   package keeps the boundary.
-- `wordmark.tsx` — `LegalWordmark`, the qkit mark the three pages pass to the
+- `wordmark.tsx` — `LegalWordmark`, the QKit mark the three pages pass to the
   shared components (which wrap it in the home link).
 - `page.dom.test.tsx` — renders the three pages: shared metadata titles,
   wordmark home link, and the accept submit gated on the checkbox (touch) with
@@ -22,7 +22,7 @@ it and, on `accept/`, records the vendor's acceptance with merqo.
   `LegalPageClient` (`@merqo/ui`'s `LegalPage`) and exporting
   `legalPageMetadata("terms")` (the component
   brings its own `mx-auto max-w-3xl` prose container, so there's no local
-  layout). The `kit` prop scopes the rendered Annex to qkit's own schedule
+  layout). The `kit` prop scopes the rendered Annex to QKit's own schedule
   only, not every sibling kit's.
 - `privacy/page.tsx` ([README](privacy/README.md)) — `PrivacyPage`, the same for `<LegalPage doc="privacy" />`.
 - `accept/page.tsx` — `LegalAcceptPage`. The interstitial
@@ -40,7 +40,7 @@ it and, on `accept/`, records the vendor's acceptance with merqo.
   `/api/merqo/legal-accept` on merqo once per doc type (`terms`,
   `privacy`) — bearer-authed with `MERQO_CUSTOMER_SECRET`, `kit_slug:
 "qkit"`, each body carrying the SHA-256 of that doc's
-  `getLegalDocSource(docType, "qkit")` (qkit's own scoped schedule, not the
+  `getLegalDocSource(docType, "qkit")` (QKit's own scoped schedule, not the
   full multi-kit annex). Each call is independent, and merqo maps a
   duplicate `(email, doc_type, doc_version)` to a success, so a conflict
   on one doc never blocks the other. On success it primes the local
@@ -53,7 +53,7 @@ it and, on `accept/`, records the vendor's acceptance with merqo.
 
 ## Connectivity
 
-qkit owns no acceptance record — merqo does (`merqo.legal_acceptances`). The
+QKit owns no acceptance record — merqo does (`merqo.legal_acceptances`). The
 gate that sends vendors here lives in `@/lib/legal-gate`
 (`requireCurrentLegalAcceptance`), wired into `requireVendor` /
 `requireEntitledVendor` and `dashboard/layout.tsx`. `terms/` and `privacy/` are

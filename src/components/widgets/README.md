@@ -11,7 +11,7 @@ and the feedback form. The segmented switch, page header and stat card come from
 - `feedback-form.tsx` — `FeedbackForm({ source, boothId, orderNumber, token,
 prompt, metric })`: compact rating widget posting to
   `submitFeedback` (`@/app/actions/feedback`) — `metric="stars"` (1–5, used
-  for customer order ratings) or `"nps"` (0–10 recommend score, vendor→qkit).
+  for customer order ratings) or `"nps"` (0–10 recommend score, vendor→QKit).
 - `hint.tsx` — `Hint({ label, children })`: the small (i) that says what a
   control is for, opening on tap (`InfoTooltip` from `@merqo/ui` with
   `trigger="tap"`). The rule it encodes: anything a vendor has to understand
@@ -42,7 +42,7 @@ alwaysShowCount })`: client-side pager over pre-rendered rows —
   Privacy links; sign-in link only with `showSignIn`.
 - `site-footer.tsx` — `SiteFooter({ showSignIn })`: `@merqo/ui`'s family
   `Footer` (`layout="compact"`: brand and copyright on one row, links on the
-  next on a phone, one row from `sm`) with qkit's wordmark and tagline. The landing page and `/about`
+  next on a phone, one row from `sm`) with QKit's wordmark and tagline. The landing page and `/about`
   pass `showSignIn`; the dashboard layout ends with it, without.
 - `social-links-row.dom.test.tsx` — RTL tests for `SocialLinksRow`'s
   empty/partial-link rendering.

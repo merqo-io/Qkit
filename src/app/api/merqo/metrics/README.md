@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Endpoint reporting aggregate qkit usage and revenue metrics to the Merqo product, for a cross-product dashboard/report.
+Endpoint reporting aggregate QKit usage and revenue metrics to the merqo product, for a cross-product dashboard/report.
 
 ## Contents
 

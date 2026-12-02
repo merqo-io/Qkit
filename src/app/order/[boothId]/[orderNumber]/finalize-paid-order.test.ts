@@ -190,7 +190,7 @@ describe("writePaidMirror", () => {
     ]);
   });
 
-  it("confirmed: sets paid_at to paykit's confirmed_at and never touches a not_required order", async () => {
+  it("confirmed: sets paid_at to PayKit's confirmed_at and never touches a not_required order", async () => {
     await write({ status: "confirmed", confirmedAt: "2026-08-11T00:00:05Z" });
     expect(updateMock).toHaveBeenCalledWith({
       payment_status: "confirmed",

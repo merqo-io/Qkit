@@ -101,7 +101,7 @@ describe("getWalkupMenu", () => {
     expect(res?.paymentKind).toBe("paynow");
   });
 
-  it("reports expectsPayment=true for the minimal {kind} marker the paykit cutover now stores", async () => {
+  it("reports expectsPayment=true for the minimal {kind} marker the PayKit cutover now stores", async () => {
     fromMock.mockReturnValue(
       chain({
         data: {
