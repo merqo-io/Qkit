@@ -133,7 +133,7 @@ export function CustomerScreenButton({
       size={size}
       className={cn(
         iconOnly ? "rounded-lg" : "rounded-full",
-        "pointer-coarse:h-11 pointer-coarse:min-w-11",
+        "pointer-coarse:h-11 pointer-coarse:min-w-11 max-sm:h-11 max-sm:min-w-11",
       )}
       onClick={() => setOpen(true)}
       aria-label="Customer screen"

@@ -192,7 +192,7 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "The Customer screen and the live board each have their own text size control, A- and A+, with a percentage button to reset. Each screen remembers its own size on that device, so you can leave browser zoom at 100%. On the Customer screen the control sits at the top right and is faint until you hover over it or tap it.",
+      text: "The Customer screen and the live board each have their own text size. For the live board, open your account menu and choose Preferences, then Text size. The Customer screen has its own A- and A+ control with a percentage button to reset, at the top right, faint until you hover over it or tap it. Each screen remembers its own size on that device, so you can leave browser zoom at 100%.",
     },
   ],
 };

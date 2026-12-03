@@ -96,7 +96,7 @@ export function BoothToggle({
         onClick={() => onChange(!active)}
         aria-label={look.ariaLabel}
         className={cn(
-          "h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold pointer-coarse:h-11",
+          "h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold pointer-coarse:h-11 max-sm:h-11",
           look.className,
         )}
       >
