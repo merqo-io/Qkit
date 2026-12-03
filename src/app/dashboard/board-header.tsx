@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus, Settings as SettingsIcon, Store } from "lucide-react";
-import { PageHeader, ScreenSizeControl } from "@merqo/ui";
+import { PageHeader } from "@merqo/ui";
 import {
   Button,
   cn,
@@ -12,7 +12,7 @@ import {
 import { BoothToggle, type BoothView } from "./board-booths";
 import { CustomerScreenButton } from "./customer-screen-dialog";
 
-const HEADER_BUTTON = "rounded-full";
+const HEADER_BUTTON = "rounded-full max-sm:h-11 max-sm:min-w-11";
 
 function BoothHeaderControl({
   booths,
@@ -66,7 +66,7 @@ function ActiveCountPill({ idle, count }: { idle: boolean; count: number }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold",
+        "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold max-sm:h-11",
         idle ? "bg-success/10 text-success" : "bg-primary/10 text-primary",
       )}
     >
@@ -167,7 +167,6 @@ export function BoardHeader({
             </TooltipTrigger>
             <TooltipContent>Board settings</TooltipContent>
           </Tooltip>
-          <ScreenSizeControl storageKey="qkit:scale:board" />
           <ActiveCountPill idle={idle} count={visibleCount} />
         </div>
       }
