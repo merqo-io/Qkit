@@ -15,6 +15,7 @@ import { logEvent } from "@/app/actions/events";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { discountCodeInputSchema, discountErrorMessage } from "@/lib/discount";
 import { notifyVendorTelegram } from "./notify";
+import { storeReadyEmail } from "./ready-email";
 
 type Result = ActionResult<{
   orderNumber: string | null;
@@ -39,6 +40,8 @@ function messageFor(raw: string): string {
     return "This stall has served everything it had.";
   if (raw.includes("ORDER_TOO_LARGE"))
     return "That is more than this stall takes in one order. Remove a few items and try again.";
+  if (raw.includes("ORDER_BELOW_MIN"))
+    return "An item in your order is below its minimum quantity. Adjust your order and try again.";
   if (raw.includes("ORDER_BUSY"))
     return "This stall has a lot of orders waiting for payment. Try again in a minute.";
   if (raw.includes("ORDER_RATE_LIMITED"))
@@ -136,6 +139,11 @@ export async function placeOrder(
   // it can't fail a placed order.
   await logEvent("order_placed", { boothId: out.data.booth_id });
   await releaseHold(supabase, out.data.booth_id, holdSession);
+  await storeReadyEmail(parsed.data, {
+    boothId: out.data.booth_id,
+    orderNumber: out.data.order_number,
+    accessToken: out.data.access_token,
+  });
 
   if (out.data.order_number) {
     await notifyVendorTelegram(out.data.booth_id, out.data.order_number);

@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Menu and stock",
   summary:
     "Set up items, the daily item limit, basket holds and the per-order item limit.",
-  reviewed: "2026-11-23",
+  reviewed: "2026-12-01",
   uiLabels: [
     "Add item",
     "Add section",
@@ -149,6 +149,10 @@ export const article: HelpArticle = {
     {
       type: "paragraph",
       text: "Customers who go over see a message saying how many items your stall takes per order. This limit works on every plan. Orders you key in yourself on the board are not limited.",
+    },
+    {
+      type: "paragraph",
+      text: "To require a minimum of one item, such as 2 skewers, set Minimum per order on that item (2 to 20). Customers start at the minimum and cannot order fewer. It cannot be more than the item's Sold-out limit or the Max items per order.",
     },
 
     { type: "heading", level: 2, text: "What are basket holds?" },

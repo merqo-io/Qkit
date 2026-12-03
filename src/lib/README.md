@@ -49,11 +49,14 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
   `holdsApply`, `addBlock` + `addBlockMessage` (why one more of an item cannot
   go in: the item's stock, the booth's daily total, or the per-order limit,
   each told apart from "held in another basket"), and `fitCart` (cuts a basket
-  to what is available, trimming from the end). Items flagged
+  to what is available, trimming from the end), and `minShortfalls`/
+  `minUnreachable` (an item's `minOrderQty`: baskets below it, and minimums
+  stock or limits make impossible). Items flagged
   `excludeFromBoothLimit` (collected by `boothLimitExcludedIds`) are passed to
   `addBlock`/`fitCart` and skip the booth's daily total, while the per-order
   limit and the item's own stock still apply. Display and courtesy only;
   `place_order` and the cap triggers are the real limits.
+- `min-order-qty.ts` — `validateMinOrderQty`: rejects a menu-item minimum above 20, the item's sold-out limit or the booth's per-order limit before `saveMenuItems` writes.
 - `availability.test.ts` — tests parsing, each block reason and its order of
   precedence, the messages, trimming and items excluded from the booth limit.
 - `cart-storage.ts` — `saveCart`/`loadCart`/`clearCart`: persists the
@@ -169,7 +172,8 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   secret).
 - `menu-csv.ts` — `menuItemsToCsv(items)`/`csvToMenuItems(text)`/
   `optionGroupsFromCsvChoices(choices)`: the qkit-side of the menu-manager's
-  CSV bulk export/import, 10 fixed columns —
+  CSV bulk export/import (cells escaped by the shared `csvCell` after
+  `spreadsheet-text.ts`'s stricter formula guard), 10 fixed columns —
   `name,description,price,cost,available,group_name,group_type,choice_label,choice_price,choice_code`
   (`choice_code` is the choice's short code on the order ticket, at most
   `OPTION_CODE_MAX` characters; it is last so a file exported before it
@@ -313,6 +317,7 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   pending/payment-status matrix.
 - `push/` — order-ready web push: subscription schema and push-host
   allowlist, the server-side sender, and the browser subscribe helper.
+- `email/` — order-ready email: `resend.ts` (`sendEmail`, a fetch call to Resend that never throws and skips when `RESEND_API_KEY` or `RESEND_FROM` is unset) and `order-ready.ts` (`buildOrderReadyEmail`, `escapeHtml`, `sendOrderReadyEmail`, which claims the opted-in address by deleting it and sends once); see its own README.
 - `loopkit/` — `earn-offer.ts`: `getEarnOffer`, the service-role RPC behind the order page's "Earn a stamp" link.
 - `paykit/` — server-only HTTP client for paykit's `/api/v1/*` checkout API
   (vendor config upsert + full read-back, checkout create/claim/unclaim/
@@ -396,6 +401,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   events) and the fold logic for each event type.
 - `recent-orders.ts` — `getRecentOrders`/`getRecentOrdersForBooth`/
   `addRecentOrder`: customer order history in `localStorage`
+  through the shared `readStored`/`writeStored`
   (`qkit:recent-orders`, capped at 10), since unauthenticated customers have no
   server-side link between a device and its orders. A payment-required order
   is recorded at placement with its access token and no `orderNumber` (it is

@@ -41,7 +41,9 @@ through `saveMenuItems` and `saveMenuCategories`. `MenuEditor` owns grouping,
 item/section reorder, availability and duplication. Its pure ordering rules
 live in `menu-order.ts`, its drag-and-drop wrappers in `menu-sortables.tsx`
 and an item's price, cost, sold-out limit and section row in
-`menu-item-fields.tsx`, which also holds the "Counts toward booth limit" tick
+`menu-item-fields.tsx`, which also holds the "Minimum per order" field
+(`minOrderQty`, any plan; `saveMenuItems` rejects one above the item's stock or
+the booth's per-order limit) and the "Counts toward booth limit" tick
 (`excludeFromBoothLimit`, shown only with stock caps and a booth daily limit,
 and stripped on save without stock caps); `OptionGroupsEditor`
 owns choices, prices, costs and allergens. These are the exclusive application
@@ -131,7 +133,7 @@ Booth creation, menu item and option-group caps follow the cached tier (free: 1 
 - `pickup-kiosk-link.tsx` — `PickupKioskLink({ boothId })`: the booth form's kiosk URL (`/order/{boothId}/pickup`) with "Open kiosk" and "Copy link", shown when the self-checkout pickup switch is on for a saved booth.
 - `more-settings.tsx` — `MoreSettings`: the collapsed disclosure on the edit page that holds everything below the short top block.
 - `use-payment-deep-link.ts` — `usePaymentDeepLink(isEdit, moreOpen, setOpen)`: opens More settings and scrolls to the Payment card when the page is reached with `#payment`.
-- `booth-form.tsx` (Save booth and `menu-manager.tsx` Save menu use the shared `AsyncSubmitButton`) holds the `BoothForm` state and unsaved-changes guard. Create mode renders only Name & photo and Hours & availability (every other field is still held in state and submitted with its default). Edit mode adds a "More settings" disclosure (collapsed, `aria-expanded`, content kept mounted but `hidden`) holding Order flow, Limits, Menu, Payment, Printing, Pickup and Social links. It opens on a native invalid event from a control inside it, or when `useBoothSave`'s `onInvalid` reports a Zod issue outside name, image, hours and open state. The danger zone stays outside it. On an existing booth, opening the page with `#payment` expands More settings and scrolls to the Payment card; the dashboard setup checklist links there.
+- `booth-form.tsx` (Save booth and `menu-manager.tsx` Save menu use the shared `AsyncSubmitButton`) holds the `BoothForm` state and unsaved-changes guard. Create mode renders only Name & photo and Hours & availability (every other field is still held in state and submitted with its default). Edit mode adds a "More settings" disclosure (collapsed, `aria-expanded`, content kept mounted but `hidden`) holding Order flow, Limits, Printing, Pickup, Menu, Payment and Social links as two hand-balanced columns (`data-settings-column`): left "operations" = running the booth (Order flow, Limits, Printing, Pickup), right "customer" = customer-facing and payment (Menu, Payment, Social links). A new card goes in the column matching its topic and the columns' card counts stay within one, otherwise rebalance; a DOM test enforces this. It opens on a native invalid event from a control inside it, or when `useBoothSave`'s `onInvalid` reports a Zod issue outside name, image, hours and open state. The danger zone stays outside it. On an existing booth, opening the page with `#payment` expands More settings and scrolls to the Payment card; the dashboard setup checklist links there.
   `use-booth-save.ts` owns `useBoothSave` (Zod parse, image commit,
   `saveBooth`, then `router.replace` with a 12 s hard-navigation fallback so a stalled next page never leaves "Saving..." stuck) and `useBoothDelete`. `use-booth-save.dom.test.tsx` tests the fallback. `booth-limits-section.tsx` renders the
   Limits card (daily item limit, per-order limit, Start new service with a one-line explainer, shown when a daily or per-item Sold-out limit is saved) and
@@ -155,6 +157,6 @@ Booth creation, menu item and option-group caps follow the cached tier (free: 1 
   saves it with `saveModifierGroups` before the items, and re-expands linked
   item copies as the library is edited.
 
-`close-booth-control.tsx` pauses a booth through the shared `ConfirmDialog` (`hideConfirm`, with the hold-to-pause button as its `body`). `menu-manager.tsx` titles the page with the shared `PageHeader` (the CSV help tooltip sits in the title, the import and export buttons are its action). The booth picker in `../customer-screen-dialog.tsx` is the shared `RadioGroup`, and its icon-only trigger shows the words "Customer screen" on touch screens.
+`close-booth-control.tsx` pauses a booth through the shared `ConfirmDialog` (`hideConfirm`, with the hold-to-pause button as its `body`). `menu-manager.tsx` exports its CSV with the shared `downloadCsv` and titles the page with the shared `PageHeader` (the CSV help tooltip sits in the title, the import and export buttons are its action). The booth picker in `../customer-screen-dialog.tsx` is the shared `RadioGroup`, and its icon-only trigger shows the words "Customer screen" on touch screens.
 
 The confirm dialog in `booth-danger-zone.tsx`, the row menu in `menu-item-row.tsx` (capped to the available height, scrolls) and the toggle groups in `option-groups-editor.tsx` use the `AlertDialog*`, `DropdownMenu*` and `ToggleGroup*` primitives from `@merqo/ui/primitives`.
