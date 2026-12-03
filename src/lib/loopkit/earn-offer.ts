@@ -25,6 +25,9 @@ type LoopkitEarnSchema = {
 const offerSchema = z.object({
   enabled: z.boolean(),
   program_name: z.string().max(200).optional(),
+  reward_label: z.string().max(200).optional(),
+  stamps_goal: z.number().int().positive().max(1000).optional(),
+  stamps_per_order: z.number().int().positive().max(1000).optional(),
 });
 
 export type EarnOffer = z.infer<typeof offerSchema>;

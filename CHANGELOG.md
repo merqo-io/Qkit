@@ -6,11 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Help: "Running a service" now explains how to use a second phone or tablet as a kitchen display (the live board already syncs orders and status changes across signed-in devices in real time).
+
 ### Security
 
 - Patched transitive `minimatch` (dependabot #83, #89) by overriding the vulnerable 10.x copy to 11.0.8 or later.
 
 ### Fixed
+
+- Deploy docs: corrected the claim that Production domain auto-assign is disabled. It is enabled, so `staging` -> `main` merges go live on `qkit.merqo.io` without a manual promote; the manual promote and rollback steps are kept for Staged deployments.
 
 - Live board header: removed the duplicate A-/100%/A+ text size control (the account menu's Preferences > Text size still sets it) and gave the remaining controls 44px-tall tap targets on phones.
 - Allergen icons on customer menu cards have a 44px tap target on touch screens; the icon size and desktop layout are unchanged.
@@ -19,6 +25,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Order page: the LoopKit stamp offer is now a full-width card with a "Collect your stamp" button instead of a small link, and shows the goal and reward (for example "8 stamps = Free kopi") when LoopKit provides them.
 - App shell: toasts use the shared `@merqo/ui` Toaster, and the site now sets `metadataBase`, Open Graph and Twitter tags with a generated share image; `/` and `/about` have their own title and description.
 
 ## [0.11.0] - 2026-12-03

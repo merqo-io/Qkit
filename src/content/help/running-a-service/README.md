@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The "Running a service" user-guide article: work the live board, log walk-up orders, restart the count and show the TV screen.
+The "Running a service" user-guide article: work the live board, log walk-up orders, restart the count, use a second kitchen screen and show the TV screen.
 
 ## Contents
 
