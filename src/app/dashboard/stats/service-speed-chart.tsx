@@ -55,7 +55,7 @@ export function ServiceSpeedChart({
         >
           <XAxis
             dataKey="t"
-            tick={{ fontSize: 11 }}
+            tick={{ fontSize: "0.6875rem" }}
             tickLine={false}
             axisLine={false}
             minTickGap={28}
@@ -65,7 +65,7 @@ export function ServiceSpeedChart({
           <YAxis
             yAxisId="wait"
             width={44}
-            tick={{ fontSize: 11 }}
+            tick={{ fontSize: "0.6875rem" }}
             tickLine={false}
             axisLine={false}
             tickFormatter={(v) => fmtWait(Number(v))}

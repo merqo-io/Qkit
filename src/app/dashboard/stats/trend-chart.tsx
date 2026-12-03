@@ -60,7 +60,7 @@ export function TrendChart({
           </defs>
           <XAxis
             dataKey="t"
-            tick={{ fontSize: 11 }}
+            tick={{ fontSize: "0.6875rem" }}
             tickLine={false}
             axisLine={false}
             minTickGap={28}
@@ -69,7 +69,7 @@ export function TrendChart({
           />
           <YAxis
             width={44}
-            tick={{ fontSize: 11 }}
+            tick={{ fontSize: "0.6875rem" }}
             tickLine={false}
             axisLine={false}
             tickFormatter={(v) => formatMoneyCompact(Number(v))}
