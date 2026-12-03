@@ -176,7 +176,7 @@ export default async function AdminFeedbackPage() {
       {/* ── Hero: vendor NPS (qkit's own loyalty metric) ─────────────────── */}
       <Ticket as="section" shadow="none" className="fade-rise bg-card">
         <div className="px-6 pt-8 pb-5">
-          <p className={EYEBROW_CLASS}>Vendor NPS · how vendors rate qkit</p>
+          <p className={EYEBROW_CLASS}>Vendor NPS · how vendors rate QKit</p>
           <div className="mt-2 flex items-end gap-3">
             <span className="font-display text-6xl font-semibold leading-none">
               {nps.score ?? "-"}

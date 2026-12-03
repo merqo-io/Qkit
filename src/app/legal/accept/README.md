@@ -4,7 +4,7 @@
 
 The legal-acceptance interstitial a signed-in vendor is redirected to when
 their accepted terms/privacy versions are behind `@merqo/ui`'s
-`LEGAL_VERSIONS`. qkit owns no acceptance record — merqo does — so this
+`LEGAL_VERSIONS`. QKit owns no acceptance record — merqo does — so this
 folder's job is entirely to collect the vendor's consent and forward it.
 
 ## Contents

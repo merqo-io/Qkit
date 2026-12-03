@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Checkbox } from "@merqo/ui/primitives";
 
@@ -20,12 +21,15 @@ export function MenuItemAllergens({
   onToggleOpen,
   onToggleAllergen,
 }: Props) {
+  const panelId = useId();
   return (
     <div>
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={onToggleOpen}
+          aria-expanded={isOpen}
+          aria-controls={panelId}
           className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground [@media(pointer:coarse)]:min-h-11"
         >
           {isOpen ? (
@@ -49,7 +53,7 @@ export function MenuItemAllergens({
         )}
       </div>
       {isOpen && (
-        <div className="mt-2 space-y-1.5">
+        <div id={panelId} className="mt-2 space-y-1.5">
           <p className="text-xs text-muted-foreground">
             Allergens always present in this item, regardless of customization.
           </p>

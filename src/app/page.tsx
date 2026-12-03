@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@merqo/ui/primitives";
 
@@ -24,6 +25,12 @@ import { createServerClient } from "@/lib/supabase/server";
 import { CONTAINER } from "@/components/landing/rhythm";
 
 export const revalidate = 0;
+
+export const metadata: Metadata = {
+  title: { absolute: "QKit | Take orders, not queues" },
+  description:
+    "Customers scan your QR or open your link, order and pay by PayNow. You run every order from one live board.",
+};
 
 const PRICING = {
   pilotLine:
@@ -57,7 +64,7 @@ const FAQ: FaqRow[] = [
   },
   {
     q: "Can I take PayNow?",
-    a: "Yes. The customer pays in their banking app and marks the order as paid. The ticket then says to check the payment, and it only counts as paid once you confirm it. The money goes to your own account and qkit never holds it. Online card payment is not available.",
+    a: "Yes. The customer pays in their banking app and marks the order as paid. The ticket then says to check the payment, and it only counts as paid once you confirm it. The money goes to your own account and QKit never holds it. Online card payment is not available.",
   },
 ];
 

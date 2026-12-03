@@ -30,7 +30,7 @@ export default function HelpIndexPage() {
           className="mb-0"
           description={
             <p className="max-w-xl leading-relaxed">
-              Step-by-step answers for running your stall on qkit. Search, or
+              Step-by-step answers for running your stall on QKit. Search, or
               pick a topic below. Press / to jump to search.
             </p>
           }

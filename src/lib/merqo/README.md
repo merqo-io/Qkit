@@ -2,7 +2,7 @@
 
 ## Purpose
 
-qkit's dealings with merqo, the hub: bearer auth for the merqo-to-kit routes,
+QKit's dealings with merqo, the hub: bearer auth for the merqo-to-kit routes,
 fleet metrics, entitlement contract, vendor status, activity and profile, support
 messages, and the kit-to-merqo notify calls.
 
@@ -25,7 +25,7 @@ notifyRef)`/`notifyCustomer(vendorId, notifyRef, message)`/
   `POST /api/merqo/notify-vendor` endpoints (bearer `MERQO_CUSTOMER_SECRET`,
   `AbortSignal.timeout(3000)`) — the first **kit → merqo** HTTP direction in
   this codebase (every other cross-kit call flows merqo → kit).
-  `notifyVendor` is the Phase A2 replacement for qkit's own now-retired
+  `notifyVendor` is the Phase A2 replacement for QKit's own now-retired
   Telegram bot (`placeOrder`'s vendor order-alert call — see
   `docs/superpowers/specs/2026-08-16-vendor-telegram-connect-design.md`).
   All three fail closed: `mintCustomerConnectToken` Zod-validates the response
@@ -33,17 +33,17 @@ notifyRef)`/`notifyCustomer(vendorId, notifyRef, message)`/
   `notifyCustomer`/`notifyVendor` catch + log and never throw, same
   fail-closed philosophy as `fetchEarnConfig` in `earn-link.tsx`. All three
   share one `merqoFetch` helper for the bearer-auth/timeout mechanics.
-- `entitlement-contract.ts`, `entitlementPayloadSchema`, the verbatim wire contract for Merqo's entitlement push (kit, tier, founder, stats window, Event Pass window, expiry, `issued_at`).
+- `entitlement-contract.ts`, `entitlementPayloadSchema`, the verbatim wire contract for merqo's entitlement push (kit, tier, founder, stats window, Event Pass window, expiry, `issued_at`).
 - `metrics.test.ts` — tests the metrics aggregation against synthetic
   vendor/booth/order/payment fixtures.
-- `metrics.ts` — `computeMerqoMetrics`: qkit's own business metrics
+- `metrics.ts` — `computeMerqoMetrics`: QKit's own business metrics
   (revenue/GMV, active vendors, weekly order deltas, signups, plan mix,
   activation funnel) built on top of
   `admin-stats.ts`'s `summarizeVendors`/`activationFunnel`.
 - `support.ts` — `submitSupportMessage`: cross-schema RPC wrapper
   calling merqo's `submit_support_message` (`supabase.schema("merqo").rpc(...)`)
   so a vendor's Get-help message lands in the shared cross-kit
-  `merqo.support_messages` inbox — qkit's own local `support_messages`
+  `merqo.support_messages` inbox — QKit's own local `support_messages`
   table was dropped (migration `0073`) once every reader/writer converged.
   Also exports `MerqoSupportMessagesSchema`, the hand-written mirror of that
   table's row shape shared by every admin page/route that reads it (each

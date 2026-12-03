@@ -95,7 +95,7 @@ export function VendorShowcase({
           id="vendor-showcase-heading"
           className="font-display text-center text-[clamp(20px,2.4vw,26px)] font-semibold tracking-[-0.01em]"
         >
-          Vendors on qkit
+          Vendors on QKit
         </h2>
         {mode === "row" ? (
           <ul className="mt-6 flex flex-wrap justify-center gap-3">

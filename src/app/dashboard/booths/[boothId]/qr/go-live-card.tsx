@@ -42,7 +42,7 @@ const PAYMENT_LINK_TEXT: Record<Exclude<PaymentStep, "checking">, string> = {
   ready: "Change payment",
   off: "Change payment",
   missing: "Set up payment",
-  unknown: "Check payment in paykit",
+  unknown: "Check payment in PayKit",
 };
 
 /**

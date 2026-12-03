@@ -49,7 +49,7 @@ selected, onToggleSelect })`. Item options start expanded, not collapsed behind
   rest: the
   vendor dashboard's live order ticket — status/payment badges (plus a
   "Print failed" badge, `PrintBadge`, when `order.print_status === "failed"`
-  — silent for `queued`/`sent`/`printed`/`not_required`, set via printkit's
+  — silent for `queued`/`sent`/`printed`/`not_required`, set via PrintKit's
   `POST /api/printkit/print-status` callback — and a
   "Walk-up" badge when `order.source === "walkup"`, staff-entered orders vs.
   the default QR-placed ones — `PaymentBadge`/`PrintBadge`/the inline
@@ -149,12 +149,12 @@ selected, onToggleSelect })`. Item options start expanded, not collapsed behind
   cancelled), shared by the dashboard board and the customer status page.
   Thin wrapper around `@merqo/ui`'s shared `StatusBadge` (extracted from this
   file, the chosen design target over other kits' plain shadcn `Badge` uses)
-  — keeps qkit's own `STATUS_CONFIG` label/colour map, passed through as the
+  — keeps QKit's own `STATUS_CONFIG` label/colour map, passed through as the
   `config` prop; same rendered markup as before.
   `awaitingArrival` relabels pending "Not here yet" (same colours) for a
   booth that waits for the customer's "I'm here" tap.
 - `payment-proof-viewer.dom.test.tsx` — RTL tests for `PaymentProofViewer`:
-  the photo, no hint when paykit reports none, the amount-match and
+  the photo, no hint when PayKit reports none, the amount-match and
   could-not-confirm hints, both duplicate warnings (a numbered order, with
   its day when it is from an earlier day, or "another payment"), "No payment
   screenshot on file", a failing action, and
@@ -164,18 +164,18 @@ selected, onToggleSelect })`. Item options start expanded, not collapsed behind
 expectedAmountCents })`: `"use client"`, dynamically imported
   (`order-card-parts.tsx`'s `ProofReview`) so it loads only for a card
   the vendor opens. On mount it makes one call, `getOrderPaymentProof`
-  (`@/app/dashboard/payment-evidence-actions`), which answers from paykit, or
-  from qkit's own bucket for an order claimed before screenshots moved.
+  (`@/app/dashboard/payment-evidence-actions`), which answers from PayKit, or
+  from QKit's own bucket for an order claimed before screenshots moved.
   Renders nothing until it answers, then the photo plus a duplicate warning
   ("This photo was already used for order #N", where N is the number on that
   order's board card, plus "on 1 Oct" when the order is from an earlier day;
-  or "for another payment" when paykit names one this board cannot), or "No
+  or "for another payment" when PayKit names one this board cannot), or "No
   payment screenshot on file"
   when there is none. The amount hint ("Amount matches $X.XX. Verify payment
   in your payment app." or "Couldn't confirm the amount, check manually") is
-  paykit's reading: paykit reads the photo on its server just after the
-  claim. When paykit has no reading (the photo could not be read, or an
-  order from before the move) no amount hint is shown. Nothing in qkit reads
+  PayKit's reading: PayKit reads the photo on its server just after the
+  claim. When PayKit has no reading (the photo could not be read, or an
+  order from before the move) no amount hint is shown. Nothing in QKit reads
   the photo: there is no OCR, no worker and no Tesseract here any more. Both
   hints only inform the vendor's own check and never confirm a payment.
 
@@ -185,7 +185,7 @@ expectedAmountCents })`: `"use client"`, dynamically imported
 
 [components](../README.md)
 
-`order-card-parts.tsx` shows "View payment proof" for every claimed, non-cancelled order. It no longer looks at `order.payment_proof_path`: paykit holds the screenshot, so the order row cannot say whether one exists and the viewer finds out when opened.
+`order-card-parts.tsx` shows "View payment proof" for every claimed, non-cancelled order. It no longer looks at `order.payment_proof_path`: PayKit holds the screenshot, so the order row cannot say whether one exists and the viewer finds out when opened.
 
 `order-card.dom.test.tsx` also asserts that the ticket actions (`Mark Ready`, `Mark Picked Up`) are real named buttons and that no button on the card lacks an accessible name.
 

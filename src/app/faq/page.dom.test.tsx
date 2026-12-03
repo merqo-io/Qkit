@@ -38,12 +38,12 @@ describe("FaqRoute", () => {
     }
   });
 
-  it("uses the paykit PayNow answer", async () => {
+  it("uses the PayKit PayNow answer", async () => {
     getUser.mockResolvedValue({ data: { user: null } });
     render(await FaqRoute());
 
     expect(
-      screen.getByText(/^Yes, through paykit, a separate Merqo app/),
+      screen.getByText(/^Yes, through PayKit, a separate merqo app/),
     ).toBeInTheDocument();
   });
 
@@ -70,7 +70,7 @@ describe("FaqRoute", () => {
       "href",
       "/dashboard",
     );
-    expect(screen.getByText("a Merqo kit")).toBeInTheDocument();
+    expect(screen.getByText("a merqo kit")).toBeInTheDocument();
   });
 
   it("keeps the copy free of prices, plan names, readiness claims and dashes", () => {

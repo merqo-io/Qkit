@@ -410,16 +410,16 @@ describe("RealtimeOrderBoard phone section switcher", () => {
       { wrapper: TooltipProvider },
     );
     expect(
-      screen.getByRole("button", { name: "Incoming (2)" }),
+      screen.getByRole("radio", { name: "Incoming (2)" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /start all/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Preparing (1)" }),
+      screen.getByRole("radio", { name: "Preparing (1)" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Ready (0)" }),
+      screen.getByRole("radio", { name: "Ready (0)" }),
     ).toBeInTheDocument();
   });
 
@@ -432,12 +432,10 @@ describe("RealtimeOrderBoard phone section switcher", () => {
       />,
       { wrapper: TooltipProvider },
     );
+    expect(screen.getByRole("radio", { name: "Incoming (1)" })).toBeChecked();
     expect(
-      screen.getByRole("button", { name: "Incoming (1)" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(
-      screen.getByRole("button", { name: "Preparing (1)" }),
-    ).toHaveAttribute("aria-pressed", "false");
+      screen.getByRole("radio", { name: "Preparing (1)" }),
+    ).not.toBeChecked();
   });
 
   it("switches which section a phone shows", async () => {
@@ -450,10 +448,8 @@ describe("RealtimeOrderBoard phone section switcher", () => {
       />,
       { wrapper: TooltipProvider },
     );
-    await user.click(screen.getByRole("button", { name: "Preparing (1)" }));
-    expect(
-      screen.getByRole("button", { name: "Preparing (1)" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("radio", { name: "Preparing (1)" }));
+    expect(screen.getByRole("radio", { name: "Preparing (1)" })).toBeChecked();
   });
 
   it("keeps all three sections on offer when only one has orders", () => {
@@ -465,8 +461,10 @@ describe("RealtimeOrderBoard phone section switcher", () => {
       />,
       { wrapper: TooltipProvider },
     );
-    const group = screen.getByRole("group", { name: "Which orders to show" });
-    expect(within(group).getAllByRole("button")).toHaveLength(3);
+    const group = screen.getByRole("radiogroup", {
+      name: "Which orders to show",
+    });
+    expect(within(group).getAllByRole("radio")).toHaveLength(3);
   });
 });
 
@@ -1686,8 +1684,10 @@ describe("RealtimeOrderBoard Ready column on", () => {
 
   it("keeps the phone switcher at three tabs", () => {
     renderBoard([order({ id: "o1", status: "ready" })], true);
-    const group = screen.getByRole("group", { name: "Which orders to show" });
-    expect(within(group).getAllByRole("button")).toHaveLength(3);
+    const group = screen.getByRole("radiogroup", {
+      name: "Which orders to show",
+    });
+    expect(within(group).getAllByRole("radio")).toHaveLength(3);
   });
 });
 
@@ -1721,10 +1721,12 @@ describe("RealtimeOrderBoard Ready column off (default)", () => {
 
   it("offers two phone tabs, with ready orders counted under Preparing", () => {
     renderBoard([order({ id: "o1", status: "ready" })]);
-    const group = screen.getByRole("group", { name: "Which orders to show" });
-    expect(within(group).getAllByRole("button")).toHaveLength(2);
+    const group = screen.getByRole("radiogroup", {
+      name: "Which orders to show",
+    });
+    expect(within(group).getAllByRole("radio")).toHaveLength(2);
     expect(
-      within(group).getByRole("button", { name: "Preparing (1)" }),
+      within(group).getByRole("radio", { name: "Preparing (1)" }),
     ).toBeInTheDocument();
   });
 

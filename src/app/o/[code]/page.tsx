@@ -1,5 +1,6 @@
 import { cache } from "react";
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import { z } from "zod";
 // eslint-disable-next-line no-restricted-imports -- anonymous customer flow; the order token or booth id is the credential
 import { createServerClient, createServiceClient } from "@/lib/supabase/server";
@@ -121,11 +122,15 @@ const fetchBoothForOrder = cache(async (code: string) => {
   return supabase.rpc("get_booth_for_order", { p_short_code: code });
 });
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: Props,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const { code } = await params;
   const { data, error } = await fetchBoothForOrder(code);
   const parsed = boothForOrder.safeParse(data);
-  return { title: !error && parsed.success ? parsed.data.name : "Order" };
+  const title = !error && parsed.success ? parsed.data.name : "Order";
+  return pageMetadata({ title }, parent);
 }
 
 export default async function OrderEntryPage({ params }: Props) {

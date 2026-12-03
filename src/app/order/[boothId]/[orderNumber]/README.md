@@ -1,6 +1,6 @@
 # [orderNumber]
 
-Printing policy (2026-10-27): placement and payment claims never queue labels. Confirmed payments queue after the local payment mirror is written; non-payment orders queue after vendor Start. The helper rechecks current status and printing opt-in. Migration `0107` makes new printing-enabled non-payment orders wait for Start, including walk-ups. Customer arrival records `confirmed` fulfillment on these booths so Start stays available. Printkit deduplicates by order UUID. See `docs/meta/2026-10-27-printing-stage-gate.md`.
+Printing policy (2026-10-27): placement and payment claims never queue labels. Confirmed payments queue after the local payment mirror is written; non-payment orders queue after vendor Start. The helper rechecks current status and printing opt-in. Migration `0107` makes new printing-enabled non-payment orders wait for Start, including walk-ups. Customer arrival records `confirmed` fulfillment on these booths so Start stays available. PrintKit deduplicates by order UUID. See `docs/meta/2026-10-27-printing-stage-gate.md`.
 
 ## Purpose
 
@@ -36,7 +36,7 @@ surfaces a loyalty "earn a stamp" link once the order completes.
   ("Order changed") and update-error paths.
 - `earn-link.tsx` — `EarnLink({ orderId, vendorId, loopkitBaseUrl })` (async
   server component): asks `getEarnOffer` (`@/lib/loopkit/earn-offer`, a
-  service-role RPC on loopkit's `qkit_earn_offer`, failing closed to
+  service-role RPC on LoopKit's `qkit_earn_offer`, failing closed to
   `{ enabled: false }`) whether the vendor offers stamps, and renders an
   "Earn a stamp" link to `loopkit/earn?order=<id>` only when enabled. No fallback host: with `NEXT_PUBLIC_LOOPKIT_URL` unset it renders
   nothing and asks nothing.
@@ -116,15 +116,15 @@ subscription)`: saves the customer's web push subscription for the
   a finished order's header stamp already gives the placed time.
 - `order-status-copy.ts` — the status headlines and details, and the stale-connection notice.
 - `order-status-parts.tsx` — `StageTrack`, `StatusHeadline`, `WaitEstimate` and `ReadyAlerts`, the poller's presentational pieces.
-- `use-ready-alert.ts` — `useReadyAlert`: popup, chime and title flash when the order turns ready.
+- `use-ready-alert.ts` — `useReadyAlert`: popup, vibration, chime and title flash when the order turns ready.
 - `order-status-poller.dom.test.tsx` — RTL tests covering the poll loop,
   status transitions, the ready-state alert/notification/title-flash paths,
   and the enable-alerts permission flow.
 - `page.tsx` — `OrderStatusPage` (route entry, `revalidate=0`). Renders the
-  "Powered by Merqo" line for Free vendors (`showPoweredByMerqo`, hidden on any
+  "Powered by merqo" line for Free vendors (`showPoweredByMerqo`, hidden on any
   failure). A priced,
   live order with `payment_status = not_required` (the booth takes no payment
-  through qkit) shows "Pay at the counter when you collect." under its total. `resolveStaleView`
+  through QKit) shows "Pay at the counter when you collect." under its total. `resolveStaleView`
   (wrapping `isStaleOrderView` in `@/lib/orders`, kept out of the component body
   because reading the clock during render trips `react-hooks/purity`) flags a
   view of an order placed more than `STALE_ORDER_VIEW_HOURS` ago: a repeat
@@ -222,7 +222,7 @@ subscription)`: saves the customer's web push subscription for the
   "Payment sent. The stall is checking it." with a "Tapped by
   mistake? Undo" button (`unclaimPayment`) — any other status renders
   nothing rather than throwing, defensively. The customer pays on
-  paykit's own page, reached through `../pay`; nothing here claims.
+  PayKit's own page, reached through `../pay`; nothing here claims.
 - `pay-panel.dom.test.tsx` — RTL tests for the claimed/undo/confirmed/
   not-required states.
 - `finalize-paid-order.ts` — **not** a `"use server"` file (same reason as
@@ -230,12 +230,12 @@ subscription)`: saves the customer's web push subscription for the
   order half of a payment: assign the number (`qkit.assign_order_number`,
   which returns an existing one), alert the vendor, write
   the `orders.payment_status` mirror, then print only for confirmed payment. Called by `loadPreClaimContext` here (the customer's return from
-  paykit's pay page) and by the paykit callback route (`src/app/api/paykit/payment-status/route.ts`),
+  PayKit's pay page) and by the PayKit callback route (`src/app/api/paykit/payment-status/route.ts`),
   usually for the same order at the same moment, so it is built to run twice:
   the vendor alert is sent only by the run the limiter allows
   (`paid-order-alert:<orderId>`, once per clock hour, the longest window the
   limiter's cleanup keeps), and the print job relies on
-  printkit keeping one job per order. `writePaidMirror(supabase, orderId,
+  PrintKit keeping one job per order. `writePaidMirror(supabase, orderId,
 payment)` moves the mirror forward only (`claimed` never overwrites
   `confirmed`), sets `paid_at` on `confirmed`, and still records a screenshot
   when the order is already further along.
@@ -245,38 +245,38 @@ payment)` moves the mirror forward only (`claimed` never overwrites
 - `loadPreClaimContext` and `unclaimPayment` use `rateLimitStrict` (fail closed); `getPaymentStatus` polling stays fail-open.
 - `payment-actions.ts` — service-client server actions: `getPaymentStatus`
   (read-only poll of the local `orders.payment_status` mirror — cheaper than
-  round-tripping paykit every 5s; rate-limited per token, 30/60s — a holder
+  round-tripping PayKit every 5s; rate-limited per token, 30/60s — a holder
   of a valid token can't be brute-forced but could script polling past the
   page's own 5s cadence to amplify DB load), `loadPreClaimContext(boothId,
   token, origin)` (the pay step for a payment-required order that has no
   `order_number` yet; rate-limited per `boothId:token`, 20/60s, because it
-  makes a real outbound `createCheckout` call to paykit on every invocation).
-  It asks paykit for a checkout with `returnUrl` (`<origin>/order/<booth>/
+  makes a real outbound `createCheckout` call to PayKit on every invocation).
+  It asks PayKit for a checkout with `returnUrl` (`<origin>/order/<booth>/
   pay?t=<token>`), the booth name as `title` and `expiresAt` from
   `paymentDeadline(order.created_at)` (so every reload sends the same
   time), and answers `pay` (with
-  paykit's `pay_url`), `placed` (the order already has a number, or paykit
+  PayKit's `pay_url`), `placed` (the order already has a number, or PayKit
   says the payment is claimed or confirmed, in which case it runs
-  `finalizePaidOrder` itself so a customer who returns before paykit's
+  `finalizePaidOrder` itself so a customer who returns before PayKit's
   callback still gets a number), `cancelled`, `expired` (checked before any
   checkout is created, so an expired order mints no pay link) or
-  `unavailable` (paykit unreachable, refused the return address, gave no pay
+  `unavailable` (PayKit unreachable, refused the return address, gave no pay
   page, or numbering failed). A claimed order that never got its number is
-  finished the same way. `origin` comes from `@/lib/request-origin`; paykit
-  compares it with the origin registered for qkit, so a spoofed host gets a
+  finished the same way. `origin` comes from `@/lib/request-origin`; PayKit
+  compares it with the origin registered for QKit, so a spoofed host gets a
   refusal, not a redirect. The claim itself (screenshot and "I've paid") now
-  happens on paykit's page, so there is no `claimPayment`. `unclaimPayment` is unchanged (still `(boothId, orderNumber,
+  happens on PayKit's page, so there is no `claimPayment`. `unclaimPayment` is unchanged (still `(boothId, orderNumber,
 token)`, only ever runs post-claim when a number already exists): the
   "Tapped by mistake? Undo" companion, same rate-limit/lookup shape;
-  finds the same paykit transaction through `transactionIdForOrder` (`@/lib/paykit/transaction-for-order`, which looks it up by the order's id, and passes `paymentDeadline(created_at)` in case it has to create) — there's no
+  finds the same PayKit transaction through `transactionIdForOrder` (`@/lib/paykit/transaction-for-order`, which looks it up by the order's id, and passes `paymentDeadline(created_at)` in case it has to create) — there's no
   stored transaction id — then calls `unclaimCheckout`, idempotent on
   already-`pending` and refusing to revert a `confirmed` transaction, which
-  paykit enforces itself and this mirrors with a fast local pre-check).
-  paykit is authoritative for whether the claim/unclaim itself succeeded; a
+  PayKit enforces itself and this mirrors with a fast local pre-check).
+  PayKit is authoritative for whether the claim/unclaim itself succeeded; a
   failed local mirror write still reports success to the customer.
 - `payment-actions.test.ts` — unit tests for `loadPreClaimContext` (the
-  return address and title sent to paykit, a long booth name cut to 120, each
-  `unavailable` cause, a payment claimed or confirmed on paykit numbering the
+  return address and title sent to PayKit, a long booth name cut to 120, each
+  `unavailable` cause, a payment claimed or confirmed on PayKit numbering the
   order with one vendor alert, a failed numbering changing nothing, the
   numbered, cancelled, expired and rate-limited branches), `unclaimPayment`
   and `getPaymentStatus`.
@@ -327,8 +327,8 @@ Past that gate, `page.tsx` composes `OrderStatusPoller` (polls
 `status-actions.ts`) and `PayPanel` (polls/mutates via `payment-actions.ts`)
 — both bypass RLS via the service client since the customer is anonymous and
 the per-order `access_token` is the sole authorization. `payment-actions.ts`
-calls out to paykit's checkout API (`@/lib/paykit/client`) for the claim/
-unclaim transitions; `EarnLink` reads loopkit's earn offer over a service-role RPC,
+calls out to PayKit's checkout API (`@/lib/paykit/client`) for the claim/
+unclaim transitions; `EarnLink` reads LoopKit's earn offer over a service-role RPC,
 and `TelegramConnect` calls out to merqo's `customer-connect-token`
 endpoint (`@/lib/merqo/customer-notify`) — the first kit → merqo HTTP
 direction in this codebase. `collect-actions.ts`'s `confirmCollection` is
@@ -338,9 +338,9 @@ called from `../pickup/pickup-scanner.tsx`, the self-checkout pickup kiosk
 
 ## Shared package note
 
-The payment screenshot no longer passes through qkit. paykit's pay page
+The payment screenshot no longer passes through QKit. PayKit's pay page
 resizes it in the browser, checks type and size, and stores it with the
-transaction; qkit has no `resizeToWebp` call, no proof schema and no upload
+transaction; QKit has no `resizeToWebp` call, no proof schema and no upload
 action.
 
 Push subscription actions are gated on the booth vendor's counter ops and fail quietly for the customer when the plan does not include them.

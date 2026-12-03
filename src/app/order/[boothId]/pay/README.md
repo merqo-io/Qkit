@@ -8,12 +8,12 @@ payment-required order (see migration 0087), so `OrderForm` redirects here
 (`/order/{boothId}/pay?t={token}`) instead of to the numbered `[orderNumber]/`
 status page when `placeOrder` returns a null `orderNumber`.
 
-The customer does not pay on this route. It sends them to a page paykit
+The customer does not pay on this route. It sends them to a page PayKit
 hosts, where they see the payment code, attach a screenshot and tap "I've
-paid"; paykit then sends them back here. On that return the order is claimed
-on paykit's side, so `loadPreClaimContext` gives it its number and this page
+paid"; PayKit then sends them back here. On that return the order is claimed
+on PayKit's side, so `loadPreClaimContext` gives it its number and this page
 redirects to the numbered status page. If the customer closes the tab on
-paykit's page instead, paykit's callback (`/api/paykit/payment-status`)
+PayKit's page instead, PayKit's callback (`/api/paykit/payment-status`)
 gives the order its number anyway.
 
 ## Contents
@@ -24,7 +24,7 @@ gives the order its number anyway.
   `notFound()` when the request names no host of ours) and calls
   `loadPreClaimContext(boothId, token, origin)` (`notFound()` on null: a bad
   token, or an order that never required payment). Then, by state: `placed`
-  redirects to the numbered page, `pay` redirects to paykit's `pay_url`,
+  redirects to the numbered page, `pay` redirects to PayKit's `pay_url`,
   `cancelled` and `expired` render a closed-order notice that says not to pay,
   and `unavailable` renders "Could not open the payment page" with a "Try
   again" link back to this route.
@@ -38,9 +38,9 @@ gives the order its number anyway.
 
 Reached only via `OrderForm`'s redirect (`src/components/order/
 order-form.tsx`) when `placeOrder` returns `orderNumber: null`, and as the
-`return_url` paykit sends the customer back to. It calls `loadPreClaimContext`
-(`../[orderNumber]/payment-actions.ts`), which calls paykit's checkout API.
-`return_url` must be on the origin paykit has registered for qkit
+`return_url` PayKit sends the customer back to. It calls `loadPreClaimContext`
+(`../[orderNumber]/payment-actions.ts`), which calls PayKit's checkout API.
+`return_url` must be on the origin PayKit has registered for QKit
 (`kit_api_keys.return_origin`), so a deployment on a new origin cannot use
 this step until that is set.
 

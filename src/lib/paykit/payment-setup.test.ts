@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 
 describe("vendorPaymentSetup", () => {
-  it("asks paykit about this vendor", async () => {
+  it("asks PayKit about this vendor", async () => {
     paykitHolds({ kind: "paynow", payeeName: "Cart" });
 
     await vendorPaymentSetup("v1");
@@ -107,7 +107,7 @@ describe("vendorPaymentSetup", () => {
     vi.mocked(getVendorConfig).mockResolvedValue({
       ok: false,
       status: null,
-      error: "Could not reach paykit",
+      error: "Could not reach PayKit",
     });
 
     expect(await vendorPaymentSetup("v1")).toEqual({ state: "unreachable" });

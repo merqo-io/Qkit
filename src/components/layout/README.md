@@ -17,7 +17,7 @@ service-worker registrar and the maintenance banner.
 - `providers.dom.test.tsx` — RTL test that `Providers` supplies `next/link`
   through `useAppLink`.
 - `providers.tsx` — `Providers({ children })`: app-wide client providers —
-  `AppLinkProvider` (hands `next/link` to every client export of `@merqo/ui`, so none needs a `LinkComponent` prop), Radix `TooltipProvider` and the `sonner` `Toaster`.
+  `AppLinkProvider` (hands `next/link` to every client export of `@merqo/ui`, so none needs a `LinkComponent` prop), Radix `TooltipProvider` and the shared `@merqo/ui` `Toaster` (theme-aware, top-right).
 - `service-worker-registrar.tsx` — `ServiceWorkerRegistrar()`: registers
   `/sw.js` (best-effort) so ready-order notifications can use
   `registration.showNotification` (required on Android Chrome) and the app

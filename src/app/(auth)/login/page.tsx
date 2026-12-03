@@ -3,329 +3,183 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
-import { Button, Input, Label } from "@merqo/ui/primitives";
-
-import { ElevatedCard } from "@merqo/ui";
-import { Wordmark } from "@/components/landing/wordmark";
-import { createClient } from "@/lib/supabase/client";
-import { useAsyncAction, navigatingAway } from "@/hooks/use-async-action";
-import { loginSchema, type LoginInput } from "@/lib/schemas";
-import { GoogleMark, InfoTooltip } from "@merqo/ui";
 import {
-  PASSWORD_REQUIREMENTS_HINT,
-  passwordErrorToast,
-} from "@/lib/weak-password";
+  AuthShell,
+  ElevatedCard,
+  LoginForm,
+  PasswordRequirementsHint,
+  navigatingAway,
+  type LoginCredentials,
+  type LoginMode,
+} from "@merqo/ui";
+import { Skeleton } from "@merqo/ui/primitives";
 
-type Mode = "signin" | "signup";
+import { Wordmark } from "@/components/landing/wordmark";
+import { loginSchema } from "@/lib/schemas";
+import { createClient } from "@/lib/supabase/client";
+import { PASSWORD_REQUIREMENTS_HINT } from "@/lib/weak-password";
+import {
+  CONNECT_ERROR,
+  mapAuthError,
+  mapAuthErrorObject,
+  validationError,
+} from "./auth-errors";
 
-function LinkErrorNotice() {
-  if (useSearchParams().get("error") !== "link") return null;
-  return (
-    <p role="alert" className="mt-4 text-sm text-destructive">
-      That link is invalid or has expired. Request a new one.
-    </p>
-  );
+const LINK_ERROR = "That link is invalid or has expired. Request a new one.";
+
+function setModeInUrl(mode: LoginMode) {
+  const url = new URL(window.location.href);
+  if (mode === "signup") url.searchParams.set("mode", "signup");
+  else url.searchParams.delete("mode");
+  window.history.replaceState(null, "", url);
 }
 
-function PasswordLabel({ showHint }: { showHint: boolean }) {
-  return (
-    <div className="flex items-center gap-1">
-      <Label
-        htmlFor="password"
-        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-      >
-        Password
-      </Label>
-      {showHint && (
-        <InfoTooltip
-          content={PASSWORD_REQUIREMENTS_HINT}
-          ariaLabel="Password requirements"
-          trigger="tap"
-        />
-      )}
-    </div>
-  );
+function validate(credentials: LoginCredentials) {
+  const parsed = loginSchema.safeParse(credentials);
+  if (parsed.success) return null;
+  return validationError(parsed.error.issues[0]?.message ?? CONNECT_ERROR);
 }
 
-function LoginForm() {
+function LoginScreen() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const supabase = createClient();
-  const [mode, setMode] = useState<Mode>(
+  const [mode, setMode] = useState<LoginMode>(
     searchParams.get("mode") === "signup" ? "signup" : "signin",
   );
-  const { pending: loading, run } = useAsyncAction();
-  // Set when we've emailed the user and are waiting on them to click a link:
-  // "signup" = confirm the new account, "reset" = choose a new password.
-  const [sent, setSent] = useState<{
-    email: string;
-    kind: "signup" | "reset";
-  } | null>(null);
-
-  const {
-    register,
-    handleSubmit,
-    getValues,
-    formState: { errors },
-  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
-
-  function signInWithGoogle() {
-    return run(async () => {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
-          queryParams: { hl: "en" },
-        },
-      });
-      if (error) toast.error(error.message);
-      // On success the browser navigates to Google; no further action here.
-    });
-  }
-
-  function onSubmit(data: LoginInput) {
-    return run(async () => {
-      if (mode === "signup") {
-        const { data: result, error } = await supabase.auth.signUp(data);
-        if (error) {
-          toast.error(passwordErrorToast(error));
-          return;
-        }
-        // Email confirmation on → no session yet. Show a "check your email" state
-        // instead of bouncing to a dashboard the user can't reach.
-        if (!result.session) {
-          setSent({ email: data.email, kind: "signup" });
-          return;
-        }
-        router.push("/dashboard");
-        router.refresh();
-        await navigatingAway();
-        return;
-      }
-
-      const { error } = await supabase.auth.signInWithPassword(data);
-      if (error) {
-        toast.error(error.message);
-        return;
-      }
-      router.push("/dashboard");
-      router.refresh();
-      await navigatingAway();
-    });
-  }
-
-  // Email a password-reset link. The link lands on /auth/callback, which
-  // establishes a recovery session and forwards to /reset-password.
-  function sendReset() {
-    const email = getValues("email");
-    const parsed = loginSchema.shape.email.safeParse(email);
-    if (!parsed.success) {
-      toast.error("Enter your email first");
-      return;
-    }
-    return run(async () => {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
-      });
-      if (error) {
-        toast.error(error.message);
-        return;
-      }
-      setSent({ email, kind: "reset" });
-    });
-  }
-
+  const [confirming, setConfirming] = useState(false);
   const isSignin = mode === "signin";
-  let submitLabel: string;
-  if (loading) submitLabel = "Please wait…";
-  else if (isSignin) submitLabel = "Sign in";
-  else submitLabel = "Create account";
 
-  if (sent) {
-    const isReset = sent.kind === "reset";
-    return (
-      <main className="min-h-screen flex items-center justify-center p-5">
-        <div className="w-full max-w-md text-center">
-          <ElevatedCard className="px-7 py-10">
-            <Link
-              href="/"
-              aria-label="qkit home"
-              className="inline-block transition-opacity hover:opacity-80"
-            >
-              <Wordmark size="lg" />
-            </Link>
-            <h1 className="font-display mt-6 text-3xl font-semibold leading-tight">
-              Check your email
-            </h1>
-            <p className="mt-3 text-sm text-muted-foreground">
-              {isReset ? (
-                <>
-                  We sent a password reset link to{" "}
-                  <span className="font-medium text-foreground">
-                    {sent.email}
-                  </span>
-                  . Open it to choose a new password.
-                </>
-              ) : (
-                <>
-                  We sent a confirmation link to{" "}
-                  <span className="font-medium text-foreground">
-                    {sent.email}
-                  </span>
-                  . Click it to activate your account, then sign in.
-                </>
-              )}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              className="mt-7 h-11 w-full rounded-xl"
-              onClick={() => {
-                setSent(null);
-                setMode("signin");
-              }}
-            >
-              Back to sign in
-            </Button>
-          </ElevatedCard>
-        </div>
-      </main>
-    );
+  function changeMode(next: LoginMode) {
+    setMode(next);
+    setConfirming(false);
+    setModeInUrl(next);
   }
+
+  async function enterDashboard() {
+    router.push("/dashboard");
+    router.refresh();
+    await navigatingAway();
+  }
+
+  async function onPasswordSignIn(credentials: LoginCredentials) {
+    const invalid = validate(credentials);
+    if (invalid) return invalid;
+    const { error } = await createClient().auth.signInWithPassword(credentials);
+    if (error) return { error };
+    await enterDashboard();
+  }
+
+  async function onPasswordSignUp(credentials: LoginCredentials) {
+    const invalid = validate(credentials);
+    if (invalid) return invalid;
+    const { data, error } = await createClient().auth.signUp(credentials);
+    if (error) return { error };
+    if (!data.session) {
+      setConfirming(true);
+      return { confirmEmail: credentials.email };
+    }
+    await enterDashboard();
+  }
+
+  async function onGoogleSignIn() {
+    const { error } = await createClient().auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: { hl: "en" },
+      },
+    });
+    if (error) return { error };
+    await navigatingAway();
+  }
+
+  async function onForgotPassword(email: string) {
+    const parsed = loginSchema.shape.email.safeParse(email);
+    if (!parsed.success) return validationError("Enter a valid email first.");
+    const { error } = await createClient().auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+    });
+    if (error) return { error };
+    return { notice: `We sent a password reset link to ${email}.` };
+  }
+
+  const heading = isSignin
+    ? {
+        title: "Welcome back",
+        subtitle: "Sign in to your vendor dashboard.",
+      }
+    : {
+        title: "Create your account",
+        subtitle: "Set up a vendor account in seconds.",
+      };
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-5">
-      <div className="w-full max-w-md">
-        {/* Brand lockup */}
-        <div className="mb-8 text-center">
-          <Link
-            href="/"
-            aria-label="qkit home"
-            className="inline-block transition-opacity hover:opacity-80"
-          >
-            <Wordmark size="xl" />
-          </Link>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Run your booth. Watch orders land live.
-          </p>
+    <AuthShell
+      wordmark={
+        <Link
+          href="/"
+          aria-label="QKit home"
+          className="inline-block transition-opacity hover:opacity-80"
+        >
+          <Wordmark size="xl" />
+        </Link>
+      }
+      tagline="Run your booth. Watch orders land live."
+      title={confirming ? "Almost there" : heading.title}
+      subtitle={confirming ? undefined : heading.subtitle}
+    >
+      <LoginForm
+        defaultMode={mode}
+        onModeChange={changeMode}
+        onPasswordSignIn={onPasswordSignIn}
+        onPasswordSignUp={onPasswordSignUp}
+        onGoogleSignIn={onGoogleSignIn}
+        onForgotPassword={onForgotPassword}
+        mapError={mapAuthError}
+        mapErrorObject={mapAuthErrorObject}
+        connectErrorMessage={CONNECT_ERROR}
+        emailRequiredMessage="Enter your email first."
+        emailPlaceholder="you@business.sg"
+        passwordLabelSlot={(mode) =>
+          mode === "signup" ? (
+            <PasswordRequirementsHint content={PASSWORD_REQUIREMENTS_HINT} />
+          ) : null
+        }
+        modeTogglePrompt={{
+          signin: "New to QKit?",
+          signup: "Already have an account?",
+        }}
+        confirmEmailTitle="Check your email"
+        initialError={
+          searchParams.get("error") === "link" ? LINK_ERROR : undefined
+        }
+      />
+    </AuthShell>
+  );
+}
+
+function LoginSkeleton() {
+  return (
+    <main
+      role="status"
+      aria-busy="true"
+      className="flex min-h-screen items-center justify-center p-5"
+    >
+      <span className="sr-only">Loading</span>
+      <div aria-hidden="true" className="w-full max-w-md">
+        <div className="mb-8 flex flex-col items-center gap-2">
+          <Skeleton className="h-9 w-28 rounded-lg" />
+          <Skeleton className="h-4 w-56 rounded" />
         </div>
-
-        <ElevatedCard>
-          <div className="px-7 pt-9 pb-8">
-            <h1 className="font-display text-3xl font-semibold leading-tight">
-              {isSignin ? "Welcome back" : "Create your account"}
-            </h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {isSignin
-                ? "Sign in to your vendor dashboard."
-                : "Set up a vendor account in seconds."}
-            </p>
-            <LinkErrorNotice />
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={signInWithGoogle}
-              disabled={loading}
-              className="mt-7 h-12 w-full gap-2.5 rounded-xl text-[0.95rem] font-medium"
-            >
-              <GoogleMark />
-              Continue with Google
-            </Button>
-
-            <div className="my-6 flex items-center gap-3">
-              <span className="h-px flex-1 bg-border" />
-              <span className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                or with email
-              </span>
-              <span className="h-px flex-1 bg-border" />
-            </div>
-
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-              <div className="space-y-2">
-                <Label
-                  htmlFor="email"
-                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                >
-                  Email
-                </Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@business.sg"
-                  className="h-11 rounded-xl"
-                  aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? "email-error" : undefined}
-                  {...register("email")}
-                />
-                {errors.email && (
-                  <p
-                    id="email-error"
-                    className="text-sm font-medium text-destructive"
-                  >
-                    {errors.email.message}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-3">
-                  <PasswordLabel showHint={!isSignin} />
-                  {isSignin && (
-                    <button
-                      type="button"
-                      onClick={sendReset}
-                      disabled={loading}
-                      className="text-xs font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-                    >
-                      Forgot password?
-                    </button>
-                  )}
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  className="h-11 rounded-xl"
-                  aria-invalid={!!errors.password}
-                  aria-describedby={
-                    errors.password ? "password-error" : undefined
-                  }
-                  {...register("password")}
-                />
-                {errors.password && (
-                  <p
-                    id="password-error"
-                    className="text-sm font-medium text-destructive"
-                  >
-                    {errors.password.message}
-                  </p>
-                )}
-              </div>
-              <Button
-                type="submit"
-                size="lg"
-                className="h-12 w-full rounded-xl text-base font-semibold"
-                disabled={loading}
-              >
-                {submitLabel}
-              </Button>
-            </form>
+        <ElevatedCard className="px-7 pt-9 pb-8">
+          <Skeleton className="h-8 w-2/3 rounded-lg" />
+          <Skeleton className="mt-3 h-4 w-3/4 rounded" />
+          <div className="mt-7 space-y-5">
+            <Skeleton className="h-12 w-full rounded-lg" />
+            <Skeleton className="h-11 w-full rounded-lg" />
+            <Skeleton className="h-11 w-full rounded-lg" />
+            <Skeleton className="h-12 w-full rounded-lg" />
           </div>
-
-          <div className="border-t" />
-          <p className="px-7 py-1 text-center text-sm text-muted-foreground">
-            {isSignin ? "New to qkit? " : "Already have an account? "}
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center rounded-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              onClick={() => setMode(isSignin ? "signup" : "signin")}
-            >
-              {isSignin ? "Create an account" : "Sign in"}
-            </button>
-          </p>
         </ElevatedCard>
       </div>
     </main>
@@ -334,8 +188,8 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={null}>
-      <LoginForm />
+    <Suspense fallback={<LoginSkeleton />}>
+      <LoginScreen />
     </Suspense>
   );
 }

@@ -41,7 +41,7 @@ beforeEach(() => {
 });
 
 describe("transactionIdForOrder", () => {
-  it("returns the transaction paykit already holds, without creating one", async () => {
+  it("returns the transaction PayKit already holds, without creating one", async () => {
     expect(await transactionIdForOrder(ARGS)).toEqual({
       ok: true,
       data: "tx1",

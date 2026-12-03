@@ -24,7 +24,7 @@ export async function turnOnBoothPayment(
   const setup = await vendorPaymentSetup(user.id);
   const marker =
     setup.state === "unreachable" ? null : paymentMarker(setupKind(setup));
-  if (!marker) return fail("Set up payment in paykit first");
+  if (!marker) return fail("Set up payment in PayKit first");
 
   const supabase = await createServerClient();
   const { data: updated, error } = await supabase

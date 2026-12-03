@@ -50,18 +50,18 @@ export function BookingStatusSection({
           htmlFor="paykit-booking-id"
           className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
         >
-          Paykit booking ID
+          PayKit booking ID
         </Label>
         <Input
           id="paykit-booking-id"
           value={value ?? ""}
           onChange={(e) => onChange(e.target.value.trim() || null)}
-          placeholder="Paste the booking ID from paykit's dashboard"
+          placeholder="Paste the booking ID from PayKit's dashboard"
           className="h-12 rounded-xl text-base"
         />
         <p className="text-sm text-muted-foreground">
           Optional. Links this booth to a deposit/balance booking you&apos;ve
-          already created in paykit, so its live payment status shows here.
+          already created in PayKit, so its live payment status shows here.
           {bookingsLink && (
             <>
               {" "}
@@ -71,7 +71,7 @@ export function BookingStatusSection({
                 rel="noopener noreferrer"
                 className="font-medium text-primary hover:underline"
               >
-                Find or create a booking in paykit →
+                Find or create a booking in PayKit →
               </a>
             </>
           )}

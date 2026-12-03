@@ -83,7 +83,7 @@ describe("PrintingSection", () => {
     expect(screen.getByRole("switch")).toBeChecked();
   });
 
-  it("asks printkit nothing until the booth has been saved", () => {
+  it("asks PrintKit nothing until the booth has been saved", () => {
     const fetchMock = respondsWith(NO_PRINTER);
     render(<PrintingSection savedEnabled value={false} onChange={vi.fn()} />);
 
@@ -106,7 +106,7 @@ describe("PrintingSection", () => {
     });
   });
 
-  it("reads this booth's status through qkit, never printkit directly", async () => {
+  it("reads this booth's status through QKit, never PrintKit directly", async () => {
     const fetchMock = respondsWith(ONLINE);
     render(
       <PrintingSection
@@ -204,13 +204,13 @@ describe("PrintingSection", () => {
 
     expect(
       screen.getByText(
-        "Save this booth first to choose its printer in printkit.",
+        "Save this booth first to choose its printer in PrintKit.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("says printkit is unreachable rather than claiming no printer, with no link", async () => {
+  it("says PrintKit is unreachable rather than claiming no printer, with no link", async () => {
     respondsWith(null);
     render(
       <PrintingSection
@@ -222,12 +222,12 @@ describe("PrintingSection", () => {
     );
 
     expect(
-      await screen.findByText(/can't reach printkit/i),
+      await screen.findByText(/can't reach PrintKit/i),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("links to the page printkit names for a booth with no printer", async () => {
+  it("links to the page PrintKit names for a booth with no printer", async () => {
     respondsWith(NO_PRINTER);
     render(
       <PrintingSection
@@ -246,7 +246,7 @@ describe("PrintingSection", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("links to the page printkit names for a booth that has a printer", async () => {
+  it("links to the page PrintKit names for a booth that has a printer", async () => {
     respondsWith(ONLINE);
     render(
       <PrintingSection
@@ -259,7 +259,7 @@ describe("PrintingSection", () => {
 
     expect(
       await screen.findByRole("link", {
-        name: "Manage this booth's printer in printkit →",
+        name: "Manage this booth's printer in PrintKit →",
       }),
     ).toHaveAttribute("href", ROW_URL);
   });
@@ -278,7 +278,7 @@ describe("PrintingSection", () => {
     expect(await screen.findByText("Printer offline")).toBeInTheDocument();
     expect(
       screen.getByRole("link", {
-        name: "Manage this booth's printer in printkit →",
+        name: "Manage this booth's printer in PrintKit →",
       }),
     ).toHaveAttribute("href", ROW_URL);
   });
@@ -301,7 +301,7 @@ describe("PrintingSection", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("builds no printkit link of its own when printkit names no page", async () => {
+  it("builds no PrintKit link of its own when PrintKit names no page", async () => {
     process.env.NEXT_PUBLIC_PRINTKIT_URL = "https://printkit.test";
     respondsWith({ reachable: true, printer: null });
     render(
@@ -319,7 +319,7 @@ describe("PrintingSection", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("links to printkit itself, not the booth's printer page, while printing is off", async () => {
+  it("links to PrintKit itself, not the booth's printer page, while printing is off", async () => {
     respondsWith(ONLINE);
     render(
       <PrintingSection
@@ -330,7 +330,7 @@ describe("PrintingSection", () => {
       />,
     );
 
-    const link = await screen.findByRole("link", { name: "Open printkit →" });
+    const link = await screen.findByRole("link", { name: "Open PrintKit →" });
     expect(link).toHaveAttribute("href", "https://printkit.test/");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -339,7 +339,7 @@ describe("PrintingSection", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows no link while printing is off and printkit names no page", async () => {
+  it("shows no link while printing is off and PrintKit names no page", async () => {
     const fetchMock = respondsWith({ reachable: true, printer: null });
     render(
       <PrintingSection
@@ -393,7 +393,7 @@ describe("PrintingSection", () => {
     });
     expect(
       screen.getByText(
-        "Save this booth first to choose its printer in printkit.",
+        "Save this booth first to choose its printer in PrintKit.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/no printer/i)).not.toBeInTheDocument();
@@ -421,7 +421,7 @@ describe("PrintingSection", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("says printing is not configured, not that printkit is down", async () => {
+  it("says printing is not configured, not that PrintKit is down", async () => {
     respondsWith({ reachable: false, configured: false, printer: null });
     render(
       <PrintingSection
@@ -435,6 +435,6 @@ describe("PrintingSection", () => {
     expect(
       await screen.findByText("Printing isn't configured yet."),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/can't reach printkit/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/can't reach PrintKit/i)).not.toBeInTheDocument();
   });
 });

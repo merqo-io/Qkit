@@ -2,17 +2,17 @@
 
 ## Purpose
 
-The dashboard's guided tours: qkit's wiring of `@merqo/ui`'s
+The dashboard's guided tours: QKit's wiring of `@merqo/ui`'s
 `DashboardTours`, and the step config it is given.
 
 ## Contents
 
-- `dashboard-tour.dom.test.tsx` — RTL tests confirming qkit wires the right
+- `dashboard-tour.dom.test.tsx` — RTL tests confirming QKit wires the right
   `tours`/`pathname`/`seenTourIds`/`onFirstSeen`/`scopeClassName` props
   through to `DashboardTours` (the tour mechanism itself is tested in the
   shared package).
 - `dashboard-tour.tsx` — `DashboardTour({ toursSeen })`: thin wiring around
-  `@merqo/ui`'s `DashboardTours` — registers qkit's per-page tours (`orders`
+  `@merqo/ui`'s `DashboardTours` — registers QKit's per-page tours (`orders`
   at `/dashboard`, `boothsTourSteps` resolved lazily via `matchMedia` at
   tour-start time; `booths` at `/dashboard/booths`), derives `seenTourIds`
   from `Object.keys(toursSeen)`, wires `markTourSeen` as `onFirstSeen`, and
@@ -52,7 +52,7 @@ The dashboard's guided tours: qkit's wiring of `@merqo/ui`'s
   into a "use server" file's import graph (`tour-actions.ts` needs the
   allowlist too), which Next.js rejects as a bundle-boundary error.
 
-Tour copy points vendors to their Merqo account for plan changes; there are no in-app upgrade steps.
+Tour copy points vendors to their merqo account for plan changes; there are no in-app upgrade steps.
 
 ## Parent
 

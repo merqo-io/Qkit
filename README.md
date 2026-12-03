@@ -1,6 +1,6 @@
-# qkit
+# QKit
 
-Vendor booth ordering for the Merqo platform. Vendors manage menus and live
+Vendor booth ordering for the merqo platform. Vendors manage menus and live
 orders; customers scan a booth QR, place an order, pay when required, and track
 pickup status.
 
@@ -17,7 +17,7 @@ The shared UI dependency is pinned to a reviewed immutable Git commit. Its
 exact archive identity is approved for package preparation in
 `pnpm-workspace.yaml`; update that permission alongside the dependency and
 lockfile when adopting a new shared UI revision. The current revision is the
-commit `5a08fd875ad6c96f096fbcb4d56ed50eb238f33e` (`v0.68.0`), which supplies the `ScreenSizeControl` (the board and queue display text size, also the account menu Text size submenu), the `PageHeader` (the dashboard page titles, including Live orders, Menu, the booth forms and the User guide), `useLeaveGuard` (the unsaved-changes prompt), the `RadioGroup` behind the customer screen's booth picker, `SegmentedControl`, `StatTile card`, `ConfirmDialog` and `TierChip` that qkit now uses in place of local copies, on top of the User guide nav icon and `tierLabel` (the stored `qkit` tier reads "Pro") from `v0.41.0`. Since `v0.39.0` it has the `PricingLadder` the plan page renders.
+commit `9182269dce6b8a1305187efe1bc75579f185e661` (`v0.70.1`), which supplies the `ScreenSizeControl` (the board and queue display text size, also the account menu Text size submenu), the `PageHeader` (the dashboard page titles, including Live orders, Menu, the booth forms and the User guide), `useLeaveGuard` (the unsaved-changes prompt), the `RadioGroup` behind the customer screen's booth picker, `SegmentedControl`, `StatTile card`, `ConfirmDialog` and `TierChip` that QKit now uses in place of local copies, on top of the User guide nav icon and `tierLabel` (the stored `qkit` tier reads "Pro") from `v0.41.0`. Since `v0.39.0` it has the `PricingLadder` the plan page renders.
 Since `v0.34.2` it treats a Next.js `redirect()` from a server
 action as navigation, so the dashboard's Sign out no longer flashes
 "NEXT_REDIRECT". Since `v0.34.0` it has `DataCollectionNotice`, the PDPA
@@ -31,7 +31,7 @@ Empty-list messages (no vendors, no menu items, no help requests and similar)
 render the shared `EmptyState` from `@merqo/ui` at `size="compact"` instead of
 hand-written dashed boxes.
 
-qkit uses Supabase, **not** templateCentral's better-auth/Drizzle data layer.
+QKit uses Supabase, **not** templateCentral's better-auth/Drizzle data layer.
 Database authorization is enforced through RLS and SQL privileges. Service-role
 operations must remain server-only and explicitly constrain their target.
 
@@ -63,13 +63,13 @@ See [.env.example](.env.example) for the full configuration contract and
 [deployment notes](docs/DEPLOY.md) for environment scoping. In particular,
 `NEXT_PUBLIC_AUTH_COOKIE_DOMAIN` is Production-only; setting `.merqo.io` on a
 preview hostname breaks authentication. Preview deployments use the staging
-Supabase project, not production (see the deployment notes). Missing Merqo legal configuration
+Supabase project, not production (see the deployment notes). Missing merqo legal configuration
 prevents signed-in vendors from passing the legal-acceptance gate.
 The `/legal/terms`, `/legal/privacy` and `/legal/accept` pages render `@merqo/ui`'s shared `LegalPage` and `AcceptTermsPage`.
 
 ## Database setup
 
-qkit uses the `qkit` schema in a shared Merqo Supabase project. Apply **all**
+QKit uses the `qkit` schema in a shared merqo Supabase project. Apply **all**
 ordered migrations through the Supabase CLI; applying only
 `0001_initial_schema.sql` does not create the current application database.
 Review the target environment and [database documentation](supabase/README.md)
@@ -81,7 +81,7 @@ creates its own fixtures and rolls them back. It also covers the customer RPC
 rate and unpaid-order caps from migration 0111; see
 [supabase/tests/README.md](supabase/tests/README.md). Customer E2E tests additionally
 need the CI auth bootstrap and coffee-cart seed; the vendor fulfillment E2E
-also needs the `e2e-merqo-stub.sql` seed. Some shared Merqo integration paths
+also needs the `e2e-merqo-stub.sql` seed. Some shared merqo integration paths
 require the sibling schema; see [E2E setup](e2e/README.md) and
 [test documentation](test/README.md).
 
@@ -112,23 +112,23 @@ function.
 | `/order/[boothId]/[orderNumber]?t=…`           | Customer           | Token-authorized order tracking                                                                                          |
 | `/order/[boothId]/display`                     | Public display     | Queue display                                                                                                            |
 | `/order/[boothId]/pickup`                      | Pickup kiosk       | Collection scanner                                                                                                       |
-| `/admin`                                       | qkit administrator | Vendor and platform administration                                                                                       |
+| `/admin`                                       | QKit administrator | Vendor and platform administration                                                                                       |
 | `/api/merqo/*`, `/api/printkit/*`, `/api/v1/*` | Integrations       | Independently authenticated endpoints                                                                                    |
 
-The public landing page `/` ends with the "Try it" story and a closing section. The story's two-device shell is the shared `DeviceStory` from `@merqo/ui`; qkit keeps the screens, reducer and copy (see `src/components/landing/journey/README.md`).
+The public landing page `/` ends with the "Try it" story and a closing section. The story's two-device shell is the shared `DeviceStory` from `@merqo/ui`; QKit keeps the screens, reducer and copy (see `src/components/landing/journey/README.md`).
 
 ## Payments and notifications
 
-Paykit owns payment configuration and transactions. qkit stores a minimal booth
+PayKit owns payment configuration and transactions. QKit stores a minimal booth
 payment marker and an order payment-status mirror. A vendor enters payment
-details in Paykit only: the booth form has a switch for whether that booth
-takes payment, names what Paykit has on file, and links to Paykit's setup
-page. qkit reads that configuration and never writes it. Customer collection, vendor
+details in PayKit only: the booth form has a switch for whether that booth
+takes payment, names what PayKit has on file, and links to PayKit's setup
+page. QKit reads that configuration and never writes it. Customer collection, vendor
 pickup and fulfillment undo never confirm or reverse payment. Completed unpaid
-orders retain an explicit payment-confirmation action. Payment actions inspect Paykit's returned
+orders retain an explicit payment-confirmation action. Payment actions inspect PayKit's returned
 state before updating that mirror; a successful HTTP response alone does not
-prove the requested transition occurred. Merqo owns shared vendor profiles, legal
-acceptance and Telegram connections; printkit owns printer integration.
+prove the requested transition occurred. merqo owns shared vendor profiles, legal
+acceptance and Telegram connections; PrintKit owns printer integration.
 
 Booth, menu and payment images upload when the vendor saves. Profile avatars
 upload on selection. Cleanup removes replaced or unreferenced uploads while
@@ -201,7 +201,7 @@ cup counters run with bounded concurrency and cannot fail the board.
 
 The admin and dashboard `not-found` pages, the reset-password form and the board empty states render the shared `NotFound`, `ResetPasswordForm` and `EmptyState`; pending Save buttons use `AsyncSubmitButton`.
 
-The public `/faq` page (`src/app/faq/`) is `@merqo/ui`'s `FaqPage` with qkit's own copy, nav and footer.
+The public `/faq` page (`src/app/faq/`) is `@merqo/ui`'s `FaqPage` with QKit's own copy, nav and footer.
 
 Dashboard destructive and clipboard actions use the shared `@merqo/ui` components: deleting a booth is a `ConfirmDialog` with a `consequence` and a `confirmPhrase` (the booth name), reversible changes offer `undoToast`, links are copied with `CopyButton`, CSV and PNG saves go through `downloadBlob` or `DownloadButton`, and the completed-orders filter is a `SearchField`.
 
@@ -209,14 +209,14 @@ Dashboard destructive and clipboard actions use the shared `@merqo/ui` component
 
 ## Lint
 
-`eslint.config.mjs` consumes the shared `@merqo/ui/eslint` preset (comment and directive hygiene, size and complexity limits, no colour literals or em dashes in `src`) and turns on `merqoNoLocalCopies()` (the `allow` list names the thin wrappers that bind qkit config) and keeps the local temporal-dead-zone `no-use-before-define` rule. `eslint.config.test.ts` asserts the key rules stay at `error`. The baseline blocks in the config list the files that exceed the size or complexity limits; the split-long-files task shrinks them. Colour literals are allowed only in `src/lib/brand.tsx` and `src/app/global-error.tsx`.
+`eslint.config.mjs` consumes the shared `@merqo/ui/eslint` preset (comment and directive hygiene, size and complexity limits, no colour literals or em dashes in `src`) and turns on `merqoNoLocalCopies()` (the `allow` list names the thin wrappers that bind QKit config) and keeps the local temporal-dead-zone `no-use-before-define` rule. `eslint.config.test.ts` asserts the key rules stay at `error`. The baseline blocks in the config list the files that exceed the size or complexity limits; the split-long-files task shrinks them. Colour literals are allowed only in `src/lib/brand.tsx` and `src/app/global-error.tsx`.
 
 Staging printing rehearsal: [candidate QA and release prerequisites](docs/meta/2026-10-27-staging-print-qa.md).
 
 ## Multi-drink label candidate
 
-Eligible orders send one label per persisted item unit to Printkit using its `label_batch` contract. Empty walk-up orders do not print; the default includes non-drink items because stored order items have no drink flag. See [the specification](docs/superpowers/specs/2026-10-29-multi-drink-labels.md) for Printkit migration/rollout order, partial failure and pending Kopitiam Cart physical verification.
+Eligible orders send one label per persisted item unit to PrintKit using its `label_batch` contract. Empty walk-up orders do not print; the default includes non-drink items because stored order items have no drink flag. See [the specification](docs/superpowers/specs/2026-10-29-multi-drink-labels.md) for PrintKit migration/rollout order, partial failure and pending Kopitiam Cart physical verification.
 
 ## Plans
 
-Merqo owns subscriptions and billing. qkit caches each vendor's tier (free, starter, qkit, plus an Event Pass window) from `POST /api/merqo/entitlement` and gates features from that cache; the app shows no prices.
+merqo owns subscriptions and billing. QKit caches each vendor's tier (free, starter, QKit, plus an Event Pass window) from `POST /api/merqo/entitlement` and gates features from that cache; the app shows no prices.

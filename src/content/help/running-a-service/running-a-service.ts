@@ -188,7 +188,7 @@ export const article: HelpArticle = {
     },
     {
       type: "tip",
-      text: "If nothing opens, your browser probably blocked the pop-up. Allow pop-ups for qkit, or use the code or link instead.",
+      text: "If nothing opens, your browser probably blocked the pop-up. Allow pop-ups for QKit, or use the code or link instead.",
     },
     {
       type: "paragraph",

@@ -119,7 +119,7 @@ export function useNewOrderAlerts({
       bumpAway();
       if (boardSettings.desktop_notify) {
         void fireNewOrderNotification(
-          boothName.get(order.booth_id) ?? "qkit",
+          boothName.get(order.booth_id) ?? "QKit",
           shown,
         );
       }

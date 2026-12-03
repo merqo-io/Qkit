@@ -19,6 +19,6 @@ The Next.js application source.
 
 ## Parent
 
-[qkit](../README.md)
+[QKit](../README.md)
 
 `proxy.ts` sets the nonce CSP and, off production, `X-Robots-Tag: noindex`; it is built with the shared `createProxy`, and `lib/nonce-prefixes.ts` lists the routes that get a per-request nonce.

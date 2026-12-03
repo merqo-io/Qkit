@@ -100,10 +100,10 @@ describe("BoardColumns without a Ready column", () => {
   it("drops the Ready tab and counts ready orders under Preparing", () => {
     renderTwo();
     expect(
-      screen.queryByRole("button", { name: /^ready \(/i }),
+      screen.queryByRole("radio", { name: /^ready \(/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Preparing (2)", pressed: true }),
+      screen.getByRole("radio", { name: "Preparing (2)", checked: true }),
     ).toBeInTheDocument();
   });
 });

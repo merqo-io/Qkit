@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Checkbox } from "@merqo/ui/primitives";
+import { Button, Checkbox, Input } from "@merqo/ui/primitives";
 
 import { ProLock } from "@/components/widgets/pro-lock";
 import type { Entitlement } from "@/lib/plan";
@@ -24,9 +24,6 @@ const DAYS: { key: WeekdayKey; label: string }[] = [
   { key: "sat", label: "Saturday" },
   { key: "sun", label: "Sunday" },
 ];
-
-const timeInputClass =
-  "h-9 rounded-lg border border-border bg-background px-2.5 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export function WorkingHoursEditor({
   value,
@@ -95,20 +92,20 @@ export function WorkingHoursEditor({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Opens</span>
-            <input
+            <Input
               type="time"
               aria-label="Opens"
               value={dailyOpen}
               onChange={(e) => emitDaily(e.target.value, dailyClose)}
-              className={timeInputClass}
+              className="w-auto"
             />
             <span className="text-muted-foreground">Closes</span>
-            <input
+            <Input
               type="time"
               aria-label="Closes"
               value={dailyClose}
               onChange={(e) => emitDaily(dailyOpen, e.target.value)}
-              className={timeInputClass}
+              className="w-auto"
             />
           </div>
           <p className="text-xs text-muted-foreground">
@@ -143,24 +140,24 @@ export function WorkingHoursEditor({
                 </label>
                 {open ? (
                   <div className="flex items-center gap-1.5 text-sm">
-                    <input
+                    <Input
                       type="time"
                       aria-label={`${label} opens`}
                       value={win.open}
                       onChange={(e) =>
                         setDay(key, { open: e.target.value, close: win.close })
                       }
-                      className={timeInputClass}
+                      className="w-auto"
                     />
                     <span className="text-muted-foreground">–</span>
-                    <input
+                    <Input
                       type="time"
                       aria-label={`${label} closes`}
                       value={win.close}
                       onChange={(e) =>
                         setDay(key, { open: win.open, close: e.target.value })
                       }
-                      className={timeInputClass}
+                      className="w-auto"
                     />
                   </div>
                 ) : (

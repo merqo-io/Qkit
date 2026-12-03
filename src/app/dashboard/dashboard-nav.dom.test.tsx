@@ -188,11 +188,11 @@ describe("DashboardNav", () => {
     await user.click(screen.getByRole("button", { name: /account menu/i }));
     await user.click(await screen.findByText(/switch products/i));
 
-    const loopkit = await screen.findByRole("menuitem", { name: "loopkit" });
+    const loopkit = await screen.findByRole("menuitem", { name: "LoopKit" });
     expect(loopkit).toHaveAttribute("href", "https://loopkit.merqo.io");
-    const paykit = await screen.findByRole("menuitem", { name: "paykit" });
+    const paykit = await screen.findByRole("menuitem", { name: "PayKit" });
     expect(paykit).toHaveAttribute("href", "https://paykit.merqo.io");
-    const stockkit = await screen.findByRole("menuitem", { name: "stockkit" });
+    const stockkit = await screen.findByRole("menuitem", { name: "StockKit" });
     expect(stockkit).toHaveAttribute("href", "https://stockkit.merqo.io");
   });
 
