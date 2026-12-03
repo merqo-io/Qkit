@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- Patched transitive `minimatch` (dependabot #83, #89) by overriding the vulnerable 10.x copy to 11.0.8 or later.
+
 ### Fixed
 
 - Share previews for `/about`, `/faq`, the legal pages and each booth page `/o/[code]` show the page's own title and description instead of the home page's.
