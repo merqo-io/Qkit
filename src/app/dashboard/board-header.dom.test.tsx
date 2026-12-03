@@ -32,4 +32,25 @@ describe("BoardHeader board settings", () => {
     expect(within(link).getByText("Settings")).toBeVisible();
     expect(link).toHaveAttribute("href", "/dashboard/settings");
   });
+
+  it("has no text size group, which lives in the account menu", () => {
+    render(
+      <BoardHeader
+        booths={[]}
+        selectedBooth={undefined}
+        activeBoothCount={0}
+        boothIsActive={() => false}
+        onToggleBooth={vi.fn()}
+        onOpenBoothDialog={vi.fn()}
+        onNewOrder={vi.fn()}
+        idle={false}
+        visibleCount={0}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    expect(screen.queryByRole("group", { name: /text size/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "New order" })).toHaveClass(
+      "max-sm:h-11",
+    );
+  });
 });
