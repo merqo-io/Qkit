@@ -253,7 +253,9 @@ export function OrderStatusPoller({
         </Button>
       )}
 
-      {waiting && !needsArrival && <WaitEstimate wait={wait} />}
+      {waiting && !needsArrival && (
+        <WaitEstimate wait={wait} hideQueue={status === "preparing"} />
+      )}
 
       <ReadyAlerts
         waiting={waiting}
