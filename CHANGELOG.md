@@ -19,6 +19,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Order page: the LoopKit stamp offer is now a full-width card with a "Collect your stamp" button instead of a small link, and shows the goal and reward (for example "8 stamps = Free kopi") when LoopKit provides them.
 - App shell: toasts use the shared `@merqo/ui` Toaster, and the site now sets `metadataBase`, Open Graph and Twitter tags with a generated share image; `/` and `/about` have their own title and description.
 
 ## [0.11.0] - 2026-12-03
