@@ -217,14 +217,26 @@ describe("OrderStatusPoller", () => {
     );
   });
 
-  it("falls back to a queue-position label when there isn't enough history for a time estimate", async () => {
-    getOrderStatus.mockResolvedValue("preparing");
+  it("falls back to a queue-position label for a queued order without a time estimate", async () => {
+    getOrderStatus.mockResolvedValue("confirmed");
     getWaitEstimate.mockResolvedValue({ seconds: null, ordersAhead: 2 });
-    renderPoller("preparing");
+    renderPoller("confirmed");
 
     await waitFor(() =>
       expect(screen.getByText("2 orders ahead of you")).toBeInTheDocument(),
     );
+  });
+
+  it("shows no queue position once the order is preparing", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    getWaitEstimate.mockResolvedValue({ seconds: null, ordersAhead: 0 });
+    renderPoller("preparing");
+
+    await waitFor(() =>
+      expect(screen.getByText("We're making it now")).toBeInTheDocument(),
+    );
+    expect(screen.queryByText(/next in line/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ahead of you/i)).not.toBeInTheDocument();
   });
 
   it("does not show a wait estimate once the order is ready", async () => {
