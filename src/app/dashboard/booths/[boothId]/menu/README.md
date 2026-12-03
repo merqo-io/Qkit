@@ -7,6 +7,7 @@ bulk export/import, split out of the main booth-edit form.
 
 ## Contents
 
+- `loading.tsx`: Suspense skeleton mirroring this route's page layout, built from `src/components/skeletons/`.
 - `page.tsx` — `BoothMenuPage({ params })` (server, `revalidate = 0`): calls
   `requireEntitledVendor()`, loads the booth (`id, name, menu_items,
 menu_categories, modifier_groups`) RLS-scoped (foreign id → `null` → `notFound()`), parses

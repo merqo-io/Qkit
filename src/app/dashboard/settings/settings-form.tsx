@@ -33,6 +33,7 @@ import {
   DesktopNotifySection,
   useDesktopNotifySection,
 } from "./desktop-notify-section";
+import { UnpaidOrdersSection } from "./unpaid-orders-section";
 import { saveBoardSettingsSection } from "./save-board-settings-section";
 
 const SOUND_OPTIONS: { id: SoundId; label: string }[] = [
@@ -252,15 +253,18 @@ export function SettingsForm({
             onUndoSecondsChange={setUndoSeconds}
             readyAutoClearMin={readyAutoClearMin}
             onReadyAutoClearMinChange={setReadyAutoClearMin}
-            showUnpaidBorder={showUnpaidBorder}
-            onShowUnpaidBorderChange={(checked) =>
-              saveSwitch("show_unpaid_border", checked, setShowUnpaidBorder)
-            }
-            savingUnpaidBorder={savingSwitch}
             error={thresholdError}
             saving={savingThresholds}
             unchanged={thresholdsUnchanged}
             onSave={saveThresholds}
+          />
+
+          <UnpaidOrdersSection
+            showUnpaidBorder={showUnpaidBorder}
+            onShowUnpaidBorderChange={(checked) =>
+              saveSwitch("show_unpaid_border", checked, setShowUnpaidBorder)
+            }
+            saving={savingSwitch}
           />
 
           <DesktopNotifySection
@@ -330,9 +334,9 @@ export function SettingsForm({
           <Section
             icon={<Hourglass className="size-5" />}
             title="Customer order screen"
-            description="Three optional tweaks to what a customer sees right after ordering: a simpler order number, whether a wait estimate shows at all, and a backup wait estimate."
+            description="What customers see after ordering: the order number they get and whether they see a wait time."
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-start gap-3">
               <Switch
                 checked={dailyReset}
                 onCheckedChange={(checked) =>
@@ -340,18 +344,25 @@ export function SettingsForm({
                 }
                 disabled={savingSwitch}
                 aria-label="Show a simple daily order number instead of the permanent one"
+                className="mt-0.5"
               />
-              <span className="flex items-center gap-1.5 text-sm font-medium">
-                Simple daily order number
-                <InfoTooltip
-                  content="Customers and staff see a short ticket number like 003 instead of 0847. Records, receipts, and reports still use the permanent number underneath."
-                  ariaLabel="About daily order numbers"
-                  trigger="tap"
-                />
-              </span>
+              <div className="space-y-0.5">
+                <span className="flex items-center gap-1.5 text-sm font-medium">
+                  Simple daily order number
+                  <InfoTooltip
+                    content="On: customers and staff see short numbers (001, 002, 003) that start again from 001 every day at midnight Singapore time, and whenever you tap Start new service. Off: they see the long permanent number that never starts over (for example 0847). Receipts, records and reports always keep the permanent number underneath, so nothing is lost either way."
+                    ariaLabel="About daily order numbers"
+                    trigger="tap"
+                  />
+                </span>
+                <p className="text-xs text-muted-foreground">
+                  Short numbers like 003 that start again each day, instead of
+                  0847.
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-start gap-3">
               <Switch
                 checked={showWaitEstimate}
                 onCheckedChange={(checked) =>
@@ -359,20 +370,27 @@ export function SettingsForm({
                 }
                 disabled={savingSwitch}
                 aria-label="Show a wait-time estimate to customers"
+                className="mt-0.5"
               />
-              <span className="flex items-center gap-1.5 text-sm font-medium">
-                Show wait-time estimate
-                <InfoTooltip
-                  content={`Off shows only the queue position ("2 orders ahead of you"), never a minute guess. Doesn't affect the queue position itself, only the estimate layered on top of it.`}
-                  ariaLabel="About the wait estimate"
-                  trigger="tap"
-                />
-              </span>
+              <div className="space-y-0.5">
+                <span className="flex items-center gap-1.5 text-sm font-medium">
+                  Show wait-time estimate
+                  <InfoTooltip
+                    content={`On: customers see a minutes guess such as "about 8 min", worked out from how long your recent orders took (the typical time of your last 20 finished orders) times the orders ahead of them. Off: they only see their place in the queue ("2 orders ahead of you"), never a time. The queue position itself is always shown.`}
+                    ariaLabel="About the wait estimate"
+                    trigger="tap"
+                  />
+                </span>
+                <p className="text-xs text-muted-foreground">
+                  Tells customers roughly how many minutes until their order is
+                  ready.
+                </p>
+              </div>
             </div>
 
             <div
               className={cn(
-                "space-y-2 border-t border-border pt-4",
+                "ml-5 space-y-2 border-l-2 border-border pl-4",
                 !showWaitEstimate && "opacity-50",
               )}
             >
@@ -381,11 +399,15 @@ export function SettingsForm({
                   Backup prep time
                 </Label>
                 <InfoTooltip
-                  content="Estimates a customer's wait until this booth has enough of today's own order history. Leave blank to show queue position instead."
+                  content="Only used while the estimate above has too little to go on: qkit needs at least 10 finished orders (out of your last 20, ignoring cancelled ones and any that took over an hour) before it trusts your own times. Until then it multiplies this number by the orders ahead of the customer. Once your own orders are enough, this number is no longer used. Leave blank to show only the queue position until then."
                   ariaLabel="About the fallback estimate"
                   trigger="tap"
                 />
               </div>
+              <p className="text-xs text-muted-foreground">
+                Minutes per order to assume until you have 10 finished orders.
+                With 3 orders ahead and 5 min, customers see about 15 min.
+              </p>
               <div className="flex items-center gap-2">
                 <Input
                   id="default-prep-min"

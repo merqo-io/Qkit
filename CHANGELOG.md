@@ -13,6 +13,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Demo recorder `options` scene now replaces the onboarding sample menu with the Milk and Sugar items, so the clip shows the option choices (scripts only, no app change).
+- Live board: the ticket is now compact at the default text size (smaller order number, tighter padding and gaps, 44px buttons kept), and on wide screens each status column fits more than one ticket per row. The A-/A+ text size control is unchanged.
+- Admin and dashboard stat tiles use the shared `StatTile card` instead of the deprecated `StatCard`; the featured admin tile keeps its tinted border, fill and primary-coloured value (no visual change).
 - Walk-up order dialog: "Mark sold out" and "Back in stock" are now full-width bordered buttons with an icon (filled for "Back in stock") instead of grey caption text, and stay at full opacity on sold-out cards.
 - Demo recorder gains the Free-plan scenes `intro`, `rush` and `sold-out-free` (scripts only, no app change).
 - Demo recorder gains the Free-plan scenes `pause`, `two-phones` and `cash-only`, a PHONE A / PHONE B pane label, and `im-here` works again on the onboarding booth (scripts only, no app change).
@@ -22,9 +25,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Walk-up stepper and add buttons, the pager buttons and the board column header row grow to a 44px hit area on touch screens.
 
 - Landing "Try it" story renders the shared `DeviceStory` from `@merqo/ui` instead of its own copy of the two-device shell. No visual or behaviour change.
+- Board settings: "Highlight unpaid orders" now has its own "Unpaid orders" card instead of sitting in Board timing. The daily order number, wait-time estimate and backup prep time settings each get a plain-language helper line and a fuller hint, and Backup prep time is nested under the wait-time switch. The customer alerts help article matches.
 
 ### Fixed
 
+- Loading skeletons now match their pages: the dashboard shows the board outline (header, booth row, filter bar, three columns or tabs), the queue display shows its Preparing, Ready and QR layout, and each nested dashboard page (booths, menu, QR, completed, feedback, help, plan, profile, settings, stats, admin feedback) has its own skeleton instead of flashing the board.
 - Walk-up order: sold-out items show disabled and marked "Sold out" instead of being rejected on submit, and the empty-order hint no longer says "left". A new "Mark sold out" / "Back in stock" shortcut on each menu card flips an item without leaving the live board.
 - Dashboard stats revenue, average order value and the revenue chart count only paid orders (confirmed, or a booth with no payment step); orders awaiting payment still count as orders.
 - Customer order page: an item marked sold out now shows greyed out as "Sold out" instead of disappearing (migration 0127), and a paused or closed booth no longer shows Add buttons. Sold-out items are still rejected server-side.
