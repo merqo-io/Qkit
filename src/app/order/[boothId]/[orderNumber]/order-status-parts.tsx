@@ -110,10 +110,13 @@ export function StageTrack({ status }: { status: OrderStatus }) {
 // for a time estimate yet.
 export function WaitEstimate({
   wait,
+  hideQueue,
 }: {
   wait: { seconds: number | null; ordersAhead: number } | null;
+  // Queue position stops applying once the vendor is making the order.
+  hideQueue?: boolean;
 }) {
-  if (!wait) return null;
+  if (!wait || (hideQueue && wait.seconds === null)) return null;
   const timed = wait.seconds !== null;
   return (
     <div className="flex items-baseline justify-center gap-2 rounded-xl bg-primary/[0.06] px-5 py-3">

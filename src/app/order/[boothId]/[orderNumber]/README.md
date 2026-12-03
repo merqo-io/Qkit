@@ -103,7 +103,7 @@ subscription)`: saves the customer's web push subscription for the
   promise erodes trust more than an upfront-honest range) that falls back to
   a queue-position label (`queuePositionLabel`, e.g. "2 orders ahead of
   you") instead of showing nothing when there isn't enough recent history
-  for a time estimate yet, an "Alert me when it's ready" opt-in that unlocks
+  for a time estimate yet (never shown once the order is preparing), an "Alert me when it's ready" opt-in that unlocks
   audio + requests `Notification` permission (once granted, now or on an
   earlier visit, it also subscribes to web push via `subscribeToPush` and
   `savePushSubscription`, so the ready alert reaches a locked phone), and on
