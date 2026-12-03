@@ -125,7 +125,8 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   for a menu card (2026-09-01) — one `InfoTooltip` (`@merqo/ui`, `trigger="tap"`
   since this is a mobile-first customer surface where hover never fires) per
   tag, icon from `@/lib/allergen-icons`, tap/hover reveals the capitalized
-  name. Card-level, so it only reads `item.allergens` (fixed allergens) —
+  name. On touch screens (`pointer-coarse`) each trigger is at least 44x44
+  with the icon centered. Card-level, so it only reads `item.allergens` (fixed allergens) —
   no selection has happened yet at list level, unlike `item-customizer.tsx`'s
   live choice-derived union. Renders nothing for an empty/`undefined` list.
   Used by `order/order-form.tsx`'s menu card row; the dedicated Customize
