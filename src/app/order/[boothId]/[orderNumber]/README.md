@@ -37,11 +37,14 @@ surfaces a loyalty "earn a stamp" link once the order completes.
 - `earn-link.tsx` — `EarnLink({ orderId, vendorId, loopkitBaseUrl })` (async
   server component): asks `getEarnOffer` (`@/lib/loopkit/earn-offer`, a
   service-role RPC on LoopKit's `qkit_earn_offer`, failing closed to
-  `{ enabled: false }`) whether the vendor offers stamps, and renders an
-  "Earn a stamp" link to `loopkit/earn?order=<id>` only when enabled. No fallback host: with `NEXT_PUBLIC_LOOPKIT_URL` unset it renders
+  `{ enabled: false }`) whether the vendor offers stamps, and renders a stamp
+  card (Card + full-width Button) linking to `loopkit/earn?order=<id>`
+  only when enabled. The optional `reward_label`, `stamps_goal` and
+  `stamps_per_order` fill in "8 stamps = Free kopi"; without them the copy is
+  generic. No fallback host: with `NEXT_PUBLIC_LOOPKIT_URL` unset it renders
   nothing and asks nothing.
-- `earn-link.dom.test.tsx` — RTL tests for `EarnLink`'s enabled, disabled
-  and unnamed-program branches, and the unset-URL case (no lookup, no link).
+- `earn-link.dom.test.tsx` — RTL tests for `EarnLink`'s card variants (basic, unnamed,
+  with goal and reward, goal without reward), the disabled branch, and the unset-URL case (no lookup, no link).
 - `telegram-connect.tsx` — `TelegramConnect({ orderId, vendorId })` (async
   server component, same shape as `EarnLink`): mints a single-order-scoped
   connect token from merqo (`mintCustomerConnectToken`,
