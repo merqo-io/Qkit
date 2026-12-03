@@ -16,6 +16,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Deploy docs: corrected the claim that Production domain auto-assign is disabled. It is enabled, so `staging` -> `main` merges go live on `qkit.merqo.io` without a manual promote; the manual promote and rollback steps are kept for Staged deployments.
+
 - Live board header: removed the duplicate A-/100%/A+ text size control (the account menu's Preferences > Text size still sets it) and gave the remaining controls 44px-tall tap targets on phones.
 - Allergen icons on customer menu cards have a 44px tap target on touch screens; the icon size and desktop layout are unchanged.
 - Share previews for `/about`, `/faq`, the legal pages and each booth page `/o/[code]` show the page's own title and description instead of the home page's.
