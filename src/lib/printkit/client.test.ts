@@ -242,7 +242,7 @@ describe("registerPrintLocation", () => {
     expect(result).toEqual({
       ok: false,
       status: 404,
-      error: "printkit returned an invalid response",
+      error: "PrintKit returned an invalid response",
     });
   });
 });
@@ -276,7 +276,7 @@ describe("getPrinterStatus", () => {
     return fetchMock;
   }
 
-  it("asks printkit about this booth and returns the printer with its link", async () => {
+  it("asks PrintKit about this booth and returns the printer with its link", async () => {
     const fetchMock = respondsWith({ printer: PRINTER, manage_url: ROW_URL });
 
     const result = await getPrinterStatus("booth 1");
@@ -318,7 +318,7 @@ describe("getPrinterStatus", () => {
     },
   );
 
-  it("keeps an http link, which a local printkit sends", async () => {
+  it("keeps an http link, which a local PrintKit sends", async () => {
     respondsWith({
       printer: null,
       manage_url: "http://localhost:3001/dashboard/printers",
@@ -344,7 +344,7 @@ describe("printkitConfigured", () => {
     process.env = { ...originalEnv };
   });
 
-  it("is true when qkit has both the printkit address and its secret", () => {
+  it("is true when QKit has both the PrintKit address and its secret", () => {
     expect(printkitConfigured()).toBe(true);
   });
 
@@ -362,7 +362,7 @@ describe("batch request compatibility", () => {
     global.fetch = originalFetch;
     process.env = { ...originalEnv };
   });
-  it("uses a distinct job type so older Printkit cannot silently print a single label", async () => {
+  it("uses a distinct job type so older PrintKit cannot silently print a single label", async () => {
     process.env.PRINTKIT_KIT_SECRET = "test";
     process.env.NEXT_PUBLIC_PRINTKIT_URL = "https://printkit.test";
     const fetchMock = vi

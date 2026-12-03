@@ -169,10 +169,10 @@ describe("PlanPage", () => {
     expect(container.querySelector("li")).toBeNull();
   });
 
-  it("points to the Merqo account for changes", async () => {
+  it("points to the merqo account for changes", async () => {
     requireEntitledVendor.mockResolvedValue(entitlement("qkit"));
     const { container } = render(await PlanPage());
-    expect(container.textContent).toContain("Change plan from your Merqo");
+    expect(container.textContent).toContain("Change plan from your merqo");
   });
 
   it("describes a scheduled Event Pass without a countdown", async () => {

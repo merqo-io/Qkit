@@ -7,19 +7,16 @@ Vendor sign-in page — combines email/password sign-in, sign-up, Google OAuth, 
 ## Contents
 
 - `layout.tsx` — exports `metadata` (title "Sign in"); passes children through.
-- `page.tsx` — default-exports `LoginPage`, which wraps `LoginForm` in a `Suspense` boundary (needed for `useSearchParams`). `LoginForm` (`"use client"`):
-  - Reads `?mode=signup` from the URL to pick the initial `Mode` (`"signin"` | `"signup"`), toggled thereafter by a text button with a 44px touch target and focus ring.
-  - `loginSchema` (`@/lib/schemas`) + `react-hook-form`/`zodResolver` validate the `email`/`password` fields.
-  - `signInWithGoogle()` calls `supabase.auth.signInWithOAuth({ provider: "google", redirectTo: ".../auth/callback" })`.
-  - `onSubmit` calls `supabase.auth.signUp` or `supabase.auth.signInWithPassword` depending on `mode`; on sign-up with email confirmation required (no session returned), it shows a "check your email" panel instead of redirecting; otherwise it routes to `/dashboard` and refreshes. A `weak_password` sign-up error toasts rule-specific copy via `passwordErrorToast` (`@/lib/weak-password`), and sign-up mode shows a tap `InfoTooltip` ("Password requirements") beside the password label.
-  - `sendReset()` validates the email field alone, then calls `supabase.auth.resetPasswordForEmail` with `redirectTo` pointing at `/auth/callback?next=/reset-password`, and shows the same "check your email" panel (reset variant).
-  - Async submissions run through `useAsyncAction` (`@/hooks/use-async-action`) for pending/loading state and `navigatingAway()` to avoid a state update after navigation.
-  - UI is built from `Ticket`, shadcn `Button`/`Input`/`Label`, and `sonner` toasts for Supabase error messages.
-  - `LinkErrorNotice` renders an inline `role="alert"` message when the URL has `?error=link` (an invalid or expired link), alongside the toasts.
+- `page.tsx` - default-exports `LoginPage`, which wraps `LoginScreen` in a `Suspense` boundary (needed for `useSearchParams`) with a form-shaped `Skeleton` fallback. `LoginScreen` (`"use client"`) renders `@merqo/ui`'s `LoginForm` inside `AuthShell`:
+  - `?mode=signup` picks the initial mode; toggling rewrites the URL with `history.replaceState` and the shell title follows the mode. `?error=link` is passed as `initialError`.
+  - Callbacks validate with `loginSchema` (`@/lib/schemas`, 8-character password minimum) and call `supabase.auth.signInWithPassword`, `signUp`, `signInWithOAuth` (Google, `/auth/callback`) and `resetPasswordForEmail` (`/auth/callback?next=/reset-password`). Supabase errors are returned as `{ error }` objects, never as messages.
+  - Sign-up without a session returns `{ confirmEmail }`, so the form shows its "Check your email" panel; the reset request returns an inline `{ notice }`.
+  - Sign-up mode shows the shared `PasswordRequirementsHint` beside the password label via `passwordLabelSlot`.
+- `auth-errors.ts` - `mapAuthErrorObject` and `mapAuthError` turn Supabase error codes, status and weak-password reasons into safe copy (wrong credentials, unconfirmed email, rate limit, rule-specific weak password) and fall back to the per-context generic line. The raw `error.message` never reaches the UI.
 
 ## Connectivity
 
-Imports `loginSchema`/`LoginInput` from `src/lib/schemas.ts`, the browser Supabase client from `src/lib/supabase/client.ts`, and `useAsyncAction`/`navigatingAway` from `src/hooks/use-async-action.ts`. Successful sign-in/sign-up navigates to `/dashboard` (guarded by `src/proxy.ts`); the reset-request path hands off to `src/app/auth/callback` → `src/app/(auth)/reset-password/`. Google OAuth also flows through `/auth/callback`.
+Imports `loginSchema`/`LoginInput` from `src/lib/schemas.ts`, the browser Supabase client from `src/lib/supabase/client.ts`, and `navigatingAway` from `@merqo/ui`. Successful sign-in/sign-up navigates to `/dashboard` (guarded by `src/proxy.ts`); the reset-request path hands off to `src/app/auth/callback` → `src/app/(auth)/reset-password/`. Google OAuth also flows through `/auth/callback`.
 
 ## Shared package note
 
@@ -29,4 +26,4 @@ Imports `loginSchema`/`LoginInput` from `src/lib/schemas.ts`, the browser Supaba
 
 [(auth)](../README.md)
 
-The two `Wordmark` uses pass `size="lg"` and `size="xl"` so the shared wordmark shell keeps the previous text sizes.
+The `Wordmark` passes `size="xl"` so the shared wordmark shell keeps the previous text size.

@@ -95,7 +95,7 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "Customers pay on a payment page run by paykit, not inside qkit. When a customer marks an order as paid, its ticket on your board shows Says paid. Check the payment. Nothing marks the order as paid until you do.",
+      text: "Customers pay on a payment page run by PayKit, not inside QKit. When a customer marks an order as paid, its ticket on your board shows Says paid. Check the payment. Nothing marks the order as paid until you do.",
     },
     {
       type: "steps",
@@ -112,7 +112,7 @@ export const article: HelpArticle = {
     },
     {
       type: "link",
-      text: "Setting up payments and what the customer sees (paykit)",
+      text: "Setting up payments and what the customer sees (PayKit)",
       href: "https://paykit.merqo.io",
     },
 

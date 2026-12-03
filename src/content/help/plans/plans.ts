@@ -21,7 +21,7 @@ export const article: HelpArticle = {
   body: [
     {
       type: "paragraph",
-      text: "qkit has two plans, Free and Pro, plus an optional Event Pass for up to 3 consecutive days. Charging starts 1 January 2027. Your current plan is shown at the top of the Plan page. This guide lists what each one allows, and what happens to your booths when your plan changes.",
+      text: "QKit has two plans, Free and Pro, plus an optional Event Pass for up to 3 consecutive days. Charging starts 1 January 2027. Your current plan is shown at the top of the Plan page. This guide lists what each one allows, and what happens to your booths when your plan changes.",
     },
 
     { type: "heading", level: 2, text: "What each plan includes" },
@@ -29,17 +29,17 @@ export const article: HelpArticle = {
       type: "bullets",
       items: [
         "Free (S$0): the whole order flow, including order-ready alerts, one booth, up to 6 menu items, up to 3 option groups on an item, and stats and completed orders for today and yesterday (Singapore time). Free never blocks a sale.",
-        "Pro (S$19.90 a month or S$199 a year, covering qkit, printkit and paykit): unlimited items and customization, extra booths, opening hours, sold-out stock limits, daily item limits, order labels, the customer queue display on the TV and 7, 30 and 90 day stats. Founders pay S$14.90 a month or S$149 a year while they stay subscribed.",
+        "Pro (S$19.90 a month or S$199 a year, covering QKit, PrintKit and PayKit): unlimited items and customization, extra booths, opening hours, sold-out stock limits, daily item limits, order labels, the customer queue display on the TV and 7, 30 and 90 day stats. Founders pay S$14.90 a month or S$149 a year while they stay subscribed.",
         "Event Pass (flat S$14 per event): up to 3 consecutive days of the Pro plan's features, bought before the event starts, with stats from the day it starts. The Plan page shows the countdown.",
       ],
     },
     {
       type: "paragraph",
-      text: "Some things work on every plan: taking payment through paykit, Telegram alerts, order-ready alerts for customers, walk-up entry, and the Max items per order limit. The TV queue screen and order labels need the Pro plan or a running Event Pass.",
+      text: "Some things work on every plan: taking payment through PayKit, Telegram alerts, order-ready alerts for customers, walk-up entry, and the Max items per order limit. The TV queue screen and order labels need the Pro plan or a running Event Pass.",
     },
     {
       type: "note",
-      text: "Plans are managed in your Merqo account, not in qkit. The Plan page shows your current plan and what each plan includes.",
+      text: "Plans are managed in your merqo account, not in QKit. The Plan page shows your current plan and what each plan includes.",
     },
 
     { type: "heading", level: 2, text: "Where you meet a limit" },
@@ -51,7 +51,7 @@ export const article: HelpArticle = {
         "Opening hours: Free shows a locked card instead of the hours editor. You open and pause by hand. Pro and an Event Pass can set hours so ordering stops automatically.",
         "Sold-out limit and Daily item limit: locked on Free, with a lock that links to the Plan page in place of the field.",
         "Stats: Free shows today and yesterday (Singapore time), and the Completed orders page follows the same window. Older orders are kept, not deleted, and show on Pro. Pro adds 7, 30 and 90 day views.",
-        "Powered by Merqo: on Free, the customer order and status pages show a small Powered by Merqo line. It is not shown on Pro or a running Event Pass.",
+        "Powered by merqo: on Free, the customer order and status pages show a small Powered by merqo line. It is not shown on Pro or a running Event Pass.",
       ],
     },
 

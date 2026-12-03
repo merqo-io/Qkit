@@ -95,7 +95,7 @@ describe("booth editor data boundary", () => {
     [{ kind: "stripe" }, false],
     [{ kind: "unknown" }, false],
   ])(
-    "reads the booth's own marker %j as its switch when paykit is unavailable",
+    "reads the booth's own marker %j as its switch when PayKit is unavailable",
     async (payment, takesPayment) => {
       booth.current = { ...booth.current, payment };
       render(await page());
@@ -133,7 +133,7 @@ describe("booth editor data boundary", () => {
     ],
     [{ hasConfig: false }, { state: "none" }],
   ])(
-    "hands the form what paykit holds %j, with no payment identifier",
+    "hands the form what PayKit holds %j, with no payment identifier",
     async (data, setup) => {
       config.mockResolvedValue({
         ok: true,

@@ -200,7 +200,7 @@ async function paykitRequest<T>(
       return {
         ok: false,
         status: res.status,
-        error: "paykit returned an invalid response",
+        error: "PayKit returned an invalid response",
       };
     }
 
@@ -220,14 +220,14 @@ async function paykitRequest<T>(
       return {
         ok: false,
         status: res.status,
-        error: "paykit returned an unexpected response",
+        error: "PayKit returned an unexpected response",
       };
     return { ok: true, data: parsed.data };
   } catch (err) {
     return {
       ok: false,
       status: null,
-      error: err instanceof Error ? err.message : "Could not reach paykit",
+      error: err instanceof Error ? err.message : "Could not reach PayKit",
     };
   } finally {
     clearTimeout(timer);

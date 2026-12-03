@@ -18,7 +18,7 @@ free-plan total-booth cap under concurrent writes.
 - `new/page.tsx` renders `BoothForm` (prefilled with the stall name while the vendor has no booths) after the plan gate. `?mode=event`
   seeds walk-up mode for a new booth.
 - `[boothId]/page.tsx` loads an owned booth, what the vendor has on file in
-  Paykit, and booking status.
+  PayKit, and booking status.
 - `[boothId]/menu/` owns item and category editing through `MenuManager`.
 - `[boothId]/qr/` renders printable/downloadable posters and confirmed QR
   rotation. Rotating the code invalidates existing printed links.
@@ -31,7 +31,7 @@ booking and social link editors. Each setting is a `SettingRow`
 control in one right-hand column. Name & photo, hours and social links, which
 have no switch row, carry the same `Hint` beside their own label. Order flow holds arrival hold and walk-up
 default; Limits holds the daily item limit and the per-order limit; Printing
-holds printkit printing; Pickup holds the booth's own self-checkout pickup switch
+holds PrintKit printing; Pickup holds the booth's own self-checkout pickup switch
 (`booths.pickup_scan_enabled`, migration 0104, which gates the pickup QR on the
 order-status page). It saves booth metadata through `saveBooth`; a successful new
 booth proceeds to menu setup, whose first save proceeds to the QR poster.
@@ -57,33 +57,33 @@ success and retain retry availability.
 explicit confirmation. `CloseBoothControl` uses a confirmation and three-second
 hold to close an existing booth, with a reversible undo; reopening is immediate.
 
-Payment details are entered in Paykit only. The Payment section
+Payment details are entered in PayKit only. The Payment section
 (`payment-section.tsx`) is a switch ("Take payment for orders at this booth"),
-one read-only line naming what Paykit has on file (the kind and the vendor's
+one read-only line naming what PayKit has on file (the kind and the vendor's
 own name for it, never a UEN, mobile number or link), and one link to
-Paykit's setup page, opened in a new tab (2026-10-16, so the booth form stays
+PayKit's setup page, opened in a new tab (2026-10-16, so the booth form stays
 open), still carrying this page as `return_to`. On a new booth (`isNewBooth`)
 the link is replaced by a line saying to save first and set payment from the
 Go live card on the booth's QR page, because there is no booth page to return to yet. The link's base is `NEXT_PUBLIC_PAYKIT_URL`, falling
 back to `https://paykit.merqo.io`. With nothing on file the switch is off and locked and
-the link reads "Set up payments in paykit"; when Paykit cannot be reached the
+the link reads "Set up payments in PayKit"; when PayKit cannot be reached the
 switch shows the stored setting and is locked. `saveBooth` writes the booth's
-payment-kind marker from the switch plus the kind Paykit reports at save time
-(`paymentPatch` in `actions.ts`): off stores none, on stores Paykit's kind, on
-with nothing on file stores none, and on with Paykit unreachable leaves the
+payment-kind marker from the switch plus the kind PayKit reports at save time
+(`paymentPatch` in `actions.ts`): off stores none, on stores PayKit's kind, on
+with nothing on file stores none, and on with PayKit unreachable leaves the
 marker as it was while the rest of the booth still saves. `qkit.place_order`
 and `qkit.place_walkup_order` read that marker. Printing registration is best effort after a
-successful booth save/delete, and nothing from Printkit's answer is stored on
+successful booth save/delete, and nothing from PrintKit's answer is stored on
 the booth (`booths.printkit_location_id` is an unused column). The Printing
 section is a switch, a status badge and one link. The link's address is the
-`manage_url` Printkit sends with the status, so qkit builds no Printkit path
-and carries no printer advice; both live in Printkit. A booth not yet saved
+`manage_url` PrintKit sends with the status, so QKit builds no PrintKit path
+and carries no printer advice; both live in PrintKit. A booth not yet saved
 with printing on shows a save-first hint in place of the status and link,
-because Printkit has no active location for it until then. With printing off,
-a saved booth shows "Open printkit", linking only the origin of the
-`manage_url` Printkit sent (Printkit cannot honour the booth page while
-printing is off). Every Printkit and Paykit link opens in a new tab. `usePrinterStatus` polls qkit's authenticated
-server route, which asks Printkit; no integration secret reaches the browser.
+because PrintKit has no active location for it until then. With printing off,
+a saved booth shows "Open PrintKit", linking only the origin of the
+`manage_url` PrintKit sent (PrintKit cannot honour the booth page while
+printing is off). Every PrintKit and PayKit link opens in a new tab. `usePrinterStatus` polls QKit's authenticated
+server route, which asks PrintKit; no integration secret reaches the browser.
 A status is an operational hint, not payment confirmation or proof of delivery.
 
 ## Image lifecycle
@@ -93,14 +93,14 @@ commits pending images, validates the resulting values and calls the action.
 
 - An upload failure cleans up completed uploads and stops the save.
 - An explicit save refusal cleans up uploads that no persisted record references.
-- A payment QR image is uploaded in Paykit, not here. One uploaded here
-  before that moved is still in `booth-images` and still named by Paykit's
-  config, so `sweepUnsavedUploads` keeps reading Paykit and never deletes it.
+- A payment QR image is uploaded in PayKit, not here. One uploaded here
+  before that moved is still in `booth-images` and still named by PayKit's
+  config, so `sweepUnsavedUploads` keeps reading PayKit and never deletes it.
 - An uncertain transport failure retains uploads because the write may have
   committed. Entered values remain available for recovery.
 
 `sweep-unsaved-uploads.ts` is a best-effort backstop for old unreferenced objects
-in the vendor's own storage folder. It checks booth, avatar and Paykit references
+in the vendor's own storage folder. It checks booth, avatar and PayKit references
 and skips deletion when a required read fails. Successful saves schedule it
 outside the critical response path.
 
@@ -118,7 +118,7 @@ establish database enforcement or physical printer operation.
 
 Booth settings include a per-order item limit alongside the daily cap. A
 booth's own payment-kind marker decides whether its switch opens on; what
-Paykit holds is vendor-wide and never switches a booth on by itself, so a
+PayKit holds is vendor-wide and never switches a booth on by itself, so a
 booth saved with no payment stays payment-free. A new booth opens off. New
 and existing booth forms share one loader (`vendorPaymentSetup`); booking and
 payment-setup requests run concurrently. Menu CSV import/export also preserves
@@ -139,7 +139,7 @@ Booth creation, menu item and option-group caps follow the cached tier (free: 1 
   Limits card (daily item limit, per-order limit, Start new service with a one-line explainer, shown when a daily or per-item Sold-out limit is saved) and
   `booth-danger-zone.tsx` the delete confirmation.
 - `seed-sample-menu.ts` — `seedSampleMenu(boothId)` server action behind the sample-menu button.
-- `turn-on-booth-payment.ts` — `turnOnBoothPayment(boothId)`: one-tap Take payment on from the Go live card; writes the kind paykit holds, refuses unless paykit has usable details. `turn-on-booth-payment.test.ts` covers it.
+- `turn-on-booth-payment.ts` — `turnOnBoothPayment(boothId)`: one-tap Take payment on from the Go live card; writes the kind PayKit holds, refuses unless PayKit has usable details. `turn-on-booth-payment.test.ts` covers it.
 - `sample-menu-prompt.tsx` — `SampleMenuPrompt`: the "Start with a sample menu" button `menu-manager.tsx` shows while the menu is empty; calls `seedSampleMenu` and hands the saved items back. `sample-menu-prompt.dom.test.tsx` tests it.
 - `menu-editor.tsx` holds the section and item layout and drag-and-drop; an empty menu shows the shared `EmptyState`.
   `use-menu-mutations.ts` owns every item and category edit (add, remove with
@@ -160,3 +160,5 @@ Booth creation, menu item and option-group caps follow the cached tier (free: 1 
 `close-booth-control.tsx` pauses a booth through the shared `ConfirmDialog` (`hideConfirm`, with the hold-to-pause button as its `body`). `menu-manager.tsx` exports its CSV with the shared `downloadCsv` and titles the page with the shared `PageHeader` (the CSV help tooltip sits in the title, the import and export buttons are its action). The booth picker in `../customer-screen-dialog.tsx` is the shared `RadioGroup`, and its icon-only trigger shows the words "Customer screen" on touch screens.
 
 The confirm dialog in `booth-danger-zone.tsx`, the row menu in `menu-item-row.tsx` (capped to the available height, scrolls) and the toggle groups in `option-groups-editor.tsx` use the `AlertDialog*`, `DropdownMenu*` and `ToggleGroup*` primitives from `@merqo/ui/primitives`.
+
+On touch screens the section chevron and grip, the item grip and the working-hours time fields (the shared `Input type="time"`) grow to 44px. The Advanced and Customization expanders set `aria-expanded` and `aria-controls`.

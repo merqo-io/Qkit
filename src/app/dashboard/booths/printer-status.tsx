@@ -33,7 +33,7 @@ export function PrinterStatus({ view }: { view: PrinterStatusView }) {
   if (view.kind === "unreachable") {
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        Can&apos;t reach printkit right now. Orders still print once it&apos;s
+        Can&apos;t reach PrintKit right now. Orders still print once it&apos;s
         back.
       </p>
     );
@@ -66,7 +66,7 @@ export function PrinterStatus({ view }: { view: PrinterStatusView }) {
       <span className="text-muted-foreground">{view.printer.displayName}</span>
       {!online && (
         <span className="text-muted-foreground">
-          Switch it on, or open printkit to check it
+          Switch it on, or open PrintKit to check it
         </span>
       )}
     </div>

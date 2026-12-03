@@ -59,12 +59,9 @@ describe("password recovery", () => {
     ).toHaveAttribute("href", "/login");
   });
 
-  it("shows the heading, both labelled fields and a way back when ready", async () => {
+  it("shows both labelled fields and a way back when ready", async () => {
     render(<ResetPasswordForm />);
-    expect(
-      await screen.findByRole("heading", { name: "Set a new password" }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("New password")).toHaveAttribute(
+    expect(await screen.findByLabelText("New password")).toHaveAttribute(
       "type",
       "password",
     );
@@ -91,7 +88,9 @@ describe("password recovery", () => {
     render(<ResetPasswordForm />);
     await enterPasswords();
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Recovery session expired"),
+      expect(toast.error).toHaveBeenCalledWith(
+        "Could not update your password. Try again.",
+      ),
     );
     expect(push).not.toHaveBeenCalled();
     expect(

@@ -35,7 +35,7 @@ The live review list keeps its explicit 500-row recent limit.
   short. Revenue and Best seller take it via each tile's `wide` prop. A plain
   module because one tile file is a Client Component: a Server Component
   importing a string from it would get a client reference, not the string.
-- `kpi-row.tsx` — `StatTile` (qkit's bordered/fade-rise card shell wrapping
+- `kpi-row.tsx` — `StatTile` (QKit's bordered/fade-rise card shell wrapping
   `@merqo/ui`'s shared `StatTile card` content — label + delta pill + mono value
   - caption) and `KpiRow({ summary, deltas, pro, rangeLabel,
 allTime })`: renders Revenue/Orders (as `StatBreakdownTile`s with a

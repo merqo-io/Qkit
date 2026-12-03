@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Push-provisioning endpoint: Merqo hub calls this to create a free-tier `vendors` row for a vendor who hasn't signed up on qkit directly yet, keyed on their existing (shared) `auth.users.id`. Companion to `vendor-status` (read) — this is the write direction.
+Push-provisioning endpoint: merqo hub calls this to create a free-tier `vendors` row for a vendor who hasn't signed up on QKit directly yet, keyed on their existing (shared) `auth.users.id`. Companion to `vendor-status` (read) — this is the write direction.
 
 ## Contents
 

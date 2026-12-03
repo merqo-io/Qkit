@@ -23,22 +23,22 @@ describe("PaymentSection", () => {
     [
       "PayNow",
       { state: "paynow", name: "Kopitiam Cart" },
-      "On file in paykit: PayNow QR, paid to Kopitiam Cart",
+      "On file in PayKit: PayNow QR, paid to Kopitiam Cart",
     ],
     [
       "a payment link",
       { state: "link", name: "Pay with PayLah" },
-      "On file in paykit: payment link, “Pay with PayLah”",
+      "On file in PayKit: payment link, “Pay with PayLah”",
     ],
     [
       "a QR image",
       { state: "image", name: "GrabPay" },
-      "On file in paykit: your own QR image, “GrabPay”",
+      "On file in PayKit: your own QR image, “GrabPay”",
     ],
     [
       "PayNow with no payee name",
       { state: "paynow", name: "" },
-      "On file in paykit: PayNow QR",
+      "On file in PayKit: PayNow QR",
     ],
   ] as const)(
     "summarises %s and lets the booth be switched",
@@ -48,7 +48,7 @@ describe("PaymentSection", () => {
       expect(screen.getByText(summary)).toBeInTheDocument();
       expect(
         screen.getByRole("link", {
-          name: "Change payment details in paykit →",
+          name: "Change payment details in PayKit →",
         }),
       ).toBeInTheDocument();
 
@@ -66,7 +66,7 @@ describe("PaymentSection", () => {
     expect(onChange).toHaveBeenCalledWith(false);
   });
 
-  it("with nothing on file, keeps the switch off and points to paykit to set up", () => {
+  it("with nothing on file, keeps the switch off and points to PayKit to set up", () => {
     const onChange = renderSection({ state: "none" }, true);
 
     const toggle = screen.getByRole("switch", { name: SWITCH });
@@ -76,7 +76,7 @@ describe("PaymentSection", () => {
       screen.getByText("No payment details on file yet."),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Set up payments in paykit →" }),
+      screen.getByRole("link", { name: "Set up payments in PayKit →" }),
     ).toBeInTheDocument();
 
     fireEvent.click(toggle);
@@ -84,7 +84,7 @@ describe("PaymentSection", () => {
   });
 
   it.each([true, false])(
-    "when paykit cannot be reached, shows the stored setting (%s) and locks it",
+    "when PayKit cannot be reached, shows the stored setting (%s) and locks it",
     (stored) => {
       const onChange = renderSection({ state: "unreachable" }, stored);
 
@@ -93,11 +93,11 @@ describe("PaymentSection", () => {
       expect(toggle.getAttribute("aria-checked")).toBe(String(stored));
       expect(
         screen.getByText(
-          "Can't reach paykit right now. This booth keeps its current payment setting.",
+          "Can't reach PayKit right now. This booth keeps its current payment setting.",
         ),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("link", { name: "Open payment setup in paykit →" }),
+        screen.getByRole("link", { name: "Open payment setup in PayKit →" }),
       ).toBeInTheDocument();
 
       fireEvent.click(toggle);
@@ -105,13 +105,13 @@ describe("PaymentSection", () => {
     },
   );
 
-  it("opens paykit's setup page in a new tab, carrying this page as the way back", () => {
+  it("opens PayKit's setup page in a new tab, carrying this page as the way back", () => {
     process.env.NEXT_PUBLIC_PAYKIT_URL = "https://paykit.test";
     window.history.replaceState(null, "", "/dashboard/booths/new?mode=event");
     renderSection({ state: "none" });
 
     const link = screen.getByRole("link", {
-      name: "Set up payments in paykit →",
+      name: "Set up payments in PayKit →",
     });
     const href = new URL(link.getAttribute("href") ?? "");
     expect(href.origin + href.pathname).toBe(
@@ -124,7 +124,7 @@ describe("PaymentSection", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("for a new booth, says to save first and offers no paykit link", () => {
+  it("for a new booth, says to save first and offers no PayKit link", () => {
     render(
       <PaymentSection
         setup={{ state: "none" }}

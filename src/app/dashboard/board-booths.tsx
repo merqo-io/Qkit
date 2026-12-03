@@ -2,13 +2,7 @@
 
 import Link from "next/link";
 import { Pause, Play } from "lucide-react";
-import {
-  Button,
-  cn,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@merqo/ui/primitives";
+import { Button, cn } from "@merqo/ui/primitives";
 
 import { boothDotTitle } from "@/lib/booth/color";
 import { isNil } from "@/lib/utils";
@@ -96,30 +90,23 @@ export function BoothToggle({
           Over plan limit
         </Link>
       )}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onChange(!active)}
-            aria-label={look.ariaLabel}
-            className={cn(
-              "h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold pointer-coarse:h-11",
-              look.className,
-            )}
-          >
-            {active ? (
-              <Pause className="size-3.5" />
-            ) : (
-              <Play className="size-3.5" />
-            )}
-            {look.label}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          {active ? "Pause taking orders" : "Resume taking orders"}
-        </TooltipContent>
-      </Tooltip>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => onChange(!active)}
+        aria-label={look.ariaLabel}
+        className={cn(
+          "h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold pointer-coarse:h-11",
+          look.className,
+        )}
+      >
+        {active ? (
+          <Pause className="size-3.5" />
+        ) : (
+          <Play className="size-3.5" />
+        )}
+        {look.label}
+      </Button>
     </>
   );
 }

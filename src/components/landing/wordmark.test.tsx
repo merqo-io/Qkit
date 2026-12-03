@@ -3,11 +3,11 @@ import { expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import { Wordmark } from "./wordmark";
 
-it("renders the qkit letters with the accent on the q", () => {
+it("renders the QKit letters with the accent on the Q", () => {
   const { container } = render(<Wordmark />);
-  expect(container).toHaveTextContent("qkit");
+  expect(container).toHaveTextContent("QKit");
   const accent = container.querySelector("span > span");
-  expect(accent).toHaveTextContent("q");
+  expect(accent).toHaveTextContent("Q");
   expect(accent).toHaveClass("text-primary");
 });
 

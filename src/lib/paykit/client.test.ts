@@ -37,7 +37,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("paykit client — auth/config", () => {
+describe("PayKit client — auth/config", () => {
   it("degrades to a clear error without hitting the network when the secret is unset", async () => {
     vi.stubEnv("PAYKIT_KIT_SECRET", "");
     const res = await getVendorConfig(VENDOR);
@@ -589,7 +589,7 @@ describe("getCheckoutByOrderRef", () => {
     expect(await getCheckoutByOrderRef(ORDER)).toEqual({
       ok: false,
       status: 200,
-      error: "paykit returned an unexpected response",
+      error: "PayKit returned an unexpected response",
     });
   });
 
@@ -610,7 +610,7 @@ describe("getCheckoutByOrderRef", () => {
     });
   });
 
-  it("surfaces a 405 from a paykit without the route, keeping its status", async () => {
+  it("surfaces a 405 from a PayKit without the route, keeping its status", async () => {
     fetchMock.mockResolvedValue({
       ok: false,
       status: 405,
@@ -753,7 +753,7 @@ describe("getCheckoutEvidence", () => {
     expect(await getCheckoutEvidence(TX)).toEqual({
       ok: false,
       status: 200,
-      error: "paykit returned an unexpected response",
+      error: "PayKit returned an unexpected response",
     });
   });
 

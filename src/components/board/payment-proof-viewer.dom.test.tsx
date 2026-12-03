@@ -39,14 +39,14 @@ describe("PaymentProofViewer", () => {
     expect(getOrderPaymentProofMock).toHaveBeenCalledWith("order-1");
   });
 
-  it("shows no amount hint and no warning when paykit reports neither", async () => {
+  it("shows no amount hint and no warning when PayKit reports neither", async () => {
     render(<PaymentProofViewer orderId="order-1" expectedAmountCents={550} />);
     await screen.findByRole("img");
     expect(screen.queryByText(/amount/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/already used/i)).not.toBeInTheDocument();
   });
 
-  it("says the amount matches, with the order's amount, when paykit read it in the photo", async () => {
+  it("says the amount matches, with the order's amount, when PayKit read it in the photo", async () => {
     getOrderPaymentProofMock.mockResolvedValue(proof({ amountMatch: true }));
     render(<PaymentProofViewer orderId="order-1" expectedAmountCents={550} />);
     expect(
@@ -56,7 +56,7 @@ describe("PaymentProofViewer", () => {
     ).toBeInTheDocument();
   });
 
-  it("says it could not confirm the amount when paykit did not find it", async () => {
+  it("says it could not confirm the amount when PayKit did not find it", async () => {
     getOrderPaymentProofMock.mockResolvedValue(proof({ amountMatch: false }));
     render(<PaymentProofViewer orderId="order-1" expectedAmountCents={550} />);
     expect(

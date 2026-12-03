@@ -82,7 +82,7 @@ export function DashboardNav({
       wordmark={
         <Link
           href="/dashboard"
-          aria-label="qkit dashboard home"
+          aria-label="QKit dashboard home"
           className="font-display shrink-0 text-3xl font-semibold tracking-tight transition-opacity hover:opacity-80"
         >
           <span className="text-primary">Q</span>Kit

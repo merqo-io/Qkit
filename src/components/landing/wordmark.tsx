@@ -6,8 +6,8 @@ export function Wordmark({
 }: Pick<WordmarkProps, "size" | "className">) {
   return (
     <SharedWordmark size={size} className={className}>
-      <span className="text-primary">q</span>
-      kit
+      <span className="text-primary">Q</span>
+      Kit
     </SharedWordmark>
   );
 }

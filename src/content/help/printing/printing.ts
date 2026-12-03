@@ -8,11 +8,11 @@ export const article: HelpArticle = {
     "Turn on per-item labels and see what the board shows when a label fails.",
   reviewed: "2026-11-03",
   uiLabels: [
-    "Print via printkit",
+    "Print via PrintKit",
     "Printer connected",
     "Printer offline",
     "Turn on anyway",
-    "Open printkit",
+    "Open PrintKit",
     "Label did not print",
     "Start now",
   ],
@@ -28,7 +28,7 @@ export const article: HelpArticle = {
   body: [
     {
       type: "paragraph",
-      text: "qkit can print one label per item for each order, so a drink or a box carries its own order number and options. The printing itself is handled by printkit, a sibling Merqo app, where you choose and manage your printer. This guide covers the qkit side.",
+      text: "QKit can print one label per item for each order, so a drink or a box carries its own order number and options. The printing itself is handled by PrintKit, a sibling merqo app, where you choose and manage your printer. This guide covers the QKit side.",
     },
 
     { type: "heading", level: 2, text: "Turn on labels for a booth" },
@@ -36,9 +36,9 @@ export const article: HelpArticle = {
       type: "steps",
       items: [
         "Go to Booths, tap Edit on your booth and save it first if it is new. A booth must be saved before it can have a printer.",
-        "Open the Printing section, turn on Print via printkit and tap Save booth.",
-        "Open the booth again. The printkit link and the status line now appear under the switch.",
-        "Tap the link to choose or manage this booth's printer in printkit.",
+        "Open the Printing section, turn on Print via PrintKit and tap Save booth.",
+        "Open the booth again. The PrintKit link and the status line now appear under the switch.",
+        "Tap the link to choose or manage this booth's printer in PrintKit.",
         "Check the status line. It reads Printer connected when the printer is reachable and Printer offline when it is not.",
       ],
     },
@@ -46,9 +46,9 @@ export const article: HelpArticle = {
       type: "bullets",
       items: [
         "Printing is set per booth. Turn it on for each booth that has a printer.",
-        "If you turn it on while the printer is offline, qkit asks first. Turn on anyway keeps the setting and you can sort the printer out later.",
+        "If you turn it on while the printer is offline, QKit asks first. Turn on anyway keeps the setting and you can sort the printer out later.",
         "If printing is on but no printer is set up yet, the section says so. Orders will not print until you connect one.",
-        "The link, the status line and the no-printer warning appear only once the booth is saved with printing on. While printing is off, a saved booth can show a link named Open printkit that reaches printkit's home page.",
+        "The link, the status line and the no-printer warning appear only once the booth is saved with printing on. While printing is off, a saved booth can show a link named Open PrintKit that reaches PrintKit's home page.",
       ],
     },
 
@@ -72,15 +72,15 @@ export const article: HelpArticle = {
     {
       type: "steps",
       items: [
-        "Check the printer is switched on, has paper or label stock and is connected. The Printing section shows whether qkit sees it.",
-        "Open printkit from the Printing section to check the printer there.",
+        "Check the printer is switched on, has paper or label stock and is connected. The Printing section shows whether QKit sees it.",
+        "Open PrintKit from the Printing section to check the printer there.",
         "Label the order by hand if it is already being made.",
       ],
     },
 
     {
       type: "paragraph",
-      text: "Choosing a printer and what it needs to connect are handled in printkit, not in qkit.",
+      text: "Choosing a printer and what it needs to connect are handled in PrintKit, not in QKit.",
     },
     {
       type: "link",

@@ -19,7 +19,9 @@ const EXCLUDED_DIRS = [
   path.join(SRC, "content", "help"),
   path.join(SRC, "app", "dashboard", "help"),
 ];
+const SHARED_UI_DIR = path.join(ROOT, "node_modules", "@merqo", "ui");
 const SOURCE_EXT = /\.(ts|tsx)$/;
+const SHARED_BUILD_EXT = /\.m?js$/;
 const TEST_FILE = /\.test\.(ts|tsx)$/;
 const EM_DASH = "—";
 
@@ -33,7 +35,23 @@ function collectSources(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const sourceText = collectSources(SRC)
+// The sign-in screen's labels are rendered by @merqo/ui, so its shipped build
+// counts as source: the guide still fails if the shared form renames one.
+function collectSharedBuild(dir: string, out: string[] = []): string[] {
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir)) {
+    if (name === "node_modules") continue;
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) collectSharedBuild(full, out);
+    else if (SHARED_BUILD_EXT.test(name)) out.push(full);
+  }
+  return out;
+}
+
+const sourceText = [
+  ...collectSources(SRC),
+  ...collectSharedBuild(SHARED_UI_DIR),
+]
   .map((file) => visibleSourceText(readFileSync(file, "utf8")))
   .join("\n");
 

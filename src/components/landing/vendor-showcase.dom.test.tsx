@@ -27,7 +27,7 @@ describe("VendorShowcase", () => {
     expect(container.querySelector("[data-marquee-track]")).toBeNull();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(
-      screen.getByRole("heading", { name: "Vendors on qkit" }),
+      screen.getByRole("heading", { name: "Vendors on QKit" }),
     ).toBeTruthy();
   });
 

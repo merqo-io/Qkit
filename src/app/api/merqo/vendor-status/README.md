@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Endpoint reporting a single vendor's activation state and effective tier to the Merqo product, looked up by email.
+Endpoint reporting a single vendor's activation state and effective tier to the merqo product, looked up by email.
 
 ## Contents
 

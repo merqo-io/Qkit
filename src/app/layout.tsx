@@ -12,6 +12,7 @@ import {
 } from "@/lib/platform-settings";
 import { createServerClient } from "@/lib/supabase/server";
 import { BRAND_KHAKI } from "@/lib/brand";
+import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/page-metadata";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -35,14 +36,25 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://qkit.merqo.io"),
   title: {
-    default: "qkit | Take orders, not queues",
-    template: "%s | qkit",
+    default: SITE_TITLE,
+    template: "%s | QKit",
   },
-  description:
-    "Customers scan your QR or open your link, order and pay by PayNow. You run every order from one live board.",
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    siteName: "QKit",
+    type: "website",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
   // iOS standalone PWA chrome (status bar + home-screen title).
-  appleWebApp: { capable: true, title: "qkit", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "QKit", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

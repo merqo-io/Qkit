@@ -25,7 +25,7 @@ function clickAllowed(name: string): boolean {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("useLeaveGuard with the qkit message", () => {
+describe("useLeaveGuard with the QKit message", () => {
   it("lets every click through while nothing has changed", () => {
     const confirm = vi.spyOn(window, "confirm");
     const onLeave = vi.fn();
@@ -58,7 +58,7 @@ describe("useLeaveGuard with the qkit message", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it("also asks before a link to another site, with the qkit message", () => {
+  it("also asks before a link to another site, with the QKit message", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<Form dirty onLeave={vi.fn()} />);
 

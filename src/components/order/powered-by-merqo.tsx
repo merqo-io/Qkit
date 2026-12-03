@@ -7,7 +7,7 @@ export function PoweredByMerqo() {
         rel="noopener noreferrer"
         className="underline-offset-2 hover:underline"
       >
-        Powered by Merqo
+        Powered by merqo
       </a>
     </p>
   );

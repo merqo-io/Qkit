@@ -30,23 +30,23 @@ function useSetupUrl(): string {
 function summaryOf(setup: PaymentSetup): string {
   if (setup.state === "none") return "No payment details on file yet.";
   if (setup.state === "unreachable")
-    return "Can't reach paykit right now. This booth keeps its current payment setting.";
+    return "Can't reach PayKit right now. This booth keeps its current payment setting.";
 
   if (setup.state === "paynow")
     return setup.name
-      ? `On file in paykit: PayNow QR, paid to ${setup.name}`
-      : "On file in paykit: PayNow QR";
+      ? `On file in PayKit: PayNow QR, paid to ${setup.name}`
+      : "On file in PayKit: PayNow QR";
 
   const kind = setup.state === "link" ? "payment link" : "your own QR image";
   return setup.name
-    ? `On file in paykit: ${kind}, “${setup.name}”`
-    : `On file in paykit: ${kind}`;
+    ? `On file in PayKit: ${kind}, “${setup.name}”`
+    : `On file in PayKit: ${kind}`;
 }
 
 function linkTextOf(setup: PaymentSetup): string {
-  if (setup.state === "none") return "Set up payments in paykit →";
-  if (setup.state === "unreachable") return "Open payment setup in paykit →";
-  return "Change payment details in paykit →";
+  if (setup.state === "none") return "Set up payments in PayKit →";
+  if (setup.state === "unreachable") return "Open payment setup in PayKit →";
+  return "Change payment details in PayKit →";
 }
 
 /**
