@@ -8,6 +8,7 @@ queue stays uncluttered); this is where a vendor pulls it back up.
 
 ## Contents
 
+- `loading.tsx`: Suspense skeleton mirroring this route's page layout, built from `src/components/skeletons/`.
 - `completed-orders-list.dom.test.tsx` — RTL tests for `CompletedOrdersList`:
   the empty state, the load-error banner, one `OrderCard` per order, the
   booth banner only appearing for a multi-booth vendor, pagination past the

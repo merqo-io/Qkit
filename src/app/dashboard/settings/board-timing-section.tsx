@@ -1,7 +1,7 @@
 "use client";
 
 import { Clock } from "lucide-react";
-import { Button, Input, Label, Switch } from "@merqo/ui/primitives";
+import { Button, Input, Label } from "@merqo/ui/primitives";
 
 import { Section } from "@/components/widgets/ticket-section";
 import { InfoTooltip, FORM_ERROR_CLASS, FORM_LABEL_CLASS } from "@merqo/ui";
@@ -15,9 +15,6 @@ interface Props {
   onUndoSecondsChange: (value: string) => void;
   readyAutoClearMin: string;
   onReadyAutoClearMinChange: (value: string) => void;
-  showUnpaidBorder: boolean;
-  onShowUnpaidBorderChange: (value: boolean) => void;
-  savingUnpaidBorder: boolean;
   error: string | null;
   saving: boolean;
   unchanged: boolean;
@@ -33,9 +30,6 @@ export function BoardTimingSection({
   onUndoSecondsChange,
   readyAutoClearMin,
   onReadyAutoClearMinChange,
-  showUnpaidBorder,
-  onShowUnpaidBorderChange,
-  savingUnpaidBorder,
   error: thresholdError,
   saving: savingThresholds,
   unchanged: thresholdsUnchanged,
@@ -183,22 +177,6 @@ export function BoardTimingSection({
                 <span className="text-sm text-muted-foreground">min</span>
               </div>
             </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 border-t border-border pt-4">
-          <Switch
-            id="show-unpaid-border"
-            checked={showUnpaidBorder}
-            onCheckedChange={onShowUnpaidBorderChange}
-            disabled={savingUnpaidBorder}
-          />
-          <div className="space-y-0.5">
-            <Label htmlFor="show-unpaid-border" className="text-sm font-medium">
-              Highlight unpaid orders
-            </Label>
-            <p className="text-xs text-muted-foreground">
-              Blue border on orders that are not paid yet.
-            </p>
           </div>
         </div>
       </div>

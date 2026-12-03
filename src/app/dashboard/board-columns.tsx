@@ -101,7 +101,7 @@ export function BoardColumns({
           ready: ready.length,
         }}
       />
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <OrderSection
           label="Incoming"
           orders={incoming}

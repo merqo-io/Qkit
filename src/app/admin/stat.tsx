@@ -1,10 +1,10 @@
 import { cn } from "@merqo/ui/primitives";
-import { StatCard } from "@merqo/ui";
+import { StatTile } from "@merqo/ui";
 
 /**
  * A back-office figure, set in Space Mono like a printed receipt total. The
  * `featured` variant wears the ticket's perforated edge — the one figure that
- * leads the page. Wraps `@merqo/ui`'s `StatCard`, overriding its elevated
+ * leads the page. Wraps `@merqo/ui`'s `StatTile card`, overriding its elevated
  * shell back to qkit's flat bordered card, and adds the staggered fade-in.
  */
 export function Stat({
@@ -32,15 +32,19 @@ export function Stat({
       className={cn("fade-rise", big && "sm:col-span-2")}
       style={delay ? { animationDelay: `${delay}ms` } : undefined}
     >
-      <StatCard
+      <StatTile
+        card
         label={label}
         value={String(value)}
-        featured={featured}
         className={cn(
           "h-full rounded-xl border-border shadow-none",
-          featured && "ticket",
+          featured && "ticket bg-primary/[0.05]",
         )}
-        valueClassName={cn("font-mono font-bold tabular-nums", valueSize)}
+        valueClassName={cn(
+          "font-mono font-bold tabular-nums",
+          valueSize,
+          featured && "text-primary",
+        )}
         delta={delta}
         deltaTooltip="vs the previous 7 days"
         deltaDownClassName="bg-status-cancelled/12 text-status-cancelled"
