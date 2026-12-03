@@ -106,8 +106,27 @@ export type DbFunctions = {
       p_items: Json;
       p_idempotency_key: string;
       p_customer_phone?: string;
+      p_discount_code?: string;
     };
     Returns: Json;
+  };
+  preview_discount: {
+    Args: {
+      p_short_code: string;
+      p_code: string;
+      p_subtotal_cents: number;
+    };
+    Returns: Json;
+  };
+  issue_reward_code: {
+    Args: {
+      p_vendor: string;
+      p_kind: string;
+      p_value: number;
+      p_expires_at?: string;
+      p_source_ref?: string;
+    };
+    Returns: string;
   };
   place_walkup_order: {
     Args: {

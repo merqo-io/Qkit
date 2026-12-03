@@ -654,3 +654,5 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
 `utils.ts` also exports `isNil(value)`, the type guard for `null` or `undefined` used wherever the code checks a nullable column.
 
 - Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.
+
+`discount.ts` holds the discount code Zod schema, `computeDiscount` (percent or fixed, clamped so a total never goes below zero), `describeDiscount` and `expiryInstant` (end of the chosen Singapore day). The database re-checks everything at order placement.

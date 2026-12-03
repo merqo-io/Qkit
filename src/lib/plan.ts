@@ -62,6 +62,7 @@ export interface Entitlement {
   maxOptionGroupsPerItem: number | null;
   autoCloseHours: boolean;
   stockCaps: boolean;
+  discountCodes: boolean;
   /** Customer TV display and printkit labels. Order-ready alerts are tier-free: see `orderReadyAlerts`. */
   counterOps: boolean;
   statsRanges: readonly StatsRange[];
@@ -75,6 +76,7 @@ const FREE_CAPS = {
   maxOptionGroupsPerItem: 3,
   autoCloseHours: false,
   stockCaps: false,
+  discountCodes: false,
 } as const;
 
 const QKIT_CAPS = {
@@ -83,6 +85,7 @@ const QKIT_CAPS = {
   maxOptionGroupsPerItem: null,
   autoCloseHours: true,
   stockCaps: true,
+  discountCodes: true,
 } as const;
 
 /** Row shape of qkit.vendor_entitlements as the dashboard reads it. */

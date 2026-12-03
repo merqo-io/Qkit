@@ -34,6 +34,8 @@ function order(over: Partial<Order>): Order {
     customer_name: "Cust",
     items: [],
     total_cents: 0,
+    discount_code: null,
+    discount_cents: 0,
     status: "preparing",
     payment_status: "not_required",
     payment_method_kind: null,
