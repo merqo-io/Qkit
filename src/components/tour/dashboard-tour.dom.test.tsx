@@ -47,7 +47,7 @@ beforeEach(() => {
   mocks.state.lastProps = null;
 });
 
-describe("DashboardTour (qkit wrapper)", () => {
+describe("DashboardTour (QKit wrapper)", () => {
   it("registers an orders tour at /dashboard with a lazy matchMedia-resolved steps function", () => {
     render(<DashboardTour toursSeen={{}} />);
     const orders = props().tours.find((t) => t.id === "orders")!;

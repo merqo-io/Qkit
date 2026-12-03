@@ -54,7 +54,7 @@ export default async function PlanPage() {
       )}
 
       <p className="rounded-xl border border-dashed border-border px-4 py-3 text-center text-xs text-muted-foreground">
-        Change plan from your Merqo account.
+        Change plan from your merqo account.
       </p>
 
       {catalog && !currentListed && (

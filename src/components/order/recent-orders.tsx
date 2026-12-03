@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Button } from "@merqo/ui/primitives";
 import { ChevronDown, ChevronUp, ReceiptText } from "lucide-react";
 import { getRecentOrdersForBooth, type RecentOrder } from "@/lib/recent-orders";
 
@@ -74,10 +75,11 @@ export function RecentOrders({ boothId }: Props) {
         })}
       </ul>
       {(hidden > 0 || showAll) && orders.length > COLLAPSED && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
           onClick={() => setShowAll((v) => !v)}
-          className="mt-1 flex min-h-11 w-full items-center justify-center gap-1 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+          className="mt-1 min-h-11 w-full text-muted-foreground hover:text-primary"
         >
           {showAll ? (
             <>
@@ -88,7 +90,7 @@ export function RecentOrders({ boothId }: Props) {
               Show all ({orders.length}) <ChevronDown className="size-3.5" />
             </>
           )}
-        </button>
+        </Button>
       )}
     </section>
   );

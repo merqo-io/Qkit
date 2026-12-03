@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import { fireReadyNotification, playReadyChime } from "@/lib/order-alerts";
+import {
+  fireReadyNotification,
+  playReadyChime,
+  vibrateReady,
+} from "@/lib/order-alerts";
 import type { OrderStatus } from "@/lib/types";
 
 export function useReadyAlert(
@@ -13,6 +17,8 @@ export function useReadyAlert(
   // value, so this fires once per real transition, not every poll.
   useEffect(() => {
     if (status !== "ready") return;
+
+    vibrateReady();
 
     // System popup — reaches the customer even with the tab backgrounded
     // (where supported + granted); a no-op otherwise.

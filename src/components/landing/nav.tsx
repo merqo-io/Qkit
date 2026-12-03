@@ -37,7 +37,7 @@ export function Nav({
         // eslint-disable-next-line @next/next/no-html-link-for-pages -- Link leaves the old hash in the URL bar on a fragment-only jump
         <a
           href="/#top"
-          aria-label="qkit home, back to top"
+          aria-label="QKit home, back to top"
           className="font-display inline-flex items-baseline gap-0.5 text-3xl font-semibold tracking-tight transition-opacity hover:opacity-80"
         >
           <span className="text-primary">Q</span>Kit

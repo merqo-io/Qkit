@@ -13,7 +13,7 @@ The text of the vendor user guide, one typed module per article. Rendered by `sr
 - Category folders, each with its own README: [`getting-started`](getting-started/README.md), [`menu-and-stock`](menu-and-stock/README.md), [`running-a-service`](running-a-service/README.md), [`payments`](payments/README.md), [`customer-alerts`](customer-alerts/README.md), [`printing`](printing/README.md), [`plans`](plans/README.md), [`troubleshooting`](troubleshooting/README.md).
 - `source-text.ts` — turns source into what a user could see: strips comments and decodes JSX/HTML entities, for the drift test.
 - `stale.ts` — `staleHelpArticles` and `HELP_STALE_AFTER_DAYS` (90): published articles whose `reviewed` date is past the threshold, oldest first. Shown on the admin dashboard (`src/app/admin/help-freshness-section.tsx`).
-- `help-content.test.ts` — the drift test.
+- `help-content.test.ts` — the drift test. Its source text is `src/` plus the shipped `.js`/`.mjs` build of `@merqo/ui`, because the sign-in labels ("Create account", "Continue with Google") are rendered by the shared `LoginForm`.
 
 ## Keeping articles current
 
@@ -26,7 +26,7 @@ The text of the vendor user guide, one typed module per article. Rendered by `sr
 2. List every UI string the body quotes in `uiLabels`, exactly as the screen shows it. Pick strings that sit on one line in a `.ts`/`.tsx` file and avoid apostrophes in JSX text (they are written `&apos;` there).
 3. List the source files the article describes in `covers`, repo-relative.
 4. Register a new file in `index.ts`.
-5. Keep help to what the vendor sees in qkit. Payment and printing set-up belong to paykit and printkit: link out with a `link` block.
+5. Keep help to what the vendor sees in QKit. Payment and printing set-up belong to PayKit and PrintKit: link out with a `link` block.
 
 No em dash in any article string.
 

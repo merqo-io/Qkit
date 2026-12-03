@@ -7,14 +7,15 @@ Next.js App Router tree — every page, layout, route handler, and PWA manifest 
 ## Contents
 
 - `(auth)/` — vendor login and password-reset pages (route group, no URL segment).
-- `about/` — `AboutPage`, the public "Why Merqo" page. The story itself is
+- `about/` — `AboutPage`, the public "Why merqo" page. The story itself is
   `@merqo/ui`'s shared `AboutMerqo` component (one source, reused by
   merqo's own `/about` and every other kit's); this page supplies only
-  `Nav`/`Footer` and a "See how qkit works" CTA. Linked from `Nav` and
+  `Nav`/`Footer` and a "See how QKit works" CTA. Linked from `Nav` and
   `Footer`.
 - `actions/` — server actions shared across routes: analytics events, feedback, purchase (upgrade) requests, support messages.
 - `admin/` — internal admin dashboard (vendor management, pricing, feedback, support inbox).
-- `api/` — route-handler API endpoints: the Merqo cross-product integration and qkit's own `v1` public API.
+- `api/` — route-handler API endpoints: the merqo cross-product integration and QKit's own `v1` public API.
+- `opengraph-image.tsx` — `OpengraphImage` route handler; 1200×630 PNG share card (QKit name and tagline on brand khaki) that Next wires to `og:image` and `twitter:image`. The root `layout.tsx` metadata sets `metadataBase`, `openGraph` and `twitter`; `/` and `/about` export their own `metadata`.
 - `apple-icon.tsx` — `AppleIcon` route handler; renders `qkitBrandIcon(180)` (from `@/lib/brand`) as a 180×180 PNG `ImageResponse` for iOS home-screen touch icons.
 - `auth/` — Supabase auth callback route (OAuth/recovery code exchange) and the `confirm/` page and `verify/` route for emailed token-hash links.
 - `dashboard/` — authenticated vendor area (realtime order board, booth/menu management, stats).

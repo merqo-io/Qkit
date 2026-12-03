@@ -205,7 +205,7 @@ describe("OrderStatusPage — paying in person", () => {
     expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
 
-  it("says nothing when the order was paid through qkit", async () => {
+  it("says nothing when the order was paid through QKit", async () => {
     await renderPriced("confirmed", "preparing");
     expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
@@ -392,17 +392,17 @@ describe("OrderStatusPage — pickup QR origin allowlist", () => {
   });
 });
 
-describe("OrderStatusPage Powered by Merqo line", () => {
+describe("OrderStatusPage Powered by merqo line", () => {
   it("shows for a Free vendor and is hidden otherwise", async () => {
     poweredBy.mockResolvedValue(true);
     const { unmount } = await renderPage("pending");
     expect(poweredBy).toHaveBeenCalledWith(VENDOR_ID);
     expect(
-      screen.getByRole("link", { name: "Powered by Merqo" }),
+      screen.getByRole("link", { name: "Powered by merqo" }),
     ).toHaveAttribute("href", "https://merqo.io");
     unmount();
     poweredBy.mockResolvedValue(false);
     await renderPage("pending");
-    expect(screen.queryByText("Powered by Merqo")).toBeNull();
+    expect(screen.queryByText("Powered by merqo")).toBeNull();
   });
 });

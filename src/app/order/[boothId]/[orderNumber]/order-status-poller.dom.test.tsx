@@ -22,6 +22,7 @@ const { getOrderStatus, getWaitEstimate, confirmArrival, alerts } = vi.hoisted(
       fireReadyNotification: vi.fn(async () => undefined),
       playReadyChime: vi.fn(async () => true),
       unlockAudio: vi.fn(),
+      vibrateReady: vi.fn(),
     },
   }),
 );
@@ -105,6 +106,14 @@ describe("OrderStatusPoller", () => {
     );
     // Tab is visible in jsdom, so it chimes immediately.
     expect(alerts.playReadyChime).toHaveBeenCalled();
+    expect(alerts.vibrateReady).toHaveBeenCalled();
+  });
+
+  it("shows the big order number in the ready state", async () => {
+    getOrderStatus.mockResolvedValue("ready");
+    renderPoller("preparing");
+    await screen.findByText("It's ready");
+    expect(screen.getByText("#7")).toBeInTheDocument();
   });
 
   it("shows a 'placed' time stamp once mounted", async () => {

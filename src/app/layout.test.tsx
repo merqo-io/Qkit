@@ -9,7 +9,7 @@ vi.mock("next/font/google", () => ({
 const { headersMock } = vi.hoisted(() => ({ headersMock: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: headersMock }));
 vi.mock("@/lib/supabase/server", () => ({ createServerClient: createClient }));
-import RootLayout from "./layout";
+import RootLayout, { metadata } from "./layout";
 import { forgetPlatformSettings } from "@/lib/platform-settings";
 
 beforeEach(() => {
@@ -69,5 +69,16 @@ describe("optional root maintenance banner", () => {
         enabled: true,
         message: "Back at 3pm",
       });
+  });
+});
+
+describe("root metadata", () => {
+  it("sets the canonical origin and share card tags", () => {
+    expect(String(metadata.metadataBase)).toBe("https://qkit.merqo.io/");
+    expect(metadata.openGraph).toMatchObject({
+      siteName: "QKit",
+      type: "website",
+    });
+    expect(metadata.twitter).toMatchObject({ card: "summary_large_image" });
   });
 });

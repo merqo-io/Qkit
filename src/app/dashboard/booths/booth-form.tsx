@@ -477,7 +477,7 @@ export function BoothForm({
                     icon={<Wallet className="size-5" />}
                     eyebrow="How you get paid"
                     title="Payment"
-                    description="Optional, but skip it and customers have no way to pay through qkit. You'd collect payment in person instead."
+                    description="Optional, but skip it and customers have no way to pay through QKit. You'd collect payment in person instead."
                   >
                     <PaymentSection
                       setup={paymentSetup}

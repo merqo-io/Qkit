@@ -121,7 +121,7 @@ describe("PayPage", () => {
     expect(notFoundMock).toHaveBeenCalled();
   });
 
-  it("sends a pending order to paykit's pay page", async () => {
+  it("sends a pending order to PayKit's pay page", async () => {
     loadPreClaimContextMock.mockResolvedValue({
       state: "pay",
       payUrl: "https://paykit.example/pay/tx-1?k=abc",
@@ -142,7 +142,7 @@ describe("PayPage", () => {
     );
   });
 
-  it("offers a retry, and says nothing was charged, when paykit is unavailable", async () => {
+  it("offers a retry, and says nothing was charged, when PayKit is unavailable", async () => {
     loadPreClaimContextMock.mockResolvedValue({ state: "unavailable" });
     render(
       await PayPage({

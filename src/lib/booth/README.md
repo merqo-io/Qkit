@@ -37,14 +37,14 @@ per-booth colours and image paths.
   `failedSaveUploadPaths(urls, vendorId)` is the filter `saveBooth` uses to
   delete what a failed save uploaded: only objects in the vendor's own
   folder. It takes no "already persisted" set any more, because a booth save
-  no longer writes a payment QR to paykit before the booth row.
-  `uploadedPaths(urls)` maps any other URLs (avatar, paykit QR) to paths the
+  no longer writes a payment QR to PayKit before the booth row.
+  `uploadedPaths(urls)` maps any other URLs (avatar, PayKit QR) to paths the
   same way, and `unsavedUploadPaths(folder, objects, referenced, { nowMs,
 graceMs })` picks the objects in a vendor folder that nothing references and
   that are older than `UNSAVED_UPLOAD_GRACE_MS` (24h): uploads from a form the
   vendor never saved. Used by `dashboard/booths/sweep-unsaved-uploads.ts`.
 
-Booth servability follows the cached entitlement: qkit tier or a running Event Pass serves every active booth, free only the oldest.
+Booth servability follows the cached entitlement: QKit tier or a running Event Pass serves every active booth, free only the oldest.
 
 ## Parent
 

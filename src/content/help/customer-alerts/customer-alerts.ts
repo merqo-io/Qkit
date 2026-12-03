@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "customer-alerts",
   title: "Customer alerts",
   summary: "What customers see at each stage and how ready alerts reach them.",
-  reviewed: "2026-12-01",
+  reviewed: "2026-12-03",
   uiLabels: [
     "Alert me when it's ready",
     "Notify customers on Telegram when their order is ready",
@@ -41,13 +41,13 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "The customer's order page" },
     {
       type: "paragraph",
-      text: "The page a customer lands on after ordering updates by itself. It shows where the order is in the queue and, if you have wait estimates on, a rough wait in minutes. That guess comes from how long your last 20 finished orders took. Until you have 10 of them it uses the Backup prep time from Settings, or shows only the queue position if that is blank. It flips to Ready within moments of you tapping Mark Ready.",
+      text: "The page a customer lands on after ordering updates by itself. It shows where the order is in the queue and, if you have wait estimates on, a rough wait in minutes. That guess comes from how long your last 20 finished orders took. Until you have 10 of them it uses the Backup prep time from Settings, or shows only the queue position if that is blank. It flips to Ready within moments of you tapping Mark Ready, shows the order number large, and buzzes the phone where it supports that.",
     },
     {
       type: "bullets",
       items: [
         "Alert me when it's ready is a button on the page. Tapping it turns on a chime and, where the phone allows, a popup when the order is ready.",
-        "The popup works on Android and desktop browsers. On an iPhone it needs qkit added to the home screen. Where popups are not possible, the page chimes while it stays open.",
+        "The popup works on Android and desktop browsers. On an iPhone it needs QKit added to the home screen. Where popups are not possible, the page chimes while it stays open.",
         "A customer who allowed alerts can also get a push message when the page is closed, sent when you tap Mark Ready.",
       ],
     },
@@ -59,7 +59,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Telegram for customers" },
     {
       type: "paragraph",
-      text: "While an order is not yet ready, its page also offers a Telegram link, worded Get notified on Telegram when it's ready. It opens a chat with Merqo's bot, which messages the customer when you mark the order ready. The customer's Telegram connection belongs to Merqo, not to qkit, and it can be used by other Merqo apps too. The page explains this to them.",
+      text: "While an order is not yet ready, its page also offers a Telegram link, worded Get notified on Telegram when it's ready. It opens a chat with merqo's bot, which messages the customer when you mark the order ready. The customer's Telegram connection belongs to merqo, not to QKit, and it can be used by other merqo apps too. The page explains this to them.",
     },
     {
       type: "steps",
@@ -73,7 +73,7 @@ export const article: HelpArticle = {
       type: "bullets",
       items: [
         "The switch is on unless you turn it off. Turning it off stops your booths using the Telegram ping, and does not disconnect the customer.",
-        "If Merqo is unreachable, the Telegram link is simply left off the page. Ordering and your Mark Ready tap are never held up.",
+        "If merqo is unreachable, the Telegram link is simply left off the page. Ordering and your Mark Ready tap are never held up.",
         "Telegram, the browser alerts and the optional email are the only ways customers are alerted.",
       ],
     },
@@ -105,7 +105,7 @@ export const article: HelpArticle = {
       items: [
         "New-order sound in Settings picks the chime that plays when an order lands while the board tab is open.",
         "Desktop notifications, in the same Notifications card, shows a popup for a new order when the board tab is in the background. It is allowed per browser, so you may need to allow it on each device you use.",
-        "Telegram: each new order can also send you a message through Merqo's bot. You connect Telegram once on your Merqo profile page, outside qkit. If you have not connected it, no message is sent. Vendors who used qkit's old bot need to connect again there.",
+        "Telegram: each new order can also send you a message through merqo's bot. You connect Telegram once on your merqo profile page, outside QKit. If you have not connected it, no message is sent. Vendors who used QKit's old bot need to connect again there.",
       ],
     },
     {

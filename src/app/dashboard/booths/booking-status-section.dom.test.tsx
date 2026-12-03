@@ -28,7 +28,7 @@ describe("BookingStatusSection", () => {
   it("calls onChange with the typed value", () => {
     const onChange = vi.fn();
     render(<BookingStatusSection value={null} onChange={onChange} />);
-    fireEvent.change(screen.getByLabelText("Paykit booking ID"), {
+    fireEvent.change(screen.getByLabelText("PayKit booking ID"), {
       target: { value: "abc-123" },
     });
     expect(onChange).toHaveBeenCalledWith("abc-123");
@@ -37,7 +37,7 @@ describe("BookingStatusSection", () => {
   it("calls onChange with null when cleared", () => {
     const onChange = vi.fn();
     render(<BookingStatusSection value="abc-123" onChange={onChange} />);
-    fireEvent.change(screen.getByLabelText("Paykit booking ID"), {
+    fireEvent.change(screen.getByLabelText("PayKit booking ID"), {
       target: { value: "" },
     });
     expect(onChange).toHaveBeenCalledWith(null);
@@ -74,17 +74,17 @@ describe("BookingStatusSection", () => {
     expect(screen.getByText("Not yet paid")).toBeInTheDocument();
   });
 
-  it("links to paykit's bookings list so a vendor can find/copy a booking ID", () => {
+  it("links to PayKit's bookings list so a vendor can find/copy a booking ID", () => {
     process.env.NEXT_PUBLIC_PAYKIT_URL = "https://paykit.test";
     render(<BookingStatusSection value={null} onChange={vi.fn()} />);
     expect(
       screen.getByRole("link", {
-        name: "Find or create a booking in paykit →",
+        name: "Find or create a booking in PayKit →",
       }),
     ).toHaveAttribute("href", "https://paykit.test/dashboard/bookings");
   });
 
-  it("hides the paykit link when its URL is unset", () => {
+  it("hides the PayKit link when its URL is unset", () => {
     delete process.env.NEXT_PUBLIC_PAYKIT_URL;
     render(<BookingStatusSection value={null} onChange={vi.fn()} />);
     expect(

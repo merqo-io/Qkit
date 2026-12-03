@@ -408,7 +408,7 @@ export function SettingsForm({
                   Backup prep time
                 </Label>
                 <InfoTooltip
-                  content="Only used while the estimate above has too little to go on: qkit needs at least 10 finished orders (out of your last 20, ignoring cancelled ones and any that took over an hour) before it trusts your own times. Until then it multiplies this number by the orders ahead of the customer. Once your own orders are enough, this number is no longer used. Leave blank to show only the queue position until then."
+                  content="Only used while the estimate above has too little to go on: QKit needs at least 10 finished orders (out of your last 20, ignoring cancelled ones and any that took over an hour) before it trusts your own times. Until then it multiplies this number by the orders ahead of the customer. Once your own orders are enough, this number is no longer used. Leave blank to show only the queue position until then."
                   ariaLabel="About the fallback estimate"
                   trigger="tap"
                 />

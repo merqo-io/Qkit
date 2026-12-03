@@ -5,19 +5,28 @@ import userEvent from "@testing-library/user-event";
 
 vi.mock("./accept/actions", () => ({ acceptLegalTerms: vi.fn() }));
 
-import TermsPage, { metadata as termsMetadata } from "./terms/page";
-import PrivacyPage, { metadata as privacyMetadata } from "./privacy/page";
+import TermsPage, { generateMetadata as termsMetadata } from "./terms/page";
+import PrivacyPage, {
+  generateMetadata as privacyMetadata,
+} from "./privacy/page";
 import LegalAcceptPage from "./accept/page";
 
 describe("legal pages", () => {
-  it("titles the terms and privacy pages from the shared metadata", () => {
-    expect(termsMetadata).toEqual({ title: "Terms of Service" });
-    expect(privacyMetadata).toEqual({ title: "Privacy Policy" });
+  it("titles the terms and privacy pages, and their share previews, from the shared metadata", async () => {
+    const parent = Promise.resolve({}) as never;
+    const terms = await termsMetadata({}, parent);
+    const privacy = await privacyMetadata({}, parent);
+    expect(terms.title).toBe("Terms of Service");
+    expect(terms.openGraph).toMatchObject({ title: "Terms of Service | QKit" });
+    expect(privacy.title).toBe("Privacy Policy");
+    expect(privacy.openGraph).toMatchObject({
+      title: "Privacy Policy | QKit",
+    });
   });
 
   it("renders the terms with a wordmark linking home", () => {
     render(<TermsPage />);
-    expect(screen.getByRole("link", { name: "qkit home" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "QKit home" })).toHaveAttribute(
       "href",
       "/",
     );
@@ -26,7 +35,7 @@ describe("legal pages", () => {
 
   it("renders the privacy policy with a wordmark linking home", () => {
     render(<PrivacyPage />);
-    expect(screen.getByRole("link", { name: "qkit home" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "QKit home" })).toHaveAttribute(
       "href",
       "/",
     );

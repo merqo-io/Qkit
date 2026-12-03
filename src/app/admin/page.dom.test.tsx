@@ -213,7 +213,7 @@ describe("admin overview", () => {
     });
     expect(from).not.toHaveBeenCalledWith("order_status_events");
   });
-  it("scopes the shared support inbox to qkit and lists open help requests", async () => {
+  it("scopes the shared support inbox to QKit and lists open help requests", async () => {
     const created_at = new Date().toISOString();
     fixtures.support_messages = [
       {

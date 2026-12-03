@@ -3,7 +3,7 @@ import type { FaqGroup } from "@merqo/ui";
 export const FAQ_TITLE = "Frequently asked questions";
 
 export const FAQ_INTRO =
-  "Short answers about how qkit works at a stall, what it costs, and what it does with your orders and your customers' details.";
+  "Short answers about how QKit works at a stall, what it costs, and what it does with your orders and your customers' details.";
 
 export const FAQ_GROUPS: FaqGroup[] = [
   {
@@ -24,7 +24,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       },
       {
         q: "What do my customers have to give me?",
-        a: "Their name. A phone number is optional, so you can recognise them next time. The order form tells them what the details are used for. If they give a number, Merqo may use it to recognise them across other Merqo kits too.",
+        a: "Their name. A phone number is optional, so you can recognise them next time. The order form tells them what the details are used for. If they give a number, merqo may use it to recognise them across other merqo kits too.",
       },
     ],
   },
@@ -44,15 +44,15 @@ export const FAQ_GROUPS: FaqGroup[] = [
     rows: [
       {
         q: "Can I take PayNow?",
-        a: "Yes, through paykit, a separate Merqo app, deployed and in early access. The customer pays in their banking app and marks the order as paid. The ticket then says to check the payment, and it only counts as paid once you confirm it. The money goes to your own account and qkit never holds it. Online card payment is not available.",
+        a: "Yes, through PayKit, a separate merqo app, deployed and in early access. The customer pays in their banking app and marks the order as paid. The ticket then says to check the payment, and it only counts as paid once you confirm it. The money goes to your own account and QKit never holds it. Online card payment is not available.",
       },
       {
-        q: "Do I have to take payment through qkit?",
+        q: "Do I have to take payment through QKit?",
         a: "No. Taking payment is a switch on each booth. With it off, customers just join the queue and pay you at the counter.",
       },
       {
-        q: "Does qkit see my PayNow or bank details?",
-        a: "No. qkit only shows what kind of payment you have set up. You enter your PayNow details once in paykit, a separate Merqo app, deployed and in early access, and qkit does not keep them.",
+        q: "Does QKit see my PayNow or bank details?",
+        a: "No. QKit only shows what kind of payment you have set up. You enter your PayNow details once in PayKit, a separate merqo app, deployed and in early access, and QKit does not keep them.",
       },
     ],
   },
@@ -61,12 +61,12 @@ export const FAQ_GROUPS: FaqGroup[] = [
     heading: "Cost and plans",
     rows: [
       {
-        q: "Is it free, and is qkit finished?",
-        a: "qkit finished its pilot in Sep 2026 and is open for founding vendors. Charging starts 1 January 2027. Free stays free: the whole order flow, including ready alerts.",
+        q: "Is it free, and is QKit finished?",
+        a: "QKit finished its pilot in Sep 2026 and is open for founding vendors. Charging starts 1 January 2027. Free stays free: the whole order flow, including ready alerts.",
       },
       {
-        q: "Who runs qkit, and what if I want to stop?",
-        a: "qkit is a personal software project built and run by Clarence Lee. Merqo is not registered with ACRA or incorporated as a company. You can email legal@merqo.io to cancel or to ask for an export of your data.",
+        q: "Who runs QKit, and what if I want to stop?",
+        a: "QKit is a personal software project built and run by Clarence Lee. merqo is not registered with ACRA or incorporated as a company. You can email legal@merqo.io to cancel or to ask for an export of your data.",
       },
     ],
   },

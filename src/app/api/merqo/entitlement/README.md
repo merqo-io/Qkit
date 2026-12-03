@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Receiver for Merqo's subscription push. Merqo owns subscriptions and pushes each vendor's entitlement to every kit; qkit caches it in `qkit.vendor_entitlements` and derives every plan gate from that cache.
+Receiver for merqo's subscription push. merqo owns subscriptions and pushes each vendor's entitlement to every kit; QKit caches it in `qkit.vendor_entitlements` and derives every plan gate from that cache.
 
 ## Contents
 

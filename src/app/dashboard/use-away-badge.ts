@@ -26,7 +26,7 @@ export function useAwayBadge(): () => void {
   }, []);
 
   useEffect(() => {
-    if (away > 0) document.title = `(${away}) New orders · qkit`;
+    if (away > 0) document.title = `(${away}) New orders · QKit`;
     else if (originalTitle.current) document.title = originalTitle.current;
   }, [away]);
 

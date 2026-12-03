@@ -53,7 +53,7 @@ export function ShowcaseToggle({
       </div>
       <p className="text-xs text-muted-foreground">
         Lists this vendor&apos;s profile name and picture under &quot;Vendors on
-        qkit&quot;. Get the vendor&apos;s permission first.
+        QKit&quot;. Get the vendor&apos;s permission first.
       </p>
     </div>
   );

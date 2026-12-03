@@ -1,6 +1,6 @@
 # [code]
 
-Printing policy (2026-10-27): placement and payment claims never queue labels. Confirmed payments queue after the local payment mirror is written; non-payment orders queue after vendor Start. The helper rechecks current status and printing opt-in. Migration `0107` makes new printing-enabled non-payment orders wait for Start, including walk-ups. Customer arrival records `confirmed` fulfillment on these booths so Start stays available. Printkit deduplicates by order UUID. See `docs/meta/2026-10-27-printing-stage-gate.md`.
+Printing policy (2026-10-27): placement and payment claims never queue labels. Confirmed payments queue after the local payment mirror is written; non-payment orders queue after vendor Start. The helper rechecks current status and printing opt-in. Migration `0107` makes new printing-enabled non-payment orders wait for Start, including walk-ups. Customer arrival records `confirmed` fulfillment on these booths so Start stays available. PrintKit deduplicates by order UUID. See `docs/meta/2026-10-27-printing-stage-gate.md`.
 
 ## Purpose
 
@@ -48,7 +48,7 @@ the current (non-legacy) customer ordering entry point.
   merqo outage or a vendor who never connected can never affect
   `placeOrder`'s own returned result. See
   `docs/superpowers/specs/2026-08-16-vendor-telegram-connect-design.md`
-  (Phase A2 — supersedes qkit's own retired bot, formerly
+  (Phase A2 — supersedes QKit's own retired bot, formerly
   `docs/superpowers/specs/2026-08-16-telegram-order-alerts-design.md`).
   `notifyPrintkit(boothId, orderNumber)` fires after vendor Start or confirmed payment — same
   best-effort, wrapped-in-its-own-try/catch contract. It looks up the
@@ -69,22 +69,22 @@ the current (non-legacy) customer ordering entry point.
   physical pickup-shelf-slot workflow keyed on that digit) — logging on a
   non-ok result, and on a successful job creation marks
   `orders.print_status = 'queued'` (migration `0081`) — conditioned on
-  `print_status = 'not_required'` so a terminal status from printkit's own
+  `print_status = 'not_required'` so a terminal status from PrintKit's own
   callback route landing first can never be overwritten back to `'queued'`
   — so the column doesn't lie about a job that's genuinely in progress for
   the whole window before that callback lands. Logs (doesn't discard) an
   update failure too. Every failure log is a fixed string, an error name, or
-  printkit's numeric status, never the booth id, order number, or response text
+  PrintKit's numeric status, never the booth id, order number, or response text
   (CodeQL `js/log-injection`). Both functions are `export`ed so
   `order/[boothId]/[orderNumber]/finalize-paid-order.ts`'s `finalizePaidOrder` can
   fire the same two calls at claim time for a payment-required order
   (numbering + vendor notification are deferred to a successful claim
   there, not `placeOrder` time) without duplicating either function's logic.
-- `notify.test.ts` — `notifyPrintkit` run again for one order: printkit's 409
+- `notify.test.ts` — `notifyPrintkit` run again for one order: PrintKit's 409
   ("a job already exists") is not logged as a failure and the guarded
   `print_status` write is still made; any other failure logs and writes
   nothing. A second block asserts no failure log carries a forged newline
-  string from the booth id, order number, printkit response, or a thrown error.
+  string from the booth id, order number, PrintKit response, or a thrown error.
 - `actions.place-order.test.ts` — unit tests (RPC mocked) covering: the
   expired-code message mapping, a successful order, the action-level flood
   guard rejecting before `place_order` is ever called, fail-open behaviour
@@ -103,7 +103,7 @@ the current (non-legacy) customer ordering entry point.
   `print_status`. Print eligibility and terminal-state guards are tested in
   `notify.test.ts`; confirmation and Start dispatch have their own action tests.
 - `page.tsx` — `generateMetadata` titles the tab with the booth name ("Order" for unknown codes or RPC errors), sharing a React-cached `get_booth_for_order` call with `OrderEntryPage` (route entry, `revalidate=0`): renders the
-  "Powered by Merqo" line under the form when `showPoweredByMerqoForBooth`
+  "Powered by merqo" line under the form when `showPoweredByMerqoForBooth`
   says the vendor is on Free (hidden on any failure); resolves the
   booth via `get_booth_for_order(p_short_code)` (public-safe — omits
   `cost_cents`/`short_code`), distinguishes a real RPC error (shows a

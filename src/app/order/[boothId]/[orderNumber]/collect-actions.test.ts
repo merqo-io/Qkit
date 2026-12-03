@@ -179,7 +179,7 @@ describe("confirmCollection", () => {
     const result = await confirmCollection(BOOTH, ORDER, TOKEN);
     expect(result).toEqual({
       success: false,
-      error: "Too many attempts -- wait a moment.",
+      error: "Too many attempts. Wait a moment.",
     });
     expect(createServiceClientMock).toHaveBeenCalled();
   });
@@ -189,7 +189,7 @@ describe("confirmCollection", () => {
     const result = await confirmCollection(BOOTH, ORDER, TOKEN);
     expect(result).toEqual({
       success: false,
-      error: "Order changed -- try scanning again.",
+      error: "Order changed. Try scanning again.",
     });
     expect(recordOrderStatusEventMock).not.toHaveBeenCalled();
   });

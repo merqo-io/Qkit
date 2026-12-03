@@ -107,7 +107,7 @@ async function printkitRequest<T>(
       return {
         ok: false,
         status: res.status,
-        error: "printkit returned an invalid response",
+        error: "PrintKit returned an invalid response",
       };
     }
 
@@ -127,14 +127,14 @@ async function printkitRequest<T>(
       return {
         ok: false,
         status: res.status,
-        error: "printkit returned an unexpected response",
+        error: "PrintKit returned an unexpected response",
       };
     return { ok: true, data: parsed.data };
   } catch (err) {
     return {
       ok: false,
       status: null,
-      error: err instanceof Error ? err.message : "Could not reach printkit",
+      error: err instanceof Error ? err.message : "Could not reach PrintKit",
     };
   } finally {
     clearTimeout(timer);

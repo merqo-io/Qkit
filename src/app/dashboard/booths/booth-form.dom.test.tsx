@@ -261,7 +261,7 @@ describe("BoothForm payment switch", () => {
     return screen.getByRole("button", { name: "takes payment" });
   }
 
-  it("hands the Payment section what paykit holds", async () => {
+  it("hands the Payment section what PayKit holds", async () => {
     await renderEdit({}, { paymentSetup: PAYNOW_SETUP });
 
     expect(paymentButton()).toHaveAttribute("data-setup", "paynow");
@@ -290,21 +290,21 @@ describe("BoothForm payment switch", () => {
   });
 });
 
-describe("BoothForm paykit booking id", () => {
+describe("BoothForm PayKit booking id", () => {
   it("is hidden while walk-up default is off, and appears once toggled on", async () => {
     const user = await renderEdit();
     expect(
-      screen.queryByLabelText("Paykit booking ID"),
+      screen.queryByLabelText("PayKit booking ID"),
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("switch", { name: TOGGLE_LABEL }));
-    expect(screen.getByLabelText("Paykit booking ID")).toBeInTheDocument();
+    expect(screen.getByLabelText("PayKit booking ID")).toBeInTheDocument();
   });
 
   it("submits the typed booking id alongside the rest of the form", async () => {
     const user = await renderEdit();
     await user.click(screen.getByRole("switch", { name: TOGGLE_LABEL }));
-    await user.type(screen.getByLabelText("Paykit booking ID"), "book-42");
+    await user.type(screen.getByLabelText("PayKit booking ID"), "book-42");
     await user.click(screen.getByRole("button", { name: /save booth/i }));
 
     expect(saveBooth).toHaveBeenCalledWith(
@@ -328,7 +328,7 @@ describe("BoothForm paykit booking id", () => {
         balanceConfirmed: true,
       },
     });
-    expect(screen.getByLabelText("Paykit booking ID")).toHaveValue("book-42");
+    expect(screen.getByLabelText("PayKit booking ID")).toHaveValue("book-42");
     expect(screen.getByText("Fully paid")).toBeInTheDocument();
   });
 });

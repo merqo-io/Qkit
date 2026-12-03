@@ -47,7 +47,7 @@ answered.
   redirect, and never consults the gate before the `/onboarding` redirect.
 - `middleware.ts` — `updateSession(request)`, called from `src/proxy.ts`:
   a thin wrapper over `updateSupabaseSession` from
-  `@merqo/ui/supabase/middleware` that binds the qkit schema, env and cookie
+  `@merqo/ui/supabase/middleware` that binds the QKit schema, env and cookie
   domain. It refreshes the Supabase session cookie, but only resolves `auth.getUser()` (and redirects
   unauthenticated requests to `/login`) for `isProtectedPath` routes
   (`/dashboard`, `/onboarding`, `/admin`) — the anonymous, hot customer-

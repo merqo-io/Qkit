@@ -61,7 +61,7 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   submit, passed through `placeOrder`'s `customerPhone` input. Between the
   fields and the submit button the sheet renders `@merqo/ui`'s
   `DataCollectionNotice`. Under the sheet's Total, a `paysInPerson` prop (the
-  booth takes no payment through qkit) adds "Pay at the counter when you
+  booth takes no payment through QKit) adds "Pay at the counter when you
   collect." for a basket that costs anything. Before that notice comes
   `DataCollectionNotice` ("We use your name, and your phone number if you give one, to identify your
   order and send you order updates. See our Privacy Policy.", linking to
@@ -176,7 +176,7 @@ are what stash the reorder handoff `OrderForm` reads on mount.
 - `cart-summary.tsx`: the collapsible "Your order" ticket.
 - `checkout-sheet.tsx`: the bottom sheet with the order summary, an unticked "Email me when my order is ready" checkbox that reveals an email field, name and
   phone fields and the Place order button.
-- `powered-by-merqo.tsx`: the small "Powered by Merqo" link to merqo.io shown
+- `powered-by-merqo.tsx`: the small "Powered by merqo" link to merqo.io shown
   on the customer pages for Free vendors.
 - `powered-by-merqo.dom.test.tsx`: tests the link target.
 - `use-order-submission.ts`: the place-order flow with its one network retry,

@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedControl } from "@merqo/ui";
 import { cn } from "@merqo/ui/primitives";
 import type { ReactNode } from "react";
 
@@ -71,28 +72,17 @@ export function SectionSwitcher({
   ];
   const tabs = allTabs.filter((tab) => showReady || tab.key !== "ready");
   return (
-    <div
-      role="group"
-      aria-label="Which orders to show"
-      className="mb-5 flex gap-1 rounded-full border border-border bg-card p-1 lg:hidden"
-    >
-      {tabs.map((tab) => (
-        <button
-          key={tab.key}
-          type="button"
-          aria-pressed={value === tab.key}
-          onClick={() => onChange(tab.key)}
-          className={cn(
-            "min-h-11 flex-1 rounded-full px-2 text-sm font-semibold transition-colors",
-            value === tab.key
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground",
-          )}
-        >
-          {tab.label} ({tab.count})
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      ariaLabel="Which orders to show"
+      options={tabs.map((tab) => ({
+        value: tab.key,
+        label: `${tab.label} (${tab.count})`,
+      }))}
+      value={value}
+      onChange={onChange}
+      className="mb-5 flex w-full lg:hidden"
+      optionClassName="flex-1 pointer-coarse:min-h-11"
+    />
   );
 }
 

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AuthShell } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { requireAdminMember } from "@/lib/admin/access";
 import { Wordmark } from "@/components/landing/wordmark";
@@ -21,19 +22,11 @@ export default async function MfaPage() {
     .map((f) => f.id);
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-5">
-      <div className="w-full max-w-md rounded-2xl border bg-card px-7 py-10 shadow-sm">
-        <Wordmark size="lg" />
-        <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight">
-          Two-step sign-in
-        </h1>
-        <div className="mt-6">
-          <MfaForm
-            verifiedFactorId={verified?.id ?? null}
-            staleFactorIds={staleFactorIds}
-          />
-        </div>
-      </div>
-    </main>
+    <AuthShell wordmark={<Wordmark size="lg" />} title="Two-step sign-in">
+      <MfaForm
+        verifiedFactorId={verified?.id ?? null}
+        staleFactorIds={staleFactorIds}
+      />
+    </AuthShell>
   );
 }

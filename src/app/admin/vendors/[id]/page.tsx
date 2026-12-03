@@ -11,6 +11,7 @@ import { getOrCreateVendorProfile } from "@/lib/merqo/vendor-profile";
 import type { MerqoSupportMessagesSchema } from "@/lib/merqo/support";
 import { TIER_LABEL, resolveEntitlement, storedFromRow } from "@/lib/plan";
 import { buildVendorHealth, passHoursLeft } from "@/lib/admin/vendor-health";
+import { uuidSchema } from "@/lib/schemas";
 import { MS_PER_DAY } from "@/lib/utils";
 
 import { Stat } from "../../stat";
@@ -50,7 +51,10 @@ export default async function AdminVendorDetailPage({
   params: Promise<{ id: string }>;
 }) {
   await requireAdmin();
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const parsedId = uuidSchema.safeParse(rawId);
+  if (!parsedId.success) notFound();
+  const id = parsedId.data;
   const supabase = await createServerClient();
   // merqo.support_messages' SELECT policy gates on merqo.merqo_team
   // membership, not qkit.admins — the RLS-scoped client would silently return
@@ -269,7 +273,7 @@ export default async function AdminVendorDetailPage({
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Plans are managed from the Merqo admin.
+            Plans are managed from the merqo admin.
           </p>
         </div>
       </section>

@@ -6,6 +6,37 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- Patched transitive `minimatch` (dependabot #83, #89) by overriding the vulnerable 10.x copy to 11.0.8 or later.
+
+### Fixed
+
+- Share previews for `/about`, `/faq`, the legal pages and each booth page `/o/[code]` show the page's own title and description instead of the home page's.
+- Admin vendor detail page returns 404 for a non-UUID id instead of a 500; admin tabs are 44px tall and mark the current page.
+
+### Changed
+
+- App shell: toasts use the shared `@merqo/ui` Toaster, and the site now sets `metadataBase`, Open Graph and Twitter tags with a generated share image; `/` and `/about` have their own title and description.
+
+## [0.11.0] - 2026-12-03
+
+### Added
+
+- The order status page vibrates the phone and shows the order number in large type when the order turns Ready, so a phone in hand works like a pager.
+
+### Fixed
+
+- Booth menu editor and discount codes on iPad: section chevron, grips and working-hours time fields are 44px touch targets, the item grip no longer overlaps the image uploader, the Advanced and Customization expanders announce expanded state, discount code delete uses a confirm dialog, and the percent or dollar switch is a segmented control.
+
+### Changed
+
+- Sign-in and sign-up now use the shared `LoginForm` inside `AuthShell`, and the MFA, email-confirm and reset-password pages use `AuthShell`. Auth errors show safe generic copy (wrong credentials, unconfirmed email, rate limit, weak password) instead of the raw Supabase message, and the login page loads behind a skeleton.
+- Order board touch targets: "View payment proof" is now a standard outline button (44px tall on touch), the phone section switcher uses the shared segmented control with its counts, and the pause toggle drops its hover-only tooltip since its Open/Paused label already says what it does.
+- Customer order pages use merqo-ui `Button` and `Input` instead of raw elements, the pickup page has a loading skeleton, and collection error copy no longer uses a double hyphen as a dash.
+- Brand casing: kit names read QKit, PayKit, PrintKit, LoopKit and StockKit, and the umbrella brand reads merqo, in page titles, the app manifest, help articles, FAQ, and on-screen copy. Slugs, domains and the database schema stay lowercase.
+- Re-pinned `@merqo/ui` to v0.70.1 (`kitDisplayName`, so the shared footer, metadata and About page render QKit; the dashboard's two text size controls now share the root font size, restored only when the last unmounts).
+
 ## [0.10.2] - 2026-12-02
 
 ### Fixed

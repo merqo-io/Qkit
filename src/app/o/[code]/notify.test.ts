@@ -118,7 +118,7 @@ describe("notifyPrintkit run more than once for one order", () => {
     expect(updateMock).not.toHaveBeenCalled();
   });
 
-  it("treats printkit's 409 as already queued: no error logged, guarded write still made", async () => {
+  it("treats PrintKit's 409 as already queued: no error logged, guarded write still made", async () => {
     createPrintJobMock.mockResolvedValue({
       ok: false,
       status: 409,
@@ -133,7 +133,7 @@ describe("notifyPrintkit run more than once for one order", () => {
   });
 
   it.each([400, 500, null])(
-    "logs and writes nothing when printkit fails with %s",
+    "logs and writes nothing when PrintKit fails with %s",
     async (status) => {
       createPrintJobMock.mockResolvedValue({
         ok: false,
@@ -183,7 +183,7 @@ describe("failure logging never carries caller or remote text", () => {
     expect(logged()).not.toContain("FORGED");
   });
 
-  it("omits printkit's response text when job creation fails", async () => {
+  it("omits PrintKit's response text when job creation fails", async () => {
     createPrintJobMock.mockResolvedValue({
       ok: false,
       status: 500,

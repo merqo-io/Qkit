@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -103,6 +104,7 @@ export function MenuItemRow({
   onLibraryChange,
   onEditShared,
 }: Props) {
+  const customizationId = useId();
   const {
     update,
     toggleItemAllergen,
@@ -135,7 +137,7 @@ export function MenuItemRow({
           <div className="flex gap-2">
             <button
               type="button"
-              className="tap-area mt-2 shrink-0 cursor-grab touch-none self-start text-muted-foreground hover:text-foreground active:cursor-grabbing"
+              className="mt-2 flex shrink-0 cursor-grab touch-none items-center justify-center self-start text-muted-foreground hover:text-foreground active:cursor-grabbing pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               aria-label="Reorder item"
               {...attributes}
               {...listeners}
@@ -240,6 +242,8 @@ export function MenuItemRow({
             <button
               type="button"
               onClick={() => onToggleExpand(item.id)}
+              aria-expanded={isOpen}
+              aria-controls={customizationId}
               className="flex w-full items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground [@media(pointer:coarse)]:min-h-11"
             >
               {isOpen ? (
@@ -255,7 +259,7 @@ export function MenuItemRow({
               )}
             </button>
             {isOpen && (
-              <div className="mt-3">
+              <div id={customizationId} className="mt-3">
                 <OptionGroupsEditor
                   groups={groups}
                   onChange={(g) => update(index, { option_groups: g })}

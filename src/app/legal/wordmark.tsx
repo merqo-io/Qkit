@@ -10,7 +10,7 @@ export function LegalWordmark() {
       >
         <span className="text-primary">Q</span>Kit
       </span>
-      <span className="sr-only">qkit home</span>
+      <span className="sr-only">QKit home</span>
     </>
   );
 }

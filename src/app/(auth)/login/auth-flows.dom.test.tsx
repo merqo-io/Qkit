@@ -52,18 +52,32 @@ describe("vendor authentication flows", () => {
     });
     expect(refresh).toHaveBeenCalledOnce();
   });
-  it("shows sign-in errors and releases submission for retry", async () => {
+  it("maps a raw Supabase sign-in error to safe copy and releases submission for retry", async () => {
     auth.signInWithPassword.mockResolvedValue({
-      error: { message: "Invalid credentials" },
+      error: {
+        code: "invalid_credentials",
+        message: "Invalid login credentials for vendor@example.com",
+      },
     });
     render(<LoginPage />);
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Invalid credentials"),
-    );
+    expect(await screen.findByText("Wrong email or password.")).toBeVisible();
+    expect(screen.queryByText(/vendor@example.com for/)).toBeNull();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
     expect(push).not.toHaveBeenCalled();
+  });
+  it("hides an unknown Supabase message behind generic copy", async () => {
+    auth.signInWithPassword.mockResolvedValue({
+      error: { message: "database exploded: pg_hba.conf" },
+    });
+    render(<LoginPage />);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(
+      await screen.findByText("Could not sign in. Try again."),
+    ).toBeVisible();
+    expect(screen.queryByText(/pg_hba/)).toBeNull();
   });
   it("rejects a short password before making a sign-in request", async () => {
     render(<LoginPage />);
@@ -104,7 +118,7 @@ describe("vendor authentication flows", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
     expect(refresh).toHaveBeenCalledOnce();
   });
-  it("keeps signup errors in the signup form", async () => {
+  it("keeps signup errors in the signup form without leaking the message", async () => {
     auth.signUp.mockResolvedValue({
       data: { session: null },
       error: { message: "Signup unavailable" },
@@ -113,18 +127,19 @@ describe("vendor authentication flows", () => {
     render(<LoginPage />);
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Signup unavailable"),
-    );
+    expect(
+      await screen.findByText("Could not create your account. Try again."),
+    ).toBeVisible();
+    expect(screen.queryByText(/Signup unavailable/)).toBeNull();
     expect(
       screen.getByRole("button", { name: "Create account" }),
     ).toBeEnabled();
     expect(push).not.toHaveBeenCalled();
   });
-  it("requires a valid email before requesting a password reset", () => {
+  it("requires an email before requesting a password reset", () => {
     render(<LoginPage />);
     fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
-    expect(toast.error).toHaveBeenCalledWith("Enter your email first");
+    expect(screen.getByText("Enter your email first.")).toBeVisible();
     expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
   });
   it("requests recovery through the local callback and shows its destination", async () => {
@@ -132,33 +147,29 @@ describe("vendor authentication flows", () => {
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
     expect(
-      await screen.findByRole("heading", { name: "Check your email" }),
-    ).toBeInTheDocument();
+      await screen.findByText(/We sent a password reset link to/),
+    ).toBeVisible();
     expect(auth.resetPasswordForEmail).toHaveBeenCalledWith(
       "vendor@example.com",
       {
         redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
       },
     );
-    expect(
-      screen.getByText(/We sent a password reset link/),
-    ).toBeInTheDocument();
   });
-  it("reports reset delivery errors without claiming email was sent", async () => {
+  it("reports reset delivery errors with generic copy and without claiming email was sent", async () => {
     auth.resetPasswordForEmail.mockResolvedValue({
       error: { message: "Delivery failed" },
     });
     render(<LoginPage />);
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Delivery failed"),
-    );
     expect(
-      screen.queryByRole("heading", { name: "Check your email" }),
-    ).not.toBeInTheDocument();
+      await screen.findByText("Could not send the reset link. Try again."),
+    ).toBeVisible();
+    expect(screen.queryByText(/Delivery failed/)).toBeNull();
+    expect(screen.queryByText(/We sent a password reset link/)).toBeNull();
   });
-  it("reports OAuth errors and keeps the login options usable", async () => {
+  it("reports OAuth errors with generic copy and keeps the login options usable", async () => {
     auth.signInWithOAuth.mockResolvedValue({
       error: { message: "Provider unavailable" },
     });
@@ -166,9 +177,10 @@ describe("vendor authentication flows", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Continue with Google" }),
     );
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Provider unavailable"),
-    );
+    expect(
+      await screen.findByText("Could not sign in with Google. Try again."),
+    ).toBeVisible();
+    expect(screen.queryByText(/Provider unavailable/)).toBeNull();
     expect(
       screen.getByRole("button", { name: "Continue with Google" }),
     ).toBeEnabled();
