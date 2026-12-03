@@ -14,6 +14,11 @@ const ICON_COMPONENTS = Object.fromEntries(
   ]),
 ) as Record<AllergenTag, ComponentType<{ className?: string }>>;
 
+// The bare icon is 16px; on touch screens the trigger grows to the 44px target
+// while the icon stays centered, and fine pointers keep the compact row.
+const TRIGGER_CLASS =
+  "inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11";
+
 function capitalize(tag: AllergenTag): string {
   return tag[0]!.toUpperCase() + tag.slice(1);
 }
@@ -32,6 +37,7 @@ export function AllergenBadges({ tags }: { tags: AllergenTag[] }) {
           icon={ICON_COMPONENTS[tag]}
           content={capitalize(tag)}
           ariaLabel={`Contains ${tag}`}
+          triggerClassName={TRIGGER_CLASS}
         />
       ))}
     </div>

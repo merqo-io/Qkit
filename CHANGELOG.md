@@ -12,6 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Allergen icons on customer menu cards have a 44px tap target on touch screens; the icon size and desktop layout are unchanged.
 - Share previews for `/about`, `/faq`, the legal pages and each booth page `/o/[code]` show the page's own title and description instead of the home page's.
 - Admin vendor detail page returns 404 for a non-UUID id instead of a 500; admin tabs are 44px tall and mark the current page.
 
