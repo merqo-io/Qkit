@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Help: "Running a service" now explains how to use a second phone or tablet as a kitchen display (the live board already syncs orders and status changes across signed-in devices in real time).
+
 ### Security
 
 - Patched transitive `minimatch` (dependabot #83, #89) by overriding the vulnerable 10.x copy to 11.0.8 or later.
