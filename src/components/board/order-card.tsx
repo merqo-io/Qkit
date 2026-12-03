@@ -260,6 +260,8 @@ function OrderCardInner({
         items={items}
         optionCodes={optionCodes}
         showPrices={showDate && priced}
+        discountCode={order.discount_code}
+        discountCents={order.discount_cents}
       />
 
       <TicketActions

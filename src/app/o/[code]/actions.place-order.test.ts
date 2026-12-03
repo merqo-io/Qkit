@@ -114,7 +114,7 @@ vi.mock("@/lib/order-session", () => ({
   orderSessionId: async () => SID,
 }));
 
-import { placeOrder } from "./actions";
+import { placeOrder, checkDiscountCode } from "./actions";
 import { DEFAULT_BOARD_SETTINGS } from "@/lib/types";
 
 beforeEach(() => {
@@ -609,6 +609,74 @@ describe("placeOrder basket hold", () => {
       success: false,
       error:
         "That is more than this stall takes in one order. Remove a few items and try again.",
+    });
+  });
+});
+
+describe("discount codes", () => {
+  it("forwards a normalised discount code to place_order", async () => {
+    let args: Record<string, unknown> | undefined;
+    rpc.mockImplementation((name: string, a: Record<string, unknown>) => {
+      if (name === "check_rate_limit") return Promise.resolve({ data: true });
+      args = a;
+      return Promise.resolve({
+        data: { order_number: "0007", booth_id: "b1", access_token: "tok7" },
+        error: null,
+      });
+    });
+    await placeOrder(
+      "code123",
+      { ...validInput, discountCode: " test10 " },
+      IDEM,
+    );
+    expect(args?.p_discount_code).toBe("TEST10");
+  });
+
+  it("maps a used-up raise to a customer message", async () => {
+    rpc.mockImplementation((name: string) => {
+      if (name === "check_rate_limit") return Promise.resolve({ data: true });
+      return Promise.resolve({
+        data: null,
+        error: { message: "DISCOUNT_USED_UP" },
+      });
+    });
+    const res = await placeOrder(
+      "code123",
+      { ...validInput, discountCode: "TEST10" },
+      IDEM,
+    );
+    expect(res).toEqual({
+      success: false,
+      error: "This code has been used up",
+    });
+  });
+
+  it("previews a code through preview_discount", async () => {
+    rpc.mockImplementation((name: string) => {
+      if (name === "check_rate_limit") return Promise.resolve({ data: true });
+      return Promise.resolve({
+        data: { code: "TEST10", discount_cents: 40 },
+        error: null,
+      });
+    });
+    expect(await checkDiscountCode("code123", "test10", 400)).toEqual({
+      success: true,
+      code: "TEST10",
+      discountCents: 40,
+    });
+  });
+
+  it("reports an invalid code from the preview", async () => {
+    rpc.mockImplementation((name: string) => {
+      if (name === "check_rate_limit") return Promise.resolve({ data: true });
+      return Promise.resolve({
+        data: null,
+        error: { message: "DISCOUNT_INVALID" },
+      });
+    });
+    expect(await checkDiscountCode("code123", "NOPE", 400)).toEqual({
+      success: false,
+      error: "Code not valid",
     });
   });
 });

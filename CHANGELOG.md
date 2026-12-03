@@ -4,15 +4,24 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.1] - 2026-12-01
+
+### Security
+
+- Pinned `cross-spawn` to 7.1.2 through a pnpm override to clear advisory GHSA-ghv9-86vm-4v8m.
+
+## [0.6.0] - 2026-12-01
+
+## [0.6.0] - 2026-12-01
 
 ### Added
 
-- Help: "Running a service" now explains how to use a second phone or tablet as a kitchen display (the live board already syncs orders and status changes across signed-in devices in real time).
+- Discount codes: paid vendors (Pro or a running Event Pass) create, switch off and delete percent or fixed codes with an optional last day and use cap at Dashboard > Codes. Customers enter a code at checkout; the order total, the order page and the live board card show the discount, and the server re-checks the code when the order is placed. Free vendors see an upgrade prompt. A cancelled order (including an unpaid one swept after its payment window) gives its code use back. Adds a service-role-only `issue_reward_code` function for other kits (migration 0129, apply before deploying).
 - Live board: an open order the customer has not paid for now gets a blue border, and an order the customer says they paid gets a blue background wash (overdue red and aging amber still outrank the says-paid wash). Vendors can turn the unpaid border off with "Highlight unpaid orders" in Settings; the says-paid wash is always on. Needs migration `0128_board_settings_show_unpaid_border.sql` applied before the app ships.
 
 ### Changed
 
+- The account menu now has a Text size row (A-, 100%, A+) and the text size control comes from `@merqo/ui` v0.67.0 instead of a local copy. It shares the board's saved value, so every vendor's existing text size is kept.
 - Demo recorder `options` scene now replaces the onboarding sample menu with the Milk and Sugar items, so the clip shows the option choices (scripts only, no app change).
 - Live board: the ticket is now compact at the default text size (smaller order number, tighter padding and gaps, 44px buttons kept), and on wide screens each status column fits more than one ticket per row. The A-/A+ text size control is unchanged.
 - Admin and dashboard stat tiles use the shared `StatTile card` instead of the deprecated `StatCard`; the featured admin tile keeps its tinted border, fill and primary-coloured value (no visual change).

@@ -182,3 +182,5 @@ are what stash the reorder handoff `OrderForm` reads on mount.
   recent-orders write and redirect. A synchronous in-flight guard drops a
   second tap, and the attempt key lives in a ref so storage failures can't
   mint a second key.
+
+`discount-code-field.tsx` is the "Have a code?" row in the checkout sheet. It previews a code through the `checkDiscountCode` action; the code is sent again with the order and re-validated server side, so the previewed total is only a display.

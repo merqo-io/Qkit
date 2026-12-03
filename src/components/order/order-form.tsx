@@ -29,6 +29,7 @@ import { useCartAvailability } from "./use-cart-availability";
 import { BasketLimits } from "./basket-limits";
 import { CartSummary } from "./cart-summary";
 import { CheckoutSheet } from "./checkout-sheet";
+import type { AppliedDiscount } from "./discount-code-field";
 import { OrderMenu } from "./order-menu";
 import { useOrderSubmission } from "./use-order-submission";
 import { logEvent } from "@/app/actions/events";
@@ -50,6 +51,13 @@ interface Props {
   // The booth takes no payment through qkit, so a priced basket is paid in
   // person and the sheet says so.
   paysInPerson?: boolean;
+}
+
+function applyDiscount(subtotal: number, discount: AppliedDiscount | null) {
+  return {
+    total: Math.max(subtotal - (discount?.discountCents ?? 0), 0),
+    discountCode: discount?.code,
+  };
 }
 
 export function OrderForm({
@@ -249,7 +257,9 @@ export function OrderForm({
     }
   }
 
-  const total = cartTotal(cartItems);
+  const subtotal = cartTotal(cartItems);
+  const [discount, setDiscount] = useState<AppliedDiscount | null>(null);
+  const { total, discountCode } = applyDiscount(subtotal, discount);
   const itemCount = cartItems.reduce((n, it) => n + it.quantity, 0);
 
   const { submitting, submitError, onSubmit } = useOrderSubmission({
@@ -258,6 +268,7 @@ export function OrderForm({
     closed,
     cartItems,
     holdSession,
+    discountCode,
   });
 
   const hasItems = cartItems.length > 0;
@@ -363,6 +374,10 @@ export function OrderForm({
         hasItems={hasItems}
         priced={cartPriced}
         total={total}
+        boothCode={code}
+        subtotal={subtotal}
+        discount={discount}
+        onDiscountChange={setDiscount}
         paysInPerson={paysInPerson}
         closed={closed}
         submitting={submitting}

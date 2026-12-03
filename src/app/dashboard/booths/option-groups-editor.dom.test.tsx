@@ -19,6 +19,7 @@ const ENTITLEMENT: Entitlement = {
   founder: false,
   eventPass: null,
   counterOps: true,
+  discountCodes: true,
   statsSince: null,
 };
 
