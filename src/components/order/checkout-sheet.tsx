@@ -4,6 +4,7 @@ import type { FieldErrors, UseFormRegister } from "react-hook-form";
 import { DataCollectionNotice, Money } from "@merqo/ui";
 import {
   Button,
+  Checkbox,
   Input,
   Label,
   Sheet,
@@ -22,6 +23,8 @@ import { DiscountCodeField, type AppliedDiscount } from "./discount-code-field";
 export type CheckoutFormValues = {
   customerName: string;
   customerPhone?: string;
+  customerEmail?: string;
+  emailOptIn?: boolean;
 };
 
 /**
@@ -59,6 +62,8 @@ interface Props {
   onSubmit: (event?: React.BaseSyntheticEvent) => Promise<void>;
   register: UseFormRegister<CheckoutFormValues>;
   errors: FieldErrors<CheckoutFormValues>;
+  emailOptIn: boolean;
+  onEmailOptInChange: (checked: boolean) => void;
 }
 
 export function CheckoutSheet({
@@ -80,6 +85,8 @@ export function CheckoutSheet({
   onSubmit,
   register,
   errors,
+  emailOptIn,
+  onEmailOptInChange,
 }: Props) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -216,6 +223,48 @@ export function CheckoutSheet({
               >
                 {errors.customerPhone.message}
               </p>
+            )}
+          </section>
+
+          <section className="space-y-2.5">
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="emailOptIn"
+                checked={emailOptIn}
+                onCheckedChange={(checked) =>
+                  onEmailOptInChange(checked === true)
+                }
+                className="mt-0.5"
+              />
+              <Label htmlFor="emailOptIn" className="text-sm font-normal">
+                Email me when my order is ready. We use this email only for this
+                order&apos;s ready notice and delete it after.
+              </Label>
+            </div>
+            {emailOptIn && (
+              <>
+                <Input
+                  id="customerEmail"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  className="h-12 rounded-xl text-base"
+                  aria-label="Email address"
+                  aria-invalid={!!errors.customerEmail}
+                  aria-describedby={
+                    errors.customerEmail ? "customerEmail-error" : undefined
+                  }
+                  {...register("customerEmail")}
+                />
+                {errors.customerEmail && (
+                  <p
+                    id="customerEmail-error"
+                    className="text-sm font-medium text-destructive"
+                  >
+                    {errors.customerEmail.message}
+                  </p>
+                )}
+              </>
             )}
           </section>
 

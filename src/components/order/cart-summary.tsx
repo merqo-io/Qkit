@@ -18,6 +18,8 @@ interface Props {
   onToggle: () => void;
   onDecrement: (key: string) => void;
   onIncrement: (key: string) => void;
+  // Minimum per order by menu item id, for items that have one.
+  minimums?: ReadonlyMap<string, number>;
 }
 
 export function CartSummary({
@@ -29,6 +31,7 @@ export function CartSummary({
   onToggle,
   onDecrement: decrement,
   onIncrement: increment,
+  minimums,
 }: Props) {
   return (
     <Ticket as="section" shadow="none" radius="xl">
@@ -66,6 +69,11 @@ export function CartSummary({
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{item.name}</p>
+                    {minimums?.has(item.menuItemId) && (
+                      <p className="text-xs text-muted-foreground">
+                        Minimum {minimums.get(item.menuItemId)} per order
+                      </p>
+                    )}
                     {options && (
                       <p className="truncate text-xs text-muted-foreground">
                         {options}

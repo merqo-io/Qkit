@@ -236,5 +236,40 @@ select isnt(
   qkit.issue_reward_code('0129d000-0000-0000-0000-000000000001', 'fixed', 3),
   'calls without a source_ref mint distinct codes');
 
+-- 0132: the release matches the code id, never the text.
+insert into qkit.discount_codes (id, vendor_id, code, kind, value) values
+  ('0129d000-0000-0000-0000-0000000000c1', '0129d000-0000-0000-0000-000000000001', 'RECYC', 'fixed', 1);
+set local role anon;
+select qkit.place_order('discPaid1', 'Recycle', '[{"menuItemId":"coffee","quantity":1}]',
+  '0129d000-0000-0000-0000-0000000000f1', null, 'RECYC');
+reset role;
+select is((select discount_code_id from qkit.orders
+           where idempotency_key = '0129d000-0000-0000-0000-0000000000f1'),
+  '0129d000-0000-0000-0000-0000000000c1'::uuid, 'the order stores the id of the code it redeemed');
+
+update qkit.discount_codes set uses = 2 where id = '0129d000-0000-0000-0000-0000000000c1';
+update qkit.orders set status = 'cancelled'
+ where idempotency_key = '0129d000-0000-0000-0000-0000000000f1';
+select is((select uses from qkit.discount_codes where id = '0129d000-0000-0000-0000-0000000000c1'), 1,
+  'cancelling releases the use on the code with the matching id');
+update qkit.orders set status = 'cancelled'
+ where idempotency_key = '0129d000-0000-0000-0000-0000000000f1';
+select is((select uses from qkit.discount_codes where id = '0129d000-0000-0000-0000-0000000000c1'), 1,
+  'the double-cancel guard still holds');
+
+-- Reopen the order so a second cancel transition can be observed.
+update qkit.orders set status = 'preparing'
+ where idempotency_key = '0129d000-0000-0000-0000-0000000000f1';
+delete from qkit.discount_codes where id = '0129d000-0000-0000-0000-0000000000c1';
+select is((select discount_code_id from qkit.orders
+           where idempotency_key = '0129d000-0000-0000-0000-0000000000f1'),
+  null, 'deleting a code nulls the id on its orders');
+insert into qkit.discount_codes (id, vendor_id, code, kind, value, uses) values
+  ('0129d000-0000-0000-0000-0000000000c2', '0129d000-0000-0000-0000-000000000001', 'RECYC', 'fixed', 1, 3);
+update qkit.orders set status = 'cancelled'
+ where idempotency_key = '0129d000-0000-0000-0000-0000000000f1';
+select is((select uses from qkit.discount_codes where id = '0129d000-0000-0000-0000-0000000000c2'), 3,
+  'a deleted-and-recreated code with the same text is not decremented, and a NULL id releases nothing');
+
 select * from finish();
 rollback;

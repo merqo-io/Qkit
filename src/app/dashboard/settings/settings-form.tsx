@@ -33,7 +33,7 @@ import {
   DesktopNotifySection,
   useDesktopNotifySection,
 } from "./desktop-notify-section";
-import { UnpaidOrdersSection } from "./unpaid-orders-section";
+import { BoardDisplaySection } from "./board-display-section";
 import { saveBoardSettingsSection } from "./save-board-settings-section";
 
 const SOUND_OPTIONS: { id: SoundId; label: string }[] = [
@@ -72,6 +72,9 @@ export function SettingsForm({
   );
   const [showUnpaidBorder, setShowUnpaidBorder] = useState(
     initial.show_unpaid_border ?? true,
+  );
+  const [showReadyColumn, setShowReadyColumn] = useState(
+    initial.show_ready_column ?? false,
   );
   const [thresholdError, setThresholdError] = useState<string | null>(null);
   const { pending: savingThresholds, run: runThresholds } = useAsyncAction(
@@ -121,6 +124,7 @@ export function SettingsForm({
     key:
       | "customer_telegram_notify_enabled"
       | "daily_order_number_reset"
+      | "show_ready_column"
       | "show_unpaid_border"
       | "show_wait_estimate",
     value: boolean,
@@ -160,6 +164,7 @@ export function SettingsForm({
         readyAutoClearMin.trim() === "" ? null : Number(readyAutoClearMin),
       customer_telegram_notify_enabled: customerNotify,
       show_unpaid_border: showUnpaidBorder,
+      show_ready_column: showReadyColumn,
     };
   }
 
@@ -259,7 +264,11 @@ export function SettingsForm({
             onSave={saveThresholds}
           />
 
-          <UnpaidOrdersSection
+          <BoardDisplaySection
+            showReadyColumn={showReadyColumn}
+            onShowReadyColumnChange={(checked) =>
+              saveSwitch("show_ready_column", checked, setShowReadyColumn)
+            }
             showUnpaidBorder={showUnpaidBorder}
             onShowUnpaidBorderChange={(checked) =>
               saveSwitch("show_unpaid_border", checked, setShowUnpaidBorder)

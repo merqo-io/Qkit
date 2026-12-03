@@ -43,6 +43,9 @@ const menuImageUrl = imageUrlString.nullable().optional();
 // Upper bound for any money field (cents). $10k — matches the admin pricing cap
 // and keeps totals well inside a signed INTEGER even at max quantity/line count.
 const MAX_MONEY_CENTS = 10_000_00;
+
+// place_order refuses a single line above this, so no minimum may exceed it.
+export const MAX_LINE_QTY = 20;
 // Cart line cap — mirrors the DB guard inside place_order (jsonb_array_length).
 const MAX_CART_LINES = 50;
 
@@ -142,9 +145,15 @@ const selectedOptionSchema = z.object({
 // to "omitted" right before the RPC call, the one place it actually matters.
 const customerPhone = z.string().trim().max(30).optional();
 
+// Both are plain fields so placeOrderSchema stays pick()-able; the pair is
+// checked by readyEmailIssue/checkoutFormSchema and resolved by readyEmailFor.
+const customerEmail = z.string().trim().max(254).optional();
+
 export const placeOrderSchema = z.object({
   customerName: z.string().min(1, "Your name is required").max(100),
   customerPhone,
+  customerEmail,
+  emailOptIn: z.boolean().optional(),
   discountCode: discountCodeInputSchema.optional(),
   items: z
     .array(
@@ -157,13 +166,44 @@ export const placeOrderSchema = z.object({
           .nonnegative()
           .max(MAX_MONEY_CENTS)
           .optional(),
-        quantity: z.number().int().min(1).max(20),
+        quantity: z.number().int().min(1).max(MAX_LINE_QTY),
         options: z.array(selectedOptionSchema).max(20).optional(),
       }),
     )
     .min(1, "Add at least one item")
     .max(MAX_CART_LINES, "Too many items"),
 });
+
+/**
+ * The address to store for the ready email: only when the box is ticked and
+ * the address is valid. An unticked box discards whatever is in the field.
+ */
+export function readyEmailFor(input: {
+  customerEmail?: string;
+  emailOptIn?: boolean;
+}): string | null {
+  if (!input.emailOptIn) return null;
+  const parsed = z.email().max(254).safeParse(input.customerEmail?.trim());
+  return parsed.success ? parsed.data : null;
+}
+
+/** Checkout form fields, with the ticked box requiring a valid address. */
+export const checkoutFormSchema = placeOrderSchema
+  .pick({
+    customerName: true,
+    customerPhone: true,
+    customerEmail: true,
+    emailOptIn: true,
+  })
+  .superRefine((value, ctx) => {
+    if (value.emailOptIn && readyEmailFor(value) === null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["customerEmail"],
+        message: "Enter a valid email address",
+      });
+    }
+  });
 
 export const menuItemFormSchema = z.object({
   id: z.string().min(1),
@@ -187,6 +227,8 @@ export const menuItemFormSchema = z.object({
   stock: z.number().int().nonnegative().max(1_000_000).nullable().optional(),
   // true = this item does not use up the booth's daily limit. Absent counts.
   excludeFromBoothLimit: z.boolean().optional(),
+  // Fewest of this item per customer order. Absent = no minimum.
+  minOrderQty: z.number().int().min(2).max(MAX_LINE_QTY).optional(),
   // Only fixed/inherent allergens that no customization changes — see
   // optionChoiceSchema's allergens for anything that varies by choice.
   allergens: z.array(z.enum(ALLERGEN_TAGS)).optional(),
@@ -534,6 +576,8 @@ const boardSettingsFields = z.object({
   // Opt-out for the same reason: rows saved before this key existed must keep
   // the blue unpaid border they would get by default.
   show_unpaid_border: z.boolean().default(true),
+  // Opt-in: a missing key reads as false so the board defaults to two columns.
+  show_ready_column: z.boolean().default(false),
 });
 
 export const boardSettingsSchema = boardSettingsFields.refine(
@@ -549,6 +593,7 @@ export const boardSettingsPatchSchema = boardSettingsFields
   .extend({
     customer_telegram_notify_enabled: z.boolean().optional(),
     show_unpaid_border: z.boolean().optional(),
+    show_ready_column: z.boolean().optional(),
   })
   .strict()
   .refine(
@@ -586,6 +631,7 @@ export const menuItemSchema = z.object({
   category: z.string().nullable().optional(),
   stock: z.number().int().nonnegative().nullable().optional(),
   excludeFromBoothLimit: z.boolean().optional(),
+  minOrderQty: z.number().int().min(2).optional(),
   allergens: z.array(z.enum(ALLERGEN_TAGS)).optional(),
 });
 

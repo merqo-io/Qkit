@@ -1,7 +1,7 @@
 import { cn, Skeleton } from "@merqo/ui/primitives";
 import { LoadingRegion } from "./loading-region";
 
-const COLUMN_TICKETS = [3, 2, 2] as const;
+const COLUMN_TICKETS = [3, 2] as const;
 
 function TicketSkeleton() {
   return (
@@ -17,7 +17,7 @@ function TicketSkeleton() {
   );
 }
 
-/** Mirrors the vendor board: header, booth row, filter bar, then three columns at lg or a tab bar and one column below. */
+/** Mirrors the vendor board: header, booth row, filter bar, then two columns at lg or a tab bar and one column below. */
 export function BoardSkeleton() {
   return (
     <LoadingRegion>
@@ -38,7 +38,7 @@ export function BoardSkeleton() {
         <Skeleton className="h-9 w-32 rounded-lg" />
       </div>
       <Skeleton className="mb-5 h-11 w-full rounded-full lg:hidden" />
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {COLUMN_TICKETS.map((count, col) => (
           <div
             key={col}

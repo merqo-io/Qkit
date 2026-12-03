@@ -33,6 +33,7 @@ import { drainProofDeletions } from "@/lib/proof-storage-cleanup";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import type { Database, PaymentKind } from "@/lib/types";
 import { paymentMarker } from "@/lib/payment-marker";
+import { validateMinOrderQty } from "@/lib/min-order-qty";
 
 type BoothRow = Database["qkit"]["Tables"]["booths"]["Update"] & {
   name: string;
@@ -508,10 +509,13 @@ export async function saveMenuItems(
   // RLS scopes this to the vendor's own booths; a foreign id reads null.
   const { data: prev } = await supabase
     .from("booths")
-    .select("menu_items, modifier_groups, menu_revision")
+    .select("menu_items, modifier_groups, menu_revision, max_items_per_order")
     .eq("id", boothId)
     .maybeSingle();
   if (!prev) return fail("Booth not found");
+
+  const minError = validateMinOrderQty(stripped, prev.max_items_per_order);
+  if (minError) return fail(minError);
 
   // Linked copies are re-expanded from the stored library so a stale client
   // can never write a copy that disagrees with it.

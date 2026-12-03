@@ -44,7 +44,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     rows: [
       {
         q: "Can I take PayNow?",
-        a: "Yes, through paykit, a separate Merqo app that is still in build. The customer pays in their banking app and marks the order as paid. The ticket then says to check the payment, and it only counts as paid once you confirm it. The money goes to your own account and qkit never holds it. Online card payment is not available.",
+        a: "Yes, through paykit, a separate Merqo app, deployed and in early access. The customer pays in their banking app and marks the order as paid. The ticket then says to check the payment, and it only counts as paid once you confirm it. The money goes to your own account and qkit never holds it. Online card payment is not available.",
       },
       {
         q: "Do I have to take payment through qkit?",
@@ -52,17 +52,17 @@ export const FAQ_GROUPS: FaqGroup[] = [
       },
       {
         q: "Does qkit see my PayNow or bank details?",
-        a: "No. qkit only shows what kind of payment you have set up. You enter your PayNow details once in paykit, a separate Merqo app that is still in build, and qkit does not keep them.",
+        a: "No. qkit only shows what kind of payment you have set up. You enter your PayNow details once in paykit, a separate Merqo app, deployed and in early access, and qkit does not keep them.",
       },
     ],
   },
   {
-    id: "cost-and-pilot",
-    heading: "Cost and pilot",
+    id: "cost-and-plans",
+    heading: "Cost and plans",
     rows: [
       {
         q: "Is it free, and is qkit finished?",
-        a: "qkit is piloting and running with a few vendors. Free during the pilot. If we start charging, you'll get at least 30 days' notice first.",
+        a: "qkit finished its pilot in Sep 2026 and is open for founding vendors. Charging starts 1 January 2027. Free stays free: the whole order flow, including ready alerts.",
       },
       {
         q: "Who runs qkit, and what if I want to stop?",

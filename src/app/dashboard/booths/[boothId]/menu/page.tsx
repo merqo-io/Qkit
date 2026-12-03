@@ -25,7 +25,7 @@ export default async function BoothMenuPage({ params, searchParams }: Props) {
   const { data: booth } = await supabase
     .from("booths")
     .select(
-      "id, name, menu_items, menu_categories, modifier_groups, daily_cup_cap",
+      "id, name, menu_items, menu_categories, modifier_groups, daily_cup_cap, max_items_per_order",
     )
     .eq("id", boothId)
     .maybeSingle();
@@ -43,6 +43,7 @@ export default async function BoothMenuPage({ params, searchParams }: Props) {
     available: m.available,
     stock: m.stock,
     excludeFromBoothLimit: m.excludeFromBoothLimit,
+    minOrderQty: m.minOrderQty,
     category: m.category,
   }));
   const categories = parseMenuCategories(booth.menu_categories);
@@ -57,6 +58,7 @@ export default async function BoothMenuPage({ params, searchParams }: Props) {
       hasBoothLimit={
         booth.daily_cup_cap !== null && booth.daily_cup_cap !== undefined
       }
+      maxItemsPerOrder={booth.max_items_per_order ?? null}
       initialItems={items}
       initialCategories={categories}
       initialLibrary={library}

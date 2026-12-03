@@ -1,6 +1,6 @@
 "use client";
 
-import { DownloadButton, downloadBlob } from "@merqo/ui";
+import { DownloadButton, downloadCsv } from "@merqo/ui";
 import { salesSummaryToCsv, toSalesSummaryV1 } from "@/lib/sales-summary";
 import type { StatsSummary } from "@/lib/stats";
 
@@ -19,18 +19,13 @@ export function ExportButton({
       boothId,
       generatedAt: new Date().toISOString(),
     });
-    const blob = new Blob(
-      [
-        salesSummaryToCsv(v1, {
-          items: summary.topItems,
-          totals: summary.itemTotals,
-        }),
-      ],
-      {
-        type: "text/csv;charset=utf-8",
-      },
+    downloadCsv(
+      `qkit-sales-${range}.csv`,
+      salesSummaryToCsv(v1, {
+        items: summary.topItems,
+        totals: summary.itemTotals,
+      }),
     );
-    downloadBlob(blob, `qkit-sales-${range}.csv`);
   }
 
   return (

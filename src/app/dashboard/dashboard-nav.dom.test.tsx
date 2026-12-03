@@ -84,12 +84,10 @@ describe("DashboardNav", () => {
       "Feedback",
       "User guide",
       "Theme · System",
-      "A-",
-      "100%",
-      "A+",
+      "Text size · 100%",
       "Sign out",
     ]);
-    expect(screen.getByText("Text size")).toBeInTheDocument();
+    expect(screen.getByText("Preferences")).toBeInTheDocument();
     expect(
       screen.getByRole("menuitem", { name: "User guide" }),
     ).toHaveAttribute("href", "/dashboard/help");

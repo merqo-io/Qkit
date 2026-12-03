@@ -7,6 +7,8 @@ import {
   boothFormSchema,
   boardSettingsPatchSchema,
   placeOrderSchema,
+  readyEmailFor,
+  checkoutFormSchema,
   orderStatusSchema,
   sanitizeOptionGroups,
   parseBoothHours,
@@ -899,5 +901,52 @@ describe("resolveSocialLinks", () => {
 
   it("returns an empty object when neither is set", () => {
     expect(resolveSocialLinks(null, {})).toEqual({});
+  });
+});
+
+describe("ready email opt-in", () => {
+  it("returns the address only when ticked and valid", () => {
+    expect(readyEmailFor({ customerEmail: "a@b.co", emailOptIn: true })).toBe(
+      "a@b.co",
+    );
+    expect(
+      readyEmailFor({ customerEmail: "a@b.co", emailOptIn: false }),
+    ).toBeNull();
+    expect(readyEmailFor({ customerEmail: "a@b.co" })).toBeNull();
+    expect(
+      readyEmailFor({ customerEmail: "nope", emailOptIn: true }),
+    ).toBeNull();
+    expect(readyEmailFor({ emailOptIn: true })).toBeNull();
+  });
+
+  it("requires a valid address on the checkout form once ticked", () => {
+    const base = { customerName: "Ada" };
+    expect(
+      checkoutFormSchema.safeParse({ ...base, emailOptIn: true }).success,
+    ).toBe(false);
+    expect(
+      checkoutFormSchema.safeParse({
+        ...base,
+        emailOptIn: true,
+        customerEmail: "bad",
+      }).success,
+    ).toBe(false);
+    expect(
+      checkoutFormSchema.safeParse({
+        ...base,
+        emailOptIn: true,
+        customerEmail: "a@b.co",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("ignores a junk address while the box is unticked", () => {
+    expect(
+      checkoutFormSchema.safeParse({
+        customerName: "Ada",
+        customerEmail: "bad",
+        emailOptIn: false,
+      }).success,
+    ).toBe(true);
   });
 });
