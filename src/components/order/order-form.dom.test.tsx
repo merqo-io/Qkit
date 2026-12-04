@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -13,15 +14,23 @@ import { webcrypto } from "node:crypto";
 import { OrderForm } from "./order-form";
 import type { MenuItem, SelectedOption } from "@/lib/types";
 
-const { placeOrder, addRecentOrder, push, holdCart, readAvailability } =
-  vi.hoisted(() => ({
-    placeOrder: vi.fn(),
-    addRecentOrder: vi.fn(),
-    push: vi.fn(),
-    holdCart: vi.fn(),
-    readAvailability: vi.fn(),
-  }));
+const {
+  placeOrder,
+  addRecentOrder,
+  push,
+  goToPay,
+  holdCart,
+  readAvailability,
+} = vi.hoisted(() => ({
+  placeOrder: vi.fn(),
+  addRecentOrder: vi.fn(),
+  push: vi.fn(),
+  goToPay: vi.fn(),
+  holdCart: vi.fn(),
+  readAvailability: vi.fn(),
+}));
 
+vi.mock("@/lib/go-to-pay", () => ({ goToPay }));
 vi.mock("@/app/o/[code]/actions", () => ({ placeOrder }));
 vi.mock("@/app/o/[code]/hold-actions", () => ({ holdCart, readAvailability }));
 vi.mock("@/lib/recent-orders", () => ({ addRecentOrder }));
@@ -411,7 +420,52 @@ describe("OrderForm cart", () => {
       token: "tok42",
       items: [expect.objectContaining({ menuItemId: "kopi", quantity: 1 })],
     });
-    expect(push).toHaveBeenCalledWith("/order/b1/pay?t=tok42");
+    expect(goToPay).toHaveBeenCalledTimes(1);
+    expect(goToPay).toHaveBeenCalledWith("b1", "tok42");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("clears the spinner when bfcache restores the page after the pay hand-off", async () => {
+    placeOrder.mockResolvedValueOnce({
+      success: true,
+      orderNumber: null,
+      boothId: "b1",
+      accessToken: "tok42",
+    });
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.click(
+      within(dialog).getByRole("button", { name: /Place order/ }),
+    );
+    await waitFor(() => expect(goToPay).toHaveBeenCalledTimes(1));
+    const placeBtn = () =>
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: /Place order|Placing/,
+      });
+    await waitFor(() => expect(placeBtn()).toBeDisabled());
+
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event("pageshow"), { persisted: true }),
+      );
+    });
+    await waitFor(() => expect(placeBtn()).toBeEnabled());
+
+    placeOrder.mockResolvedValueOnce({
+      success: true,
+      orderNumber: null,
+      boothId: "b1",
+      accessToken: "tok43",
+    });
+    await user.click(placeBtn());
+    await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(2));
+    const [firstKey, secondKey] = placeOrder.mock.calls.map((c) => c[2]);
+    expect(secondKey).toMatch(/^[0-9a-f-]{36}$/);
+    expect(secondKey).not.toBe(firstKey);
   });
 
   it("seeds the cart from a reorder handoff on mount", async () => {

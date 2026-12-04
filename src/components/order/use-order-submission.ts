@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { goToPay } from "@/lib/go-to-pay";
 import { placeOrder } from "@/app/o/[code]/actions";
 import type { PlaceOrderInput } from "@/lib/schemas";
 import { clearCart } from "@/lib/cart-storage";
@@ -88,6 +89,24 @@ async function prepareOrderAttempt(
     );
     return null;
   }
+}
+
+// Back from PayKit restores the page from bfcache mid-submit; the placed
+// order is done, so it becomes a fresh form that mints a new idempotency key.
+function useFreshFormOnRestore(boothId: string, reset: () => void) {
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      try {
+        clearPendingOrder(boothId);
+      } catch {
+        // Nothing to clear when storage is unavailable.
+      }
+      reset();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [boothId, reset]);
 }
 
 export function useOrderSubmission({
@@ -228,10 +247,16 @@ export function useOrderSubmission({
         `/order/${result.boothId}/${result.orderNumber}?t=${result.accessToken}`,
       );
     } else {
-      router.push(`/order/${result.boothId}/pay?t=${result.accessToken}`);
+      goToPay(result.boothId, result.accessToken);
     }
     return true;
   }
+
+  useFreshFormOnRestore(boothId, () => {
+    inFlight.current = false;
+    unresolvedSubmit.current = null;
+    setSubmitting(false);
+  });
 
   return { submitting, submitError, onSubmit };
 }

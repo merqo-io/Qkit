@@ -23,6 +23,21 @@ const {
   }),
 }));
 
+// Marks client-side links so a test can tell them from a plain anchor.
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} data-client-link {...rest}>
+      {children}
+    </a>
+  ),
+}));
 vi.mock("next/navigation", () => ({
   notFound: notFoundMock,
   redirect: redirectMock,
@@ -153,10 +168,9 @@ describe("PayPage", () => {
     expect(
       screen.getByText("Could not open the payment page"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute(
-      "href",
-      `/order/${BOOTH_ID}/pay?t=${TOKEN}`,
-    );
+    const retry = screen.getByRole("link", { name: "Try again" });
+    expect(retry).toHaveAttribute("href", `/order/${BOOTH_ID}/pay?t=${TOKEN}`);
+    expect(retry).not.toHaveAttribute("data-client-link");
     expect(redirectMock).not.toHaveBeenCalled();
   });
 

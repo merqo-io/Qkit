@@ -110,7 +110,9 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   a collapsed-then-"Show all" list of `Link`s to each past order's status
   page. An entry with no order number yet (a payment-required order) reads
   "New order" and links to `/order/{boothId}/pay?t=…`, which sends a numbered
-  order on to its status page and says when an unpaid one has expired.
+  order on to its status page and says when an unpaid one has expired. That
+  link opens through `goToPay` (hard navigation), like `OrderForm`'s redirect;
+  it is not prefetched, and a modified click (new tab) is left to the browser.
 - `menu-item-card.tsx` — `MenuItemCard`: one item on the customer's menu
   (photo only when the item has one, name, price, allergens, stock note) with
   "Add" then a stepper for a plain item, or the customizer button and an "N in
@@ -183,7 +185,10 @@ are what stash the reorder handoff `OrderForm` reads on mount.
   the saved pending attempt that lets a lost response be recovered, and the
   recent-orders write and redirect. A synchronous in-flight guard drops a
   second tap, and the attempt key lives in a ref so storage failures can't
-  mint a second key.
+  mint a second key. A `pageshow` reset turns a page that Back restores
+  from bfcache after the pay hand-off into a fresh form: it clears the
+  spinner, the in-flight guard and the saved attempt, so the next placement
+  gets a new idempotency key.
 
 `discount-code-field.tsx` is the "Have a code?" row in the checkout sheet. It previews a code through the `checkDiscountCode` action; the code is sent again with the order and re-validated server side, so the previewed total is only a display. The cart lines go with the preview and are re-sent whenever the cart changes, because a free item code is only valid while its item is in the basket. The applied discount carries the `cartKey` it was validated against, and the field re-checks whenever that differs from the current cart (also on remount, since the checkout sheet unmounts its content when closed); a rejected code is dropped and its error shown.
 

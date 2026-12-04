@@ -12,6 +12,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Live board: a discount (for example "Free: Kopi") now shows on the ticket even with prices hidden, so the minimal board tells the kitchen about a free item; the amount still shows only when prices are on.
 - `@merqo/ui` 0.73.0: text size runs 50% to 200%, and the Customer screen now starts at 85% (saved sizes are kept); the live board stays at 100%.
 
+### Fixed
+
+- Customer pay step: opening it no longer asks PayKit for the checkout twice, which could send the customer to a pay page whose link had already been replaced.
+
 ### Added
 
 - Discount codes: a code can be limited to one booth, and a new Free item type gives one unit of a booth's priced menu item free at checkout (it drops if the item leaves the basket). The board and the customer status page show the discount as, for example, "Free: Latte". Help: Menu and stock explains discount codes.
