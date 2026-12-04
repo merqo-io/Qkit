@@ -28,7 +28,8 @@ describe("TelegramConnect", () => {
     );
     const link = await screen.findByRole("link");
     expect(link).toHaveAttribute("href", "https://t.me/merqobot?start=tok123");
-    expect(link).toHaveTextContent(/get notified on telegram/i);
+    expect(link).toHaveTextContent("Connect");
+    expect(screen.getByText("Via the Merqo bot")).toBeInTheDocument();
     expect(
       screen.getByText(
         /we'll message you on telegram when your order is ready/i,

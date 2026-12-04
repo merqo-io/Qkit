@@ -31,10 +31,24 @@ const { notFoundMock, redirectMock, headersMock, poweredBy } = vi.hoisted(
 vi.mock("next/navigation", () => ({
   notFound: notFoundMock,
   redirect: redirectMock,
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("next/headers", () => ({ headers: headersMock }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
-vi.mock("./order-status-poller", () => ({ OrderStatusPoller: () => null }));
+vi.mock("./order-status-poller", () => ({
+  OrderStatusPoller: ({
+    telegramRow,
+    pickupSlot,
+  }: {
+    telegramRow?: React.ReactNode;
+    pickupSlot?: React.ReactNode;
+  }) => (
+    <div data-testid="poller">
+      {telegramRow}
+      {pickupSlot}
+    </div>
+  ),
+}));
 vi.mock("@/lib/powered-by", () => ({
   showPoweredByMerqo: poweredBy,
 }));
@@ -169,6 +183,64 @@ describe("OrderStatusPage — TelegramConnect gating", () => {
       expect(screen.queryByTestId("telegram-connect")).not.toBeInTheDocument();
     },
   );
+});
+
+describe("OrderStatusPage — ticket order", () => {
+  it("puts the pickup QR inside the poller, in the alert pill's slot", async () => {
+    boothSingle.mockResolvedValue({
+      data: { ...booth, pickup_scan_enabled: true },
+    });
+    await renderPage("ready");
+    expect(screen.getByTestId("poller")).toContainElement(
+      screen.getByTestId("pickup-qr"),
+    );
+  });
+
+  it("turns the number green when ready and leaves it plain otherwise", async () => {
+    const { unmount } = await renderPage("ready");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
+      "text-status-ready",
+    );
+    unmount();
+    await renderPage("preparing");
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveClass(
+      "text-status-ready",
+    );
+  });
+
+  it("lists the order, then the booth socials, after the status block", async () => {
+    boothSingle.mockResolvedValue({
+      data: {
+        ...booth,
+        social_links: { instagram: "https://instagram.com/kopi" },
+      },
+    });
+    maybeSingle.mockResolvedValue({
+      data: {
+        ...makeOrder("preparing"),
+        items: [{ menuItemId: "m1", name: "Kopi", quantity: 1 }],
+      },
+      error: null,
+    });
+    render(
+      await OrderStatusPage({
+        params: Promise.resolve({
+          boothId: BOOTH_ID,
+          orderNumber: ORDER_NUMBER,
+        }),
+        searchParams: Promise.resolve({ t: TOKEN }),
+      }),
+    );
+    const poller = screen.getByTestId("poller");
+    const item = screen.getByText(/Kopi$/);
+    const follow = screen.getByText(/Follow Kopi Corner/);
+    expect(
+      poller.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      item.compareDocumentPosition(follow) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 });
 
 describe("OrderStatusPage — paying in person", () => {

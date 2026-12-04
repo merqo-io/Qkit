@@ -23,6 +23,7 @@ import {
   resolveSocialLinks,
 } from "@/lib/schemas";
 import { isStaleOrderView, isTerminal } from "@/lib/orders";
+import type { OrderStatus } from "@/lib/types";
 import { resolveOrderDisplay } from "@/lib/order-display";
 import { FeedbackForm } from "@/components/widgets/feedback-form";
 import { ReorderButton } from "@/components/order/reorder-button";
@@ -121,6 +122,7 @@ function OrderHeader({
           "font-mono text-6xl leading-none font-bold tracking-tight",
           past &&
             "text-muted-foreground line-through decoration-muted-foreground/70 decoration-2",
+          !past && status === "ready" && "text-status-ready",
         )}
       >
         #{number}
@@ -133,14 +135,6 @@ function OrderHeader({
           placedAt={placedAt}
           completedAt={completedAt}
         />
-      )}
-      {/* Says what will happen, not just what to remember: at NCS every
-          customer came back to the counter to ask whether theirs was ready,
-          because nothing told them the page changes by itself. */}
-      {!past && status !== "ready" && (
-        <p className="mt-3 text-xs font-medium text-muted-foreground">
-          Keep this page open. It turns to Ready when your order is up.
-        </p>
       )}
     </header>
   );
@@ -210,6 +204,50 @@ function OrderLines({
       )}
     </section>
   );
+}
+
+function PickupQr({ url }: { url: string | null }) {
+  if (!url) return null;
+  return (
+    <section className="flex flex-col items-center gap-3">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+        Show this at the pickup counter to collect
+      </p>
+      <div className="rounded-xl bg-paper p-4">
+        <QRCode value={url} size={180} />
+      </div>
+    </section>
+  );
+}
+
+function SocialFollow({
+  links,
+  boothName,
+}: {
+  links: ReturnType<typeof resolveSocialLinks>;
+  boothName: string | undefined;
+}) {
+  if (Object.keys(links).length === 0) return null;
+  return (
+    <>
+      <div className="perforation" />
+      <div className="flex flex-col items-center gap-2 px-6 py-5">
+        <p className={EYEBROW_CLASS}>Follow {boothName}</p>
+        <SocialLinksRow links={links} />
+      </div>
+    </>
+  );
+}
+
+// The connect row only makes sense while the order is still waiting: once it
+// is ready, completed or cancelled the moment has passed.
+function telegramOffer(
+  order: { id: string; status: OrderStatus },
+  vendorId: string | null | undefined,
+) {
+  if (!vendorId || isTerminal(order.status) || order.status === "ready")
+    return null;
+  return <TelegramConnect orderId={order.id} vendorId={vendorId} />;
 }
 
 interface Props {
@@ -351,6 +389,8 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
   // live order at the counter.
   const past = staleView || isTerminal(order.status);
 
+  const telegramRow = telegramOffer(order, booth?.vendor_id);
+
   const items = parseOrderItems(order.items);
   const priced = orderHasPricing(items);
 
@@ -423,31 +463,9 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
               order.payment_status === "confirmed"
             }
             requiresArrivalConfirm={booth?.requires_arrival_confirm ?? false}
+            telegramRow={telegramRow}
+            pickupSlot={<PickupQr url={pickupUrl} />}
           />
-        )}
-
-        {/* The connect button only makes sense while the order is still
-            waiting — once it's ready/completed/cancelled, there's nothing
-            left to notify about, or the moment already passed. A stale view
-            (staleView) is the same case: that order's moment passed weeks
-            ago, and the one the customer is waiting for is a different row. */}
-        {!staleView &&
-          !isTerminal(order.status) &&
-          order.status !== "ready" &&
-          booth?.vendor_id && (
-            <TelegramConnect orderId={order.id} vendorId={booth.vendor_id} />
-          )}
-
-        {/* Pulled up next to the status/ETA block rather than buried in the
-            footer below items — a customer stares at this page for several
-            idle minutes while waiting, and something to do (follow the
-            booth) belongs near the thing they're already looking at, not
-            past the transactional content. */}
-        {Object.keys(socialLinks).length > 0 && (
-          <div className="flex flex-col items-center gap-2 px-6 pb-6">
-            <p className={EYEBROW_CLASS}>Follow {booth?.name}</p>
-            <SocialLinksRow links={socialLinks} />
-          </div>
         )}
 
         <div className="perforation" />
@@ -461,19 +479,9 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
           payAtCounter={payAtCounter}
         />
 
-        {pickupUrl && (
-          <>
-            <div className="perforation" />
-            <section className="flex flex-col items-center gap-3 px-6 py-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-                Show this at the pickup counter to collect
-              </p>
-              <div className="rounded-xl bg-paper p-4">
-                <QRCode value={pickupUrl} size={180} />
-              </div>
-            </section>
-          </>
-        )}
+        {/* Last on the ticket: an optional follow-up for the idle minutes,
+            kept below what the customer actually came for. */}
+        <SocialFollow links={socialLinks} boothName={booth?.name} />
       </Ticket>
 
       {/* Only once the order is done, not while still in progress — a
