@@ -53,6 +53,8 @@ interface Props {
   discount: AppliedDiscount | null;
   cartItems: readonly CartItem[];
   onDiscountChange: (applied: AppliedDiscount | null) => void;
+  discountError: string | null;
+  onDismissDiscountError: () => void;
   paysInPerson: boolean;
   closed: boolean;
   submitting: boolean;
@@ -75,6 +77,8 @@ export function CheckoutSheet({
   discount,
   cartItems,
   onDiscountChange,
+  discountError,
+  onDismissDiscountError,
   paysInPerson,
   closed,
   submitting,
@@ -144,6 +148,8 @@ export function CheckoutSheet({
                   applied={discount}
                   disabled={submitting}
                   onChange={onDiscountChange}
+                  recheckError={discountError}
+                  onDismissRecheckError={onDismissDiscountError}
                 />
                 <div className="flex shrink-0 items-baseline justify-between px-4 py-2.5">
                   <span className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">

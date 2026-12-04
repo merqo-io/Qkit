@@ -14,6 +14,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Customer ordering: the cart bar total now updates as soon as the basket changes while a discount code is applied, instead of waiting until checkout is reopened; a code that stops applying is dropped with a message.
+
 - Customer pay step: opening it no longer asks PayKit for the checkout twice, which could send the customer to a pay page whose link had already been replaced.
 
 ### Added
