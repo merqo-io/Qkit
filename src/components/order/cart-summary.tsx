@@ -41,11 +41,11 @@ export function CartSummary({
         aria-expanded={cartExpanded}
         className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left"
       >
-        <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <span className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           <ShoppingCart className="size-3.5" />
           Your order
         </span>
-        <span className="flex items-center gap-2 font-mono text-sm font-semibold">
+        <span className="flex items-center gap-2 font-mono text-base font-semibold">
           {count(itemCount, "item")}
           {cartPriced && ` · ${formatMoney(total)}`}
           <ChevronDown
@@ -68,20 +68,22 @@ export function CartSummary({
                   className="flex items-start justify-between gap-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{item.name}</p>
+                    <p className="text-base font-medium break-words">
+                      {item.name}
+                    </p>
                     {minimums?.has(item.menuItemId) && (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[13px] text-muted-foreground">
                         Minimum {minimums.get(item.menuItemId)} per order
                       </p>
                     )}
                     {options && (
-                      <p className="truncate text-xs text-muted-foreground">
+                      <p className="text-[13px] break-words text-muted-foreground">
                         {options}
                       </p>
                     )}
                     {item.price_cents !== null &&
                       item.price_cents !== undefined && (
-                        <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                        <p className="mt-0.5 font-mono text-[13px] text-muted-foreground">
                           <Money cents={item.price_cents * item.quantity} />
                         </p>
                       )}
@@ -97,7 +99,7 @@ export function CartSummary({
                     >
                       <Minus className="size-3" />
                     </Button>
-                    <span className="w-4 text-center font-mono text-sm font-bold">
+                    <span className="w-4 text-center font-mono text-base font-bold">
                       {item.quantity}
                     </span>
                     <Button
@@ -118,7 +120,7 @@ export function CartSummary({
             <>
               <div className="perforation mx-4" />
               <div className="flex items-baseline justify-between px-4 py-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Total
                 </span>
                 <span className="font-mono text-lg font-bold">

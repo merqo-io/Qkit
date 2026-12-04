@@ -1,6 +1,6 @@
 export function PoweredByMerqo() {
   return (
-    <p className="mt-8 text-center text-xs text-muted-foreground">
+    <p className="mt-8 text-center text-[13px] text-muted-foreground">
       <a
         href="https://merqo.io"
         target="_blank"

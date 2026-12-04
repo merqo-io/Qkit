@@ -68,7 +68,7 @@ export function DiscountCodeField({
 
   if (applied) {
     return (
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-base">
         <span className="min-w-0 truncate">
           <span className="font-mono font-semibold">{applied.code}</span>{" "}
           applied
@@ -81,6 +81,7 @@ export function DiscountCodeField({
             type="button"
             variant="ghost"
             size="sm"
+            className="h-11 text-base"
             disabled={disabled}
             onClick={() => {
               onChange(null);
@@ -101,13 +102,13 @@ export function DiscountCodeField({
           type="button"
           variant="link"
           size="sm"
-          className="h-auto p-0"
+          className="h-11 p-0 text-base"
           onClick={() => setOpen(true)}
         >
           Have a code?
         </Button>
         {error && (
-          <p role="alert" className="text-sm font-medium text-destructive">
+          <p role="alert" className="text-base font-medium text-destructive">
             {error}
           </p>
         )}
@@ -119,7 +120,7 @@ export function DiscountCodeField({
     <div className="space-y-2 px-4 py-2.5">
       <Label
         htmlFor="discountCode"
-        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+        className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground"
       >
         Discount code
       </Label>
@@ -129,7 +130,7 @@ export function DiscountCodeField({
           value={value}
           autoCapitalize="characters"
           autoComplete="off"
-          className="h-10 rounded-xl font-mono uppercase"
+          className="h-11 rounded-xl font-mono uppercase"
           aria-invalid={!!error}
           aria-describedby={error ? "discountCode-error" : undefined}
           onChange={(e) => {
@@ -146,7 +147,7 @@ export function DiscountCodeField({
         <Button
           type="button"
           variant="outline"
-          className="h-10 rounded-xl"
+          className="h-11 rounded-xl text-base"
           disabled={disabled || checking || value.trim().length === 0}
           onClick={() => void apply()}
         >
@@ -157,7 +158,7 @@ export function DiscountCodeField({
         <p
           id="discountCode-error"
           role="alert"
-          className="text-sm font-medium text-destructive"
+          className="text-base font-medium text-destructive"
         >
           {error}
         </p>
