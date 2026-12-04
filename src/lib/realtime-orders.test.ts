@@ -17,6 +17,7 @@ function row(overrides: Partial<Order> = {}): Order {
     total_cents: 550,
     discount_code: null,
     discount_cents: 0,
+    discount_label: null,
     payment_status: "not_required",
     payment_method_kind: null,
     paid_at: null,
@@ -52,7 +53,11 @@ describe("parseRealtimeOrderEvent", () => {
   });
 
   it("parses a valid INSERT into a typed event, stripping access_token", () => {
-    const { access_token: _accessToken, ...expected } = row();
+    const {
+      access_token: _accessToken,
+      discount_label: _discountLabel,
+      ...expected
+    } = row();
     const event = parseRealtimeOrderEvent({
       eventType: "INSERT",
       new: row(),
@@ -63,7 +68,11 @@ describe("parseRealtimeOrderEvent", () => {
 
   it("parses a valid UPDATE into a typed event, stripping access_token", () => {
     const full = row({ status: "ready", ready_at: "2026-06-12T04:05:00Z" });
-    const { access_token: _accessToken, ...expected } = full;
+    const {
+      access_token: _accessToken,
+      discount_label: _discountLabel,
+      ...expected
+    } = full;
     const event = parseRealtimeOrderEvent({
       eventType: "UPDATE",
       new: full,
