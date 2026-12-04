@@ -29,7 +29,11 @@ vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: () => Promise.resolve({ from: fromMock }),
 }));
 vi.mock("@/lib/rate-limit", () => ({
-  rateLimit: (...args: unknown[]) => rateLimitMock(...args),
+  rateLimitStrict: (...args: unknown[]) => rateLimitMock(...args),
+  clientIp: () => "203.0.113.9",
+}));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
 }));
 vi.mock("@/lib/email/resend", () => ({
   emailConfigured: () => configuredMock(),
@@ -131,6 +135,16 @@ describe("subscribeReadyEmail", () => {
       error: "unavailable",
     });
     expect(fromMock).not.toHaveBeenCalled();
+  });
+
+  it("keys the limiter on the client IP and order, never the token", async () => {
+    await subscribeReadyEmail(input);
+    const keys = rateLimitMock.mock.calls.map((c) => String(c[0]));
+    expect(keys).toEqual([
+      "ready-email:203.0.113.9",
+      `ready-email-order:${BOOTH}:0007`,
+    ]);
+    expect(keys.join("")).not.toContain(TOKEN);
   });
 
   it("is unavailable when rate limited", async () => {

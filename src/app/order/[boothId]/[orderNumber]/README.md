@@ -63,7 +63,7 @@ subscription)`: saves the customer's web push subscription for the
   notification text and link are computed server-side.
 - `push-actions.test.ts` — unit tests for the save, bad ref, foreign host,
   rate limit, unknown order, not-waiting and per-order cap branches.
-- `email-actions.ts` — `subscribeReadyEmail({ boothId, orderNumber, token, email })`: saves (upserts, so a resubmit replaces the address) the one-off ready email in `qkit.order_ready_emails` for an unfinished order found by its access token. Returns `{ ok: true }` or `{ ok: false, error: "invalid_email" | "not_found" | "unavailable" }`; rate-limited, never throws.
+- `email-actions.ts` — `subscribeReadyEmail({ boothId, orderNumber, token, email })`: saves (upserts, so a resubmit replaces the address) the one-off ready email in `qkit.order_ready_emails` for an unfinished order found by its access token. Returns `{ ok: true }` or `{ ok: false, error: "invalid_email" | "not_found" | "unavailable" }`; rate-limited per client IP and per order (never keyed on the token), never throws.
 - `email-actions.test.ts` — unit tests for each outcome.
 - `loading.tsx` — animated skeleton matching the real ticket's shadow/layout, Blocks are the shared `Skeleton` primitive.
   shown while `page.tsx`'s server reads resolve.

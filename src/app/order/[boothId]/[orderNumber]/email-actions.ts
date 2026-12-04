@@ -3,7 +3,8 @@
 // eslint-disable-next-line no-restricted-imports -- order_ready_emails is service-role only (migration 0131); the order token is the credential
 import { createServiceClient } from "@/lib/supabase/server";
 import { emailConfigured } from "@/lib/email/resend";
-import { rateLimit } from "@/lib/rate-limit";
+import { headers } from "next/headers";
+import { clientIp, rateLimitStrict } from "@/lib/rate-limit";
 import { requestOrigin } from "@/lib/request-origin";
 import { parseOrderRef, readyEmailSchema } from "@/lib/schemas";
 
@@ -33,8 +34,15 @@ export async function subscribeReadyEmail(input: {
 
   try {
     if (!emailConfigured()) return { ok: false, error: "unavailable" };
-    if (!(await rateLimit(`ready-email:${input.token}`, 10, 60)))
-      return { ok: false, error: "unavailable" };
+    const ip = clientIp(await headers());
+    const allowed =
+      (await rateLimitStrict(`ready-email:${ip}`, 10, 60)) &&
+      (await rateLimitStrict(
+        `ready-email-order:${input.boothId}:${input.orderNumber}`,
+        20,
+        600,
+      ));
+    if (!allowed) return { ok: false, error: "unavailable" };
 
     const supabase = await createServiceClient();
     const { data: order, error: orderError } = await supabase
