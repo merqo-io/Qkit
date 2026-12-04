@@ -8,7 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- `@merqo/ui` 0.72.0: shared `SocialLinksRow` replaces the local widget; TikTok mark follows the text colour.
+- `@merqo/ui` 0.73.0: text size runs 50% to 200%, and the Customer screen now starts at 85% (saved sizes are kept); the live board stays at 100%.
 
 ### Added
 

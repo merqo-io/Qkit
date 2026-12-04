@@ -191,4 +191,4 @@ expectedAmountCents })`: `"use client"`, dynamically imported
 
 `order-card-parts.tsx` `TicketItems` adds a "Code X -$Y" line under the items when the order used a discount code.
 
-Chit density: the order number is `text-2xl`, action buttons are `h-11` (the 44px touch minimum) and paddings use the compact `px-3` scale, so more chits fit at 100% size. The A-/A+ control still scales everything from 75% to 200%.
+Chit density: the order number is `text-2xl`, action buttons are `h-11` (the 44px touch minimum) and paddings use the compact `px-3` scale, so more chits fit at 100% size. The A-/A+ control still scales everything from 50% to 200%.

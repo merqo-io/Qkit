@@ -76,6 +76,15 @@ describe("QueueDisplay", () => {
     expect(screen.queryByText("Order here")).toBeNull();
   });
 
+  it("starts the text size at 85% when nothing is stored", () => {
+    window.localStorage.clear();
+    renderDisplay([PREPARING]);
+
+    expect(
+      screen.getByRole("button", { name: "Reset text size" }),
+    ).toBeInTheDocument();
+  });
+
   describe("QR overlay", () => {
     const KEY = "qkit.display.qrOverlay.b1";
 
