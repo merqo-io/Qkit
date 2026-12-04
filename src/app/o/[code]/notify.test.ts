@@ -12,6 +12,10 @@ const {
   const updateFilters: unknown[][] = [];
   const updateMock = vi.fn((..._patch: unknown[]) => {
     const node = {
+      in: (...args: unknown[]) => {
+        updateFilters.push(args);
+        return node;
+      },
       eq: (...args: unknown[]) => {
         updateFilters.push(args);
         return node;
@@ -34,6 +38,7 @@ const {
 function readChain(maybeSingle: () => unknown) {
   const node = {
     eq: () => node,
+    gte: () => node,
     lt: () => node,
     not: () => node,
     maybeSingle,
@@ -119,7 +124,7 @@ describe("notifyPrintkit run more than once for one order", () => {
     );
     expect(updateFilters).toEqual([
       ["id", "o1"],
-      ["print_status", "not_required"],
+      ["print_status", ["not_required", "failed"]],
     ]);
   });
 
@@ -162,8 +167,49 @@ describe("notifyPrintkit run more than once for one order", () => {
     expect(updateMock).toHaveBeenCalledWith(
       expect.objectContaining({ print_status: "queued" }),
     );
-    expect(updateFilters).toContainEqual(["print_status", "not_required"]);
+    expect(updateFilters).toContainEqual([
+      "print_status",
+      ["not_required", "failed"],
+    ]);
   });
+
+  it("moves an order from failed to queued when a retry succeeds", async () => {
+    createPrintJobMock.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      error: "x",
+    });
+    await notifyPrintkit(BOOTH, "0007");
+    expect(updateMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ print_status: "failed" }),
+    );
+
+    updateMock.mockClear();
+    updateFilters.length = 0;
+    ordersMaybeSingle.mockResolvedValue({
+      data: { ...(await ordersMaybeSingle()).data, print_status: "failed" },
+    });
+    await notifyPrintkit(BOOTH, "0007");
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ print_status: "queued" }),
+    );
+    expect(updateFilters).toContainEqual([
+      "print_status",
+      ["not_required", "failed"],
+    ]);
+  });
+
+  it.each(["queued", "sent", "printed"])(
+    "does not resend a %s order, keeping queue_position stable",
+    async (print_status) => {
+      ordersMaybeSingle.mockResolvedValue({
+        data: { ...(await ordersMaybeSingle()).data, print_status },
+      });
+      await notifyPrintkit(BOOTH, "0007");
+      expect(createPrintJobMock).not.toHaveBeenCalled();
+      expect(updateMock).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([400, 403, 500, null])(
     "logs and marks the order failed when PrintKit fails with %s",
@@ -238,6 +284,7 @@ describe("failure logging never carries caller or remote text", () => {
     const failingUpdate = () => {
       const node = {
         eq: () => node,
+        in: () => node,
         then: (resolve: (value: { error: { message: string } }) => unknown) =>
           Promise.resolve({ error: { message: FORGED } }).then(resolve),
       };

@@ -113,6 +113,21 @@ describe("GET /api/printkit/printer-status", () => {
     });
   });
 
+  it("reports an unconfigured deployment as entitled and unreachable", async () => {
+    printkitConfiguredMock.mockReturnValue(false);
+    getPrinterStatusMock.mockResolvedValue({
+      ok: false,
+      status: null,
+      error: "Printing is not configured yet.",
+    });
+
+    expect(await (await GET(request())).json()).toMatchObject({
+      reachable: false,
+      configured: false,
+      entitled: true,
+    });
+  });
+
   it("says so when qkit itself has no printkit settings", async () => {
     printkitConfiguredMock.mockReturnValue(false);
     getPrinterStatusMock.mockResolvedValue({
