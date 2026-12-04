@@ -25,6 +25,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Saving "Show customer names on the Customer screen" no longer fails with "Could not save settings": migration 0135 adds the setting to the board settings allowlist (apply it before deploying).
 - Deploy docs: corrected the claim that Production domain auto-assign is disabled. It is enabled, so `staging` -> `main` merges go live on `qkit.merqo.io` without a manual promote; the manual promote and rollback steps are kept for Staged deployments.
 
 - Live board header: removed the duplicate A-/100%/A+ text size control (the account menu's Preferences > Text size still sets it) and gave the remaining controls 44px-tall tap targets on phones.
