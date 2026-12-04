@@ -289,12 +289,14 @@ insert into qkit.discount_codes (vendor_id, code, kind, value, booth_id, item_id
    '0129d000-0000-0000-0000-0000000000b1', 'coffee'),
   ('0129d000-0000-0000-0000-000000000001', 'FREEGIFT', 'free_item', null,
    '0129d000-0000-0000-0000-0000000000b2', 'gift');
+insert into qkit.discount_codes (vendor_id, code, kind, value) values
+  ('0129d000-0000-0000-0000-000000000001', 'ALLBOOTHS', 'percent', 10);
 
 select is(qkit.preview_discount('discPaid1', 'B1ONLY', 1000, '[]')->>'discount_cents', '100',
   'a booth-scoped code is accepted at its booth');
 select throws_like($$ select qkit.preview_discount('discPaid2', 'B1ONLY', 1000, '[]') $$,
   '%DISCOUNT_INVALID%', 'a booth-scoped code is rejected at another booth of the same vendor');
-select is(qkit.preview_discount('discPaid2', 'TEN', 1000, '[]')->>'discount_cents', '100',
+select is(qkit.preview_discount('discPaid2', 'ALLBOOTHS', 1000, '[]')->>'discount_cents', '100',
   'an unscoped code still works at every booth');
 
 select is(
