@@ -59,7 +59,9 @@ unset env, a 403 from a plan without labels, or any other non-2xx). The job
 payload carries an optional `queue_position`: open orders (not cancelled or
 completed) at the same booth created before this one, plus one, snapshotted at
 job creation and omitted when the count fails. The request shape is pinned by
-`print-job-contract.test.ts` against `src/test/fixtures/qkit-print-job.json`.
+`print-job-contract.test.ts` against `src/test/fixtures/qkit-print-job.json`,
+a fixture mirrored byte for byte from printkit (printkit validates
+`queue_position` as an integer from 1 to 9999); change it in both repos together.
 `registerPrintLocation` is called from `src/app/dashboard/booths/actions.ts`
 (`syncPrintLocation`, best-effort from both `saveBooth`, matching
 `print_enabled`, and `deleteBooth`, always `active: false`).
