@@ -96,6 +96,35 @@ describe("GET /api/printkit/printer-status", () => {
       printer: null,
       reachable: false,
       configured: true,
+      entitled: true,
+    });
+  });
+
+  it("flags a 403 from printkit as not entitled", async () => {
+    getPrinterStatusMock.mockResolvedValue({
+      ok: false,
+      status: 403,
+      error: "Forbidden",
+    });
+
+    expect(await (await GET(request())).json()).toMatchObject({
+      reachable: false,
+      entitled: false,
+    });
+  });
+
+  it("reports an unconfigured deployment as entitled and unreachable", async () => {
+    printkitConfiguredMock.mockReturnValue(false);
+    getPrinterStatusMock.mockResolvedValue({
+      ok: false,
+      status: null,
+      error: "Printing is not configured yet.",
+    });
+
+    expect(await (await GET(request())).json()).toMatchObject({
+      reachable: false,
+      configured: false,
+      entitled: true,
     });
   });
 
@@ -111,6 +140,7 @@ describe("GET /api/printkit/printer-status", () => {
       printer: null,
       reachable: false,
       configured: false,
+      entitled: true,
     });
   });
 });

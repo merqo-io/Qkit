@@ -19,7 +19,7 @@ import { OrderForm } from "@/components/order/order-form";
 import { RecentOrders } from "@/components/order/recent-orders";
 import { ExpiredCode } from "@/components/order/expired-code";
 import { MediaImage } from "@/components/widgets/media-image";
-import { SocialLinksRow } from "@/components/widgets/social-links-row";
+import { SocialLinksRow } from "@merqo/ui";
 import { PoweredByMerqo } from "@/components/order/powered-by-merqo";
 import { showPoweredByMerqoForBooth } from "@/lib/powered-by";
 
@@ -199,13 +199,13 @@ export default async function OrderEntryPage({ params }: Props) {
           </div>
         )}
         <header className="mb-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+          <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-primary">
             Order from
           </p>
           <h1 className="font-display mt-1 text-4xl font-semibold leading-[1.05] break-words">
             {booth.name}
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-base text-muted-foreground">
             Order right here, no app, no account. Just add your name.
           </p>
         </header>
@@ -215,12 +215,12 @@ export default async function OrderEntryPage({ params }: Props) {
             <p className="font-display text-lg font-semibold text-status-cancelled">
               {closedTitle}
             </p>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className="mt-0.5 text-base text-muted-foreground">
               {closedDetail}
             </p>
             {Object.keys(socialLinks).length > 0 && (
               <div className="mt-3 flex flex-col items-center gap-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Reach {booth.name} here
                 </p>
                 <SocialLinksRow links={socialLinks} />

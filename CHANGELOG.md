@@ -6,12 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `@merqo/ui` 0.72.0: shared `SocialLinksRow` replaces the local widget; TikTok mark follows the text colour.
+
 ### Added
 
 - Customer screen: optional customer first name under each number (Settings > Board display), off by default; only a first word of up to 12 characters ever leaves the server.
 - Customer screen: Ready now takes two thirds of the width with larger column headings, and a footer line carries "Number up? Check your phone, then collect."
 - Customer screen: the ordering QR is now a full-screen overlay opened with Show QR (hidden by default) that closes by itself when the first new order arrives. It replaces the permanent QR column.
-
+- Database: discount codes can be limited to one booth, and a new `free_item` kind gives one unit of one menu item free (options are not discounted); orders record a `discount_label`. Loopkit can request both through `issue_reward_code`. Migration 0134; no UI yet.
 - Help: "Running a service" now explains how to use a second phone or tablet as a kitchen display (the live board already syncs orders and status changes across signed-in devices in real time).
 
 ### Security

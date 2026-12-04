@@ -36,6 +36,7 @@ function order(over: Partial<Order>): Order {
     total_cents: 0,
     discount_code: null,
     discount_cents: 0,
+    discount_label: null,
     status: "preparing",
     payment_status: "not_required",
     payment_method_kind: null,
