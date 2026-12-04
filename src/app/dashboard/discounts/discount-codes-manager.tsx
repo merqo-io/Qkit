@@ -17,17 +17,29 @@ export interface CodeRow {
   id: string;
   code: string;
   kind: DiscountKind;
-  value: number;
+  value: number | null;
+  booth_id: string | null;
+  item_id: string | null;
   expires_at: string | null;
   max_uses: number | null;
   uses: number;
   active: boolean;
 }
 
+export interface BoothOption {
+  id: string;
+  name: string;
+  items: Array<{ id: string; name: string; priced: boolean }>;
+}
+
 const KIND_OPTIONS = [
   { value: "percent", label: "% off" },
   { value: "fixed", label: "$ off" },
+  { value: "free_item", label: "Free item" },
 ] as const;
+
+const SELECT_CLASS =
+  "h-11 w-full rounded-lg border border-input bg-background px-3 text-base";
 
 function status(row: CodeRow): string {
   if (row.expires_at && Date.parse(row.expires_at) <= Date.now())
@@ -36,7 +48,9 @@ function status(row: CodeRow): string {
   return row.active ? "Active" : "Off";
 }
 
-function CodeItem({ row }: { row: CodeRow }) {
+function CodeItem({ row, booths }: { row: CodeRow; booths: BoothOption[] }) {
+  const booth = booths.find((b) => b.id === row.booth_id);
+  const itemName = booth?.items.find((i) => i.id === row.item_id)?.name;
   const [pending, startTransition] = useTransition();
 
   function run(action: () => Promise<{ success: boolean; error?: string }>) {
@@ -51,8 +65,8 @@ function CodeItem({ row }: { row: CodeRow }) {
       <div className="min-w-0 space-y-0.5">
         <p className="font-mono text-base font-semibold">{row.code}</p>
         <p className="text-sm text-muted-foreground">
-          {describeDiscount(row.kind, row.value)} · {status(row)} · Used{" "}
-          {row.uses}
+          {describeDiscount(row.kind, row.value, itemName)} ·{" "}
+          {booth ? booth.name : "All booths"} · {status(row)} · Used {row.uses}
           {row.max_uses !== null ? ` of ${row.max_uses}` : ""}
           {row.expires_at
             ? ` · Ends ${new Date(row.expires_at).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Singapore" })}`
@@ -96,13 +110,34 @@ function CodeItem({ row }: { row: CodeRow }) {
   );
 }
 
-function NewCodeForm() {
+function orUndefined(text: string): string | undefined {
+  return text === "" ? undefined : text;
+}
+
+function isIncomplete(f: {
+  code: string;
+  isFree: boolean;
+  boothId: string;
+  itemId: string;
+  value: string;
+}): boolean {
+  if (f.code.trim() === "") return true;
+  return f.isFree ? f.boothId === "" || f.itemId === "" : f.value === "";
+}
+
+function NewCodeForm({ booths }: { booths: BoothOption[] }) {
   const [pending, startTransition] = useTransition();
   const [code, setCode] = useState("");
   const [kind, setKind] = useState<DiscountKind>("percent");
   const [value, setValue] = useState("");
+  const [boothId, setBoothId] = useState("");
+  const [itemId, setItemId] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
   const [maxUses, setMaxUses] = useState("");
+
+  const isFree = kind === "free_item";
+  const boothItems =
+    booths.find((b) => b.id === boothId)?.items.filter((i) => i.priced) ?? [];
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -110,7 +145,9 @@ function NewCodeForm() {
       const result = await createDiscountCode({
         code,
         kind,
-        value: Number(value),
+        value: isFree ? undefined : Number(value),
+        boothId: orUndefined(boothId),
+        itemId: isFree ? orUndefined(itemId) : undefined,
         expiresOn,
         maxUses: maxUses === "" ? undefined : Number(maxUses),
       });
@@ -121,6 +158,7 @@ function NewCodeForm() {
       toast.success("Code created");
       setCode("");
       setValue("");
+      setItemId("");
       setExpiresOn("");
       setMaxUses("");
     });
@@ -141,11 +179,23 @@ function NewCodeForm() {
             onChange={(e) => setCode(e.target.value)}
           />
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="discount-value">
-            {kind === "percent" ? "Percent off" : "Dollars off"}
-          </Label>
-          <div className="flex gap-2">
+        <div className="space-y-2 sm:col-span-2">
+          <Label>Type</Label>
+          <SegmentedControl
+            ariaLabel="Discount type"
+            options={KIND_OPTIONS}
+            value={kind}
+            onChange={(next) => {
+              setKind(next);
+              setItemId("");
+            }}
+          />
+        </div>
+        {!isFree && (
+          <div className="space-y-2">
+            <Label htmlFor="discount-value">
+              {kind === "percent" ? "Percent off" : "Dollars off"}
+            </Label>
             <Input
               id="discount-value"
               type="number"
@@ -157,14 +207,47 @@ function NewCodeForm() {
               className="h-10 rounded-lg"
               onChange={(e) => setValue(e.target.value)}
             />
-            <SegmentedControl
-              ariaLabel="Discount type"
-              options={KIND_OPTIONS}
-              value={kind}
-              onChange={setKind}
-            />
           </div>
+        )}
+        <div className="space-y-2">
+          <Label htmlFor="discount-booth">Booth</Label>
+          <select
+            id="discount-booth"
+            value={boothId}
+            className={SELECT_CLASS}
+            onChange={(e) => {
+              setBoothId(e.target.value);
+              setItemId("");
+            }}
+          >
+            {!isFree && <option value="">All booths</option>}
+            {isFree && <option value="">Choose a booth</option>}
+            {booths.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
         </div>
+        {isFree && (
+          <div className="space-y-2">
+            <Label htmlFor="discount-item">Free item</Label>
+            <select
+              id="discount-item"
+              value={itemId}
+              disabled={boothId === ""}
+              className={SELECT_CLASS}
+              onChange={(e) => setItemId(e.target.value)}
+            >
+              <option value="">Choose an item</option>
+              {boothItems.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="space-y-2">
           <Label htmlFor="discount-expiry">Last day (optional)</Label>
           <Input
@@ -192,7 +275,9 @@ function NewCodeForm() {
       <Button
         type="submit"
         className="h-11 rounded-xl"
-        disabled={pending || code.trim() === "" || value === ""}
+        disabled={
+          pending || isIncomplete({ code, isFree, boothId, itemId, value })
+        }
       >
         {pending ? "Creating…" : "Create code"}
       </Button>
@@ -202,9 +287,11 @@ function NewCodeForm() {
 
 export function DiscountCodesManager({
   codes,
+  booths,
   canCreate,
 }: {
   codes: CodeRow[];
+  booths: BoothOption[];
   canCreate: boolean;
 }) {
   return (
@@ -212,7 +299,7 @@ export function DiscountCodesManager({
       {canCreate ? (
         <section className="space-y-3">
           <h2 className="font-display text-lg font-semibold">New code</h2>
-          <NewCodeForm />
+          <NewCodeForm booths={booths} />
         </section>
       ) : (
         <section className="space-y-3 rounded-xl border border-border px-4 py-4">
@@ -235,7 +322,7 @@ export function DiscountCodesManager({
         ) : (
           <ul className="space-y-2">
             {codes.map((row) => (
-              <CodeItem key={row.id} row={row} />
+              <CodeItem key={row.id} row={row} booths={booths} />
             ))}
           </ul>
         )}

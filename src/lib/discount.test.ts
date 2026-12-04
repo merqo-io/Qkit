@@ -5,7 +5,10 @@ import {
   describeDiscount,
   discountErrorMessage,
   expiryInstant,
+  freeItemIssue,
   normalizeCode,
+  previewLines,
+  previewLinesSchema,
 } from "./discount";
 
 describe("computeDiscountCents", () => {
@@ -58,6 +61,62 @@ describe("describeDiscount", () => {
     expect(describeDiscount("percent", 10)).toBe("10% off");
     expect(describeDiscount("fixed", 2)).toBe("$2.00 off");
   });
+
+  it("names the free item", () => {
+    expect(describeDiscount("free_item", null, "Latte")).toBe("Free: Latte");
+  });
+});
+
+describe("previewLines", () => {
+  it("keeps only the fields preview_discount reads and defaults options", () => {
+    expect(
+      previewLines([
+        { menuItemId: "a", quantity: 2 },
+        {
+          menuItemId: "b",
+          quantity: 1,
+          options: [{ group: "Size", choice: "L" }],
+        },
+      ]),
+    ).toEqual([
+      { menuItemId: "a", quantity: 2, options: [] },
+      {
+        menuItemId: "b",
+        quantity: 1,
+        options: [{ group: "Size", choice: "L" }],
+      },
+    ]);
+  });
+
+  it("is accepted by previewLinesSchema, which refuses a zero quantity", () => {
+    expect(
+      previewLinesSchema.safeParse(
+        previewLines([{ menuItemId: "a", quantity: 1 }]),
+      ).success,
+    ).toBe(true);
+    expect(
+      previewLinesSchema.safeParse([{ menuItemId: "a", quantity: 0 }]).success,
+    ).toBe(false);
+  });
+});
+
+describe("freeItemIssue", () => {
+  const menu = [
+    {
+      id: "latte",
+      name: "Latte",
+      description: "",
+      available: true,
+      price_cents: 550,
+    },
+    { id: "water", name: "Water", description: "", available: true },
+  ] satisfies Parameters<typeof freeItemIssue>[0];
+
+  it("accepts a priced item and rejects a missing or unpriced one", () => {
+    expect(freeItemIssue(menu, "latte")).toBeNull();
+    expect(freeItemIssue(menu, "ghost")).toMatch(/menu/);
+    expect(freeItemIssue(menu, "water")).toMatch(/no price/);
+  });
 });
 
 describe("expiryInstant", () => {
@@ -102,5 +161,50 @@ describe("createDiscountCodeSchema", () => {
     expect(
       createDiscountCodeSchema.safeParse({ ...base, code: "a b" }).success,
     ).toBe(false);
+  });
+
+  const BOOTH = "6f1c1c3e-3b53-4f6e-9a0e-6a3a5a0b7a11";
+
+  it("accepts a free item code with a booth and item and no value", () => {
+    const parsed = createDiscountCodeSchema.parse({
+      code: "freelatte",
+      kind: "free_item",
+      value: "",
+      boothId: BOOTH,
+      itemId: "latte",
+    });
+    expect(parsed).toMatchObject({ kind: "free_item", boothId: BOOTH });
+    expect(parsed.value).toBeUndefined();
+  });
+
+  it("requires a booth and an item for a free item code", () => {
+    const free = { code: "freelatte", kind: "free_item" };
+    expect(
+      createDiscountCodeSchema.safeParse({ ...free, itemId: "latte" }).success,
+    ).toBe(false);
+    expect(
+      createDiscountCodeSchema.safeParse({ ...free, boothId: BOOTH }).success,
+    ).toBe(false);
+  });
+
+  it("requires a value for percent and fixed codes", () => {
+    for (const kind of ["percent", "fixed"]) {
+      expect(
+        createDiscountCodeSchema.safeParse({ code: "ten10", kind, value: "" })
+          .success,
+      ).toBe(false);
+    }
+  });
+
+  it("allows an optional booth on percent and fixed codes and rejects a bad id", () => {
+    expect(
+      createDiscountCodeSchema.parse({ ...base, boothId: BOOTH }).boothId,
+    ).toBe(BOOTH);
+    expect(
+      createDiscountCodeSchema.safeParse({ ...base, boothId: "nope" }).success,
+    ).toBe(false);
+    expect(
+      createDiscountCodeSchema.parse({ ...base, boothId: "" }).boothId,
+    ).toBeUndefined();
   });
 });
