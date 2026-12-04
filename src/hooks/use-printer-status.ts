@@ -13,6 +13,7 @@ export type PrinterStatusView =
   | { kind: "loading" }
   | { kind: "unreachable" }
   | { kind: "unconfigured" }
+  | { kind: "not_entitled" }
   | { kind: "none"; manageUrl: string | null }
   | { kind: "printer"; printer: PrinterSummary; manageUrl: string | null };
 
@@ -21,6 +22,7 @@ const REFRESH_MS = 30_000;
 type StatusBody = {
   reachable?: boolean;
   configured?: boolean;
+  entitled?: boolean;
   manage_url?: string | null;
   printer?: {
     display_name: string;
@@ -78,11 +80,9 @@ export function usePrinterStatus(boothId?: string | null): PrinterStatusView {
       const body = (await response.json()) as StatusBody;
 
       if (!body.reachable) {
-        setView(
-          body.configured === false
-            ? { kind: "unconfigured" }
-            : { kind: "unreachable" },
-        );
+        if (body.configured === false) setView({ kind: "unconfigured" });
+        else if (body.entitled === false) setView({ kind: "not_entitled" });
+        else setView({ kind: "unreachable" });
         return;
       }
       const manageUrl = httpUrlOrNull(body.manage_url);

@@ -1,0 +1,21 @@
+{
+  "headers": {
+    "authorization": "Bearer qkit:test-secret",
+    "content-type": "application/json"
+  },
+  "body": {
+    "vendor_id": "6f1d6b52-3f0e-4c1a-9a53-2d6a7a1e0c11",
+    "job_type": "label_batch",
+    "payload": {
+      "customer_name": "Aisha",
+      "order_number": "042",
+      "queue_position": 4
+    },
+    "labels": [
+      { "item_name": "Kopi", "item_options": "Hot, Less sugar" },
+      { "item_name": "Teh Tarik" }
+    ],
+    "source_ref": "0b8f2f0e-7a53-4d58-b3f7-7f8d1a4a9c21",
+    "location_ref": "booth-7c1e5a9d"
+  }
+}
