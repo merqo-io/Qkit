@@ -78,6 +78,44 @@ function isPrintablePayment(order: {
   );
 }
 
+type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
+
+// Guarded so a terminal status from printkit's callback is never overwritten.
+async function markPrintFailed(service: ServiceClient, orderId: string) {
+  await service
+    .from("orders")
+    .update({
+      print_status: "failed",
+      print_status_updated_at: new Date().toISOString(),
+    })
+    .eq("id", orderId)
+    .eq("print_status", "not_required");
+}
+
+/**
+ * Open orders at the same booth created before this one, plus one. Undefined
+ * when it cannot be computed, so a failed count never blocks the print.
+ */
+async function openOrdersAheadPlusOne(
+  service: ServiceClient,
+  boothId: string,
+  createdAt: string | null | undefined,
+): Promise<number | undefined> {
+  if (!createdAt) return undefined;
+  try {
+    const { count, error } = await service
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("booth_id", boothId)
+      .lt("created_at", createdAt)
+      .not("status", "in", "(cancelled,completed)");
+    if (error || typeof count !== "number") return undefined;
+    return count + 1;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Fires a printkit job-creation call for this order — best-effort, same
  * never-affects-the-result contract as notifyVendorTelegram above. Does its
@@ -133,14 +171,7 @@ export async function notifyPrintkit(
     const labels = orderLabels(order.items);
     if (labels === null) {
       console.error("notifyPrintkit: invalid or oversized order items");
-      await service
-        .from("orders")
-        .update({
-          print_status: "failed",
-          print_status_updated_at: new Date().toISOString(),
-        })
-        .eq("id", order.id)
-        .eq("print_status", "not_required");
+      await markPrintFailed(service, order.id);
       return;
     }
     if (labels.length === 0) return;
@@ -157,6 +188,12 @@ export async function notifyPrintkit(
       { orderNumber, createdAt: order.created_at },
     );
 
+    const queuePosition = await openOrdersAheadPlusOne(
+      service,
+      boothId,
+      order.created_at,
+    );
+
     const result = await createPrintJob({
       vendorId: booth.vendor_id,
       orderId: order.id,
@@ -168,12 +205,14 @@ export async function notifyPrintkit(
       customerName: order.customer_name,
       orderNumber: labelOrderNumber,
       labels,
+      queuePosition,
     });
 
     // Identical batch retries reuse their children. A 409 means a legacy
     // single-label job already owns this reference and must be preserved.
     if (!result.ok && result.status !== 409) {
       console.error("notifyPrintkit: createPrintJob failed", result.status);
+      await markPrintFailed(service, order.id);
       return;
     }
 

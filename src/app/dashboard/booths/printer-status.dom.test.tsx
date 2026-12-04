@@ -64,6 +64,14 @@ describe("PrinterStatus", () => {
     ).toBeInTheDocument();
   });
 
+  it("says orders won't print when the plan lacks label printing", () => {
+    render(<PrinterStatus view={{ kind: "not_entitled" }} />);
+
+    expect(
+      screen.getByText(/isn't included in your plan/i),
+    ).toBeInTheDocument();
+  });
+
   it("shows a checking state while the first read is in flight", () => {
     render(<PrinterStatus view={{ kind: "loading" }} />);
 

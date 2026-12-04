@@ -7,6 +7,7 @@ const {
   updateMock,
   updateFilters,
   createPrintJobMock,
+  countResult,
 } = vi.hoisted(() => {
   const updateFilters: unknown[][] = [];
   const updateMock = vi.fn((..._patch: unknown[]) => {
@@ -26,11 +27,19 @@ const {
     updateMock,
     updateFilters,
     createPrintJobMock: vi.fn(),
+    countResult: vi.fn(),
   };
 });
 
 function readChain(maybeSingle: () => unknown) {
-  const node = { eq: () => node, maybeSingle };
+  const node = {
+    eq: () => node,
+    lt: () => node,
+    not: () => node,
+    maybeSingle,
+    then: (resolve: (value: unknown) => unknown) =>
+      Promise.resolve(countResult()).then(resolve),
+  };
   return node;
 }
 
@@ -76,8 +85,10 @@ beforeEach(() => {
       ],
       status: "preparing",
       payment_status: "confirmed",
+      created_at: "2026-12-10T02:00:00.000Z",
     },
   });
+  countResult.mockReset().mockReturnValue({ count: 2, error: null });
   createPrintJobMock
     .mockReset()
     .mockResolvedValue({ ok: true, data: { id: "job1" } });
@@ -101,6 +112,7 @@ describe("notifyPrintkit run more than once for one order", () => {
         { item_name: "Kopi" },
         { item_name: "Tea" },
       ],
+      queuePosition: 3,
     });
     expect(updateMock).toHaveBeenCalledWith(
       expect.objectContaining({ print_status: "queued" }),
@@ -109,6 +121,27 @@ describe("notifyPrintkit run more than once for one order", () => {
       ["id", "o1"],
       ["print_status", "not_required"],
     ]);
+  });
+
+  it.each([
+    ["the count errors", { count: null, error: { message: "x" } }],
+    ["the count is missing", { count: null, error: null }],
+  ])("omits queuePosition and still prints when %s", async (_n, result) => {
+    countResult.mockReturnValue(result);
+    await notifyPrintkit(BOOTH, "0007");
+    expect(createPrintJobMock).toHaveBeenCalledWith(
+      expect.objectContaining({ queuePosition: undefined }),
+    );
+  });
+
+  it("omits queuePosition when the count query throws", async () => {
+    countResult.mockImplementation(() => {
+      throw new Error("boom");
+    });
+    await notifyPrintkit(BOOTH, "0007");
+    expect(createPrintJobMock).toHaveBeenCalledWith(
+      expect.objectContaining({ queuePosition: undefined }),
+    );
   });
 
   it("prints nothing when the plan has no counter ops", async () => {
@@ -132,8 +165,8 @@ describe("notifyPrintkit run more than once for one order", () => {
     expect(updateFilters).toContainEqual(["print_status", "not_required"]);
   });
 
-  it.each([400, 500, null])(
-    "logs and writes nothing when PrintKit fails with %s",
+  it.each([400, 403, 500, null])(
+    "logs and marks the order failed when PrintKit fails with %s",
     async (status) => {
       createPrintJobMock.mockResolvedValue({
         ok: false,
@@ -142,7 +175,14 @@ describe("notifyPrintkit run more than once for one order", () => {
       });
       await notifyPrintkit(BOOTH, "0007");
       expect(errorSpy).toHaveBeenCalled();
-      expect(updateMock).not.toHaveBeenCalled();
+      expect(updateMock).toHaveBeenCalledTimes(1);
+      expect(updateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ print_status: "failed" }),
+      );
+      expect(updateFilters).toEqual([
+        ["id", "o1"],
+        ["print_status", "not_required"],
+      ]);
     },
   );
 
