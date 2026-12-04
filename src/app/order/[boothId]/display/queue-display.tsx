@@ -268,7 +268,10 @@ export function QueueDisplay({
               controlsVisible ? "opacity-100" : "opacity-0",
             )}
           >
-            <ScreenSizeControl storageKey="qkit:scale:display" />
+            <ScreenSizeControl
+              storageKey="qkit:scale:display"
+              defaultScale={0.85}
+            />
             <Button
               ref={showQrButtonRef}
               type="button"
