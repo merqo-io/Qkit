@@ -111,7 +111,8 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   page. An entry with no order number yet (a payment-required order) reads
   "New order" and links to `/order/{boothId}/pay?t=…`, which sends a numbered
   order on to its status page and says when an unpaid one has expired. That
-  link opens through `goToPay` (hard navigation), like `OrderForm`'s redirect.
+  link opens through `goToPay` (hard navigation), like `OrderForm`'s redirect;
+  it is not prefetched, and a modified click (new tab) is left to the browser.
 - `menu-item-card.tsx` — `MenuItemCard`: one item on the customer's menu
   (photo only when the item has one, name, price, allergens, stock note) with
   "Add" then a stepper for a plain item, or the customizer button and an "N in
@@ -184,7 +185,8 @@ are what stash the reorder handoff `OrderForm` reads on mount.
   the saved pending attempt that lets a lost response be recovered, and the
   recent-orders write and redirect. A synchronous in-flight guard drops a
   second tap, and the attempt key lives in a ref so storage failures can't
-  mint a second key.
+  mint a second key. A `pageshow` reset clears the spinner when Back restores
+  the page from bfcache after the pay hand-off.
 
 `discount-code-field.tsx` is the "Have a code?" row in the checkout sheet. It previews a code through the `checkDiscountCode` action; the code is sent again with the order and re-validated server side, so the previewed total is only a display.
 
