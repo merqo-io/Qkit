@@ -111,7 +111,7 @@ export function MenuItemCard({
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 font-medium break-words">{item.name}</h3>
+          <h3 className="font-medium break-words">{item.name}</h3>
           {item.description && (
             <p className="line-clamp-2 text-base break-words text-muted-foreground">
               {item.description}

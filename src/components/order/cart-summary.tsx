@@ -41,13 +41,15 @@ export function CartSummary({
         aria-expanded={cartExpanded}
         className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left"
       >
-        <span className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <span className="flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           <ShoppingCart className="size-3.5" />
           Your order
         </span>
         <span className="flex items-center gap-2 font-mono text-base font-semibold">
-          {count(itemCount, "item")}
-          {cartPriced && ` · ${formatMoney(total)}`}
+          <span className="whitespace-nowrap">
+            {count(itemCount, "item")}
+            {cartPriced && ` · ${formatMoney(total)}`}
+          </span>
           <ChevronDown
             className={cn(
               "size-4 text-muted-foreground transition-transform",

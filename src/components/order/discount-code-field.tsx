@@ -68,8 +68,8 @@ export function DiscountCodeField({
 
   if (applied) {
     return (
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-base">
-        <span className="min-w-0 truncate">
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 text-base">
+        <span className="min-w-0 break-words">
           <span className="font-mono font-semibold">{applied.code}</span>{" "}
           applied
         </span>
