@@ -256,7 +256,7 @@ export function TicketItems({
           </li>
         );
       })}
-      {showPrices && discountCode && discountCents > 0 && (
+      {(discountLabel || discountCode) && discountCents > 0 && (
         <li className="flex items-baseline justify-between gap-3 text-sm font-medium text-muted-foreground">
           <span>
             {discountLabel ?? (
@@ -265,7 +265,9 @@ export function TicketItems({
               </>
             )}
           </span>
-          <span className="font-mono">-{formatMoney(discountCents)}</span>
+          {showPrices && (
+            <span className="font-mono">-{formatMoney(discountCents)}</span>
+          )}
         </li>
       )}
     </ul>
