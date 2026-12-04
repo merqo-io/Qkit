@@ -18,7 +18,10 @@ const orders: RecentOrder[] = Array.from({ length: 5 }, (_, index) => ({
   placedAt: Date.now(),
 }));
 
-beforeEach(() => read.mockReset().mockReturnValue(orders));
+beforeEach(() => {
+  read.mockReset().mockReturnValue(orders);
+  goToPay.mockClear();
+});
 
 describe("recent customer orders", () => {
   it("renders nothing without locally remembered orders", () => {
@@ -97,9 +100,29 @@ describe("recent customer orders", () => {
       },
     ]);
     render(<RecentOrders boothId="booth-a" />);
-    fireEvent.click(screen.getByRole("link", { name: /New order for Ada/ }));
+    const notPrevented = fireEvent.click(
+      screen.getByRole("link", { name: /New order for Ada/ }),
+    );
+    expect(notPrevented).toBe(false);
     expect(goToPay).toHaveBeenCalledTimes(1);
     expect(goToPay).toHaveBeenCalledWith("booth-a", "pay-token");
+  });
+  it("leaves a modified click to the browser so a new tab still works", () => {
+    read.mockReturnValue([
+      {
+        boothId: "booth-a",
+        customerName: "Ada",
+        token: "pay-token",
+        placedAt: Date.now(),
+      },
+    ]);
+    render(<RecentOrders boothId="booth-a" />);
+    const notPrevented = fireEvent.click(
+      screen.getByRole("link", { name: /New order for Ada/ }),
+      { ctrlKey: true },
+    );
+    expect(notPrevented).toBe(true);
+    expect(goToPay).not.toHaveBeenCalled();
   });
   it("links a paid order to its status page once it has its number", () => {
     read.mockReturnValue([

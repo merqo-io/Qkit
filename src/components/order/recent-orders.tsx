@@ -51,10 +51,19 @@ export function RecentOrders({ boothId }: Props) {
             <li key={o.orderNumber ?? o.token}>
               <Link
                 href={href}
+                prefetch={false}
                 onClick={
                   o.orderNumber || !o.token
                     ? undefined
                     : (e) => {
+                        if (
+                          e.button !== 0 ||
+                          e.metaKey ||
+                          e.ctrlKey ||
+                          e.shiftKey ||
+                          e.altKey
+                        )
+                          return;
                         e.preventDefault();
                         goToPay(boothId, o.token!);
                       }

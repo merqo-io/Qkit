@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -422,6 +423,37 @@ describe("OrderForm cart", () => {
     expect(goToPay).toHaveBeenCalledTimes(1);
     expect(goToPay).toHaveBeenCalledWith("b1", "tok42");
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("clears the spinner when bfcache restores the page after the pay hand-off", async () => {
+    placeOrder.mockResolvedValueOnce({
+      success: true,
+      orderNumber: null,
+      boothId: "b1",
+      accessToken: "tok42",
+    });
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.click(
+      within(dialog).getByRole("button", { name: /Place order/ }),
+    );
+    await waitFor(() => expect(goToPay).toHaveBeenCalledTimes(1));
+    const placeBtn = () =>
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: /Place order|Placing/,
+      });
+    await waitFor(() => expect(placeBtn()).toBeDisabled());
+
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event("pageshow"), { persisted: true }),
+      );
+    });
+    await waitFor(() => expect(placeBtn()).toBeEnabled());
   });
 
   it("seeds the cart from a reorder handoff on mount", async () => {

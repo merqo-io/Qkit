@@ -234,5 +234,14 @@ export function useOrderSubmission({
     return true;
   }
 
+  // Back from PayKit can restore this page from bfcache with the spinner on.
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => {
+      if (e.persisted) setSubmitting(false);
+    };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
   return { submitting, submitError, onSubmit };
 }
