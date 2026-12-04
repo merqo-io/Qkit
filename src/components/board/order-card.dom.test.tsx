@@ -257,6 +257,22 @@ describe("OrderCard", () => {
     expect(screen.getByText("-S$5.50")).toBeInTheDocument();
   });
 
+  it("keeps the discount label but hides the amount when prices are off", () => {
+    render(
+      <OrderCard
+        order={makeOrder({
+          total_cents: 100,
+          discount_code: "FREELATTE",
+          discount_cents: 550,
+          discount_label: "Free: Latte",
+        })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    expect(screen.getByText("Free: Latte")).toBeInTheDocument();
+    expect(screen.queryByText("-S$5.50")).not.toBeInTheDocument();
+  });
+
   it("shows every customisation with nothing to open", () => {
     render(
       <OrderCard

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Input, Label } from "@merqo/ui/primitives";
 import { Money } from "@merqo/ui";
 
@@ -11,6 +11,7 @@ export interface AppliedDiscount {
   code: string;
   discountCents: number;
   label: string | null;
+  cartKey: string;
 }
 
 type PreviewLine = Parameters<typeof previewLines>[0][number];
@@ -37,32 +38,44 @@ export function DiscountCodeField({
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const linesKey = JSON.stringify(previewLines(lines));
-  const lastCart = useRef(`${subtotalCents}|${linesKey}`);
+  const cartKey = `${subtotalCents}|${linesKey}`;
 
   const appliedCode = applied?.code;
+  const validatedKey = applied?.cartKey;
   useEffect(() => {
-    const cart = `${subtotalCents}|${linesKey}`;
-    if (lastCart.current === cart) return;
-    lastCart.current = cart;
-    if (!appliedCode) return;
+    if (!appliedCode || validatedKey === cartKey) return;
+    let stale = false;
     void checkDiscountCode(
       boothCode,
       appliedCode,
       subtotalCents,
       JSON.parse(linesKey),
     ).then((result) => {
+      if (stale) return;
       if (result.success) {
         onChange({
           code: result.code,
           discountCents: result.discountCents,
           label: result.label,
+          cartKey,
         });
         return;
       }
       onChange(null);
       setError(result.error);
     });
-  }, [subtotalCents, linesKey, appliedCode, boothCode, onChange]);
+    return () => {
+      stale = true;
+    };
+  }, [
+    subtotalCents,
+    linesKey,
+    cartKey,
+    appliedCode,
+    validatedKey,
+    boothCode,
+    onChange,
+  ]);
 
   async function apply() {
     if (value.trim().length === 0) return;
@@ -83,6 +96,7 @@ export function DiscountCodeField({
       code: result.code,
       discountCents: result.discountCents,
       label: result.label,
+      cartKey,
     });
     setValue("");
   }
