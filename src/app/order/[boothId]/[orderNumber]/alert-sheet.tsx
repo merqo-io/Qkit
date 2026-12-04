@@ -34,6 +34,45 @@ function browserHint(
   return popupWorks ? ALERT_COPY.browserHintPopup : ALERT_COPY.browserHint;
 }
 
+function BrowserRowAction({
+  browserOn,
+  soundOnly,
+  requesting,
+  onEnable,
+}: {
+  browserOn: boolean;
+  soundOnly: boolean;
+  requesting: boolean;
+  onEnable: () => void;
+}) {
+  if (browserOn) {
+    return (
+      <span className="inline-flex min-h-11 items-center gap-1.5 text-base font-medium text-primary">
+        <Check className="size-4" aria-hidden="true" />
+        {ALERT_COPY.browserOn}
+      </span>
+    );
+  }
+  if (soundOnly) {
+    return (
+      <span className="inline-flex min-h-11 items-center text-base font-medium text-muted-foreground">
+        {ALERT_COPY.browserSoundOnly}
+      </span>
+    );
+  }
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onEnable}
+      disabled={requesting}
+      className="min-h-11 rounded-full border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
+    >
+      {requesting ? ALERT_COPY.pillBusy : ALERT_COPY.browserTurnOn}
+    </Button>
+  );
+}
+
 /**
  * The one action on the ticket: a pill that opens a sheet of ways to be told
  * when the order is ready. It is offered even where notifications are not
@@ -49,7 +88,13 @@ export function AlertSheet({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [showHow, setShowHow] = useState(false);
-  const browserOn = armed || permission === "granted";
+  const denied = permission === "denied";
+  const browserOn = !denied && (armed || permission === "granted");
+  // Blocked notifications still leave the chime and title flash armed.
+  const soundOnly = denied && armed;
+  let pillLabel: string = ALERT_COPY.pill;
+  if (browserOn) pillLabel = ALERT_COPY.pillOn;
+  else if (soundOnly) pillLabel = ALERT_COPY.pillSoundOnly;
   const popupWorks = isNotifySupported() && permission === "granted";
 
   return (
@@ -65,7 +110,7 @@ export function AlertSheet({
           ) : (
             <Bell className="size-4" aria-hidden="true" />
           )}
-          {browserOn ? ALERT_COPY.pillOn : ALERT_COPY.pill}
+          {pillLabel}
         </Button>
       </SheetTrigger>
       <SheetContent
@@ -93,22 +138,12 @@ export function AlertSheet({
                 {browserHint(permission, popupWorks)}
               </p>
             </div>
-            {browserOn ? (
-              <span className="inline-flex min-h-11 items-center gap-1.5 text-base font-medium text-primary">
-                <Check className="size-4" aria-hidden="true" />
-                {ALERT_COPY.browserOn}
-              </span>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onEnable}
-                disabled={requesting}
-                className="min-h-11 rounded-full border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
-              >
-                {requesting ? ALERT_COPY.pillBusy : ALERT_COPY.browserTurnOn}
-              </Button>
-            )}
+            <BrowserRowAction
+              browserOn={browserOn}
+              soundOnly={soundOnly}
+              requesting={requesting}
+              onEnable={onEnable}
+            />
           </div>
 
           {telegramRow}
@@ -119,6 +154,7 @@ export function AlertSheet({
             <button
               type="button"
               aria-expanded={showHow}
+              aria-controls="alert-how-panel"
               onClick={() => setShowHow((v) => !v)}
               className="min-h-11 px-2 underline underline-offset-4"
             >
@@ -134,7 +170,11 @@ export function AlertSheet({
               {ALERT_COPY.privacy}
             </Link>
           </p>
-          {showHow && <p className="text-balance">{ALERT_COPY.howBody}</p>}
+          {showHow && (
+            <p id="alert-how-panel" className="text-balance">
+              {ALERT_COPY.howBody}
+            </p>
+          )}
         </div>
       </SheetContent>
     </Sheet>

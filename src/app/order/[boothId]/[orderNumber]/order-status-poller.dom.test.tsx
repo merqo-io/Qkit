@@ -53,7 +53,11 @@ async function enableAlerts(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("button", { name: "Turn on" }));
 }
 
-type Slots = { telegramRow?: ReactNode; pickupSlot?: ReactNode };
+type Slots = {
+  telegramRow?: ReactNode;
+  pickupSlot?: ReactNode;
+  pickupScan?: boolean;
+};
 let activeSlots: Slots = {};
 
 function renderPoller(
@@ -499,6 +503,60 @@ describe("OrderStatusPoller: alert sheet", () => {
       screen.queryByRole("button", { name: /Alert/ }),
     ).not.toBeInTheDocument();
     expect(screen.getByTestId("pickup-slot")).toBeInTheDocument();
+  });
+
+  it("holds the QR's space, with no counter line, when a poll flips to ready at a pickup scan booth", async () => {
+    getOrderStatus.mockResolvedValue("ready");
+    renderWithSlots("preparing", {
+      pickupScan: true,
+      pickupSlot: <p>Show your number 7 at the counter</p>,
+    });
+
+    expect(await screen.findByTestId("pickup-placeholder")).toBeInTheDocument();
+    expect(screen.queryByText(/at the counter/)).not.toBeInTheDocument();
+  });
+
+  it("uses the server slot straight away once the server renders ready", async () => {
+    getOrderStatus.mockResolvedValue("ready");
+    renderWithSlots("ready", {
+      pickupScan: true,
+      pickupSlot: <div data-testid="pickup-slot" />,
+    });
+
+    expect(screen.getByTestId("pickup-slot")).toBeInTheDocument();
+    expect(screen.queryByTestId("pickup-placeholder")).not.toBeInTheDocument();
+  });
+
+  it("labels the browser row and pill Sound only when notifications are blocked", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    alerts.requestNotifyPermission.mockResolvedValueOnce("denied");
+    const user = userEvent.setup();
+    renderPoller("preparing");
+
+    await enableAlerts(user);
+
+    expect(await screen.findAllByText("Sound only")).toHaveLength(2);
+    expect(screen.queryByText("On")).not.toBeInTheDocument();
+    expect(screen.getByText(/blocked in this browser/)).toBeInTheDocument();
+    expect(alerts.unlockAudio).toHaveBeenCalled();
+  });
+
+  it("links the How alerts work button to its panel", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    const user = userEvent.setup();
+    renderPoller("preparing");
+
+    await user.click(await screen.findByRole("button", { name: "Alert me" }));
+    const how = await screen.findByRole("button", { name: "How alerts work" });
+    expect(how).toHaveAttribute("aria-expanded", "false");
+    await user.click(how);
+
+    expect(how).toHaveAttribute("aria-expanded", "true");
+    const panelId = how.getAttribute("aria-controls");
+    expect(panelId).toBeTruthy();
+    expect(document.getElementById(panelId as string)).toHaveTextContent(
+      /alerts you while this page is open/,
+    );
   });
 
   it("shows no pill or pickup slot once collected", async () => {

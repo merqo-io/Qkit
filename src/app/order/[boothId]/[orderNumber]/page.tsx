@@ -476,6 +476,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
             requiresArrivalConfirm={booth?.requires_arrival_confirm ?? false}
             telegramRow={telegramRow}
             pickupSlot={<PickupQr url={pickupUrl} number={headingNumber} />}
+            pickupScan={booth?.pickup_scan_enabled === true}
           />
         )}
 

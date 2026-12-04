@@ -122,7 +122,7 @@ subscription)`: saves the customer's web push subscription for the
   a finished order's header stamp already gives the placed time.
 - `order-status-copy.ts` — the status headlines and details, and the stale-connection notice.
 - `order-status-parts.tsx` — `StageTrack`, `StatusHeadline` and `WaitEstimate`, the poller's presentational pieces.
-- `alert-sheet.tsx` — `AlertSheet`: the one "Alert me" pill and the bottom sheet it opens (This browser row, the server-built Telegram row passed as `telegramRow`, a "How alerts work · Privacy Policy" footer). The pill reads "Alerts on" once a channel is on. A further channel (email) is one more row beside `telegramRow`.
+- `alert-sheet.tsx` — `AlertSheet`: the one "Alert me" pill and the bottom sheet it opens (This browser row, the server-built Telegram row passed as `telegramRow`, a "How alerts work · Privacy Policy" footer). The pill reads "Alerts on" once a channel is on, or "Sound only" (no check) when the browser blocked notifications but the chime is armed. The "How alerts work" button carries `aria-expanded` and `aria-controls`. A further channel (email) is one more row beside `telegramRow`.
 - `use-ready-alert.ts` — `useReadyAlert`: popup, vibration, chime and title flash when the order turns ready.
 - `order-status-poller.dom.test.tsx` — RTL tests covering the poll loop,
   status transitions, the ready-state alert/notification/title-flash paths,
@@ -165,7 +165,7 @@ subscription)`: saves the customer's web push subscription for the
   Alert me pill; given `TelegramConnect` as `telegramRow`, gated on
   `!isTerminal(order.status) && order.status !== 'ready'` plus
   `booth?.vendor_id`, and the pickup QR as `pickupSlot`, which replaces the
-  pill once ready), the itemized order, then the resolved social links as the
+  pill once ready; `pickupScan` makes the poller show a same-size blank placeholder instead when a poll flips to ready before the server slot is the QR), the itemized order, then the resolved social links as the
   last block of the ticket (`SocialLinksRow`,
   `@/components`, booth override else the vendor's shared default from
   `merqo.vendor_profile` via `getOrCreateVendorProfile` —

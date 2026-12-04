@@ -64,6 +64,34 @@ interface Props {
   // QR that takes the alert pill's place once the order is ready.
   telegramRow?: ReactNode;
   pickupSlot?: ReactNode;
+  // The booth uses pickup scan, so a ready order shows a QR rather than the
+  // counter line. Lets the poller hold the QR's space while the server catches up.
+  pickupScan?: boolean;
+}
+
+// Same footprint as the server-built pickup QR, so the page does not jump when
+// the refreshed server slot replaces it, and it says nothing in the meantime.
+function PickupPlaceholder() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="pickup-placeholder"
+      className="h-[244px]"
+    />
+  );
+}
+
+function ReadySlot({
+  pickupScan,
+  serverStatus,
+  pickupSlot,
+}: {
+  pickupScan: boolean | undefined;
+  serverStatus: OrderStatus;
+  pickupSlot: ReactNode;
+}) {
+  const serverStillShowsOldSlot = pickupScan && serverStatus !== "ready";
+  return serverStillShowsOldSlot ? <PickupPlaceholder /> : pickupSlot;
 }
 
 export function OrderStatusPoller({
@@ -79,6 +107,7 @@ export function OrderStatusPoller({
   requiresArrivalConfirm,
   telegramRow,
   pickupSlot,
+  pickupScan,
 }: Props) {
   const router = useRouter();
   const [status, setStatus] = useState<OrderStatus>(initialStatus);
@@ -276,7 +305,13 @@ export function OrderStatusPoller({
         </div>
       )}
 
-      {ready && pickupSlot}
+      {ready && (
+        <ReadySlot
+          pickupScan={pickupScan}
+          serverStatus={initialStatus}
+          pickupSlot={pickupSlot}
+        />
+      )}
 
       {/* A finished order's header already stamps when it was placed (see
           PastOrderStamp in page.tsx); saying it twice reads as two times. */}

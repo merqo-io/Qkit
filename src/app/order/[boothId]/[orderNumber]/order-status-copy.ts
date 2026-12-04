@@ -65,6 +65,7 @@ const PAYMENT_CHECK_COPY: Partial<
 export const ALERT_COPY = {
   pill: "Alert me",
   pillOn: "Alerts on",
+  pillSoundOnly: "Sound only",
   pillBusy: "Just a sec…",
   keepOpen: "Keep this page open. It turns to Ready when your order is up.",
   title: "Alert me when it's ready",
@@ -73,6 +74,7 @@ export const ALERT_COPY = {
   browserHint: "Chimes here. Keep this page open.",
   browserHintPopup: "A popup and a chime, even with the tab in the back.",
   browserOn: "On",
+  browserSoundOnly: "Sound only",
   browserTurnOn: "Turn on",
   telegramTitle: "Telegram",
   telegramHint: "Via the Merqo bot",
