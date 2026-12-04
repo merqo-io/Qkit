@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `@merqo/ui` 0.72.0: shared `SocialLinksRow` replaces the local widget; TikTok mark follows the text colour.
+
 ### Added
 
 - Order status page: simpler ticket (number, progress, headline with wait estimate, one "Alert me" pill, items, socials). The browser alert and Telegram connect now live in one sheet behind the pill, and the pickup QR takes the pill's place once the order is ready, with the number turning green.

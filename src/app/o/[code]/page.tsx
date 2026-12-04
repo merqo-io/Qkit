@@ -19,7 +19,7 @@ import { OrderForm } from "@/components/order/order-form";
 import { RecentOrders } from "@/components/order/recent-orders";
 import { ExpiredCode } from "@/components/order/expired-code";
 import { MediaImage } from "@/components/widgets/media-image";
-import { SocialLinksRow } from "@/components/widgets/social-links-row";
+import { SocialLinksRow } from "@merqo/ui";
 import { PoweredByMerqo } from "@/components/order/powered-by-merqo";
 import { showPoweredByMerqoForBooth } from "@/lib/powered-by";
 

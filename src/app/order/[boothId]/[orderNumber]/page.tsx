@@ -1,4 +1,4 @@
-import { Timestamp, formatMoney } from "@merqo/ui";
+import { SocialLinksRow, Timestamp, formatMoney } from "@merqo/ui";
 import { cn } from "@merqo/ui/primitives";
 import { notFound, redirect } from "next/navigation";
 import { requestOrigin } from "@/lib/request-origin";
@@ -30,7 +30,6 @@ import { ReorderButton } from "@/components/order/reorder-button";
 import { OrderStatusPoller } from "./order-status-poller";
 import { EarnLink } from "./earn-link";
 import { TelegramConnect } from "./telegram-connect";
-import { SocialLinksRow } from "@/components/widgets/social-links-row";
 import { PoweredByMerqo } from "@/components/order/powered-by-merqo";
 import { showPoweredByMerqo } from "@/lib/powered-by";
 
