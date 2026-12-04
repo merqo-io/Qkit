@@ -94,16 +94,37 @@ describe("notifyCustomer", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ error: "nope" }), { status: 500 }),
     );
-    await expect(
-      notifyCustomer("v1", "qkit:o1", "hi"),
-    ).resolves.toBeUndefined();
+    await expect(notifyCustomer("v1", "qkit:o1", "hi")).resolves.toBeNull();
+  });
+
+  it("returns sent and delivered when merqo reports both", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, sent: true, delivered: true })),
+    );
+    await expect(notifyCustomer("v1", "qkit:o1", "hi")).resolves.toEqual({
+      sent: true,
+      delivered: true,
+    });
+  });
+
+  it("reads delivered as null when merqo omits it", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, sent: true })),
+    );
+    await expect(notifyCustomer("v1", "qkit:o1", "hi")).resolves.toEqual({
+      sent: true,
+      delivered: null,
+    });
+  });
+
+  it("returns null on an unparseable body", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("nope"));
+    await expect(notifyCustomer("v1", "qkit:o1", "hi")).resolves.toBeNull();
   });
 
   it("never throws on a network error", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network"));
-    await expect(
-      notifyCustomer("v1", "qkit:o1", "hi"),
-    ).resolves.toBeUndefined();
+    await expect(notifyCustomer("v1", "qkit:o1", "hi")).resolves.toBeNull();
   });
 });
 

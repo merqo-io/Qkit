@@ -64,6 +64,13 @@ allTime })`: renders Revenue/Orders (as `StatBreakdownTile`s with a
   customer reviews for the vendor's booths), `fetchEventReviewRows` (reviews
   for orders placed within an event window, keyed by order date not review
   date).
+- `telegram-ready.ts` — `fetchTelegramReadyRows` (30 days of the vendor's
+  `order_ready_notifications` rows, empty on a read failure) and
+  `summarizeTelegramReady` (sent, delivered, tapped, tap rate for 7 and 30 days).
+- `telegram-ready-card.tsx` — `TelegramReadyCard({ windows })`: the "Telegram
+  ready alerts" card; "-" for an unknown delivered count or a zero-sent tap rate.
+- `telegram-ready.dom.test.tsx` — tests the summary maths and the card's zero
+  and filled states.
 - `reviews-card.tsx` — `ReviewsCard({ groups, overall, selected, range,
 linkable })`: fractional-star `Stars`, a rating `Distribution` bar chart,
   and either one booth's detailed/paged comments (`BoothDetail`) or an

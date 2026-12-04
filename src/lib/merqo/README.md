@@ -16,7 +16,8 @@ messages, and the kit-to-merqo notify calls.
   `findAuthUserByEmail` resolves shared-auth accounts for cross-kit admin flows.
 - `customer-notify.test.ts` — tests the request body/header shape for
   all three calls and the fail-closed/never-throw behavior on non-2xx,
-  timeout, and network-error cases.
+  timeout, and network-error cases, plus `notifyCustomer`'s parsed
+  `{ sent, delivered }` result (`delivered` null when merqo omits it).
 - `customer-notify.ts` — `merqoAuthHeaders()` (the kit bearer header, empty when
   the secret is unset, also used by the plan page catalog fetch); `mintCustomerConnectToken(vendorId, kitSlug,
 notifyRef)`/`notifyCustomer(vendorId, notifyRef, message)`/
