@@ -87,7 +87,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Show the queue on a screen" },
     {
       type: "paragraph",
-      text: "The Customer screen button on the live board opens a public queue display for the booth. It lists order numbers under Preparing and Ready for pickup, with no names, and needs no login.",
+      text: "The Customer screen button on the live board opens a public queue display for the booth. It lists order numbers under Preparing and Ready for pickup, and needs no login. Names are left off unless you turn on Show customer names on the Customer screen in Settings.",
     },
     {
       type: "steps",

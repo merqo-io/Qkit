@@ -13,6 +13,7 @@ import {
 } from "@/lib/numbering-baselines";
 import { readKeysetRows } from "@/lib/supabase/read-keyset";
 import { vendorHasCounterOps } from "@/lib/counter-ops";
+import { formatDisplayName } from "@/lib/display-name";
 import type { OrderStatus } from "@/lib/types";
 
 export interface QueueDisplayOrder {
@@ -21,6 +22,18 @@ export interface QueueDisplayOrder {
   orderNumber: string;
   displayNumber: string;
   status: OrderStatus;
+  // Present only when the vendor turned names on for this screen.
+  displayName?: string;
+}
+
+const COLUMNS =
+  "id, order_number, status, created_at, priority_bumped_at, ready_at, completed_at, auto_completed" as const;
+// Cast: the extra column is chosen at runtime, so the query's row type stays
+// the narrow one and the name is read through nameOf.
+const COLUMNS_WITH_NAME = `${COLUMNS}, customer_name` as typeof COLUMNS;
+
+function nameOf(row: object): string | null | undefined {
+  return (row as { customer_name?: string | null }).customer_name;
 }
 
 type ActiveOrderRow = {
@@ -59,8 +72,8 @@ function sortReadyForDisplay(orders: ActiveOrderRow[]): ActiveOrderRow[] {
 // (most-recently-bumped leading), then oldest-created first. Reimplemented
 // on this narrower row shape rather than imported, since sortActiveOrders is
 // typed against the full BoardOrder row and this query deliberately selects
-// far fewer columns (no customer_name/items/payment — least privilege for a
-// screen anyone near the booth can see).
+// far fewer columns (no items/payment, and customer_name only when the vendor
+// opted in — least privilege for a screen anyone near the booth can see).
 function sortForDisplay(orders: ActiveOrderRow[]): ActiveOrderRow[] {
   return [...orders].sort((a, b) => {
     const aBumped =
@@ -81,7 +94,8 @@ function sortForDisplay(orders: ActiveOrderRow[]): ActiveOrderRow[] {
 /**
  * Active (non-terminal) orders for one booth, shaped for the public TV
  * display: just enough to render "preparing" vs "ready" groups and detect a
- * ready transition between polls. No customer name/phone/payment/items.
+ * ready transition between polls. No phone/payment/items, and a customer name only as a short first-word
+ * form when the vendor turned names on.
  *
  * Service client, no per-viewer secret: unlike the token-gated customer
  * status page, this screen is meant to be readable by anyone near the booth
@@ -127,13 +141,13 @@ export async function getBoothQueueDisplay(
     baselines = await numberingBaselines(supabase, boothId);
   }
 
+  const showNames =
+    settings.success && settings.data.show_customer_name_on_display;
   const cutoff = Date.now() - COLLECTED_GRACE_MS;
   const cutoffIso = new Date(cutoff).toISOString();
   const query = supabase
     .from("orders")
-    .select(
-      "id, order_number, status, created_at, priority_bumped_at, ready_at, completed_at, auto_completed",
-    )
+    .select(showNames ? COLUMNS_WITH_NAME : COLUMNS)
     .eq("booth_id", boothId)
     .or(
       `status.in.(pending,confirmed,preparing,ready),and(status.eq.completed,completed_at.gte.${cutoffIso},auto_completed.is.true)`,
@@ -185,12 +199,16 @@ export async function getBoothQueueDisplay(
     ...sortReadyForDisplay(nonNullOrders.filter(shownReady)),
     ...sortForDisplay(nonNullOrders.filter((o) => !shownReady(o))),
   ];
-  return sorted.map((o) => ({
-    orderNumber: o.order_number,
-    displayNumber: displayOrderNumber(
-      o.order_number,
-      baselineFor(o.created_at, baselines),
-    ),
-    status: o.status === "completed" ? "ready" : o.status,
-  }));
+  return sorted.map((o) => {
+    const displayName = showNames ? formatDisplayName(nameOf(o)) : undefined;
+    return {
+      orderNumber: o.order_number,
+      displayNumber: displayOrderNumber(
+        o.order_number,
+        baselineFor(o.created_at, baselines),
+      ),
+      status: o.status === "completed" ? "ready" : o.status,
+      ...(displayName === undefined ? {} : { displayName }),
+    };
+  });
 }
