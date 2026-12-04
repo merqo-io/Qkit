@@ -726,7 +726,53 @@ describe("discount codes", () => {
       success: true,
       code: "TEST10",
       discountCents: 40,
+      label: null,
     });
+  });
+
+  it("sends the cart lines so a free item code can find its item", async () => {
+    rpc.mockImplementation((name: string) => {
+      if (name === "check_rate_limit") return Promise.resolve({ data: true });
+      return Promise.resolve({
+        data: { code: "FREELATTE", discount_cents: 550, label: "Free: Latte" },
+        error: null,
+      });
+    });
+    const res = await checkDiscountCode("code123", "freelatte", 1100, [
+      {
+        menuItemId: "latte",
+        quantity: 2,
+        options: [{ group: "Size", choice: "Large" }],
+      },
+    ]);
+    expect(res).toEqual({
+      success: true,
+      code: "FREELATTE",
+      discountCents: 550,
+      label: "Free: Latte",
+    });
+    expect(rpc).toHaveBeenCalledWith(
+      "preview_discount",
+      expect.objectContaining({
+        p_code: "FREELATTE",
+        p_lines: [
+          {
+            menuItemId: "latte",
+            quantity: 2,
+            options: [{ group: "Size", choice: "Large" }],
+          },
+        ],
+      }),
+    );
+  });
+
+  it("rejects malformed cart lines before calling the database", async () => {
+    rpc.mockClear();
+    const res = await checkDiscountCode("code123", "FREELATTE", 1100, [
+      { menuItemId: "latte", quantity: 0 },
+    ]);
+    expect(res).toEqual({ success: false, error: "Code not valid" });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("reports an invalid code from the preview", async () => {

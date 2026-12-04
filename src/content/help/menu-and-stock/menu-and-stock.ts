@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Menu and stock",
   summary:
     "Set up items, the daily item limit, basket holds and the per-order item limit.",
-  reviewed: "2026-12-01",
+  reviewed: "2026-12-04",
   uiLabels: [
     "Add item",
     "Add section",
@@ -26,6 +26,11 @@ export const article: HelpArticle = {
     "Start new service",
     "Sold out",
     "Also in other baskets. Stock is checked when you order.",
+    "Discount codes",
+    "Codes",
+    "Create code",
+    "Free item",
+    "All booths",
   ],
   covers: [
     "src/app/dashboard/booths/menu-manager.tsx",
@@ -37,6 +42,8 @@ export const article: HelpArticle = {
     "src/components/order/menu-item-card.tsx",
     "src/lib/availability.ts",
     "src/lib/plan.ts",
+    "src/app/dashboard/discounts/discount-codes-manager.tsx",
+    "src/lib/discount.ts",
   ],
   body: [
     {
@@ -153,6 +160,30 @@ export const article: HelpArticle = {
     {
       type: "paragraph",
       text: "To require a minimum of one item, such as 2 skewers, set Minimum per order on that item (2 to 20). Customers start at the minimum and cannot order fewer. It cannot be more than the item's Sold-out limit or the Max items per order.",
+    },
+
+    { type: "heading", level: 2, text: "Discount codes" },
+    {
+      type: "paragraph",
+      text: "Open Codes from the dashboard menu to make discount codes customers type at checkout. Codes need the Pro plan or a running Event Pass.",
+    },
+    {
+      type: "steps",
+      items: [
+        "Type a Code, then pick the type: % off, $ off or Free item.",
+        "For % off and $ off, enter the amount. Leave Booth on All booths, or pick one booth to limit the code to it.",
+        "For Free item, pick the Booth and then the Free item. The item must be on that booth's menu and have a price.",
+        "Optionally set a last day and a total number of uses, then tap Create code.",
+      ],
+    },
+    {
+      type: "bullets",
+      items: [
+        "A Free item code takes one unit of that item off the order, at its base price. Priced options on the item are still charged. It only works while the item is in the customer's basket, and the discount disappears if they remove it.",
+        "The board and the customer's status page show the discount as Free: followed by the item name.",
+        "A code's booth and item cannot be changed after it is created. Create a new code instead.",
+        "Walk-up orders do not take discount codes.",
+      ],
     },
 
     { type: "heading", level: 2, text: "What are basket holds?" },

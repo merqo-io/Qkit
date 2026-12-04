@@ -415,6 +415,7 @@ export function OrderForm({
         boothCode={code}
         subtotal={subtotal}
         discount={discount}
+        cartItems={cartItems}
         onDiscountChange={setDiscount}
         paysInPerson={paysInPerson}
         closed={closed}

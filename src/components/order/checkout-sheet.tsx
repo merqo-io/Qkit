@@ -18,6 +18,7 @@ import {
 
 import { formatOptions } from "@/lib/utils";
 import type { useCart } from "@/hooks/use-cart";
+import type { CartItem } from "@/lib/types";
 import { DiscountCodeField, type AppliedDiscount } from "./discount-code-field";
 
 export type CheckoutFormValues = {
@@ -53,6 +54,7 @@ interface Props {
   boothCode: string;
   subtotal: number;
   discount: AppliedDiscount | null;
+  cartItems: readonly CartItem[];
   onDiscountChange: (applied: AppliedDiscount | null) => void;
   paysInPerson: boolean;
   closed: boolean;
@@ -76,6 +78,7 @@ export function CheckoutSheet({
   boothCode,
   subtotal,
   discount,
+  cartItems,
   onDiscountChange,
   paysInPerson,
   closed,
@@ -144,6 +147,7 @@ export function CheckoutSheet({
                 <DiscountCodeField
                   boothCode={boothCode}
                   subtotalCents={subtotal}
+                  lines={cartItems}
                   applied={discount}
                   disabled={submitting}
                   onChange={onDiscountChange}
