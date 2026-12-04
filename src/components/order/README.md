@@ -185,7 +185,7 @@ are what stash the reorder handoff `OrderForm` reads on mount.
   second tap, and the attempt key lives in a ref so storage failures can't
   mint a second key.
 
-`discount-code-field.tsx` is the "Have a code?" row in the checkout sheet. It previews a code through the `checkDiscountCode` action; the code is sent again with the order and re-validated server side, so the previewed total is only a display.
+`discount-code-field.tsx` is the "Have a code?" row in the checkout sheet. It previews a code through the `checkDiscountCode` action; the code is sent again with the order and re-validated server side, so the previewed total is only a display. The cart lines go with the preview and are re-sent whenever the cart changes, because a free item code is only valid while its item is in the basket.
 
 ## Mobile type scale
 

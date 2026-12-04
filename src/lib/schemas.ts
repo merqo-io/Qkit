@@ -652,6 +652,7 @@ export const orderRowSchema = z.object({
   total_cents: z.number().int().nonnegative(),
   discount_code: z.string().nullable(),
   discount_cents: z.number().int().nonnegative(),
+  discount_label: z.string().nullable().catch(null),
   payment_status: paymentStatusSchema,
   payment_method_kind: z
     .enum(["pointer", "paynow"])

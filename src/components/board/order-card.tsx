@@ -262,6 +262,7 @@ function OrderCardInner({
         showPrices={showDate && priced}
         discountCode={order.discount_code}
         discountCents={order.discount_cents}
+        discountLabel={order.discount_label}
       />
 
       <TicketActions

@@ -166,4 +166,4 @@ call at all.
 
 [o](../README.md)
 
-`actions.ts` also exports `checkDiscountCode`, the checkout preview (it never reads the codes table directly), and `placeOrder` forwards the optional `discountCode` to `qkit.place_order`.
+`actions.ts` also exports `checkDiscountCode`, the checkout preview (it never reads the codes table directly; it also takes the cart lines and returns the discount label), and `placeOrder` forwards the optional `discountCode` to `qkit.place_order`.

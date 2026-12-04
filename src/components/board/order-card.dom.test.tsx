@@ -82,6 +82,7 @@ function makeOrder(overrides: Partial<BoardOrder> = {}): BoardOrder {
     total_cents: 700,
     discount_code: null,
     discount_cents: 0,
+    discount_label: null,
     payment_status: "not_required",
     payment_method_kind: null,
     paid_at: null,
@@ -236,6 +237,24 @@ describe("OrderCard", () => {
     );
     expect(screen.getByText("TEST10")).toBeInTheDocument();
     expect(screen.getByText("-S$0.70")).toBeInTheDocument();
+  });
+
+  it("shows the discount label instead of the code when the order has one", () => {
+    render(
+      <OrderCard
+        order={makeOrder({
+          total_cents: 100,
+          discount_code: "FREELATTE",
+          discount_cents: 550,
+          discount_label: "Free: Latte",
+        })}
+        showDate
+      />,
+      { wrapper: TooltipProvider },
+    );
+    expect(screen.getByText("Free: Latte")).toBeInTheDocument();
+    expect(screen.queryByText("FREELATTE")).not.toBeInTheDocument();
+    expect(screen.getByText("-S$5.50")).toBeInTheDocument();
   });
 
   it("shows every customisation with nothing to open", () => {

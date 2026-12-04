@@ -13,7 +13,11 @@ import {
 } from "@/lib/schemas";
 import { logEvent } from "@/app/actions/events";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
-import { discountCodeInputSchema, discountErrorMessage } from "@/lib/discount";
+import {
+  discountCodeInputSchema,
+  discountErrorMessage,
+  previewLinesSchema,
+} from "@/lib/discount";
 import { notifyVendorTelegram } from "./notify";
 
 type Result = ActionResult<{
@@ -150,18 +154,25 @@ export async function placeOrder(
   });
 }
 
-type DiscountPreview = ActionResult<{ code: string; discountCents: number }>;
+type DiscountPreview = ActionResult<{
+  code: string;
+  discountCents: number;
+  label: string | null;
+}>;
 
 /** Prices a code for the order page's "Have a code?" field; place_order re-checks and redeems it. */
 export async function checkDiscountCode(
   code: string,
   discountCode: string,
   subtotalCents: number,
+  lines: unknown = [],
 ): Promise<DiscountPreview> {
   const input = discountCodeInputSchema.safeParse(discountCode);
+  const parsedLines = previewLinesSchema.safeParse(lines);
   if (
     !codeSchema.safeParse(code).success ||
     !input.success ||
+    !parsedLines.success ||
     !Number.isInteger(subtotalCents)
   )
     return fail("Code not valid");
@@ -176,6 +187,7 @@ export async function checkDiscountCode(
     p_short_code: code,
     p_code: input.data,
     p_subtotal_cents: subtotalCents,
+    p_lines: parsedLines.data,
   });
   if (error) {
     return fail(
@@ -183,8 +195,16 @@ export async function checkDiscountCode(
     );
   }
   const out = z
-    .object({ code: z.string(), discount_cents: z.number().int() })
+    .object({
+      code: z.string(),
+      discount_cents: z.number().int(),
+      label: z.string().nullish(),
+    })
     .safeParse(data);
   if (!out.success) return fail("Could not check that code.");
-  return ok({ code: out.data.code, discountCents: out.data.discount_cents });
+  return ok({
+    code: out.data.code,
+    discountCents: out.data.discount_cents,
+    label: out.data.label ?? null,
+  });
 }

@@ -78,6 +78,7 @@ export function toBoardOrder(
     status: sample.status,
     discount_code: null,
     discount_cents: 0,
+    discount_label: null,
     total_cents: priced
       ? sample.items.reduce(
           (sum, item) => sum + (item.priceCents ?? 0) * item.quantity,

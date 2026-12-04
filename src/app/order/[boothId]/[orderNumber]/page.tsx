@@ -147,6 +147,7 @@ function OrderLines({
   totalCents,
   discountCode,
   discountCents,
+  discountLabel,
   payAtCounter,
 }: {
   items: ReturnType<typeof parseOrderItems>;
@@ -154,6 +155,7 @@ function OrderLines({
   totalCents: number;
   discountCode: string | null;
   discountCents: number;
+  discountLabel: string | null;
   payAtCounter: boolean;
 }) {
   return (
@@ -185,7 +187,11 @@ function OrderLines({
       {priced && discountCode && discountCents > 0 && (
         <div className="flex justify-between pt-1 text-base text-muted-foreground">
           <span>
-            Code <span className="font-mono">{discountCode}</span>
+            {discountLabel ?? (
+              <>
+                Code <span className="font-mono">{discountCode}</span>
+              </>
+            )}
           </span>
           <span className="font-mono">-{formatMoney(discountCents)}</span>
         </div>
@@ -338,7 +344,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
       supabase
         .from("orders")
         .select(
-          "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_cents, payment_status, payment_method_kind, paid_at, print_status, created_at, ready_at, completed_at, updated_at, source, auto_completed",
+          "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_cents, discount_label, payment_status, payment_method_kind, paid_at, print_status, created_at, ready_at, completed_at, updated_at, source, auto_completed",
         )
         .eq("booth_id", boothId)
         .eq("order_number", orderNumber)
@@ -488,6 +494,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
           totalCents={order.total_cents}
           discountCode={order.discount_code}
           discountCents={order.discount_cents}
+          discountLabel={order.discount_label}
           payAtCounter={payAtCounter}
         />
 

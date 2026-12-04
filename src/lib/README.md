@@ -665,4 +665,4 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
 
 - Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.
 
-`discount.ts` holds the discount code Zod schema, `computeDiscount` (percent or fixed, clamped so a total never goes below zero), `describeDiscount` and `expiryInstant` (end of the chosen Singapore day). The database re-checks everything at order placement.
+`discount.ts` holds the discount code Zod schema, `computeDiscountCents` (percent or fixed, clamped so a total never goes below zero), `describeDiscount` (also "Free: item" for the free_item kind), `previewLines` and `previewLinesSchema` (cart lines for `preview_discount`), `freeItemIssue` (a free item must be a priced item on the booth menu) and `expiryInstant` (end of the chosen Singapore day). The database re-checks everything at order placement.
