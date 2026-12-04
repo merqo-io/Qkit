@@ -44,18 +44,7 @@ alwaysShowCount })`: client-side pager over pre-rendered rows —
   `Footer` (`layout="compact"`: brand and copyright on one row, links on the
   next on a phone, one row from `sm`) with QKit's wordmark and tagline. The landing page and `/about`
   pass `showSignIn`; the dashboard layout ends with it, without.
-- `social-links-row.dom.test.tsx` — RTL tests for `SocialLinksRow`'s
-  empty/partial-link rendering.
-- `social-links-row.tsx` — `SocialLinksRow({ links })`: read-only icon row
-  of a vendor's set social links, built on `@merqo/ui`'s `SOCIAL_LINK_FIELDS`
-  (real brand marks via `@icons-pack/react-simple-icons`, `website` gets a
-  generic Lucide `Globe` instead), each on a fixed light chip (not the page's
-  theme background) so single-color marks like TikTok's stay legible in
-  dark mode too; renders nothing when `links` is empty. Shown on the
-  order-status page footer and on a closed booth's menu-page banner. The
-  matching edit form, `SocialLinksFields`, also now lives in `@merqo/ui` —
-  see `dashboard/booths/social-links-section.tsx` and
-  `dashboard/profile/profile-form.tsx` for its two call sites.
+- Social links on the order page and a closed booth's menu banner come from `@merqo/ui`'s `SocialLinksRow`; `SocialLinksFields` (the edit form) lives there too, used by `dashboard/booths/social-links-section.tsx` and `dashboard/profile/profile-form.tsx`.
 - `ticket-section.dom.test.tsx` — RTL tests confirming `Section` renders
   inside the local `Ticket` shell, forwards icon/title/description to the
   shared header, and shows the tooltip on hover.
