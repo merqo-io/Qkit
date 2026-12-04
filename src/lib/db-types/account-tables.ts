@@ -2,14 +2,18 @@
 import type { Tier } from "@/lib/plan";
 import type { BoardSettings, Json, ToursSeen } from "@/lib/types";
 
+export type DiscountKind = "percent" | "fixed" | "free_item";
+
 export type AccountTables = {
   discount_codes: {
     Row: {
       id: string;
       vendor_id: string;
       code: string;
-      kind: "percent" | "fixed";
-      value: number;
+      kind: DiscountKind;
+      value: number | null;
+      booth_id: string | null;
+      item_id: string | null;
       expires_at: string | null;
       max_uses: number | null;
       uses: number;
@@ -21,8 +25,10 @@ export type AccountTables = {
       id?: string;
       vendor_id?: string;
       code: string;
-      kind: "percent" | "fixed";
-      value: number;
+      kind: DiscountKind;
+      value?: number | null;
+      booth_id?: string | null;
+      item_id?: string | null;
       expires_at?: string | null;
       max_uses?: number | null;
       uses?: number;
@@ -34,8 +40,10 @@ export type AccountTables = {
       id?: string;
       vendor_id?: string;
       code?: string;
-      kind?: "percent" | "fixed";
-      value?: number;
+      kind?: DiscountKind;
+      value?: number | null;
+      booth_id?: string | null;
+      item_id?: string | null;
       expires_at?: string | null;
       max_uses?: number | null;
       uses?: number;

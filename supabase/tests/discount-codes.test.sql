@@ -201,13 +201,13 @@ reset role;
 
 -- issue_reward_code is service-role only.
 select ok(not has_function_privilege('anon',
-  'qkit.issue_reward_code(uuid,text,numeric,timestamptz,text)', 'EXECUTE'),
+  'qkit.issue_reward_code(uuid,text,numeric,timestamptz,text,uuid,text)', 'EXECUTE'),
   'anon cannot issue reward codes');
 select ok(not has_function_privilege('authenticated',
-  'qkit.issue_reward_code(uuid,text,numeric,timestamptz,text)', 'EXECUTE'),
+  'qkit.issue_reward_code(uuid,text,numeric,timestamptz,text,uuid,text)', 'EXECUTE'),
   'authenticated cannot issue reward codes');
 select ok(has_function_privilege('service_role',
-  'qkit.issue_reward_code(uuid,text,numeric,timestamptz,text)', 'EXECUTE'),
+  'qkit.issue_reward_code(uuid,text,numeric,timestamptz,text,uuid,text)', 'EXECUTE'),
   'service_role can issue reward codes');
 
 set local role anon;
@@ -270,6 +270,115 @@ update qkit.orders set status = 'cancelled'
  where idempotency_key = '0129d000-0000-0000-0000-0000000000f1';
 select is((select uses from qkit.discount_codes where id = '0129d000-0000-0000-0000-0000000000c2'), 3,
   'a deleted-and-recreated code with the same text is not decremented, and a NULL id releases nothing');
+
+-- 0134: booth-scoped codes and the free_item kind.
+insert into qkit.booths (id, vendor_id, name, short_code, menu_items) values
+  ('0129d000-0000-0000-0000-0000000000b2', '0129d000-0000-0000-0000-000000000001',
+   'Second booth', 'discPaid2',
+   '[{"id":"coffee","name":"Coffee","available":true,"price_cents":1000,
+      "option_groups":[{"label":"Size","required":false,"choices":[
+        {"label":"Large","price_delta_cents":300}]}]},
+    {"id":"cake","name":"Cake","available":true,"price_cents":700}]'),
+  ('0129d000-0000-0000-0000-0000000000b3', '0129d000-0000-0000-0000-000000000003',
+   'Other vendor booth', 'discOther3', '[{"id":"coffee","name":"Coffee","available":true,"price_cents":1000}]');
+insert into qkit.discount_codes (vendor_id, code, kind, value, booth_id, item_id) values
+  ('0129d000-0000-0000-0000-000000000001', 'B1ONLY', 'percent', 10,
+   '0129d000-0000-0000-0000-0000000000b1', null),
+  ('0129d000-0000-0000-0000-000000000001', 'FREECOF', 'free_item', null,
+   '0129d000-0000-0000-0000-0000000000b1', 'coffee');
+
+select is(qkit.preview_discount('discPaid1', 'B1ONLY', 1000, '[]')->>'discount_cents', '100',
+  'a booth-scoped code is accepted at its booth');
+select throws_like($$ select qkit.preview_discount('discPaid2', 'B1ONLY', 1000, '[]') $$,
+  '%DISCOUNT_INVALID%', 'a booth-scoped code is rejected at another booth of the same vendor');
+select is(qkit.preview_discount('discPaid2', 'TEN', 1000, '[]')->>'discount_cents', '100',
+  'an unscoped code still works at every booth');
+
+select is(
+  qkit.preview_discount('discPaid1', 'FREECOF', 1300,
+    '[{"menuItemId":"coffee","quantity":1,"options":[{"group":"Size","choice":"Large"}]}]')
+    ->>'discount_cents', '1000',
+  'a free item discounts only the base price, not the options');
+select is(
+  qkit.preview_discount('discPaid1', 'FREECOF', 1300,
+    '[{"menuItemId":"coffee","quantity":1}]')->>'label', 'Free: Coffee',
+  'the free item label names the menu item');
+select throws_like(
+  $$ select qkit.preview_discount('discPaid1', 'FREECOF', 700,
+       '[{"menuItemId":"cake","quantity":1}]') $$,
+  '%DISCOUNT_INVALID%', 'a free item code is rejected when the item is not in the cart');
+select is(
+  qkit.preview_discount('discPaid1', 'FREECOF', 600,
+    '[{"menuItemId":"coffee","quantity":1}]')->>'discount_cents', '600',
+  'a free item discount is capped at the subtotal');
+
+select throws_ok(
+  $$ insert into qkit.discount_codes (vendor_id, code, kind, value, item_id)
+     values ('0129d000-0000-0000-0000-000000000001', 'NOBOOTH', 'free_item', null, 'coffee') $$,
+  '23514', null, 'a free_item code needs a booth');
+select throws_ok(
+  $$ insert into qkit.discount_codes (vendor_id, code, kind, value, booth_id)
+     values ('0129d000-0000-0000-0000-000000000001', 'NOITEM', 'free_item', null,
+             '0129d000-0000-0000-0000-0000000000b1') $$,
+  '23514', null, 'a free_item code needs an item');
+select throws_ok(
+  $$ insert into qkit.discount_codes (vendor_id, code, kind, value, booth_id, item_id)
+     values ('0129d000-0000-0000-0000-000000000001', 'HASVAL', 'free_item', 5,
+             '0129d000-0000-0000-0000-0000000000b1', 'coffee') $$,
+  '23514', null, 'a free_item code cannot carry a value');
+select throws_ok(
+  $$ insert into qkit.discount_codes (vendor_id, code, kind, value)
+     values ('0129d000-0000-0000-0000-000000000001', 'NOVAL', 'fixed', null) $$,
+  '23514', null, 'a fixed code still needs a value');
+
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"0129d000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select throws_ok(
+  $$ insert into qkit.discount_codes (code, kind, value, booth_id)
+     values ('XBOOTH', 'percent', 10, '0129d000-0000-0000-0000-0000000000b3') $$,
+  '42501', null, 'a vendor cannot scope a code to another vendor''s booth');
+select lives_ok(
+  $$ insert into qkit.discount_codes (code, kind, value, booth_id, item_id)
+     values ('MYFREE', 'free_item', null, '0129d000-0000-0000-0000-0000000000b2', 'cake') $$,
+  'a vendor creates a free item code for their own booth');
+reset role;
+
+select lives_ok(
+  $$ select qkit.issue_reward_code('0129d000-0000-0000-0000-000000000001', 'free_item', null,
+       null, 'loopkit:fi1', '0129d000-0000-0000-0000-0000000000b2', 'cake') $$,
+  'the 7-argument call creates a booth free item code');
+select is((select kind || '/' || booth_id::text || '/' || item_id from qkit.discount_codes
+           where source_ref = 'loopkit:fi1'),
+  'free_item/0129d000-0000-0000-0000-0000000000b2/cake',
+  'the issued code is stored with its booth and item');
+select is(
+  qkit.issue_reward_code('0129d000-0000-0000-0000-000000000001', 'free_item', null,
+    null, 'loopkit:fi1', '0129d000-0000-0000-0000-0000000000b2', 'cake'),
+  (select code from qkit.discount_codes where source_ref = 'loopkit:fi1'),
+  'the 7-argument call is idempotent on source_ref');
+select throws_like(
+  $$ select qkit.issue_reward_code('0129d000-0000-0000-0000-000000000001', 'free_item', null,
+       null, 'loopkit:fi2', '0129d000-0000-0000-0000-0000000000b3', 'coffee') $$,
+  '%DISCOUNT_INVALID%', 'a reward code cannot target another vendor''s booth');
+
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select lives_ok(
+  $$ select qkit.place_order('discPaid1', 'FreeCof', '[{"menuItemId":"coffee","quantity":2}]',
+       '0129d000-0000-0000-0000-0000000000a1', null, 'FREECOF') $$,
+  'an order with a free item code is accepted');
+select throws_like(
+  $$ select qkit.place_order('discPaid2', 'Wrong', '[{"menuItemId":"coffee","quantity":1}]',
+       '0129d000-0000-0000-0000-0000000000a2', null, 'B1ONLY') $$,
+  '%DISCOUNT_INVALID%', 'place_order rejects a booth-scoped code at another booth');
+reset role;
+select is((select total_cents || '/' || discount_cents || '/' || discount_label from qkit.orders
+           where idempotency_key = '0129d000-0000-0000-0000-0000000000a1'),
+  '1000/1000/Free: Coffee', 'the order stores the free item discount and its label');
+select is((select discount_label from qkit.orders
+           where idempotency_key = '0129d000-0000-0000-0000-0000000000e1'),
+  null, 'a percent order stores no label');
 
 select * from finish();
 rollback;

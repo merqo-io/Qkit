@@ -254,6 +254,7 @@ export type Vendor = Omit<
 export type Order = Database["qkit"]["Tables"]["orders"]["Row"];
 // The vendor board's shape of an order — access_token is the customer's own
 // status-page bearer secret, which the board never reads (least privilege).
-export type BoardOrder = Omit<Order, "access_token">;
+// discount_label is left out until the board query selects it.
+export type BoardOrder = Omit<Order, "access_token" | "discount_label">;
 export type PlatformSettings =
   Database["qkit"]["Tables"]["platform_settings"]["Row"];

@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Database: discount codes can be limited to one booth, and a new `free_item` kind gives one unit of one menu item free (options are not discounted); orders record a `discount_label`. Loopkit can request both through `issue_reward_code`. Migration 0134; no UI yet.
 - Help: "Running a service" now explains how to use a second phone or tablet as a kitchen display (the live board already syncs orders and status changes across signed-in devices in real time).
 
 ### Security

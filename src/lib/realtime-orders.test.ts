@@ -17,6 +17,7 @@ function row(overrides: Partial<Order> = {}): Order {
     total_cents: 550,
     discount_code: null,
     discount_cents: 0,
+    discount_label: null,
     payment_status: "not_required",
     payment_method_kind: null,
     paid_at: null,
