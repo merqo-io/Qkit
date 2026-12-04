@@ -22,7 +22,7 @@ function StockNote({
 }) {
   if (soldOut)
     return (
-      <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-status-cancelled">
+      <p className="mt-1 text-[13px] font-semibold uppercase tracking-wide text-status-cancelled">
         Sold out
       </p>
     );
@@ -30,7 +30,7 @@ function StockNote({
   return (
     <p
       className={cn(
-        "mt-1 text-xs font-medium",
+        "mt-1 text-[13px] font-medium",
         left <= 5
           ? "font-semibold text-status-preparing"
           : "text-muted-foreground",
@@ -49,7 +49,7 @@ function StockNote({
 function MinNote({ min }: { min: number | undefined }) {
   if (min === undefined) return null;
   return (
-    <p className="mt-1 text-xs font-medium text-muted-foreground">
+    <p className="mt-1 text-[13px] font-medium text-muted-foreground">
       Minimum {min} per order
     </p>
   );
@@ -111,14 +111,14 @@ export function MenuItemCard({
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 font-medium break-words">{item.name}</h3>
+          <h3 className="font-medium break-words">{item.name}</h3>
           {item.description && (
-            <p className="line-clamp-2 text-sm break-words text-muted-foreground">
+            <p className="line-clamp-2 text-base break-words text-muted-foreground">
               {item.description}
             </p>
           )}
           {item.price_cents !== null && item.price_cents !== undefined && (
-            <p className="mt-1 font-mono text-sm font-semibold text-primary">
+            <p className="mt-1 font-mono text-base font-semibold text-primary">
               <Money cents={item.price_cents} />
             </p>
           )}
@@ -126,7 +126,7 @@ export function MenuItemCard({
           <StockNote left={left} held={held} soldOut={soldOut} />
           <MinNote min={soldOut ? undefined : item.minOrderQty} />
           {configuredInCart > 0 && (
-            <p className="mt-1 text-xs font-semibold text-primary">
+            <p className="mt-1 text-[13px] font-semibold text-primary">
               {configuredInCart} in your order
             </p>
           )}
@@ -145,7 +145,7 @@ export function MenuItemCard({
             >
               <Minus className="size-3.5" />
             </Button>
-            <span className="w-5 text-center font-mono text-sm font-bold">
+            <span className="w-5 text-center font-mono text-base font-bold">
               {plainQuantity}
             </span>
             <Button
