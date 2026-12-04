@@ -76,6 +76,9 @@ export function SettingsForm({
   const [showReadyColumn, setShowReadyColumn] = useState(
     initial.show_ready_column ?? false,
   );
+  const [showNameOnDisplay, setShowNameOnDisplay] = useState(
+    initial.show_customer_name_on_display ?? false,
+  );
   const [thresholdError, setThresholdError] = useState<string | null>(null);
   const { pending: savingThresholds, run: runThresholds } = useAsyncAction(
     "Could not save timing settings. Please try again.",
@@ -124,6 +127,7 @@ export function SettingsForm({
     key:
       | "customer_telegram_notify_enabled"
       | "daily_order_number_reset"
+      | "show_customer_name_on_display"
       | "show_ready_column"
       | "show_unpaid_border"
       | "show_wait_estimate",
@@ -165,6 +169,7 @@ export function SettingsForm({
       customer_telegram_notify_enabled: customerNotify,
       show_unpaid_border: showUnpaidBorder,
       show_ready_column: showReadyColumn,
+      show_customer_name_on_display: showNameOnDisplay,
     };
   }
 
@@ -272,6 +277,14 @@ export function SettingsForm({
             showUnpaidBorder={showUnpaidBorder}
             onShowUnpaidBorderChange={(checked) =>
               saveSwitch("show_unpaid_border", checked, setShowUnpaidBorder)
+            }
+            showNameOnDisplay={showNameOnDisplay}
+            onShowNameOnDisplayChange={(checked) =>
+              saveSwitch(
+                "show_customer_name_on_display",
+                checked,
+                setShowNameOnDisplay,
+              )
             }
             saving={savingSwitch}
           />

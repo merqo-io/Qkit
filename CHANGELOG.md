@@ -8,10 +8,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- `@merqo/ui` 0.72.0: shared `SocialLinksRow` replaces the local widget; TikTok mark follows the text colour.
+- `@merqo/ui` 0.73.0: text size runs 50% to 200%, and the Customer screen now starts at 85% (saved sizes are kept); the live board stays at 100%.
 
 ### Added
 
+- Customer screen: optional customer first name under each number (Settings > Board display), off by default; only a first word of up to 12 characters ever leaves the server.
+- Customer screen: Ready now takes two thirds of the width with larger column headings, and a footer line carries "Number up? Check your phone, then collect."
+- Customer screen: the ordering QR is now a full-screen overlay opened with Show QR (hidden by default) that closes by itself when the first new order arrives. It replaces the permanent QR column.
+- Database: discount codes can be limited to one booth, and a new `free_item` kind gives one unit of one menu item free (options are not discounted); orders record a `discount_label`. Loopkit can request both through `issue_reward_code`. Migration 0134; no UI yet.
 - Order status page: simpler ticket (number, progress, headline with wait estimate, one "Alert me" pill, items, socials). The browser alert and Telegram connect now live in one sheet behind the pill, and the pickup QR takes the pill's place once the order is ready, with the number turning green.
 - Help: "Running a service" now explains how to use a second phone or tablet as a kitchen display (the live board already syncs orders and status changes across signed-in devices in real time).
 

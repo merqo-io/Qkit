@@ -42,6 +42,7 @@ const DEFAULTS: BoardSettings = {
   customer_telegram_notify_enabled: true,
   show_unpaid_border: true,
   show_ready_column: false,
+  show_customer_name_on_display: false,
 };
 
 const PREP_ESTIMATE = { avgMinutes: null, sampleCount: 0, minSample: 10 };

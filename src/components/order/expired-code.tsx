@@ -27,7 +27,7 @@ export function ExpiredCode({
       <h1 className="font-display text-2xl font-semibold leading-tight">
         {isError ? "Something went wrong" : "QR expired"}
       </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
+      <p className="mt-2 text-base text-muted-foreground">
         {isError
           ? "We couldn't load this booth right now. Please try again in a moment."
           : "This code expired. Ask the booth for the current QR."}

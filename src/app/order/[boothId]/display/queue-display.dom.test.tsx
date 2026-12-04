@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueueDisplay } from "./queue-display";
 import type { QueueDisplayOrder } from "./actions";
@@ -28,8 +35,8 @@ function byOrderNumber(number: string) {
   return (_content: string, element: Element | null) =>
     element?.textContent === number;
 }
-const PREPARING_TILE_OPTS = { selector: '[class*="size-24"]' };
-const READY_TILE_OPTS = { selector: '[class*="size-32"]' };
+const PREPARING_TILE_OPTS = { selector: '[data-tile="preparing"]' };
+const READY_TILE_OPTS = { selector: '[data-tile="ready"]' };
 
 function renderDisplay(initialOrders: QueueDisplayOrder[]) {
   return render(
@@ -59,61 +66,216 @@ beforeEach(() => {
 });
 
 describe("QueueDisplay", () => {
-  it("shows the Order here headline, prompt line and the QR", () => {
+  it("shows both column headings and no QR by default", () => {
+    window.localStorage.clear();
     renderDisplay([PREPARING]);
 
-    expect(screen.getByText("Order here")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Scan, order and pay by PayNow/),
-    ).toBeInTheDocument();
-    expect(screen.getByTitle("Ordering QR code")).toBeInTheDocument();
     expect(screen.getByText("Preparing")).toBeInTheDocument();
     expect(screen.getByText("Ready for pickup")).toBeInTheDocument();
+    expect(screen.queryByTitle("Ordering QR code")).toBeNull();
+    expect(screen.queryByText("Order here")).toBeNull();
   });
 
-  describe("QR toggle", () => {
-    const KEY = "qkit.display.qrHidden.b1";
+  it("starts the text size at 85% when nothing is stored", () => {
+    window.localStorage.clear();
+    renderDisplay([PREPARING]);
+
+    expect(
+      screen.getByRole("button", { name: "Reset text size" }),
+    ).toBeInTheDocument();
+  });
+
+  describe("QR overlay", () => {
+    const KEY = "qkit.display.qrOverlay.b1";
 
     beforeEach(() => {
       window.localStorage.clear();
     });
 
-    it("shows the QR by default with a Hide QR code control", () => {
-      renderDisplay([PREPARING]);
-
-      const toggle = screen.getByRole("button", { name: "Hide QR code" });
-      expect(toggle).toHaveAttribute("aria-pressed", "false");
-      expect(screen.getByTitle("Ordering QR code")).toBeInTheDocument();
-    });
-
-    it("hides the QR block, remembers it, and shows it again", async () => {
+    it("opens a full overlay with the copy from Show QR and remembers it", async () => {
       const user = userEvent.setup();
       renderDisplay([PREPARING]);
 
-      await user.click(screen.getByRole("button", { name: "Hide QR code" }));
-
-      expect(screen.queryByText("Order here")).toBeNull();
-      expect(screen.queryByTitle("Ordering QR code")).toBeNull();
-      expect(window.localStorage.getItem(KEY)).toBe("1");
-      const toggle = screen.getByRole("button", { name: "Show QR code" });
-      expect(toggle).toHaveAttribute("aria-pressed", "true");
-
-      await user.click(toggle);
+      await user.click(screen.getByRole("button", { name: /Show QR/ }));
 
       expect(screen.getByText("Order here")).toBeInTheDocument();
+      expect(screen.getByTitle("Ordering QR code")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /Scan to order and pay on your phone\. Then keep an eye on this screen: your number shows here when it's ready\./,
+        ),
+      ).toBeInTheDocument();
+      expect(window.localStorage.getItem(KEY)).toBe("1");
+    });
+
+    it("Close hides the overlay and clears the stored flag", async () => {
+      const user = userEvent.setup();
+      renderDisplay([PREPARING]);
+      await user.click(screen.getByRole("button", { name: /Show QR/ }));
+
+      await user.click(screen.getByRole("button", { name: /Close/ }));
+
+      expect(screen.queryByTitle("Ordering QR code")).toBeNull();
       expect(window.localStorage.getItem(KEY)).toBeNull();
     });
 
-    it("restores a stored hidden state after mount", async () => {
+    it("restores a stored open state after mount", async () => {
       window.localStorage.setItem(KEY, "1");
       renderDisplay([PREPARING]);
 
       await waitFor(() =>
-        expect(screen.queryByTitle("Ordering QR code")).toBeNull(),
+        expect(screen.getByTitle("Ordering QR code")).toBeInTheDocument(),
       );
-      expect(
-        screen.getByRole("button", { name: "Show QR code" }),
-      ).toBeInTheDocument();
+    });
+
+    it("ignores the old qrHidden key", () => {
+      window.localStorage.setItem("qkit.display.qrHidden.b1", "1");
+      renderDisplay([PREPARING]);
+
+      expect(screen.queryByTitle("Ordering QR code")).toBeNull();
+    });
+
+    describe("auto-dismiss", () => {
+      const NEW: QueueDisplayOrder = {
+        orderNumber: "0009",
+        displayNumber: "009",
+        status: "preparing",
+      };
+
+      async function advance(ms: number) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      }
+      const dialog = () => screen.queryByTitle("Ordering QR code");
+
+      beforeEach(() => {
+        vi.useFakeTimers();
+      });
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it("stays open when polls return the same orders", async () => {
+        getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+        renderDisplay([PREPARING]);
+        fireEvent.click(screen.getByRole("button", { name: /Show QR/ }));
+        await advance(0);
+        await advance(5000);
+        await advance(5000);
+
+        expect(dialog()).toBeInTheDocument();
+      });
+
+      it("dismisses and persists hidden when a poll brings a never-seen order", async () => {
+        getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+        renderDisplay([PREPARING]);
+        fireEvent.click(screen.getByRole("button", { name: /Show QR/ }));
+        await advance(0);
+        await advance(5000);
+        expect(dialog()).toBeInTheDocument();
+
+        getBoothQueueDisplay.mockResolvedValue([PREPARING, NEW]);
+        await advance(5000);
+
+        expect(dialog()).toBeNull();
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+      });
+
+      it("does not dismiss for an order that arrived between the last poll and opening", async () => {
+        getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+        renderDisplay([PREPARING]);
+        await advance(0);
+        getBoothQueueDisplay.mockResolvedValue([PREPARING, NEW]);
+        fireEvent.click(screen.getByRole("button", { name: /Show QR/ }));
+        await advance(5000);
+        await advance(5000);
+
+        expect(dialog()).toBeInTheDocument();
+      });
+
+      it("stays open after a reload with a stored open flag and existing orders", async () => {
+        window.localStorage.setItem(KEY, "1");
+        getBoothQueueDisplay.mockResolvedValue([PREPARING, READY]);
+        renderDisplay([]);
+        await advance(0);
+        await advance(5000);
+
+        expect(dialog()).toBeInTheDocument();
+      });
+
+      it("does not dismiss for a number that disappears and reappears", async () => {
+        getBoothQueueDisplay.mockResolvedValue([PREPARING, READY]);
+        renderDisplay([PREPARING, READY]);
+        fireEvent.click(screen.getByRole("button", { name: /Show QR/ }));
+        await advance(0);
+        await advance(5000);
+        getBoothQueueDisplay.mockResolvedValue([READY]);
+        await advance(5000);
+        expect(dialog()).toBeInTheDocument();
+        getBoothQueueDisplay.mockResolvedValue([PREPARING, READY]);
+        await advance(5000);
+        getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+        await advance(5000);
+
+        expect(dialog()).toBeInTheDocument();
+      });
+
+      it("ignores a poll that started before the overlay opened", async () => {
+        let release: (v: QueueDisplayOrder[]) => void = () => {};
+        getBoothQueueDisplay.mockImplementationOnce(
+          () =>
+            new Promise<QueueDisplayOrder[]>((resolve) => {
+              release = resolve;
+            }),
+        );
+        getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+        renderDisplay([PREPARING]);
+        await advance(0);
+        fireEvent.click(screen.getByRole("button", { name: /Show QR/ }));
+        await advance(5000);
+        await act(async () => {
+          release([PREPARING, NEW]);
+        });
+
+        expect(dialog()).toBeInTheDocument();
+      });
+    });
+
+    it("moves focus to Close on open and back to Show QR on close", async () => {
+      const user = userEvent.setup();
+      renderDisplay([PREPARING]);
+      const show = screen.getByRole("button", { name: /Show QR/ });
+
+      await user.click(show);
+      expect(screen.getByRole("button", { name: /Close/ })).toHaveFocus();
+      expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
+
+      await user.click(screen.getByRole("button", { name: /Close/ }));
+      expect(screen.getByRole("button", { name: /Show QR/ })).toHaveFocus();
+    });
+
+    it("closes on Escape and persists hidden", async () => {
+      const user = userEvent.setup();
+      renderDisplay([PREPARING]);
+      await user.click(screen.getByRole("button", { name: /Show QR/ }));
+
+      await user.keyboard("{Escape}");
+
+      expect(screen.queryByTitle("Ordering QR code")).toBeNull();
+      expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it("makes the page behind the overlay inert while it is open", async () => {
+      const user = userEvent.setup();
+      getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+      renderDisplay([PREPARING]);
+      const heading = screen.getByText("Preparing");
+      expect(heading.closest("[inert]")).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: /Show QR/ }));
+
+      expect(heading.closest("[inert]")).not.toBeNull();
     });
 
     it("does not crash when storage throws", async () => {
@@ -129,9 +291,10 @@ describe("QueueDisplay", () => {
       });
       try {
         renderDisplay([PREPARING]);
+        await user.click(screen.getByRole("button", { name: /Show QR/ }));
         expect(screen.getByTitle("Ordering QR code")).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Hide QR code" }));
+        await user.click(screen.getByRole("button", { name: /Close/ }));
         expect(screen.queryByTitle("Ordering QR code")).toBeNull();
       } finally {
         vi.restoreAllMocks();
@@ -139,14 +302,24 @@ describe("QueueDisplay", () => {
     });
   });
 
-  it("tells customers to check their phone in the Ready column", () => {
+  it("shows the check-your-phone hint in a footer, not under the Ready heading", () => {
     renderDisplay([PREPARING]);
-    const ready = screen.getByText("Ready for pickup").closest("section")!;
-    expect(
-      within(ready).getByText(
-        "See your number? Check your phone, then collect.",
-      ),
-    ).toBeInTheDocument();
+    const hint = screen.getByText("Number up? Check your phone, then collect.");
+    expect(hint.tagName).toBe("FOOTER");
+    expect(screen.queryByText(/See your number\?/)).toBeNull();
+  });
+
+  it("shows the customer name under the number only when displayName is present", () => {
+    renderDisplay([
+      { ...PREPARING, displayName: "Ada" },
+      { ...READY, displayName: "Grace" },
+      { orderNumber: "0003", displayNumber: "003", status: "preparing" },
+    ]);
+
+    expect(screen.getByText("Ada")).toBeInTheDocument();
+    expect(screen.getByText("Grace")).toBeInTheDocument();
+    const noName = screen.getByText(byOrderNumber("003"), PREPARING_TILE_OPTS);
+    expect(noName.querySelector("span.truncate")).toBeNull();
   });
 
   it("scrolls the Preparing tiles below sm instead of clipping them", () => {
@@ -169,25 +342,30 @@ describe("QueueDisplay", () => {
     expect(ready).toHaveTextContent("002");
   });
 
-  it("shows an empty-state line for each group with nothing in it", () => {
+  it("shows only the big headline when nothing is queued", () => {
     renderDisplay([]);
 
-    expect(screen.queryByText("No orders in progress")).toBeNull();
-    expect(screen.getByText("Nothing ready yet")).toBeInTheDocument();
     expect(screen.getByText("Orders will appear here")).toBeInTheDocument();
+    expect(screen.queryByText("None yet")).toBeNull();
   });
 
-  it("keeps the Preparing empty line when only Preparing is empty", () => {
-    renderDisplay([READY]);
-
-    expect(screen.getByText("No orders in progress")).toBeInTheDocument();
-  });
-
-  it("drops the big empty headline once any order exists", () => {
-    renderDisplay([READY]);
-
+  it("shows None yet in both columns when only one has orders", () => {
+    const { unmount } = renderDisplay([READY]);
     expect(screen.queryByText("Orders will appear here")).toBeNull();
-    expect(screen.getByText("No orders in progress")).toBeInTheDocument();
+    expect(screen.getAllByText("None yet")).toHaveLength(1);
+    expect(
+      within(screen.getByText("Preparing").closest("section")!).getByText(
+        "None yet",
+      ),
+    ).toBeInTheDocument();
+    unmount();
+
+    renderDisplay([PREPARING]);
+    expect(
+      within(
+        screen.getByText("Ready for pickup").closest("section")!,
+      ).getByText("None yet"),
+    ).toBeInTheDocument();
   });
 
   it("hides vendor controls after idle and shows them again on interaction", () => {
@@ -290,7 +468,9 @@ describe("QueueDisplay", () => {
     renderDisplay(many);
 
     const section = screen.getByText("Preparing").closest("section")!;
-    expect(section.querySelectorAll('[class*="size-24"]')).toHaveLength(12);
+    expect(section.querySelectorAll('[data-tile="preparing"]')).toHaveLength(
+      12,
+    );
     expect(section).toHaveTextContent("+3 more preparing");
   });
 
@@ -303,7 +483,7 @@ describe("QueueDisplay", () => {
     renderDisplay(many);
 
     const section = screen.getByText("Ready for pickup").closest("section")!;
-    expect(section.querySelectorAll('[class*="size-32"]')).toHaveLength(8);
+    expect(section.querySelectorAll('[data-tile="ready"]')).toHaveLength(8);
     expect(section).toHaveTextContent("+2 more ready");
   });
 
@@ -328,7 +508,7 @@ describe("QueueDisplay", () => {
         within(section).getByText(byOrderNumber("001"), READY_TILE_OPTS),
       ).toHaveClass("bg-primary"),
     );
-    const tiles = [...section.querySelectorAll('[class*="size-32"]')].map(
+    const tiles = [...section.querySelectorAll('[data-tile="ready"]')].map(
       (t) => t.textContent,
     );
     expect(tiles).toEqual(["009", "001"]);
@@ -343,7 +523,7 @@ describe("QueueDisplay", () => {
     renderDisplay(many);
 
     const section = screen.getByText("Ready for pickup").closest("section")!;
-    const tiles = [...section.querySelectorAll('[class*="size-32"]')].map(
+    const tiles = [...section.querySelectorAll('[data-tile="ready"]')].map(
       (t) => t.textContent,
     );
     expect(tiles).toEqual([

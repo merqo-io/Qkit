@@ -47,6 +47,15 @@ export function PrinterStatus({ view }: { view: PrinterStatusView }) {
     );
   }
 
+  if (view.kind === "not_entitled") {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Label printing isn&apos;t included in your plan, so orders won&apos;t
+        print.
+      </p>
+    );
+  }
+
   if (view.kind === "none") {
     return (
       <p role="status" className="text-sm text-muted-foreground">

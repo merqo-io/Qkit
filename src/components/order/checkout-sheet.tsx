@@ -1,10 +1,10 @@
 "use client";
 
 import type { FieldErrors, UseFormRegister } from "react-hook-form";
-import { DataCollectionNotice, Money } from "@merqo/ui";
+import Link from "next/link";
+import { Money } from "@merqo/ui";
 import {
   Button,
-  Checkbox,
   Input,
   Label,
   Sheet,
@@ -22,9 +22,6 @@ import { DiscountCodeField, type AppliedDiscount } from "./discount-code-field";
 
 export type CheckoutFormValues = {
   customerName: string;
-  customerPhone?: string;
-  customerEmail?: string;
-  emailOptIn?: boolean;
 };
 
 /**
@@ -62,8 +59,6 @@ interface Props {
   onSubmit: (event?: React.BaseSyntheticEvent) => Promise<void>;
   register: UseFormRegister<CheckoutFormValues>;
   errors: FieldErrors<CheckoutFormValues>;
-  emailOptIn: boolean;
-  onEmailOptInChange: (checked: boolean) => void;
 }
 
 export function CheckoutSheet({
@@ -85,8 +80,6 @@ export function CheckoutSheet({
   onSubmit,
   register,
   errors,
-  emailOptIn,
-  onEmailOptInChange,
 }: Props) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -113,7 +106,7 @@ export function CheckoutSheet({
                 return (
                   <div
                     key={key}
-                    className="flex items-baseline justify-between gap-3 text-sm"
+                    className="flex items-baseline justify-between gap-3 text-base"
                   >
                     <span className="min-w-0 flex-1 truncate">
                       {item.quantity > 1 && (
@@ -123,7 +116,7 @@ export function CheckoutSheet({
                       )}
                       {item.name}
                       {options && (
-                        <span className="block truncate text-xs text-muted-foreground">
+                        <span className="block truncate text-[13px] text-muted-foreground">
                           {options}
                         </span>
                       )}
@@ -149,15 +142,15 @@ export function CheckoutSheet({
                   onChange={onDiscountChange}
                 />
                 <div className="flex shrink-0 items-baseline justify-between px-4 py-2.5">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Total
                   </span>
-                  <span className="font-mono text-sm font-semibold">
+                  <span className="font-mono text-base font-semibold">
                     <Money cents={total} />
                   </span>
                 </div>
                 {paysInPerson && total > 0 && (
-                  <p className="shrink-0 px-4 pb-2.5 text-sm text-muted-foreground">
+                  <p className="shrink-0 px-4 pb-2.5 text-base text-muted-foreground">
                     Pay at the counter when you collect.
                   </p>
                 )}
@@ -174,7 +167,7 @@ export function CheckoutSheet({
           <section className="space-y-2.5">
             <Label
               htmlFor="customerName"
-              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground"
             >
               Your name
             </Label>
@@ -191,93 +184,26 @@ export function CheckoutSheet({
             {errors.customerName && (
               <p
                 id="customerName-error"
-                className="text-sm font-medium text-destructive"
+                className="text-base font-medium text-destructive"
               >
                 {errors.customerName.message}
               </p>
             )}
           </section>
 
-          <section className="space-y-2.5">
-            <Label
-              htmlFor="customerPhone"
-              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-            >
-              Phone number (optional)
-            </Label>
-            <Input
-              id="customerPhone"
-              type="tel"
-              placeholder="So we can recognize you next time"
-              className="h-12 rounded-xl text-base"
-              aria-invalid={!!errors.customerPhone}
-              aria-describedby={
-                errors.customerPhone ? "customerPhone-error" : undefined
-              }
-              {...register("customerPhone")}
-            />
-            {errors.customerPhone && (
-              <p
-                id="customerPhone-error"
-                className="text-sm font-medium text-destructive"
-              >
-                {errors.customerPhone.message}
-              </p>
-            )}
-          </section>
-
-          <section className="space-y-2.5">
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="emailOptIn"
-                checked={emailOptIn}
-                onCheckedChange={(checked) =>
-                  onEmailOptInChange(checked === true)
-                }
-                className="mt-0.5"
-              />
-              <Label htmlFor="emailOptIn" className="text-sm font-normal">
-                Email me when my order is ready. We use this email only for this
-                order&apos;s ready notice and delete it after.
-              </Label>
-            </div>
-            {emailOptIn && (
-              <>
-                <Input
-                  id="customerEmail"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  className="h-12 rounded-xl text-base"
-                  aria-label="Email address"
-                  aria-invalid={!!errors.customerEmail}
-                  aria-describedby={
-                    errors.customerEmail ? "customerEmail-error" : undefined
-                  }
-                  {...register("customerEmail")}
-                />
-                {errors.customerEmail && (
-                  <p
-                    id="customerEmail-error"
-                    className="text-sm font-medium text-destructive"
-                  >
-                    {errors.customerEmail.message}
-                  </p>
-                )}
-              </>
-            )}
-          </section>
-
-          <DataCollectionNotice
-            purpose="identify your order and send you order updates"
-            phoneOptional
-          />
+          <p className="text-[13px] leading-snug text-muted-foreground">
+            We use your name to call out your order. See our{" "}
+            <Link href="/legal/privacy" className="underline">
+              Privacy Policy
+            </Link>
+            .
+          </p>
 
           <SheetFooter className="gap-2 px-0 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {submitError && (
               <p
                 role="alert"
-                className="rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive"
+                className="rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-base font-medium text-destructive"
               >
                 {submitError}
               </p>
@@ -294,7 +220,7 @@ export function CheckoutSheet({
               <Button
                 type="button"
                 variant="ghost"
-                className="h-9 w-full font-normal text-muted-foreground"
+                className="h-11 w-full font-normal text-muted-foreground"
                 disabled={submitting}
               >
                 Back to menu

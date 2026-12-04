@@ -17,8 +17,10 @@ function StockNotice({
   if (left > 0)
     return (
       <div className="rounded-xl border border-status-aging/40 bg-status-aging/10 px-4 py-3 text-center">
-        <p className="text-sm font-semibold">Only {count(left, "item")} left</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <p className="text-base font-semibold">
+          Only {count(left, "item")} left
+        </p>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">
           {leftHeld > 0
             ? "Other baskets also contain these items. Stock is checked when you order."
             : "Once they're gone, this stall stops taking orders."}
@@ -39,7 +41,7 @@ export function BasketLimits({ availability }: { availability: Availability }) {
     <div className="mx-auto max-w-lg space-y-2">
       <StockNotice left={left} leftHeld={leftHeld} />
       {maxPerOrder !== null && (
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-base text-muted-foreground">
           Up to {count(maxPerOrder, "item")} per order at this stall.
         </p>
       )}

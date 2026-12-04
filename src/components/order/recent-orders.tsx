@@ -32,7 +32,7 @@ export function RecentOrders({ boothId }: Props) {
 
   return (
     <section className="mb-7 rounded-xl border border-border bg-card p-4">
-      <h2 className="mb-2.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+      <h2 className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         <ReceiptText className="size-3.5" />
         Your orders here
       </h2>
@@ -50,7 +50,7 @@ export function RecentOrders({ boothId }: Props) {
             <li key={o.orderNumber ?? o.token}>
               <Link
                 href={href}
-                className="group flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2 text-sm transition-colors hover:border-primary/50"
+                className="group flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2 text-base transition-colors hover:border-primary/50"
               >
                 <span className="truncate">
                   {label ? (
@@ -66,7 +66,7 @@ export function RecentOrders({ boothId }: Props) {
                     for {o.customerName}
                   </span>
                 </span>
-                <span className="shrink-0 text-xs font-medium text-muted-foreground underline-offset-4 group-hover:underline">
+                <span className="shrink-0 text-[13px] font-medium text-muted-foreground underline-offset-4 group-hover:underline">
                   Track →
                 </span>
               </Link>

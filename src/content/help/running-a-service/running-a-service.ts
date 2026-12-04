@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Running a service",
   summary:
     "Work the live board, log walk-up orders, restart the count, use a second kitchen screen and show the TV screen.",
-  reviewed: "2026-12-01",
+  reviewed: "2026-12-04",
   uiLabels: [
     "Live orders",
     "Incoming",
@@ -217,7 +217,11 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "The Customer screen and the live board each have their own text size. For the live board, open your account menu and choose Preferences, then Text size. The Customer screen has its own A- and A+ control with a percentage button to reset, at the top right, faint until you hover over it or tap it. Each screen remembers its own size on that device, so you can leave browser zoom at 100%.",
+      text: "Preparing sits on the left and Ready for pickup, which is wider, on the right. Tap Show QR (top right, faint until you move the mouse or tap) to cover the screen with your ordering QR code. It closes by itself when the first new order comes in, or tap Close. To show each customer's first name under their number, turn on Show customer names on the Customer screen in Settings, under Board display. Anyone near the screen can read the names.",
+    },
+    {
+      type: "paragraph",
+      text: "The Customer screen and the live board each have their own text size. For the live board, open your account menu and choose Preferences, then Text size. The Customer screen has its own A- and A+ control (50% to 200%, starting at 85%) with a percentage button to reset, at the top right, faint until you hover over it or tap it. Each screen remembers its own size on that device, so you can leave browser zoom at 100%.",
     },
   ],
 };

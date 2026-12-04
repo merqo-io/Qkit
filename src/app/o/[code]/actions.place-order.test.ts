@@ -109,10 +109,6 @@ vi.mock("next/headers", () => ({
   headers: async () => new Map<string, string>(),
   cookies: async () => ({ get: () => undefined, set: () => undefined }),
 }));
-const storeReadyEmail = vi.fn().mockResolvedValue(undefined);
-vi.mock("./ready-email", () => ({
-  storeReadyEmail: (...args: unknown[]) => storeReadyEmail(...args),
-}));
 const SID = "22222222-2222-4222-8222-222222222222";
 vi.mock("@/lib/order-session", () => ({
   orderSessionId: async () => SID,
@@ -129,7 +125,6 @@ beforeEach(() => {
   notifyVendor.mockClear();
   createPrintJob.mockClear();
   orderUpdateMock.mockClear();
-  storeReadyEmail.mockClear();
 });
 
 const validInput = {
@@ -192,46 +187,6 @@ describe("placeOrder", () => {
       boothId: "b1",
       accessToken: "tok7",
     });
-  });
-
-  it("hands the opt-in email to storeReadyEmail once the order is placed", async () => {
-    rpc.mockImplementation((name: string) => {
-      if (name === "check_rate_limit") return Promise.resolve({ data: true });
-      return Promise.resolve({
-        data: { order_number: "0007", booth_id: "b1", access_token: "tok7" },
-        error: null,
-      });
-    });
-
-    await placeOrder(
-      "code123",
-      { ...validInput, customerEmail: "ada@example.com", emailOptIn: true },
-      IDEM,
-    );
-    expect(storeReadyEmail).toHaveBeenCalledWith(
-      expect.objectContaining({
-        customerEmail: "ada@example.com",
-        emailOptIn: true,
-      }),
-      { boothId: "b1", orderNumber: "0007", accessToken: "tok7" },
-    );
-  });
-
-  it("does not store an email when place_order fails", async () => {
-    rpc.mockImplementation((name: string) => {
-      if (name === "check_rate_limit") return Promise.resolve({ data: true });
-      return Promise.resolve({
-        data: null,
-        error: { message: "ORDER_EXPIRED" },
-      });
-    });
-
-    await placeOrder(
-      "code123",
-      { ...validInput, customerEmail: "ada@example.com", emailOptIn: true },
-      IDEM,
-    );
-    expect(storeReadyEmail).not.toHaveBeenCalled();
   });
 
   it("rejects at the action flood guard without calling place_order", async () => {

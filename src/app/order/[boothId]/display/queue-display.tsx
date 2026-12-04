@@ -3,7 +3,7 @@
 import { Button, cn } from "@merqo/ui/primitives";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import QRCode from "react-qr-code";
-import { QrCode, Volume2 } from "lucide-react";
+import { QrCode, Volume2, X } from "lucide-react";
 
 import { orderPath } from "@/lib/booth/code";
 import { splitTrailingDigit } from "@/lib/orders";
@@ -26,22 +26,25 @@ const FLASH_MS = 3500;
 const CONTROLS_IDLE_MS = 5000;
 const ACTIVITY_EVENTS = ["mousemove", "pointerdown", "keydown", "focusin"];
 
-function qrHiddenKey(boothId: string): string {
-  return `qkit.display.qrHidden.${boothId}`;
+// Absence means hidden: the QR is a kick-off overlay, not a standing column.
+// The old qrHidden key is deliberately ignored so a vendor who once hid the
+// old column does not inherit a stale value with inverted meaning.
+function qrOverlayKey(boothId: string): string {
+  return `qkit.display.qrOverlay.${boothId}`;
 }
 
-function readQrHidden(boothId: string): boolean {
+function readQrOpen(boothId: string): boolean {
   try {
-    return window.localStorage.getItem(qrHiddenKey(boothId)) === "1";
+    return window.localStorage.getItem(qrOverlayKey(boothId)) === "1";
   } catch {
     return false;
   }
 }
 
-function writeQrHidden(boothId: string, hidden: boolean): void {
+function writeQrOpen(boothId: string, open: boolean): void {
   try {
-    if (hidden) window.localStorage.setItem(qrHiddenKey(boothId), "1");
-    else window.localStorage.removeItem(qrHiddenKey(boothId));
+    if (open) window.localStorage.setItem(qrOverlayKey(boothId), "1");
+    else window.localStorage.removeItem(qrOverlayKey(boothId));
   } catch {
     return;
   }
@@ -54,6 +57,15 @@ function writeQrHidden(boothId: string, hidden: boolean): void {
 // tiles are bigger than Preparing tiles, so its cap is lower.
 const MAX_VISIBLE_PREPARING = 12;
 const MAX_VISIBLE_READY = 8;
+
+function TileName({ name }: { name?: string }) {
+  if (!name) return null;
+  return (
+    <span className="mt-1 max-w-full truncate font-sans text-sm font-medium opacity-70 sm:text-base">
+      {name}
+    </span>
+  );
+}
 
 interface Props {
   boothId: string;
@@ -91,7 +103,21 @@ export function QueueDisplay({
   const [orders, setOrders] = useState(initialOrders);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
-  const [qrHidden, setQrHidden] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const qrOpenRef = useRef(false);
+  // Every order number this screen has ever seen. Only grows, so a number
+  // that drops off and comes back is not mistaken for a new order.
+  const seenRef = useRef(new Set(initialOrders.map((o) => o.orderNumber)));
+  // Bumped on each open. A poll that began under an older value, or before the
+  // overlay opened, says nothing about orders placed after it opened.
+  const openGenRef = useRef(0);
+  // The first poll that began after opening only sets the baseline (it may
+  // contain orders that arrived between the last poll and the open); only a
+  // later poll can dismiss.
+  const armedRef = useRef(false);
+  const showQrButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
   // When each currently-ready order first became ready. State, not a ref —
   // render must stay pure (no reading refs or calling Date.now() there), so
   // both this and nowMs below are only ever written from effects/handlers.
@@ -124,9 +150,42 @@ export function QueueDisplay({
   }, []);
 
   useEffect(() => {
+    const open = readQrOpen(boothId);
+    qrOpenRef.current = open;
+    if (open) {
+      openGenRef.current += 1;
+      armedRef.current = false;
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- storage is only readable after mount
-    setQrHidden(readQrHidden(boothId));
+    setQrOpen(open);
   }, [boothId]);
+
+  function setQrVisible(open: boolean) {
+    qrOpenRef.current = open;
+    armedRef.current = false;
+    if (open) openGenRef.current += 1;
+    setQrOpen(open);
+    writeQrOpen(boothId, open);
+  }
+
+  useEffect(() => {
+    if (qrOpen) closeButtonRef.current?.focus();
+    else if (wasOpenRef.current) showQrButtonRef.current?.focus();
+    wasOpenRef.current = qrOpen;
+  }, [qrOpen]);
+
+  useEffect(() => {
+    if (!qrOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      qrOpenRef.current = false;
+      armedRef.current = false;
+      setQrOpen(false);
+      writeQrOpen(boothId, false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [qrOpen, boothId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock is only readable after mount
@@ -136,6 +195,8 @@ export function QueueDisplay({
   }, []);
 
   async function tick() {
+    const startedGen = openGenRef.current;
+    const startedOpen = qrOpenRef.current;
     // A transient read failure keeps showing the last good state.
     const next = await getBoothQueueDisplay(boothId);
     if (!next) return;
@@ -144,6 +205,15 @@ export function QueueDisplay({
     const newlyReady = next.filter(
       (o) => o.status === "ready" && prev.get(o.orderNumber) !== "ready",
     );
+    const sinceOpen =
+      startedOpen && qrOpenRef.current && startedGen === openGenRef.current;
+    if (sinceOpen) {
+      if (!armedRef.current) armedRef.current = true;
+      else if (next.some((o) => !seenRef.current.has(o.orderNumber))) {
+        setQrVisible(false);
+      }
+    }
+    for (const o of next) seenRef.current.add(o.orderNumber);
     prevStatusRef.current = new Map(next.map((o) => [o.orderNumber, o.status]));
 
     const nextReadyIds = new Set(
@@ -182,185 +252,216 @@ export function QueueDisplay({
   const visibleReady = ready.slice(0, MAX_VISIBLE_READY);
   const hiddenReadyCount = ready.length - visibleReady.length;
 
+  const nothingYet = preparing.length === 0 && ready.length === 0;
+
   return (
-    <div className="dark flex h-screen flex-col overflow-hidden bg-background px-8 py-8 text-foreground sm:px-12">
-      <header className="flex shrink-0 items-center justify-between gap-4">
-        <h1 className="font-display text-3xl font-semibold sm:text-4xl">
-          {boothName}
-        </h1>
-        <div
-          data-controls-visible={controlsVisible}
-          className={cn(
-            "flex shrink-0 items-center gap-3 motion-safe:transition-opacity motion-safe:duration-500",
-            controlsVisible ? "opacity-100" : "opacity-0",
-          )}
-        >
-          <ScreenSizeControl storageKey="qkit:scale:display" />
-          <Button
-            type="button"
-            variant="outline"
-            aria-pressed={qrHidden}
-            aria-label={qrHidden ? "Show QR code" : "Hide QR code"}
-            onClick={() => {
-              const next = !qrHidden;
-              setQrHidden(next);
-              writeQrHidden(boothId, next);
-            }}
-            className="min-h-11 shrink-0 text-muted-foreground"
+    <div className="dark flex h-screen flex-col overflow-hidden bg-background px-8 pt-8 text-foreground sm:px-12">
+      <div inert={qrOpen} className="flex min-h-0 flex-1 flex-col">
+        <header className="flex shrink-0 items-center justify-between gap-4">
+          <h1 className="font-display text-3xl font-semibold sm:text-4xl">
+            {boothName}
+          </h1>
+          <div
+            data-controls-visible={controlsVisible}
+            className={cn(
+              "flex shrink-0 items-center gap-3 motion-safe:transition-opacity motion-safe:duration-500",
+              controlsVisible ? "opacity-100" : "opacity-0",
+            )}
           >
-            <QrCode className="size-4" />
-            {qrHidden ? "Show QR" : "Hide QR"}
-          </Button>
-          {!soundEnabled && (
+            <ScreenSizeControl
+              storageKey="qkit:scale:display"
+              defaultScale={0.85}
+            />
             <Button
+              ref={showQrButtonRef}
               type="button"
               variant="outline"
-              onClick={() => {
-                unlockAudio();
-                setSoundEnabled(true);
-              }}
+              onClick={() => setQrVisible(true)}
               className="min-h-11 shrink-0 text-muted-foreground"
             >
-              <Volume2 className="size-4" />
-              Enable sound
+              <QrCode className="size-4" />
+              Show QR
             </Button>
-          )}
-        </div>
-      </header>
+            {!soundEnabled && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  unlockAudio();
+                  setSoundEnabled(true);
+                }}
+                className="min-h-11 shrink-0 text-muted-foreground"
+              >
+                <Volume2 className="size-4" />
+                Enable sound
+              </Button>
+            )}
+          </div>
+        </header>
 
-      <div className="perforation my-6 shrink-0" />
+        <div className="perforation my-6 shrink-0" />
 
-      <div
-        className={cn(
-          "grid min-h-0 flex-1 grid-cols-1 gap-8 max-sm:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-2 sm:gap-0",
-          !qrHidden &&
-            "landscape:sm:grid-cols-[1fr_1fr_auto] portrait:sm:grid-rows-[minmax(0,1fr)_auto]",
-        )}
-      >
-        <section className="flex min-h-0 flex-col">
-          <h2 className="mb-4 shrink-0 text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Preparing
-          </h2>
-          {preparing.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-              {ready.length === 0 ? (
-                <p className="font-display text-4xl font-semibold sm:text-5xl 2xl:text-6xl">
-                  Orders will appear here
-                </p>
-              ) : (
-                <p className="text-2xl text-muted-foreground sm:text-3xl">
-                  No orders in progress
-                </p>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="flex min-h-0 max-sm:flex-1 flex-wrap content-start gap-4 overflow-y-auto sm:overflow-hidden">
-                {visiblePreparing.map((o) => {
-                  const { lead, last } = splitTrailingDigit(o.displayNumber);
-                  return (
-                    <div
-                      key={o.orderNumber}
-                      className="flex size-24 items-center justify-center rounded-2xl border border-border bg-card font-mono text-3xl font-bold sm:size-28 sm:text-4xl"
-                    >
-                      {lead}
-                      {/* Emphasized: a physical pickup-shelf-slot system
-                          (bubble-tea-chain style) keys off this digit. */}
-                      <span className="underline decoration-4 underline-offset-4">
-                        {last}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-              {hiddenPreparingCount > 0 && (
-                <p className="mt-3 shrink-0 border-t border-dashed border-border pt-2 text-sm text-muted-foreground">
-                  +{hiddenPreparingCount} more preparing
-                </p>
-              )}
-            </>
-          )}
-        </section>
-
-        <section className="flex min-h-0 flex-col sm:border-l sm:border-dashed sm:border-border sm:pl-8">
-          <h2 className="mb-4 shrink-0 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Ready for pickup
-          </h2>
-          <p className="mb-4 shrink-0 truncate text-xl text-muted-foreground sm:text-2xl">
-            See your number? Check your phone, then collect.
-          </p>
-          {ready.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center text-center">
-              <p className="text-2xl text-muted-foreground sm:text-3xl">
-                Nothing ready yet
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="flex min-h-0 max-sm:flex-1 flex-wrap content-start gap-6 overflow-y-auto sm:overflow-hidden">
-                {visibleReady.map((o) => {
-                  const age = ageMs(o.orderNumber);
-                  const fresh = age < FRESH_MS;
-                  const flashing = age < FLASH_MS;
-                  const { lead, last } = splitTrailingDigit(o.displayNumber);
-                  return (
-                    <div
-                      key={o.orderNumber}
-                      className={cn(
-                        "flex size-32 items-center justify-center rounded-2xl border-[3px] border-primary font-mono text-5xl font-bold transition-colors duration-700 sm:size-40 sm:text-6xl",
-                        fresh
-                          ? "bg-primary text-primary-foreground shadow-lg"
-                          : "bg-primary/10 text-primary",
-                        flashing && "fade-rise -rotate-3",
-                      )}
-                    >
-                      {lead}
-                      {/* Emphasized: a physical pickup-shelf-slot system
-                          (bubble-tea-chain style) keys off this digit. */}
-                      <span className="underline decoration-4 underline-offset-4">
-                        {last}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-              {hiddenReadyCount > 0 && (
-                <p className="mt-3 shrink-0 border-t border-dashed border-border pt-2 text-sm text-muted-foreground">
-                  +{hiddenReadyCount} more ready
-                </p>
-              )}
-            </>
-          )}
-        </section>
-
-        {!qrHidden && (
-          <aside
-            aria-label="Order from your phone"
-            className="flex shrink-0 flex-col items-center justify-center gap-3 text-center sm:col-span-2 landscape:sm:col-span-1 landscape:sm:border-l landscape:sm:border-dashed landscape:sm:border-border landscape:sm:pl-8"
-          >
-            <h2 className="font-display text-3xl font-semibold text-primary 2xl:text-4xl">
-              Order here
-            </h2>
-            <p className="max-w-xs text-sm text-muted-foreground 2xl:text-lg">
-              Scan, order and pay by PayNow. Watch for your number here.
+        {nothingYet ? (
+          <div className="flex min-h-0 flex-1 items-center justify-center text-center">
+            <p className="font-display text-4xl font-semibold sm:text-5xl 2xl:text-6xl">
+              Orders will appear here
             </p>
-            <div className="rounded-2xl bg-paper p-4">
-              {orderUrl ? (
-                <QRCode
-                  value={orderUrl}
-                  level="M"
-                  size={256}
-                  title="Ordering QR code"
-                  className="size-40 sm:size-48 2xl:size-64"
-                  style={{ height: "auto", width: undefined }}
-                />
+          </div>
+        ) : (
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 max-sm:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[1fr_2fr] sm:gap-0">
+            <section className="flex min-h-0 flex-col">
+              <h2 className="mb-4 shrink-0 text-2xl font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:text-4xl 2xl:text-5xl">
+                Preparing
+              </h2>
+              {preparing.length === 0 ? (
+                <div className="flex flex-1 items-center justify-center text-center">
+                  <p className="text-2xl text-muted-foreground sm:text-3xl">
+                    None yet
+                  </p>
+                </div>
               ) : (
-                <div className="size-40 sm:size-48 2xl:size-64" />
+                <>
+                  <div className="flex min-h-0 max-sm:flex-1 flex-wrap content-start gap-4 overflow-y-auto sm:overflow-hidden">
+                    {visiblePreparing.map((o) => {
+                      const { lead, last } = splitTrailingDigit(
+                        o.displayNumber,
+                      );
+                      return (
+                        <div
+                          key={o.orderNumber}
+                          data-tile="preparing"
+                          className="flex min-h-24 min-w-24 max-w-36 flex-col items-center justify-center rounded-2xl border border-border bg-card px-3 py-2 sm:min-h-28 sm:min-w-28"
+                        >
+                          <span className="font-mono text-3xl font-bold sm:text-4xl">
+                            {lead}
+                            {/* Emphasized: a physical pickup-shelf-slot system
+                              (bubble-tea-chain style) keys off this digit. */}
+                            <span className="underline decoration-4 underline-offset-4">
+                              {last}
+                            </span>
+                          </span>
+                          <TileName name={o.displayName} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {hiddenPreparingCount > 0 && (
+                    <p className="mt-3 shrink-0 border-t border-dashed border-border pt-2 text-sm text-muted-foreground">
+                      +{hiddenPreparingCount} more preparing
+                    </p>
+                  )}
+                </>
               )}
-            </div>
-          </aside>
+            </section>
+
+            <section className="flex min-h-0 flex-col sm:border-l sm:border-dashed sm:border-border sm:pl-8">
+              <h2 className="mb-4 shrink-0 text-2xl font-semibold uppercase tracking-[0.14em] text-primary sm:text-4xl 2xl:text-5xl">
+                Ready for pickup
+              </h2>
+              {ready.length === 0 ? (
+                <div className="flex flex-1 items-center justify-center text-center">
+                  <p className="text-2xl text-muted-foreground sm:text-3xl">
+                    None yet
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex min-h-0 max-sm:flex-1 flex-wrap content-start gap-6 overflow-y-auto sm:overflow-hidden">
+                    {visibleReady.map((o) => {
+                      const age = ageMs(o.orderNumber);
+                      const fresh = age < FRESH_MS;
+                      const flashing = age < FLASH_MS;
+                      const { lead, last } = splitTrailingDigit(
+                        o.displayNumber,
+                      );
+                      return (
+                        <div
+                          key={o.orderNumber}
+                          data-tile="ready"
+                          className={cn(
+                            "flex min-h-32 min-w-32 max-w-56 flex-col items-center justify-center rounded-2xl border-[3px] border-primary px-4 py-2 transition-colors duration-700 sm:min-h-40 sm:min-w-40",
+                            fresh
+                              ? "bg-primary text-primary-foreground shadow-lg"
+                              : "bg-primary/10 text-primary",
+                            flashing && "fade-rise -rotate-3",
+                          )}
+                        >
+                          <span className="font-mono text-5xl font-bold sm:text-6xl">
+                            {lead}
+                            {/* Emphasized: a physical pickup-shelf-slot system
+                              (bubble-tea-chain style) keys off this digit. */}
+                            <span className="underline decoration-4 underline-offset-4">
+                              {last}
+                            </span>
+                          </span>
+                          <TileName name={o.displayName} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {hiddenReadyCount > 0 && (
+                    <p className="mt-3 shrink-0 border-t border-dashed border-border pt-2 text-sm text-muted-foreground">
+                      +{hiddenReadyCount} more ready
+                    </p>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
         )}
+
+        <footer className="shrink-0 border-t border-dashed border-border py-3 text-center text-lg text-muted-foreground sm:text-xl">
+          Number up? Check your phone, then collect.
+        </footer>
       </div>
+
+      {qrOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Order from your phone"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-background px-8 text-center"
+        >
+          <Button
+            ref={closeButtonRef}
+            type="button"
+            variant="outline"
+            onClick={() => setQrVisible(false)}
+            data-controls-visible={controlsVisible}
+            className={cn(
+              "absolute right-8 top-8 min-h-11 min-w-11 text-muted-foreground motion-safe:transition-opacity motion-safe:duration-500",
+              controlsVisible ? "opacity-100" : "opacity-0",
+            )}
+          >
+            <X className="size-4" />
+            Close
+          </Button>
+          <p className="font-display text-3xl font-semibold sm:text-4xl">
+            {boothName}
+          </p>
+          <h2 className="font-display text-5xl font-semibold text-primary sm:text-6xl">
+            Order here
+          </h2>
+          <div className="rounded-3xl bg-paper p-6">
+            {orderUrl ? (
+              <QRCode
+                value={orderUrl}
+                level="M"
+                size={512}
+                title="Ordering QR code"
+                className="size-64 sm:size-80 2xl:size-[28rem]"
+                style={{ height: "auto", width: undefined }}
+              />
+            ) : (
+              <div className="size-64 sm:size-80 2xl:size-[28rem]" />
+            )}
+          </div>
+          <p className="max-w-2xl text-xl text-muted-foreground sm:text-2xl">
+            Scan to order and pay on your phone. Then keep an eye on this
+            screen: your number shows here when it&apos;s ready.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

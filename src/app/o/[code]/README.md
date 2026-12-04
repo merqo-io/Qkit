@@ -23,10 +23,8 @@ the current (non-legacy) customer ordering entry point.
   `ORDER_ITEM_UNAVAILABLE`/`ORDER_RATE_LIMITED`) to customer-facing messages
   via `messageFor()`, logs only the genuinely-unexpected failures, and on
   success fires the `order_placed` analytics event, then fires
-  `notifyVendorTelegram` (from `./notify.ts`, see below), `storeReadyEmail`
-  (from `./ready-email.ts`) and
+  `notifyVendorTelegram` (from `./notify.ts`, see below), and
   returns `{ orderNumber, boothId, accessToken }`.
-- `ready-email.ts` — `storeReadyEmail(input, placed)`: after `place_order` succeeds, saves the checkout's optional ready-email address to the service-role-only `qkit.order_ready_emails` (migration 0131), together with the absolute order-page link. It stores only when `emailOptIn` is true and the address is valid, finds the order by its access token, and never throws. Not a `"use server"` file.
 - `notify.ts` — **not** a `"use server"` file, deliberately: every export of
   a `"use server"` file becomes its own independently client-callable Server
   Action regardless of who imports it, and these two are only ever meant to

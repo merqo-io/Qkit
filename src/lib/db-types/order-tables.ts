@@ -107,6 +107,7 @@ export type OrderTables = {
       status: OrderStatus;
       total_cents: number;
       discount_code: string | null;
+      discount_label: string | null;
       discount_cents: number;
       payment_status: PaymentStatus;
       payment_method_kind: PaymentKind | null;
@@ -134,6 +135,7 @@ export type OrderTables = {
       status?: OrderStatus;
       total_cents: number;
       discount_code?: string | null;
+      discount_label?: string | null;
       discount_cents?: number;
       payment_status?: PaymentStatus;
       payment_method_kind?: PaymentKind | null;
@@ -161,6 +163,7 @@ export type OrderTables = {
       status?: OrderStatus;
       total_cents?: number;
       discount_code?: string | null;
+      discount_label?: string | null;
       discount_cents?: number;
       payment_status?: PaymentStatus;
       payment_method_kind?: PaymentKind | null;

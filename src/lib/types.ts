@@ -83,6 +83,9 @@ export type BoardSettings = {
   // Separate Ready column on the board. Default false: ready orders sit at the
   // bottom of Preparing until picked up.
   show_ready_column: boolean;
+  // Customer first name under each number on the public queue screen.
+  // Default false: that screen is readable by anyone near the booth.
+  show_customer_name_on_display: boolean;
 };
 
 // Falls back to this until migration 0050 (board_settings column) has been
@@ -102,6 +105,7 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   customer_telegram_notify_enabled: true,
   show_unpaid_border: true,
   show_ready_column: false,
+  show_customer_name_on_display: false,
 };
 
 export type PaymentStatus =
@@ -254,6 +258,7 @@ export type Vendor = Omit<
 export type Order = Database["qkit"]["Tables"]["orders"]["Row"];
 // The vendor board's shape of an order — access_token is the customer's own
 // status-page bearer secret, which the board never reads (least privilege).
-export type BoardOrder = Omit<Order, "access_token">;
+// discount_label is left out until the board query selects it.
+export type BoardOrder = Omit<Order, "access_token" | "discount_label">;
 export type PlatformSettings =
   Database["qkit"]["Tables"]["platform_settings"]["Row"];

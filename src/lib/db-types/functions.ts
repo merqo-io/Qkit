@@ -115,6 +115,7 @@ export type DbFunctions = {
       p_short_code: string;
       p_code: string;
       p_subtotal_cents: number;
+      p_lines?: Json;
     };
     Returns: Json;
   };
@@ -122,9 +123,11 @@ export type DbFunctions = {
     Args: {
       p_vendor: string;
       p_kind: string;
-      p_value: number;
+      p_value: number | null;
       p_expires_at?: string;
       p_source_ref?: string;
+      p_booth?: string;
+      p_item_id?: string;
     };
     Returns: string;
   };

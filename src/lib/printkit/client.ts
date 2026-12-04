@@ -56,12 +56,9 @@ export type PrinterStatusBody = z.infer<typeof printerStatusSchema>;
  * Shared fetch: bearer-authenticates as `qkit`, validates the response body
  * against `schema`, and never throws — every failure mode (missing secret,
  * missing URL, network error, timeout, non-2xx, malformed/unexpected body)
- * collapses to a `{ok:false, status, error}` result. No fallback URL: unlike
- * paykit, printkit has no live deployment yet (its own Plan 1 deliberately
- * deferred Vercel/domain setup to a human), so an unset
+ * collapses to a `{ok:false, status, error}` result. No fallback URL: an unset
  * `NEXT_PUBLIC_PRINTKIT_URL` must fail closed rather than guess a
- * `*.vercel.app` subdomain — the exact mistake printkit's own
- * qkit-client.ts made and fixed in its final review.
+ * `*.vercel.app` subdomain that could receive the bearer secret.
  */
 async function printkitRequest<T>(
   path: string,
@@ -156,6 +153,7 @@ export async function createPrintJob(args: {
   customerName: string;
   orderNumber: string;
   labels?: { item_name: string; item_options?: string }[];
+  queuePosition?: number;
 }): Promise<PrintkitResult<{ id: string }>> {
   return printkitRequest("/api/v1/print-jobs", createPrintJobResponseSchema, {
     method: "POST",
@@ -164,6 +162,7 @@ export async function createPrintJob(args: {
       payload: {
         customer_name: args.customerName,
         order_number: args.orderNumber,
+        ...(args.queuePosition ? { queue_position: args.queuePosition } : {}),
       },
       ...(args.labels ? { job_type: "label_batch", labels: args.labels } : {}),
       source_ref: args.orderId,
