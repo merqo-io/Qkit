@@ -47,6 +47,7 @@ export async function GET(request: Request) {
       printer: null,
       reachable: false,
       configured: printkitConfigured(),
+      entitled: result.status !== 403,
     });
   }
 

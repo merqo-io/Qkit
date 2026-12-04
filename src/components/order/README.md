@@ -187,3 +187,10 @@ are what stash the reorder handoff `OrderForm` reads on mount.
   mint a second key.
 
 `discount-code-field.tsx` is the "Have a code?" row in the checkout sheet. It previews a code through the `checkDiscountCode` action; the code is sent again with the order and re-validated server side, so the previewed total is only a display.
+
+## Mobile type scale
+
+Customer-facing order components use explicit sizes for 390px phones: body and
+inputs `text-base` (16px, no iOS zoom), meta labels `text-[13px]`, tap targets
+`h-11`. Sizes are set per element, never on a shared parent, so the order board
+and TV display fonts stay decoupled.
