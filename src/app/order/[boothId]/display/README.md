@@ -14,8 +14,11 @@ notice.
 
 - `actions.ts` — `getBoothQueueDisplay(boothId)`: service-client read of one
   booth's active (non-terminal) orders, shaped down to
-  `{ orderNumber, displayNumber, status }` — no customer name/phone/payment/
-  items, the least a screen visible to anyone near the booth needs. No
+  `{ orderNumber, displayNumber, status, displayName? }` — no phone/payment/
+  items, and `customer_name` is selected only when the vendor's
+  `show_customer_name_on_display` board setting is on, then returned only as
+  `formatDisplayName` (`@/lib/display-name`: first word, max 12 chars plus an
+  ellipsis), the least a screen visible to anyone near the booth needs. No
   per-viewer secret to check (unlike the token-gated
   `../[orderNumber]/status-actions.ts`): this screen is meant to be readable
   by anyone near the booth, so `booth_id` alone is the read key — the same
@@ -49,7 +52,7 @@ notice.
   stubbed out (own dedicated test file): the notFound branches for an
   invalid boothId and a missing booth, and that a real booth's name/id/
   initial orders reach `QueueDisplay` as props.
-- `queue-display.tsx` — `QueueDisplay({ boothId, boothName, initialOrders })` Below `sm` the Preparing and Ready tile areas scroll (the grid splits into two equal rows) instead of clipping; from `sm` up they stay clipped to the visible count as before.
+- `queue-display.tsx` — `QueueDisplay({ boothId, boothName, initialOrders })` Preparing (1/3) and Ready (2/3) share a `sm`+ grid with large headings on one baseline. Below `sm` the tile areas scroll (the grid splits into two equal rows) instead of clipping; from `sm` up they stay clipped to the visible count as before.
   client component: carries the shared `ScreenSizeControl` (`qkit:scale:display`) and the
   "Enable sound" button in a header group that fades out after 5s without
   mousemove, pointerdown, keydown or focusin and returns on any of them
@@ -132,15 +135,16 @@ notice.
   `null`) keeping the last good state instead of clearing the screen,
   each column's own render cap plus its "+N more" line, and that a
   fresh tile keeps its server position rather than moving to the front.
-  An "Order here" panel with a one-line PayNow prompt (`aside`) carries the booth's ordering QR, built from
-  `orderPath(code)` on the client origin, the same URL as the dashboard QR
-  poster, so a regenerated short code is picked up on the next load. It is a
-  third column on landscape screens and a bottom row on portrait, so it never
-  covers Preparing or Ready. It is shown by default; a "Hide QR" / "Show QR"
-  toggle in the auto-fading control group removes the whole panel (headline,
-  prompt and QR) so the two columns take the space, for vendors who only want
-  the QR as a starter. The choice is kept per booth on that device in
-  `localStorage` (`qkit.display.qrHidden.<boothId>`), read after mount so
+  The ordering QR is a full-screen overlay (`role="dialog"`: booth name,
+  "Order here", the QR built from `orderPath(code)` on the client origin, the
+  same URL as the dashboard QR poster, and the pay-then-watch-this-screen
+  copy), hidden by default. "Show QR" in the auto-fading header group opens it;
+  its own 44px "Close" button (fading with the same idle timer, woken by any
+  activity) closes it. A poll that brings an order number not seen on the
+  previous poll closes it and persists hidden, so the screen becomes a number
+  board once service starts. Open state is kept per booth on that device in
+  `localStorage` (`qkit.display.qrOverlay.<boothId>` = "1" when open; the old
+  `qrHidden` key is ignored), read after mount so
   hydration matches, with every storage access in try/catch. The page loads
   once and a TV stays on for hours, so the order page owns the closed and
   paused states.
@@ -177,5 +181,8 @@ returns no replacement snapshot, so polling preserves the last complete display.
 
 [[boothId]](../README.md)
 
-The Ready column carries a one-line, shrink-0 "See your number? Check your
-phone, then collect." under its heading, so staff need not call numbers out.
+A thin footer strip carries "Number up? Check your phone, then collect." so
+staff need not call numbers out; it sits outside the columns so their headings
+stay aligned. Both empty columns read "None yet"; a fully empty screen shows
+"Orders will appear here". When `displayName` is present a tile shows it small
+and muted under the number, truncated on one line.

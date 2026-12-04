@@ -190,7 +190,7 @@ blank here) disables the sweep entirely for that vendor.
 - `backup-prep-help-text.tsx` is the help text under the default prep time,
   explaining the estimate from recent orders.
 
-The "Board display" card (`board-display-section.tsx`, right after Board timing) holds a "Show a Ready column" `Switch` for `show_ready_column` (reads `?? false`) and a "Highlight unpaid orders" `Switch` for
+The "Board display" card (`board-display-section.tsx`, right after Board timing) holds a "Show a Ready column" `Switch` for `show_ready_column` (reads `?? false`), a "Show customer names on the Customer screen" `Switch` for `show_customer_name_on_display` (reads `?? false`) and a "Highlight unpaid orders" `Switch` for
 `show_unpaid_border` (blue border on open unpaid cards; the says-paid wash is
 never toggleable). It saves the moment it is flipped through `saveSwitch`, and
 reads `?? true` so a vendor row without the key keeps the border.

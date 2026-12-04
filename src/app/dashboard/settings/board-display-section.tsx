@@ -10,6 +10,8 @@ interface Props {
   onShowReadyColumnChange: (value: boolean) => void;
   showUnpaidBorder: boolean;
   onShowUnpaidBorderChange: (value: boolean) => void;
+  showNameOnDisplay: boolean;
+  onShowNameOnDisplayChange: (value: boolean) => void;
   saving: boolean;
 }
 
@@ -69,6 +71,8 @@ export function BoardDisplaySection({
   onShowReadyColumnChange,
   showUnpaidBorder,
   onShowUnpaidBorderChange,
+  showNameOnDisplay,
+  onShowNameOnDisplayChange,
   saving,
 }: Props) {
   return (
@@ -92,6 +96,14 @@ export function BoardDisplaySection({
           help="Blue border on orders that are not paid yet."
           checked={showUnpaidBorder}
           onChange={onShowUnpaidBorderChange}
+          disabled={saving}
+        />
+        <SwitchRow
+          id="show-name-on-display"
+          label="Show customer names on the Customer screen"
+          help="First name under each number on the TV. Anyone near the screen can read it."
+          checked={showNameOnDisplay}
+          onChange={onShowNameOnDisplayChange}
           disabled={saving}
         />
         <ul aria-label="Colour key" className="space-y-2 border-t pt-3">

@@ -578,6 +578,9 @@ const boardSettingsFields = z.object({
   show_unpaid_border: z.boolean().default(true),
   // Opt-in: a missing key reads as false so the board defaults to two columns.
   show_ready_column: z.boolean().default(false),
+  // Opt-in: the public screen is least-privilege, so names stay off until the
+  // vendor turns this on.
+  show_customer_name_on_display: z.boolean().default(false),
 });
 
 export const boardSettingsSchema = boardSettingsFields.refine(
@@ -594,6 +597,7 @@ export const boardSettingsPatchSchema = boardSettingsFields
     customer_telegram_notify_enabled: z.boolean().optional(),
     show_unpaid_border: z.boolean().optional(),
     show_ready_column: z.boolean().optional(),
+    show_customer_name_on_display: z.boolean().optional(),
   })
   .strict()
   .refine(
