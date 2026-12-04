@@ -98,6 +98,7 @@ baselines)`: the one place that picks which baseline an order's display number
   log did not return its rows on prod. The state carries `degraded: true` when the
   restart log or booths could not be read, and the pages then show "Order
   numbers may be off. Refresh to retry."
+- `display-name.ts` — `formatDisplayName(name)`: first whitespace-delimited word, max 12 characters plus an ellipsis, `undefined` when blank; the only form of a customer name the public queue screen receives.
 - `daily-order-number.ts` — `serviceStartsByBooth(client, boothIds)`: today's
   restart times from `booth_service_starts` (0110) plus `booths.cap_reset_at`,
   so it still works at the latest restart if the table is not applied or

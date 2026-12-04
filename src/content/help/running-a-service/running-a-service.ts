@@ -217,6 +217,10 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
+      text: "Preparing sits on the left and Ready for pickup, which is wider, on the right. Tap Show QR (top right, faint until you move the mouse or tap) to cover the screen with your ordering QR code. It closes by itself when the first new order comes in, or tap Close. To show each customer's first name under their number, turn on Show customer names on the Customer screen in Settings, under Board display. Anyone near the screen can read the names.",
+    },
+    {
+      type: "paragraph",
       text: "The Customer screen and the live board each have their own text size. For the live board, open your account menu and choose Preferences, then Text size. The Customer screen has its own A- and A+ control with a percentage button to reset, at the top right, faint until you hover over it or tap it. Each screen remembers its own size on that device, so you can leave browser zoom at 100%.",
     },
   ],
