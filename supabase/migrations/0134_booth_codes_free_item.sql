@@ -101,6 +101,7 @@ BEGIN
        OR NOT EXISTS (
          SELECT 1 FROM jsonb_array_elements(p_lines) l
          WHERE l->>'menuItemId' = d.item_id
+           AND COALESCE((l->>'quantity')::int, 0) > 0
        ) THEN
       RAISE EXCEPTION 'DISCOUNT_INVALID: code not valid';
     END IF;
@@ -110,7 +111,10 @@ BEGIN
     IF v_item IS NULL THEN
       RAISE EXCEPTION 'DISCOUNT_INVALID: code not valid';
     END IF;
-    v_cents := COALESCE((v_item->>'price_cents')::int, 0);
+    IF COALESCE((v_item->>'price_cents')::int, 0) <= 0 THEN
+      RAISE EXCEPTION 'DISCOUNT_INVALID: code not valid';
+    END IF;
+    v_cents := (v_item->>'price_cents')::int;
     v_label := 'Free: ' || COALESCE(v_item->>'name', 'item');
   END IF;
 

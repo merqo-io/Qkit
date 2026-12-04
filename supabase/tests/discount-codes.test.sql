@@ -278,14 +278,17 @@ insert into qkit.booths (id, vendor_id, name, short_code, menu_items) values
    '[{"id":"coffee","name":"Coffee","available":true,"price_cents":1000,
       "option_groups":[{"label":"Size","required":false,"choices":[
         {"label":"Large","price_delta_cents":300}]}]},
-    {"id":"cake","name":"Cake","available":true,"price_cents":700}]'),
+    {"id":"cake","name":"Cake","available":true,"price_cents":700},
+    {"id":"gift","name":"Gift","available":true}]'),
   ('0129d000-0000-0000-0000-0000000000b3', '0129d000-0000-0000-0000-000000000003',
    'Other vendor booth', 'discOther3', '[{"id":"coffee","name":"Coffee","available":true,"price_cents":1000}]');
 insert into qkit.discount_codes (vendor_id, code, kind, value, booth_id, item_id) values
   ('0129d000-0000-0000-0000-000000000001', 'B1ONLY', 'percent', 10,
    '0129d000-0000-0000-0000-0000000000b1', null),
   ('0129d000-0000-0000-0000-000000000001', 'FREECOF', 'free_item', null,
-   '0129d000-0000-0000-0000-0000000000b1', 'coffee');
+   '0129d000-0000-0000-0000-0000000000b1', 'coffee'),
+  ('0129d000-0000-0000-0000-000000000001', 'FREEGIFT', 'free_item', null,
+   '0129d000-0000-0000-0000-0000000000b2', 'gift');
 
 select is(qkit.preview_discount('discPaid1', 'B1ONLY', 1000, '[]')->>'discount_cents', '100',
   'a booth-scoped code is accepted at its booth');
@@ -311,6 +314,14 @@ select is(
   qkit.preview_discount('discPaid1', 'FREECOF', 600,
     '[{"menuItemId":"coffee","quantity":1}]')->>'discount_cents', '600',
   'a free item discount is capped at the subtotal');
+select throws_like(
+  $$ select qkit.preview_discount('discPaid2', 'FREEGIFT', 700,
+       '[{"menuItemId":"cake","quantity":1},{"menuItemId":"gift","quantity":1}]') $$,
+  '%DISCOUNT_INVALID%', 'a free item code on an unpriced item is rejected');
+select throws_like(
+  $$ select qkit.preview_discount('discPaid1', 'FREECOF', 700,
+       '[{"menuItemId":"coffee","quantity":0},{"menuItemId":"cake","quantity":1}]') $$,
+  '%DISCOUNT_INVALID%', 'a free item code is rejected when its line has zero quantity');
 
 select throws_ok(
   $$ insert into qkit.discount_codes (vendor_id, code, kind, value, item_id)
