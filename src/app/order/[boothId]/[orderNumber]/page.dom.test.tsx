@@ -3,7 +3,7 @@
 // approach); nested async/side-effecting children are stubbed so this stays
 // focused on TelegramConnect gating and the redirect guard.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { OrderStatus } from "@/lib/types";
 import OrderStatusPage from "./page";
 import { formatDateTime } from "@merqo/ui";
@@ -385,6 +385,19 @@ describe("OrderStatusPage — pickup QR", () => {
     expect(
       screen.queryByText(/show this at the pickup counter/i),
     ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("pickup-qr")).not.toBeInTheDocument();
+  });
+
+  it("keeps the ready slot filled with a counter line when pickup scan is off", async () => {
+    boothSingle.mockResolvedValue({
+      data: { ...booth, pickup_scan_enabled: false },
+    });
+    await renderPage("ready");
+    expect(
+      within(screen.getByTestId("poller")).getByText(
+        /show your number .+ at the counter/i,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("ignores the retired vendor-wide board_settings key", async () => {

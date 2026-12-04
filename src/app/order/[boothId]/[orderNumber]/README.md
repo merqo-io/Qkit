@@ -50,7 +50,7 @@ surfaces a loyalty "earn a stamp" link once the order completes.
   server component, same shape as `EarnLink`): mints a single-order-scoped
   connect token from merqo (`mintCustomerConnectToken`,
   `@/lib/merqo/customer-notify`, `notify_ref` `` `qkit:${orderId}` ``) and
-  renders the Telegram row of the alert sheet (plain markup, so it can be a prop of the client poller): a Connect deep-link button plus a one-line disclosure preview — merqo's
+  renders the Telegram row of the alert sheet (a server-rendered element passed as a prop of the client poller): a title plus the shared `CustomerTelegramConnect` deep-link button (which also rejects non-https/tg links) and a one-line disclosure preview — merqo's
   own connect flow holds the actual consent copy, this never restates or
   diverges from it — or `null` on any mint failure (a merqo outage must
   never break this page, same fail-closed rule as `EarnLink`).
@@ -188,7 +188,7 @@ subscription)`: saves the customer's web push subscription for the
   `order.status === "ready"` and that column is on, a `react-qr-code` QR
   encoding this same page's own URL renders after the itemized order
   ("Show this at the pickup counter to collect") — a vendor opts a booth
-  into this via the "Self-checkout pickup" switch on that booth's edit page, and a
+  into this via the "Self-checkout pickup" switch (with it off, the same slot shows a "Show your number N at the counter" line so the ticket does not jump at ready) on that booth's edit page, and a
   staff kiosk scans it into `../pickup`'s `confirmCollection`. The QR's
   origin comes from the request's own `host`/`x-forwarded-host` header
   (`resolveOrigin`), not an env var — `booth-qr-poster.tsx`'s design doc

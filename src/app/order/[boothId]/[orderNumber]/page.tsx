@@ -206,8 +206,20 @@ function OrderLines({
   );
 }
 
-function PickupQr({ url }: { url: string | null }) {
-  if (!url) return null;
+function PickupQr({
+  url,
+  number,
+}: {
+  url: string | null;
+  number: string | number;
+}) {
+  if (!url) {
+    return (
+      <p className="flex min-h-11 items-center justify-center text-sm font-medium text-status-ready">
+        Show your number {number} at the counter
+      </p>
+    );
+  }
   return (
     <section className="flex flex-col items-center gap-3">
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
@@ -464,7 +476,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
             }
             requiresArrivalConfirm={booth?.requires_arrival_confirm ?? false}
             telegramRow={telegramRow}
-            pickupSlot={<PickupQr url={pickupUrl} />}
+            pickupSlot={<PickupQr url={pickupUrl} number={headingNumber} />}
           />
         )}
 

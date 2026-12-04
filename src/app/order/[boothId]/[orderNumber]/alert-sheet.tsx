@@ -26,6 +26,14 @@ interface Props {
   telegramRow?: ReactNode;
 }
 
+function browserHint(
+  permission: NotificationPermission | null,
+  popupWorks: boolean,
+): string {
+  if (permission === "denied") return ALERT_COPY.browserBlocked;
+  return popupWorks ? ALERT_COPY.browserHintPopup : ALERT_COPY.browserHint;
+}
+
 /**
  * The one action on the ticket: a pill that opens a sheet of ways to be told
  * when the order is ready. It is offered even where notifications are not
@@ -82,16 +90,11 @@ export function AlertSheet({
             <div className="min-w-0 flex-1 text-left">
               <p className="text-sm font-medium">{ALERT_COPY.browserTitle}</p>
               <p className="text-xs text-muted-foreground">
-                {popupWorks
-                  ? ALERT_COPY.browserHintPopup
-                  : ALERT_COPY.browserHint}
+                {browserHint(permission, popupWorks)}
               </p>
             </div>
             {browserOn ? (
-              <span
-                role="status"
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary"
-              >
+              <span className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary">
                 <Check className="size-4" aria-hidden="true" />
                 {ALERT_COPY.browserOn}
               </span>
@@ -125,6 +128,7 @@ export function AlertSheet({
             <Link
               href="/legal/privacy"
               target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
             >
               {ALERT_COPY.privacy}

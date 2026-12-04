@@ -76,10 +76,11 @@ export const ALERT_COPY = {
   browserTurnOn: "Turn on",
   telegramTitle: "Telegram",
   telegramHint: "Via the Merqo bot",
-  telegramConnect: "Connect",
+  telegramConnect: "Connect on Telegram →",
+  browserBlocked: "Notifications are blocked in this browser's settings.",
   howTitle: "How alerts work",
   howBody:
-    "This browser alerts you while this page is open. Telegram reaches you with the screen locked. Each only tells you about this order.",
+    "This browser alerts you while this page is open. Telegram can reach you with the screen locked once you connect it. The browser only tells you about this order. The Telegram bot may also message you about other merqo services you use, as its disclosure says.",
   privacy: "Privacy Policy",
 } as const;
 

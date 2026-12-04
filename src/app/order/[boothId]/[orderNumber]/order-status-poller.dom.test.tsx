@@ -543,6 +543,9 @@ describe("OrderStatusPoller: web push", () => {
     await waitFor(() => expect(alerts.playReadyChime).toHaveBeenCalled());
     expect(subscribeToPush).not.toHaveBeenCalled();
     expect(savePushSubscription).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText(/blocked in this browser's settings/i),
+    ).toBeInTheDocument();
   });
 
   it("subscribes on load when permission was granted on an earlier visit", async () => {
