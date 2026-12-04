@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { OrderStatusPoller } from "./order-status-poller";
 import type { OrderStatus } from "@/lib/types";
 
@@ -45,6 +46,20 @@ const PUSH_SUB = {
   keys: { p256dh: "p", auth: "a" },
 };
 
+// The one pill on the ticket opens the sheet; the browser row inside it is
+// what actually arms alerts.
+async function enableAlerts(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: "Alert me" }));
+  await user.click(await screen.findByRole("button", { name: "Turn on" }));
+}
+
+type Slots = {
+  telegramRow?: ReactNode;
+  pickupSlot?: ReactNode;
+  pickupScan?: boolean;
+};
+let activeSlots: Slots = {};
+
 function renderPoller(
   initialStatus: OrderStatus = "preparing",
   awaitingPayment = false,
@@ -64,12 +79,14 @@ function renderPoller(
       awaitingPayment={awaitingPayment}
       paymentSent={paymentSent}
       requiresArrivalConfirm={requiresArrivalConfirm}
+      {...activeSlots}
     />,
   );
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  activeSlots = {};
   alerts.isNotifySupported.mockReturnValue(true);
   alerts.notifyPermission.mockReturnValue("default");
   getWaitEstimate.mockResolvedValue({ seconds: null, ordersAhead: 0 });
@@ -109,11 +126,11 @@ describe("OrderStatusPoller", () => {
     expect(alerts.vibrateReady).toHaveBeenCalled();
   });
 
-  it("shows the big order number in the ready state", async () => {
+  it("does not repeat the order number in the ready box, the header's turns green instead", async () => {
     getOrderStatus.mockResolvedValue("ready");
     renderPoller("preparing");
     await screen.findByText("It's ready");
-    expect(screen.getByText("#7")).toBeInTheDocument();
+    expect(screen.queryByText("#7")).not.toBeInTheDocument();
   });
 
   it("shows a 'placed' time stamp once mounted", async () => {
@@ -193,18 +210,11 @@ describe("OrderStatusPoller", () => {
     const user = userEvent.setup();
     renderPoller("preparing");
 
-    const btn = await screen.findByRole("button", {
-      name: /Alert me when it's ready/,
-    });
-    await user.click(btn);
+    await enableAlerts(user);
 
     expect(alerts.unlockAudio).toHaveBeenCalled();
     expect(alerts.requestNotifyPermission).toHaveBeenCalled();
-    await waitFor(() =>
-      expect(
-        screen.getByText(/We'll alert you the moment it's ready/),
-      ).toBeInTheDocument(),
-    );
+    expect(await screen.findByText("On")).toBeInTheDocument();
   });
 
   it("shows a range-based wait estimate once one is available", async () => {
@@ -258,16 +268,12 @@ describe("OrderStatusPoller", () => {
     const user = userEvent.setup();
     renderPoller("preparing");
 
-    const btn = await screen.findByRole("button", {
-      name: /Alert me when it's ready/,
-    });
-    await user.click(btn);
+    await enableAlerts(user);
 
     expect(alerts.unlockAudio).toHaveBeenCalled();
     expect(alerts.requestNotifyPermission).not.toHaveBeenCalled();
-    await waitFor(() =>
-      expect(screen.getByText(/keep this tab open/)).toBeInTheDocument(),
-    );
+    expect(await screen.findByText("On")).toBeInTheDocument();
+    expect(screen.getByText(/Chimes here/)).toBeInTheDocument();
   });
 });
 
@@ -437,15 +443,142 @@ describe("OrderStatusPoller: lost connection", () => {
   });
 });
 
+function renderWithSlots(initialStatus: OrderStatus, slots: Slots) {
+  activeSlots = slots;
+  return renderPoller(initialStatus);
+}
+
+describe("OrderStatusPoller: alert sheet", () => {
+  it("opens a sheet with browser and Telegram rows and the footer", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    const user = userEvent.setup();
+    renderWithSlots("preparing", {
+      telegramRow: (
+        <a href="https://t.me/merqobot?start=tok">Connect Telegram</a>
+      ),
+    });
+
+    expect(screen.queryByText("This browser")).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Alert me" }));
+
+    expect(await screen.findByText("This browser")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Connect Telegram" }),
+    ).toHaveAttribute("href", "https://t.me/merqobot?start=tok");
+    expect(screen.getByText("How alerts work")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Privacy Policy" }),
+    ).toHaveAttribute("href", "/legal/privacy");
+  });
+
+  it("shows the pill as on once the browser row is turned on", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    const user = userEvent.setup();
+    renderPoller("preparing");
+
+    await enableAlerts(user);
+
+    expect(await screen.findByText("On")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Alerts on", hidden: true }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the Keep this page open line only while waiting", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    const { unmount } = renderPoller("preparing");
+    expect(screen.getByText(/Keep this page open/)).toBeInTheDocument();
+    unmount();
+    renderPoller("ready");
+    expect(screen.queryByText(/Keep this page open/)).not.toBeInTheDocument();
+  });
+
+  it("drops the pill when ready and shows the pickup slot in its place", async () => {
+    getOrderStatus.mockResolvedValue("ready");
+    renderWithSlots("ready", {
+      pickupSlot: <div data-testid="pickup-slot" />,
+    });
+
+    expect(
+      screen.queryByRole("button", { name: /Alert/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("pickup-slot")).toBeInTheDocument();
+  });
+
+  it("holds the QR's space, with no counter line, when a poll flips to ready at a pickup scan booth", async () => {
+    getOrderStatus.mockResolvedValue("ready");
+    renderWithSlots("preparing", {
+      pickupScan: true,
+      pickupSlot: <p>Show your number 7 at the counter</p>,
+    });
+
+    expect(await screen.findByTestId("pickup-placeholder")).toBeInTheDocument();
+    expect(screen.queryByText(/at the counter/)).not.toBeInTheDocument();
+  });
+
+  it("uses the server slot straight away once the server renders ready", async () => {
+    getOrderStatus.mockResolvedValue("ready");
+    renderWithSlots("ready", {
+      pickupScan: true,
+      pickupSlot: <div data-testid="pickup-slot" />,
+    });
+
+    expect(screen.getByTestId("pickup-slot")).toBeInTheDocument();
+    expect(screen.queryByTestId("pickup-placeholder")).not.toBeInTheDocument();
+  });
+
+  it("labels the browser row and pill Sound only when notifications are blocked", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    alerts.requestNotifyPermission.mockResolvedValueOnce("denied");
+    const user = userEvent.setup();
+    renderPoller("preparing");
+
+    await enableAlerts(user);
+
+    expect(await screen.findAllByText("Sound only")).toHaveLength(2);
+    expect(screen.queryByText("On")).not.toBeInTheDocument();
+    expect(screen.getByText(/blocked in this browser/)).toBeInTheDocument();
+    expect(alerts.unlockAudio).toHaveBeenCalled();
+  });
+
+  it("links the How alerts work button to its panel", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    const user = userEvent.setup();
+    renderPoller("preparing");
+
+    await user.click(await screen.findByRole("button", { name: "Alert me" }));
+    const how = await screen.findByRole("button", { name: "How alerts work" });
+    expect(how).toHaveAttribute("aria-expanded", "false");
+    await user.click(how);
+
+    expect(how).toHaveAttribute("aria-expanded", "true");
+    const panelId = how.getAttribute("aria-controls");
+    expect(panelId).toBeTruthy();
+    expect(document.getElementById(panelId as string)).toHaveTextContent(
+      /alerts you while this page is open/,
+    );
+  });
+
+  it("shows no pill or pickup slot once collected", async () => {
+    getOrderStatus.mockResolvedValue("completed");
+    renderWithSlots("completed", {
+      pickupSlot: <div data-testid="pickup-slot" />,
+    });
+
+    expect(
+      screen.queryByRole("button", { name: /Alert/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("pickup-slot")).not.toBeInTheDocument();
+  });
+});
+
 describe("OrderStatusPoller: web push", () => {
   it("subscribes and saves push after the customer allows notifications", async () => {
     getOrderStatus.mockResolvedValue("preparing");
     const user = userEvent.setup();
     renderPoller("preparing");
 
-    await user.click(
-      await screen.findByRole("button", { name: /Alert me when it's ready/ }),
-    );
+    await enableAlerts(user);
 
     await waitFor(() =>
       expect(savePushSubscription).toHaveBeenCalledWith(
@@ -463,13 +596,14 @@ describe("OrderStatusPoller: web push", () => {
     const user = userEvent.setup();
     renderPoller("preparing");
 
-    await user.click(
-      await screen.findByRole("button", { name: /Alert me when it's ready/ }),
-    );
+    await enableAlerts(user);
 
     await waitFor(() => expect(alerts.playReadyChime).toHaveBeenCalled());
     expect(subscribeToPush).not.toHaveBeenCalled();
     expect(savePushSubscription).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText(/blocked in this browser's settings/i),
+    ).toBeInTheDocument();
   });
 
   it("subscribes on load when permission was granted on an earlier visit", async () => {
@@ -502,13 +636,9 @@ describe("OrderStatusPoller: web push", () => {
     const user = userEvent.setup();
     renderPoller("preparing");
 
-    await user.click(
-      await screen.findByRole("button", { name: /Alert me when it's ready/ }),
-    );
+    await enableAlerts(user);
 
-    expect(
-      await screen.findByText(/We'll alert you the moment it's ready/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("On")).toBeInTheDocument();
     expect(subscribeToPush).toHaveBeenCalled();
     expect(savePushSubscription).not.toHaveBeenCalled();
   });
@@ -519,12 +649,8 @@ describe("OrderStatusPoller: web push", () => {
     const user = userEvent.setup();
     renderPoller("preparing");
 
-    await user.click(
-      await screen.findByRole("button", { name: /Alert me when it's ready/ }),
-    );
+    await enableAlerts(user);
 
-    expect(
-      await screen.findByText(/We'll alert you the moment it's ready/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("On")).toBeInTheDocument();
   });
 });

@@ -10,8 +10,9 @@ order with `payment_status` still `"pending"` is redirected to `../pay`
 instead of rendering here (that page owns the actual QR/link/image checkout
 UI; this page can only see `"pending"` via a stale bookmark from before
 `../pay` existed). Polls status and payment state, shows a claimed/confirmed
-pay panel once a payment-required order is past that gate, offers a "Get
-notified on Telegram" connect button while the order is still waiting, and
+pay panel once a payment-required order is past that gate, offers one "Alert
+me" pill (opening a sheet with browser and Telegram rows) while the order is
+still waiting, and
 surfaces a loyalty "earn a stamp" link once the order completes.
 
 ## Contents
@@ -49,7 +50,7 @@ surfaces a loyalty "earn a stamp" link once the order completes.
   server component, same shape as `EarnLink`): mints a single-order-scoped
   connect token from merqo (`mintCustomerConnectToken`,
   `@/lib/merqo/customer-notify`, `notify_ref` `` `qkit:${orderId}` ``) and
-  renders the shared `CustomerTelegramConnect` (`@merqo/ui`) deep-link button plus a one-line disclosure preview — merqo's
+  renders the Telegram row of the alert sheet (a server-rendered element passed as a prop of the client poller): a title plus the shared `CustomerTelegramConnect` deep-link button (which also rejects non-https/tg links) and a one-line disclosure preview — merqo's
   own connect flow holds the actual consent copy, this never restates or
   diverges from it — or `null` on any mint failure (a merqo outage must
   never break this page, same fail-closed rule as `EarnLink`).
@@ -120,7 +121,8 @@ subscription)`: saves the customer's web push subscription for the
   payment. The relative "Placed 3 min ago" line shows only while the order is live;
   a finished order's header stamp already gives the placed time.
 - `order-status-copy.ts` — the status headlines and details, and the stale-connection notice.
-- `order-status-parts.tsx` — `StageTrack`, `StatusHeadline`, `WaitEstimate` and `ReadyAlerts`, the poller's presentational pieces.
+- `order-status-parts.tsx` — `StageTrack`, `StatusHeadline` and `WaitEstimate`, the poller's presentational pieces.
+- `alert-sheet.tsx` — `AlertSheet`: the one "Alert me" pill and the bottom sheet it opens (This browser row, the server-built Telegram row passed as `telegramRow`, a "How alerts work · Privacy Policy" footer). The pill reads "Alerts on" once a channel is on, or "Sound only" (no check) when the browser blocked notifications but the chime is armed. The "How alerts work" button carries `aria-expanded` and `aria-controls`. A further channel (email) is one more row beside `telegramRow`.
 - `use-ready-alert.ts` — `useReadyAlert`: popup, vibration, chime and title flash when the order turns ready.
 - `order-status-poller.dom.test.tsx` — RTL tests covering the poll loop,
   status transitions, the ready-state alert/notification/title-flash paths,
@@ -138,7 +140,7 @@ subscription)`: saves the customer's web push subscription for the
   daily rank would be non-positive, `displayOrderNumber` returns the raw
   permanent `order_number`) for a row the vendor is not working on. Such a view
   renders an "This is an older order" block with the placed date and a link to
-  `/order/{boothId}`, and skips the `TelegramConnect` offer. It otherwise
+  `/order/{boothId}`, and skips the Telegram row. It otherwise
   validates
   `boothId`/`orderNumber`/the `?t=` access token, reads the order + booth in
   parallel via the **service client** (customers are unauthenticated; the
@@ -158,18 +160,18 @@ subscription)`: saves the customer's web push subscription for the
   `requires_arrival_confirm` column (now part of the same booth read) as a
   `requiresArrivalConfirm` prop, telling `OrderStatusPoller` which of the two
   reasons a `'pending'` order can show apart, and renders the ticket
-  header, `OrderStatusPoller`, `TelegramConnect` (gated on
+  header (the number turns status-ready green once ready), `PayPanel` when
+  payment shows, `OrderStatusPoller` (track, headline, wait estimate, the
+  Alert me pill; given `TelegramConnect` as `telegramRow`, gated on
   `!isTerminal(order.status) && order.status !== 'ready'` plus
-  `booth?.vendor_id` — the connect button only makes sense while the order
-  is still waiting), the resolved social links (`SocialLinksRow`,
+  `booth?.vendor_id`, and the pickup QR as `pickupSlot`, which replaces the
+  pill once ready; `pickupScan` makes the poller show a same-size blank placeholder instead when a poll flips to ready before the server slot is the QR), the itemized order, then the resolved social links as the
+  last block of the ticket (`SocialLinksRow`,
   `@/components`, booth override else the vendor's shared default from
   `merqo.vendor_profile` via `getOrCreateVendorProfile` —
   `@/lib/merqo/vendor-profile` — degrading to booth-only links on any RPC
   error rather than breaking the page for a customer holding a valid, paid
-  order link) pulled up next to the status/ETA block rather than the
-  footer (a customer watches this page idle for several minutes; the
-  engagement content belongs near what they're already looking at), `PayPanel`,
-  the itemized order, then — only once `order.status === "completed"` (a
+  order link), then — only once `order.status === "completed"` (a
   mid-task feedback request is both more annoying and lower-quality than
   the same ask post-completion) — `FeedbackForm`, `EarnLink`, and a
   reorder/"order again" link. The big order-number heading is
@@ -188,7 +190,7 @@ subscription)`: saves the customer's web push subscription for the
   `order.status === "ready"` and that column is on, a `react-qr-code` QR
   encoding this same page's own URL renders after the itemized order
   ("Show this at the pickup counter to collect") — a vendor opts a booth
-  into this via the "Self-checkout pickup" switch on that booth's edit page, and a
+  into this via the "Self-checkout pickup" switch (with it off, the same slot shows a "Show your number N at the counter" line so the ticket does not jump at ready) on that booth's edit page, and a
   staff kiosk scans it into `../pickup`'s `confirmCollection`. The QR's
   origin comes from the request's own `host`/`x-forwarded-host` header
   (`resolveOrigin`), not an env var — `booth-qr-poster.tsx`'s design doc

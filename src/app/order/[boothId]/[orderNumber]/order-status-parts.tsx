@@ -1,8 +1,7 @@
 "use client";
 
-import { Button, cn } from "@merqo/ui/primitives";
+import { cn } from "@merqo/ui/primitives";
 import {
-  Bell,
   BellRing,
   Check,
   ChefHat,
@@ -11,7 +10,6 @@ import {
   WifiOff,
 } from "lucide-react";
 
-import { isNotifySupported } from "@/lib/order-alerts";
 import { staleNotice } from "./order-status-copy";
 import {
   estimateRangeLabel,
@@ -89,7 +87,7 @@ export function StageTrack({ status }: { status: OrderStatus }) {
             </span>
             <span
               className={cn(
-                "text-xs leading-tight",
+                "text-[13px] leading-tight",
                 isCurrent ? "font-bold text-foreground" : "font-medium",
                 !reached && "text-muted-foreground",
               )}
@@ -120,57 +118,13 @@ export function WaitEstimate({
   const timed = wait.seconds !== null;
   return (
     <div className="flex items-baseline justify-center gap-2 rounded-xl bg-primary/[0.06] px-5 py-3">
-      {timed && <span className="text-sm text-muted-foreground">About</span>}
+      {timed && <span className="text-base text-muted-foreground">About</span>}
       <span className="font-display text-2xl font-bold text-primary">
         {wait.seconds !== null
           ? estimateRangeLabel(wait.seconds)
           : queuePositionLabel(wait.ordersAhead)}
       </span>
     </div>
-  );
-}
-
-// The offer to be told when the order is ready, then the confirmation that it
-// is armed. Offered even where notifications are not supported (iOS Safari),
-// because the tap is also what unlocks sound; hidden once armed or once
-// permission is already granted, and moot once the order is ready or done.
-export function ReadyAlerts({
-  waiting,
-  armed,
-  permission,
-  requesting,
-  onEnable,
-}: {
-  waiting: boolean;
-  armed: boolean;
-  permission: NotificationPermission | null;
-  requesting: boolean;
-  onEnable: () => void;
-}) {
-  if (!waiting) return null;
-  const granted = permission === "granted";
-  if (!armed && !granted)
-    return (
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onEnable}
-        disabled={requesting}
-        className="mx-auto min-h-11 rounded-full border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
-      >
-        <Bell className="size-4" />
-        {requesting ? "Just a sec…" : "Alert me when it's ready"}
-      </Button>
-    );
-  // Be honest about what they'll get: a system popup only where supported.
-  const notifyWorks = isNotifySupported() && granted;
-  return (
-    <p className="flex items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground">
-      <BellRing className="size-3.5 text-primary" />
-      {notifyWorks
-        ? "We'll alert you the moment it's ready"
-        : "We'll chime the moment it's ready (keep this tab open)"}
-    </p>
   );
 }
 
@@ -184,9 +138,7 @@ export function StatusHeadline({
   copy,
   misses,
   lastCheckedAt,
-  displayNumber,
 }: {
-  displayNumber?: string;
   status: OrderStatus;
   copy: { headline: string; detail: string };
   misses: number;
@@ -194,7 +146,8 @@ export function StatusHeadline({
 }) {
   const ready = status === "ready";
   // Ready takes over the block: it is the moment the whole page exists for,
-  // so it is the one state drawn in its own colour and at full size.
+  // so it is the one state drawn in its own colour (the number above turns
+  // the same green).
   return (
     <div
       className={cn(
@@ -203,11 +156,6 @@ export function StatusHeadline({
           "fade-rise rounded-2xl border-2 border-status-ready bg-status-ready/10 px-4 py-5",
       )}
     >
-      {ready && displayNumber && (
-        <p className="font-mono text-7xl leading-none font-bold text-status-ready">
-          #{displayNumber}
-        </p>
-      )}
       {/* Live region: the status text is always mounted and only its text
         changes on poll, so a screen reader announces the transition (e.g.
         "It's ready") without a visual cue (SC 4.1.3). */}
@@ -223,7 +171,7 @@ export function StatusHeadline({
       </p>
       <p
         className={cn(
-          "text-sm text-balance",
+          "text-base text-balance",
           ready ? "font-medium text-foreground" : "text-muted-foreground",
         )}
       >
@@ -232,7 +180,7 @@ export function StatusHeadline({
       {misses >= STALE_AFTER_MISSES && !isTerminal(status) && (
         <p
           role="status"
-          className="mx-auto flex w-fit items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3 py-1.5 text-sm font-medium text-warning"
+          className="mx-auto flex w-fit items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3 py-1.5 text-[13px] font-medium text-warning"
         >
           <WifiOff className="size-4" aria-hidden="true" />
           {staleNotice(lastCheckedAt)}
