@@ -81,7 +81,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Email when ready" },
     {
       type: "paragraph",
-      text: "At checkout a customer can tick Email me when my order is ready and type an address. When you mark the order ready they get one email naming your booth and the order number, with a link to their order page. The address is used only for that notice and is deleted once it is sent, or when the order is completed or cancelled. It is on every plan and needs no setup from you. Walk-up orders have no checkout, so they never get an email.",
+      text: "After ordering, a customer can add an email address on their order page to be emailed when the order is ready. Checkout itself only asks for a name. When you mark the order ready they get one email naming your booth and the order number, with a link to their order page. The address is used only for that notice and is deleted once it is sent, or when the order is completed or cancelled. It is on every plan and needs no setup from you. Walk-up orders have no checkout, so they never get an email.",
     },
 
     { type: "heading", level: 2, text: "Show the queue on a screen" },

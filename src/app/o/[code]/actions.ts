@@ -15,7 +15,6 @@ import { logEvent } from "@/app/actions/events";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { discountCodeInputSchema, discountErrorMessage } from "@/lib/discount";
 import { notifyVendorTelegram } from "./notify";
-import { storeReadyEmail } from "./ready-email";
 
 type Result = ActionResult<{
   orderNumber: string | null;
@@ -139,11 +138,6 @@ export async function placeOrder(
   // it can't fail a placed order.
   await logEvent("order_placed", { boothId: out.data.booth_id });
   await releaseHold(supabase, out.data.booth_id, holdSession);
-  await storeReadyEmail(parsed.data, {
-    boothId: out.data.booth_id,
-    orderNumber: out.data.order_number,
-    accessToken: out.data.access_token,
-  });
 
   if (out.data.order_number) {
     await notifyVendorTelegram(out.data.booth_id, out.data.order_number);

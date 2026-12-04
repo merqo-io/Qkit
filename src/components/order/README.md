@@ -56,16 +56,14 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   Success then
   clears the cart, stashes an `addRecentOrder` entry, and navigates to the
   order-status page (or, for a payment-required order, to `../pay`; that
-  entry has the access token but no order number yet). The phone field is a genuinely optional convenience
-  (cross-kit customer identity, migration `0075`), never required to
-  submit, passed through `placeOrder`'s `customerPhone` input. Between the
-  fields and the submit button the sheet renders `@merqo/ui`'s
-  `DataCollectionNotice`. Under the sheet's Total, a `paysInPerson` prop (the
+  entry has the access token but no order number yet). The name is saved on the device after a successful
+  submit. Checkout sends no phone (the server field stays optional for other
+  paths) and no email; the ready email is offered on the order status page.
+  Between the name field and the submit button the sheet renders one muted
+  line stating the purpose. Under the sheet's Total, a `paysInPerson` prop (the
   booth takes no payment through QKit) adds "Pay at the counter when you
-  collect." for a basket that costs anything. Before that notice comes
-  `DataCollectionNotice` ("We use your name, and your phone number if you give one, to identify your
-  order and send you order updates. See our Privacy Policy.", linking to
-  `/legal/privacy`), the PDPA notification at the point of collection. Display
+  collect." for a basket that costs anything. That line ("We use your name to call out your
+  order. See our Privacy Policy.", linking to `/legal/privacy`) is the PDPA notification at the point of collection. Display
   only: no consent is recorded, and no SMS, voice or fax marketing exists, so
   the Do Not Call Registry does not apply. Menu items
   render grouped under `menuCategories` (`@/lib/menu-sections`'s
@@ -175,8 +173,9 @@ are what stash the reorder handoff `OrderForm` reads on mount.
 - `basket-limits.tsx`: the low-stock and per-order limit notices above the menu.
 - `order-menu.tsx`: the grouped (section nav) or flat menu list.
 - `cart-summary.tsx`: the collapsible "Your order" ticket.
-- `checkout-sheet.tsx`: the bottom sheet with the order summary, an unticked "Email me when my order is ready" checkbox that reveals an email field, name and
-  phone fields and the Place order button.
+- `checkout-sheet.tsx`: the bottom sheet with the order summary, the "Your name" field (prefilled from `@/lib/customer-name-storage`
+  on a return visit), one privacy line and the Place order button. It asks for
+  nothing else: no phone and no email.
 - `powered-by-merqo.tsx`: the small "Powered by merqo" link to merqo.io shown
   on the customer pages for Free vendors.
 - `powered-by-merqo.dom.test.tsx`: tests the link target.

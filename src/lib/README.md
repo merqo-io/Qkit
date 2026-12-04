@@ -60,6 +60,7 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
 - `min-order-qty.ts` — `validateMinOrderQty`: rejects a menu-item minimum above 20, the item's sold-out limit or the booth's per-order limit before `saveMenuItems` writes.
 - `availability.test.ts` — tests parsing, each block reason and its order of
   precedence, the messages, trimming and items excluded from the booth limit.
+- `customer-name-storage.ts` — `loadCustomerName`/`saveCustomerName`: remembers the checkout name in `localStorage` (`qkit:customer-name`), best-effort for SSR and private mode. `customer-name-storage.test.ts` covers it.
 - `cart-storage.ts` — `saveCart`/`loadCart`/`clearCart`: persists the
   in-progress customer cart to `sessionStorage` (keyed `qkit:cart:{boothId}`)
   as compact `ReorderLine`s, validated on read via `isValidLine`; best-effort
@@ -319,7 +320,7 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   pending/payment-status matrix.
 - `push/` — order-ready web push: subscription schema and push-host
   allowlist, the server-side sender, and the browser subscribe helper.
-- `email/` — order-ready email: `resend.ts` (`sendEmail`, a fetch call to Resend that never throws and skips when `RESEND_API_KEY` or `RESEND_FROM` is unset) and `order-ready.ts` (`buildOrderReadyEmail`, `escapeHtml`, `sendOrderReadyEmail`, which claims the opted-in address by deleting it and sends once); see its own README.
+- `email/` — order-ready email: `resend.ts` (`sendEmail`, `readyEmailAvailable`, a fetch call to Resend that never throws and skips when `RESEND_API_KEY` or `RESEND_FROM` is unset) and `order-ready.ts` (`buildOrderReadyEmail`, `escapeHtml`, `sendOrderReadyEmail`, which claims the opted-in address by deleting it and sends once); see its own README.
 - `loopkit/` — `earn-offer.ts`: `getEarnOffer`, the service-role RPC behind the order page's "Earn a stamp" link.
 - `paykit/` — server-only HTTP client for PayKit's `/api/v1/*` checkout API
   (vendor config upsert + full read-back, checkout create/claim/unclaim/

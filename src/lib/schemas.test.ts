@@ -7,7 +7,7 @@ import {
   boothFormSchema,
   boardSettingsPatchSchema,
   placeOrderSchema,
-  readyEmailFor,
+  readyEmailSchema,
   checkoutFormSchema,
   orderStatusSchema,
   sanitizeOptionGroups,
@@ -904,49 +904,21 @@ describe("resolveSocialLinks", () => {
   });
 });
 
-describe("ready email opt-in", () => {
-  it("returns the address only when ticked and valid", () => {
-    expect(readyEmailFor({ customerEmail: "a@b.co", emailOptIn: true })).toBe(
-      "a@b.co",
+describe("ready email schema", () => {
+  it("accepts a valid address and rejects junk or overlong input", () => {
+    expect(readyEmailSchema.safeParse("a@b.co").success).toBe(true);
+    expect(readyEmailSchema.safeParse("nope").success).toBe(false);
+    expect(readyEmailSchema.safeParse(`${"a".repeat(250)}@b.co`).success).toBe(
+      false,
     );
-    expect(
-      readyEmailFor({ customerEmail: "a@b.co", emailOptIn: false }),
-    ).toBeNull();
-    expect(readyEmailFor({ customerEmail: "a@b.co" })).toBeNull();
-    expect(
-      readyEmailFor({ customerEmail: "nope", emailOptIn: true }),
-    ).toBeNull();
-    expect(readyEmailFor({ emailOptIn: true })).toBeNull();
   });
 
-  it("requires a valid address on the checkout form once ticked", () => {
-    const base = { customerName: "Ada" };
-    expect(
-      checkoutFormSchema.safeParse({ ...base, emailOptIn: true }).success,
-    ).toBe(false);
-    expect(
-      checkoutFormSchema.safeParse({
-        ...base,
-        emailOptIn: true,
-        customerEmail: "bad",
-      }).success,
-    ).toBe(false);
-    expect(
-      checkoutFormSchema.safeParse({
-        ...base,
-        emailOptIn: true,
-        customerEmail: "a@b.co",
-      }).success,
-    ).toBe(true);
-  });
-
-  it("ignores a junk address while the box is unticked", () => {
-    expect(
-      checkoutFormSchema.safeParse({
-        customerName: "Ada",
-        customerEmail: "bad",
-        emailOptIn: false,
-      }).success,
-    ).toBe(true);
+  it("asks the checkout form for the name only", () => {
+    expect(checkoutFormSchema.safeParse({ customerName: "Ada" }).success).toBe(
+      true,
+    );
+    expect(checkoutFormSchema.safeParse({ customerName: "" }).success).toBe(
+      false,
+    );
   });
 });

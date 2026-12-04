@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { placeOrder } from "@/app/o/[code]/actions";
 import type { PlaceOrderInput } from "@/lib/schemas";
 import { clearCart } from "@/lib/cart-storage";
+import { saveCustomerName } from "@/lib/customer-name-storage";
 import {
   loadPendingOrder,
   savePendingOrder,
@@ -140,10 +141,6 @@ export function useOrderSubmission({
 
     const input: PlaceOrderInput = {
       customerName: formData.customerName,
-      customerPhone: formData.customerPhone,
-      ...(formData.emailOptIn
-        ? { customerEmail: formData.customerEmail, emailOptIn: true }
-        : {}),
       items: cartItems,
       ...(discountCode ? { discountCode } : {}),
     };
@@ -202,6 +199,7 @@ export function useOrderSubmission({
     // Order placed — the persisted cart has served its purpose; drop it so
     // returning to this booth starts fresh rather than restoring a placed cart.
     clearCart(boothId);
+    saveCustomerName(formData.customerName);
 
     // Remember on-device so the customer can find this order again after
     // closing the tab (no server-side customer identity exists). The compact
