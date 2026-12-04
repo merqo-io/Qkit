@@ -16,7 +16,7 @@ export function OrderMenu({ sections, menuItems, renderItemCard }: Props) {
     <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-6">
       <nav
         aria-label="Menu sections"
-        className="sticky top-0 z-10 -mx-5 flex gap-2 overflow-x-auto bg-background px-5 py-2 text-sm md:top-4 md:mx-0 md:max-h-[calc(100dvh-2rem)] md:w-40 md:shrink-0 md:flex-col md:gap-1.5 md:self-start md:overflow-x-visible md:overflow-y-auto md:bg-transparent md:p-0"
+        className="sticky top-0 z-10 -mx-5 flex gap-2 overflow-x-auto bg-background px-5 py-2 text-base md:top-4 md:mx-0 md:max-h-[calc(100dvh-2rem)] md:w-40 md:shrink-0 md:flex-col md:gap-1.5 md:self-start md:overflow-x-visible md:overflow-y-auto md:bg-transparent md:p-0"
       >
         {sections.map((s) => {
           const thumb = s.items.find((it) => it.image_url)?.image_url;
@@ -51,7 +51,7 @@ export function OrderMenu({ sections, menuItems, renderItemCard }: Props) {
             id={`section-${s.id}`}
             className="scroll-mt-20 md:scroll-mt-4"
           >
-            <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               {s.label}
             </h2>
             <div className="space-y-2.5">{s.items.map(renderItemCard)}</div>
@@ -61,7 +61,7 @@ export function OrderMenu({ sections, menuItems, renderItemCard }: Props) {
     </div>
   ) : (
     <section>
-      <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+      <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         Menu
       </h2>
       <div className="space-y-2.5">{menuItems.map(renderItemCard)}</div>
