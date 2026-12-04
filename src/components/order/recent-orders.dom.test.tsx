@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { RecentOrder } from "@/lib/recent-orders";
 
-const { read } = vi.hoisted(() => ({ read: vi.fn() }));
+const { read, goToPay } = vi.hoisted(() => ({
+  read: vi.fn(),
+  goToPay: vi.fn(),
+}));
+vi.mock("@/lib/go-to-pay", () => ({ goToPay }));
 vi.mock("@/lib/recent-orders", () => ({ getRecentOrdersForBooth: read }));
 import { RecentOrders } from "./recent-orders";
 const orders: RecentOrder[] = Array.from({ length: 5 }, (_, index) => ({
@@ -82,6 +86,20 @@ describe("recent customer orders", () => {
     expect(
       screen.getByRole("link", { name: /New order for Ada/ }),
     ).toHaveAttribute("href", "/order/booth-a/pay?t=pay-token");
+  });
+  it("opens the pay step with one hard navigation", () => {
+    read.mockReturnValue([
+      {
+        boothId: "booth-a",
+        customerName: "Ada",
+        token: "pay-token",
+        placedAt: Date.now(),
+      },
+    ]);
+    render(<RecentOrders boothId="booth-a" />);
+    fireEvent.click(screen.getByRole("link", { name: /New order for Ada/ }));
+    expect(goToPay).toHaveBeenCalledTimes(1);
+    expect(goToPay).toHaveBeenCalledWith("booth-a", "pay-token");
   });
   it("links a paid order to its status page once it has its number", () => {
     read.mockReturnValue([

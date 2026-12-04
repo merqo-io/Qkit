@@ -110,7 +110,8 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   a collapsed-then-"Show all" list of `Link`s to each past order's status
   page. An entry with no order number yet (a payment-required order) reads
   "New order" and links to `/order/{boothId}/pay?t=…`, which sends a numbered
-  order on to its status page and says when an unpaid one has expired.
+  order on to its status page and says when an unpaid one has expired. That
+  link opens through `goToPay` (hard navigation), like `OrderForm`'s redirect.
 - `menu-item-card.tsx` — `MenuItemCard`: one item on the customer's menu
   (photo only when the item has one, name, price, allergens, stock note) with
   "Add" then a stepper for a plain item, or the customizer button and an "N in

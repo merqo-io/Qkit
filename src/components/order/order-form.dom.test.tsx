@@ -13,15 +13,23 @@ import { webcrypto } from "node:crypto";
 import { OrderForm } from "./order-form";
 import type { MenuItem, SelectedOption } from "@/lib/types";
 
-const { placeOrder, addRecentOrder, push, holdCart, readAvailability } =
-  vi.hoisted(() => ({
-    placeOrder: vi.fn(),
-    addRecentOrder: vi.fn(),
-    push: vi.fn(),
-    holdCart: vi.fn(),
-    readAvailability: vi.fn(),
-  }));
+const {
+  placeOrder,
+  addRecentOrder,
+  push,
+  goToPay,
+  holdCart,
+  readAvailability,
+} = vi.hoisted(() => ({
+  placeOrder: vi.fn(),
+  addRecentOrder: vi.fn(),
+  push: vi.fn(),
+  goToPay: vi.fn(),
+  holdCart: vi.fn(),
+  readAvailability: vi.fn(),
+}));
 
+vi.mock("@/lib/go-to-pay", () => ({ goToPay }));
 vi.mock("@/app/o/[code]/actions", () => ({ placeOrder }));
 vi.mock("@/app/o/[code]/hold-actions", () => ({ holdCart, readAvailability }));
 vi.mock("@/lib/recent-orders", () => ({ addRecentOrder }));
@@ -411,7 +419,9 @@ describe("OrderForm cart", () => {
       token: "tok42",
       items: [expect.objectContaining({ menuItemId: "kopi", quantity: 1 })],
     });
-    expect(push).toHaveBeenCalledWith("/order/b1/pay?t=tok42");
+    expect(goToPay).toHaveBeenCalledTimes(1);
+    expect(goToPay).toHaveBeenCalledWith("b1", "tok42");
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("seeds the cart from a reorder handoff on mount", async () => {

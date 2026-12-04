@@ -6,7 +6,10 @@ The pay step for an order that has no number yet. `placeOrder`
 (`src/app/o/[code]/actions.ts`) defers assigning `order_number` for any
 payment-required order (see migration 0087), so `OrderForm` redirects here
 (`/order/{boothId}/pay?t={token}`) instead of to the numbered `[orderNumber]/`
-status page when `placeOrder` returns a null `orderNumber`.
+status page when `placeOrder` returns a null `orderNumber`. Every entry to
+this route is a hard navigation (`goToPay` in `src/lib/go-to-pay.ts`): a
+client-side one would render the page twice, because its redirect to PayKit
+is cross-origin, and each render makes a `createCheckout` call.
 
 The customer does not pay on this route. It sends them to a page PayKit
 hosts, where they see the payment code, attach a screenshot and tap "I've

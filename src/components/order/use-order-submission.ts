@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { goToPay } from "@/lib/go-to-pay";
 import { placeOrder } from "@/app/o/[code]/actions";
 import type { PlaceOrderInput } from "@/lib/schemas";
 import { clearCart } from "@/lib/cart-storage";
@@ -228,7 +229,7 @@ export function useOrderSubmission({
         `/order/${result.boothId}/${result.orderNumber}?t=${result.accessToken}`,
       );
     } else {
-      router.push(`/order/${result.boothId}/pay?t=${result.accessToken}`);
+      goToPay(result.boothId, result.accessToken);
     }
     return true;
   }

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { PayPanel } from "./pay-panel";
+import { goToPay } from "@/lib/go-to-pay";
 import { getPaymentStatus } from "./payment-actions";
 
 const { replace, refresh } = vi.hoisted(() => ({
@@ -12,6 +13,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, refresh }),
 }));
 
+vi.mock("@/lib/go-to-pay", () => ({ goToPay: vi.fn() }));
 vi.mock("./payment-actions", () => ({
   unclaimPayment: vi.fn().mockResolvedValue({ success: true }),
   // Poll returns the same status so the effect is a no-op in tests.
@@ -51,7 +53,9 @@ describe("PayPanel", () => {
     await waitFor(() =>
       expect(screen.queryByText(/payment sent/i)).not.toBeInTheDocument(),
     );
-    expect(replace).toHaveBeenCalledWith("/order/b/pay?t=tok");
+    expect(goToPay).toHaveBeenCalledTimes(1);
+    expect(goToPay).toHaveBeenCalledWith("b", "tok");
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("refreshes server-rendered payment instructions when confirmation arrives", async () => {

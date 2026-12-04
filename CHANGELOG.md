@@ -10,6 +10,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `@merqo/ui` 0.73.0: text size runs 50% to 200%, and the Customer screen now starts at 85% (saved sizes are kept); the live board stays at 100%.
 
+### Fixed
+
+- Customer pay step: opening it no longer asks PayKit for the checkout twice, which could send the customer to a pay page whose link had already been replaced.
+
 ### Added
 
 - Customer screen: optional customer first name under each number (Settings > Board display), off by default; only a first word of up to 12 characters ever leaves the server.

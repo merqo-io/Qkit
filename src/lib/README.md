@@ -403,6 +403,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   DELETE/INSERT/UPDATE events into the board's order list. INSERT and UPDATE upsert by id, recovering missed inserts and avoiding replay duplicates.
 - `realtime-orders.test.ts` — tests payload validation (rejecting malformed
   events) and the fold logic for each event type.
+- `go-to-pay.ts` — `goToPay(boothId, token)`: hard navigation to the order pay step so it renders (and calls `createCheckout`) once.
 - `recent-orders.ts` — `getRecentOrders`/`getRecentOrdersForBooth`/
   `addRecentOrder`: customer order history in `localStorage`
   through the shared `readStored`/`writeStored`
