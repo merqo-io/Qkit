@@ -90,6 +90,7 @@ function renderForm(closed = false, menuItems: MenuItem[] = [KOPI, TEH]) {
 beforeEach(() => {
   vi.stubGlobal("crypto", webcrypto);
   vi.clearAllMocks();
+  window.localStorage.clear();
   window.sessionStorage.clear(); // no stale reorder seed leaking between tests
   // Default: the hold call could not be made, so the form keeps showing the
   // stock it was rendered with.
@@ -362,7 +363,6 @@ describe("OrderForm cart", () => {
         "code123",
         {
           customerName: "Ada",
-          customerPhone: "",
           items: [expect.objectContaining({ menuItemId: "kopi", quantity: 1 })],
         },
         expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -400,7 +400,6 @@ describe("OrderForm cart", () => {
         "code123",
         {
           customerName: "Ada",
-          customerPhone: "",
           items: [expect.objectContaining({ menuItemId: "kopi", quantity: 1 })],
         },
         expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -789,7 +788,7 @@ describe("OrderForm cart", () => {
     setItem.mockRestore();
   });
 
-  it("renders the phone field as optional and submits successfully when left blank", async () => {
+  it("asks only for a name: no phone and no email field", async () => {
     const user = userEvent.setup();
     renderForm();
     await user.click(screen.getByRole("button", { name: "Add" }));
@@ -797,9 +796,8 @@ describe("OrderForm cart", () => {
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText("Your name"), "Ada");
 
-    const phoneField = within(dialog).getByLabelText("Phone number (optional)");
-    expect(phoneField).toBeInTheDocument();
-    expect(phoneField).toHaveValue("");
+    expect(within(dialog).queryByLabelText(/phone/i)).toBeNull();
+    expect(within(dialog).queryByLabelText(/email/i)).toBeNull();
 
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
@@ -808,11 +806,36 @@ describe("OrderForm cart", () => {
     await waitFor(() =>
       expect(placeOrder).toHaveBeenCalledWith(
         "code123",
-        expect.objectContaining({ customerName: "Ada", customerPhone: "" }),
+        expect.objectContaining({ customerName: "Ada" }),
         expect.stringMatching(/^[0-9a-f-]{36}$/),
       ),
     );
+    expect(placeOrder.mock.calls[0][1]).not.toHaveProperty("customerPhone");
+    expect(placeOrder.mock.calls[0][1]).not.toHaveProperty("emailOptIn");
     expect(push).toHaveBeenCalledWith("/order/b1/0042?t=tok42");
+  });
+
+  it("remembers the name on this device and prefills it next time", async () => {
+    const user = userEvent.setup();
+    const first = renderForm();
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+    let dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.click(
+      within(dialog).getByRole("button", { name: /Place order/ }),
+    );
+    await waitFor(() => expect(placeOrder).toHaveBeenCalled());
+    expect(window.localStorage.getItem("qkit:customer-name")).toBe("Ada");
+    first.unmount();
+
+    renderForm();
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+    dialog = await screen.findByRole("dialog");
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("Your name")).toHaveValue("Ada"),
+    );
   });
 
   it("tells the customer why their details are collected, with a privacy link, before the submit button", async () => {
@@ -823,9 +846,7 @@ describe("OrderForm cart", () => {
     const dialog = await screen.findByRole("dialog");
 
     expect(
-      within(dialog).getByText(
-        /We use your name, and your phone number if you give one, to identify your order and send you order updates\./,
-      ),
+      within(dialog).getByText(/We use your name to call out your order\./),
     ).toBeInTheDocument();
     const link = within(dialog).getByRole("link", { name: "Privacy Policy" });
     expect(link).toHaveAttribute("href", "/legal/privacy");
@@ -833,33 +854,6 @@ describe("OrderForm cart", () => {
     expect(
       link.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-  });
-
-  it("passes the phone value through to placeOrder when filled", async () => {
-    const user = userEvent.setup();
-    renderForm();
-    await user.click(screen.getByRole("button", { name: "Add" }));
-    await user.click(screen.getByRole("button", { name: /Continue/ }));
-    const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
-    await user.type(
-      within(dialog).getByLabelText("Phone number (optional)"),
-      "+6591234567",
-    );
-    await user.click(
-      within(dialog).getByRole("button", { name: /Place order/ }),
-    );
-
-    await waitFor(() =>
-      expect(placeOrder).toHaveBeenCalledWith(
-        "code123",
-        expect.objectContaining({
-          customerName: "Ada",
-          customerPhone: "+6591234567",
-        }),
-        expect.stringMatching(/^[0-9a-f-]{36}$/),
-      ),
-    );
   });
 
   it("blocks submit and shows an error when the name is left blank", async () => {
