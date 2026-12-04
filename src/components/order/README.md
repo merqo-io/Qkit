@@ -185,8 +185,10 @@ are what stash the reorder handoff `OrderForm` reads on mount.
   the saved pending attempt that lets a lost response be recovered, and the
   recent-orders write and redirect. A synchronous in-flight guard drops a
   second tap, and the attempt key lives in a ref so storage failures can't
-  mint a second key. A `pageshow` reset clears the spinner when Back restores
-  the page from bfcache after the pay hand-off.
+  mint a second key. A `pageshow` reset turns a page that Back restores
+  from bfcache after the pay hand-off into a fresh form: it clears the
+  spinner, the in-flight guard and the saved attempt, so the next placement
+  gets a new idempotency key.
 
 `discount-code-field.tsx` is the "Have a code?" row in the checkout sheet. It previews a code through the `checkDiscountCode` action; the code is sent again with the order and re-validated server side, so the previewed total is only a display.
 

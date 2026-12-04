@@ -454,6 +454,18 @@ describe("OrderForm cart", () => {
       );
     });
     await waitFor(() => expect(placeBtn()).toBeEnabled());
+
+    placeOrder.mockResolvedValueOnce({
+      success: true,
+      orderNumber: null,
+      boothId: "b1",
+      accessToken: "tok43",
+    });
+    await user.click(placeBtn());
+    await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(2));
+    const [firstKey, secondKey] = placeOrder.mock.calls.map((c) => c[2]);
+    expect(secondKey).toMatch(/^[0-9a-f-]{36}$/);
+    expect(secondKey).not.toBe(firstKey);
   });
 
   it("seeds the cart from a reorder handoff on mount", async () => {

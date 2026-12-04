@@ -91,6 +91,24 @@ async function prepareOrderAttempt(
   }
 }
 
+// Back from PayKit restores the page from bfcache mid-submit; the placed
+// order is done, so it becomes a fresh form that mints a new idempotency key.
+function useFreshFormOnRestore(boothId: string, reset: () => void) {
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      try {
+        clearPendingOrder(boothId);
+      } catch {
+        // Nothing to clear when storage is unavailable.
+      }
+      reset();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [boothId, reset]);
+}
+
 export function useOrderSubmission({
   code,
   boothId,
@@ -234,14 +252,11 @@ export function useOrderSubmission({
     return true;
   }
 
-  // Back from PayKit can restore this page from bfcache with the spinner on.
-  useEffect(() => {
-    const reset = (e: PageTransitionEvent) => {
-      if (e.persisted) setSubmitting(false);
-    };
-    window.addEventListener("pageshow", reset);
-    return () => window.removeEventListener("pageshow", reset);
-  }, []);
+  useFreshFormOnRestore(boothId, () => {
+    inFlight.current = false;
+    unresolvedSubmit.current = null;
+    setSubmitting(false);
+  });
 
   return { submitting, submitError, onSubmit };
 }
