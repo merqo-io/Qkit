@@ -87,7 +87,7 @@ export function StageTrack({ status }: { status: OrderStatus }) {
             </span>
             <span
               className={cn(
-                "text-xs leading-tight",
+                "text-[13px] leading-tight",
                 isCurrent ? "font-bold text-foreground" : "font-medium",
                 !reached && "text-muted-foreground",
               )}
@@ -118,7 +118,7 @@ export function WaitEstimate({
   const timed = wait.seconds !== null;
   return (
     <div className="flex items-baseline justify-center gap-2 rounded-xl bg-primary/[0.06] px-5 py-3">
-      {timed && <span className="text-sm text-muted-foreground">About</span>}
+      {timed && <span className="text-base text-muted-foreground">About</span>}
       <span className="font-display text-2xl font-bold text-primary">
         {wait.seconds !== null
           ? estimateRangeLabel(wait.seconds)
@@ -171,7 +171,7 @@ export function StatusHeadline({
       </p>
       <p
         className={cn(
-          "text-sm text-balance",
+          "text-base text-balance",
           ready ? "font-medium text-foreground" : "text-muted-foreground",
         )}
       >
@@ -180,7 +180,7 @@ export function StatusHeadline({
       {misses >= STALE_AFTER_MISSES && !isTerminal(status) && (
         <p
           role="status"
-          className="mx-auto flex w-fit items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3 py-1.5 text-sm font-medium text-warning"
+          className="mx-auto flex w-fit items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3 py-1.5 text-[13px] font-medium text-warning"
         >
           <WifiOff className="size-4" aria-hidden="true" />
           {staleNotice(lastCheckedAt)}

@@ -88,13 +88,13 @@ export function AlertSheet({
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1 text-left">
-              <p className="text-sm font-medium">{ALERT_COPY.browserTitle}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-base font-medium">{ALERT_COPY.browserTitle}</p>
+              <p className="text-[13px] text-muted-foreground">
                 {browserHint(permission, popupWorks)}
               </p>
             </div>
             {browserOn ? (
-              <span className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary">
+              <span className="inline-flex min-h-11 items-center gap-1.5 text-base font-medium text-primary">
                 <Check className="size-4" aria-hidden="true" />
                 {ALERT_COPY.browserOn}
               </span>
@@ -114,7 +114,7 @@ export function AlertSheet({
           {telegramRow}
         </div>
 
-        <div className="space-y-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-xs text-muted-foreground">
+        <div className="space-y-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-[13px] text-muted-foreground">
           <p className="flex items-center justify-center">
             <button
               type="button"

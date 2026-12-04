@@ -27,12 +27,12 @@ export async function TelegramConnect({
   if (!connect?.deep_link) return null;
 
   return (
-    <div className="space-y-1 rounded-xl border border-border bg-background p-3">
+    <div className="space-y-1 rounded-xl border border-border bg-background p-3 [&_a]:text-base [&_p]:text-[13px]">
       <div className="flex items-center gap-3">
         <Send className="size-5 shrink-0 text-primary" aria-hidden="true" />
         <div className="min-w-0 flex-1 text-left">
-          <p className="text-sm font-medium">{ALERT_COPY.telegramTitle}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-base font-medium">{ALERT_COPY.telegramTitle}</p>
+          <p className="text-[13px] text-muted-foreground">
             {ALERT_COPY.telegramHint}
           </p>
         </div>
