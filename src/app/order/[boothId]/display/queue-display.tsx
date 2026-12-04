@@ -105,6 +105,19 @@ export function QueueDisplay({
   const [controlsVisible, setControlsVisible] = useState(true);
   const [qrOpen, setQrOpen] = useState(false);
   const qrOpenRef = useRef(false);
+  // Every order number this screen has ever seen. Only grows, so a number
+  // that drops off and comes back is not mistaken for a new order.
+  const seenRef = useRef(new Set(initialOrders.map((o) => o.orderNumber)));
+  // Bumped on each open. A poll that began under an older value, or before the
+  // overlay opened, says nothing about orders placed after it opened.
+  const openGenRef = useRef(0);
+  // The first poll that began after opening only sets the baseline (it may
+  // contain orders that arrived between the last poll and the open); only a
+  // later poll can dismiss.
+  const armedRef = useRef(false);
+  const showQrButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
   // When each currently-ready order first became ready. State, not a ref —
   // render must stay pure (no reading refs or calling Date.now() there), so
   // both this and nowMs below are only ever written from effects/handlers.
@@ -139,15 +152,40 @@ export function QueueDisplay({
   useEffect(() => {
     const open = readQrOpen(boothId);
     qrOpenRef.current = open;
+    if (open) {
+      openGenRef.current += 1;
+      armedRef.current = false;
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- storage is only readable after mount
     setQrOpen(open);
   }, [boothId]);
 
   function setQrVisible(open: boolean) {
     qrOpenRef.current = open;
+    armedRef.current = false;
+    if (open) openGenRef.current += 1;
     setQrOpen(open);
     writeQrOpen(boothId, open);
   }
+
+  useEffect(() => {
+    if (qrOpen) closeButtonRef.current?.focus();
+    else if (wasOpenRef.current) showQrButtonRef.current?.focus();
+    wasOpenRef.current = qrOpen;
+  }, [qrOpen]);
+
+  useEffect(() => {
+    if (!qrOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      qrOpenRef.current = false;
+      armedRef.current = false;
+      setQrOpen(false);
+      writeQrOpen(boothId, false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [qrOpen, boothId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock is only readable after mount
@@ -157,6 +195,8 @@ export function QueueDisplay({
   }, []);
 
   async function tick() {
+    const startedGen = openGenRef.current;
+    const startedOpen = qrOpenRef.current;
     // A transient read failure keeps showing the last good state.
     const next = await getBoothQueueDisplay(boothId);
     if (!next) return;
@@ -165,8 +205,15 @@ export function QueueDisplay({
     const newlyReady = next.filter(
       (o) => o.status === "ready" && prev.get(o.orderNumber) !== "ready",
     );
-    const hasNewOrder = next.some((o) => !prev.has(o.orderNumber));
-    if (hasNewOrder && qrOpenRef.current) setQrVisible(false);
+    const sinceOpen =
+      startedOpen && qrOpenRef.current && startedGen === openGenRef.current;
+    if (sinceOpen) {
+      if (!armedRef.current) armedRef.current = true;
+      else if (next.some((o) => !seenRef.current.has(o.orderNumber))) {
+        setQrVisible(false);
+      }
+    }
+    for (const o of next) seenRef.current.add(o.orderNumber);
     prevStatusRef.current = new Map(next.map((o) => [o.orderNumber, o.status]));
 
     const nextReadyIds = new Set(
@@ -209,162 +256,171 @@ export function QueueDisplay({
 
   return (
     <div className="dark flex h-screen flex-col overflow-hidden bg-background px-8 pt-8 text-foreground sm:px-12">
-      <header className="flex shrink-0 items-center justify-between gap-4">
-        <h1 className="font-display text-3xl font-semibold sm:text-4xl">
-          {boothName}
-        </h1>
-        <div
-          data-controls-visible={controlsVisible}
-          className={cn(
-            "flex shrink-0 items-center gap-3 motion-safe:transition-opacity motion-safe:duration-500",
-            controlsVisible ? "opacity-100" : "opacity-0",
-          )}
-        >
-          <ScreenSizeControl storageKey="qkit:scale:display" />
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setQrVisible(true)}
-            className="min-h-11 shrink-0 text-muted-foreground"
+      <div inert={qrOpen} className="flex min-h-0 flex-1 flex-col">
+        <header className="flex shrink-0 items-center justify-between gap-4">
+          <h1 className="font-display text-3xl font-semibold sm:text-4xl">
+            {boothName}
+          </h1>
+          <div
+            data-controls-visible={controlsVisible}
+            className={cn(
+              "flex shrink-0 items-center gap-3 motion-safe:transition-opacity motion-safe:duration-500",
+              controlsVisible ? "opacity-100" : "opacity-0",
+            )}
           >
-            <QrCode className="size-4" />
-            Show QR
-          </Button>
-          {!soundEnabled && (
+            <ScreenSizeControl storageKey="qkit:scale:display" />
             <Button
+              ref={showQrButtonRef}
               type="button"
               variant="outline"
-              onClick={() => {
-                unlockAudio();
-                setSoundEnabled(true);
-              }}
+              onClick={() => setQrVisible(true)}
               className="min-h-11 shrink-0 text-muted-foreground"
             >
-              <Volume2 className="size-4" />
-              Enable sound
+              <QrCode className="size-4" />
+              Show QR
             </Button>
-          )}
-        </div>
-      </header>
-
-      <div className="perforation my-6 shrink-0" />
-
-      {nothingYet ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center text-center">
-          <p className="font-display text-4xl font-semibold sm:text-5xl 2xl:text-6xl">
-            Orders will appear here
-          </p>
-        </div>
-      ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 max-sm:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[1fr_2fr] sm:gap-0">
-          <section className="flex min-h-0 flex-col">
-            <h2 className="mb-4 shrink-0 text-2xl font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:text-4xl 2xl:text-5xl">
-              Preparing
-            </h2>
-            {preparing.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center text-center">
-                <p className="text-2xl text-muted-foreground sm:text-3xl">
-                  None yet
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="flex min-h-0 max-sm:flex-1 flex-wrap content-start gap-4 overflow-y-auto sm:overflow-hidden">
-                  {visiblePreparing.map((o) => {
-                    const { lead, last } = splitTrailingDigit(o.displayNumber);
-                    return (
-                      <div
-                        key={o.orderNumber}
-                        data-tile="preparing"
-                        className="flex min-h-24 min-w-24 max-w-36 flex-col items-center justify-center rounded-2xl border border-border bg-card px-3 py-2 sm:min-h-28 sm:min-w-28"
-                      >
-                        <span className="font-mono text-3xl font-bold sm:text-4xl">
-                          {lead}
-                          {/* Emphasized: a physical pickup-shelf-slot system
-                              (bubble-tea-chain style) keys off this digit. */}
-                          <span className="underline decoration-4 underline-offset-4">
-                            {last}
-                          </span>
-                        </span>
-                        <TileName name={o.displayName} />
-                      </div>
-                    );
-                  })}
-                </div>
-                {hiddenPreparingCount > 0 && (
-                  <p className="mt-3 shrink-0 border-t border-dashed border-border pt-2 text-sm text-muted-foreground">
-                    +{hiddenPreparingCount} more preparing
-                  </p>
-                )}
-              </>
+            {!soundEnabled && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  unlockAudio();
+                  setSoundEnabled(true);
+                }}
+                className="min-h-11 shrink-0 text-muted-foreground"
+              >
+                <Volume2 className="size-4" />
+                Enable sound
+              </Button>
             )}
-          </section>
+          </div>
+        </header>
 
-          <section className="flex min-h-0 flex-col sm:border-l sm:border-dashed sm:border-border sm:pl-8">
-            <h2 className="mb-4 shrink-0 text-2xl font-semibold uppercase tracking-[0.14em] text-primary sm:text-4xl 2xl:text-5xl">
-              Ready for pickup
-            </h2>
-            {ready.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center text-center">
-                <p className="text-2xl text-muted-foreground sm:text-3xl">
-                  None yet
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="flex min-h-0 max-sm:flex-1 flex-wrap content-start gap-6 overflow-y-auto sm:overflow-hidden">
-                  {visibleReady.map((o) => {
-                    const age = ageMs(o.orderNumber);
-                    const fresh = age < FRESH_MS;
-                    const flashing = age < FLASH_MS;
-                    const { lead, last } = splitTrailingDigit(o.displayNumber);
-                    return (
-                      <div
-                        key={o.orderNumber}
-                        data-tile="ready"
-                        className={cn(
-                          "flex min-h-32 min-w-32 max-w-56 flex-col items-center justify-center rounded-2xl border-[3px] border-primary px-4 py-2 transition-colors duration-700 sm:min-h-40 sm:min-w-40",
-                          fresh
-                            ? "bg-primary text-primary-foreground shadow-lg"
-                            : "bg-primary/10 text-primary",
-                          flashing && "fade-rise -rotate-3",
-                        )}
-                      >
-                        <span className="font-mono text-5xl font-bold sm:text-6xl">
-                          {lead}
-                          {/* Emphasized: a physical pickup-shelf-slot system
-                              (bubble-tea-chain style) keys off this digit. */}
-                          <span className="underline decoration-4 underline-offset-4">
-                            {last}
-                          </span>
-                        </span>
-                        <TileName name={o.displayName} />
-                      </div>
-                    );
-                  })}
-                </div>
-                {hiddenReadyCount > 0 && (
-                  <p className="mt-3 shrink-0 border-t border-dashed border-border pt-2 text-sm text-muted-foreground">
-                    +{hiddenReadyCount} more ready
+        <div className="perforation my-6 shrink-0" />
+
+        {nothingYet ? (
+          <div className="flex min-h-0 flex-1 items-center justify-center text-center">
+            <p className="font-display text-4xl font-semibold sm:text-5xl 2xl:text-6xl">
+              Orders will appear here
+            </p>
+          </div>
+        ) : (
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 max-sm:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[1fr_2fr] sm:gap-0">
+            <section className="flex min-h-0 flex-col">
+              <h2 className="mb-4 shrink-0 text-2xl font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:text-4xl 2xl:text-5xl">
+                Preparing
+              </h2>
+              {preparing.length === 0 ? (
+                <div className="flex flex-1 items-center justify-center text-center">
+                  <p className="text-2xl text-muted-foreground sm:text-3xl">
+                    None yet
                   </p>
-                )}
-              </>
-            )}
-          </section>
-        </div>
-      )}
+                </div>
+              ) : (
+                <>
+                  <div className="flex min-h-0 max-sm:flex-1 flex-wrap content-start gap-4 overflow-y-auto sm:overflow-hidden">
+                    {visiblePreparing.map((o) => {
+                      const { lead, last } = splitTrailingDigit(
+                        o.displayNumber,
+                      );
+                      return (
+                        <div
+                          key={o.orderNumber}
+                          data-tile="preparing"
+                          className="flex min-h-24 min-w-24 max-w-36 flex-col items-center justify-center rounded-2xl border border-border bg-card px-3 py-2 sm:min-h-28 sm:min-w-28"
+                        >
+                          <span className="font-mono text-3xl font-bold sm:text-4xl">
+                            {lead}
+                            {/* Emphasized: a physical pickup-shelf-slot system
+                              (bubble-tea-chain style) keys off this digit. */}
+                            <span className="underline decoration-4 underline-offset-4">
+                              {last}
+                            </span>
+                          </span>
+                          <TileName name={o.displayName} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {hiddenPreparingCount > 0 && (
+                    <p className="mt-3 shrink-0 border-t border-dashed border-border pt-2 text-sm text-muted-foreground">
+                      +{hiddenPreparingCount} more preparing
+                    </p>
+                  )}
+                </>
+              )}
+            </section>
 
-      <footer className="shrink-0 border-t border-dashed border-border py-3 text-center text-lg text-muted-foreground sm:text-xl">
-        Number up? Check your phone, then collect.
-      </footer>
+            <section className="flex min-h-0 flex-col sm:border-l sm:border-dashed sm:border-border sm:pl-8">
+              <h2 className="mb-4 shrink-0 text-2xl font-semibold uppercase tracking-[0.14em] text-primary sm:text-4xl 2xl:text-5xl">
+                Ready for pickup
+              </h2>
+              {ready.length === 0 ? (
+                <div className="flex flex-1 items-center justify-center text-center">
+                  <p className="text-2xl text-muted-foreground sm:text-3xl">
+                    None yet
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex min-h-0 max-sm:flex-1 flex-wrap content-start gap-6 overflow-y-auto sm:overflow-hidden">
+                    {visibleReady.map((o) => {
+                      const age = ageMs(o.orderNumber);
+                      const fresh = age < FRESH_MS;
+                      const flashing = age < FLASH_MS;
+                      const { lead, last } = splitTrailingDigit(
+                        o.displayNumber,
+                      );
+                      return (
+                        <div
+                          key={o.orderNumber}
+                          data-tile="ready"
+                          className={cn(
+                            "flex min-h-32 min-w-32 max-w-56 flex-col items-center justify-center rounded-2xl border-[3px] border-primary px-4 py-2 transition-colors duration-700 sm:min-h-40 sm:min-w-40",
+                            fresh
+                              ? "bg-primary text-primary-foreground shadow-lg"
+                              : "bg-primary/10 text-primary",
+                            flashing && "fade-rise -rotate-3",
+                          )}
+                        >
+                          <span className="font-mono text-5xl font-bold sm:text-6xl">
+                            {lead}
+                            {/* Emphasized: a physical pickup-shelf-slot system
+                              (bubble-tea-chain style) keys off this digit. */}
+                            <span className="underline decoration-4 underline-offset-4">
+                              {last}
+                            </span>
+                          </span>
+                          <TileName name={o.displayName} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {hiddenReadyCount > 0 && (
+                    <p className="mt-3 shrink-0 border-t border-dashed border-border pt-2 text-sm text-muted-foreground">
+                      +{hiddenReadyCount} more ready
+                    </p>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+        )}
+
+        <footer className="shrink-0 border-t border-dashed border-border py-3 text-center text-lg text-muted-foreground sm:text-xl">
+          Number up? Check your phone, then collect.
+        </footer>
+      </div>
 
       {qrOpen && (
         <div
           role="dialog"
+          aria-modal="true"
           aria-label="Order from your phone"
           className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-background px-8 text-center"
         >
           <Button
+            ref={closeButtonRef}
             type="button"
             variant="outline"
             onClick={() => setQrVisible(false)}

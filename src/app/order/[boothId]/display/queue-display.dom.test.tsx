@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueueDisplay } from "./queue-display";
 import type { QueueDisplayOrder } from "./actions";
@@ -119,27 +126,147 @@ describe("QueueDisplay", () => {
       expect(screen.queryByTitle("Ordering QR code")).toBeNull();
     });
 
-    it("closes and persists hidden when a new order arrives on a poll", async () => {
-      window.localStorage.setItem(KEY, "1");
-      getBoothQueueDisplay.mockResolvedValue([
-        PREPARING,
-        { orderNumber: "0009", displayNumber: "009", status: "preparing" },
-      ]);
-      renderDisplay([PREPARING]);
+    describe("auto-dismiss", () => {
+      const NEW: QueueDisplayOrder = {
+        orderNumber: "0009",
+        displayNumber: "009",
+        status: "preparing",
+      };
 
-      await waitFor(() =>
-        expect(screen.queryByTitle("Ordering QR code")).toBeNull(),
-      );
+      async function advance(ms: number) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      }
+      const dialog = () => screen.queryByTitle("Ordering QR code");
+
+      beforeEach(() => {
+        vi.useFakeTimers();
+      });
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it("stays open when polls return the same orders", async () => {
+        getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+        renderDisplay([PREPARING]);
+        fireEvent.click(screen.getByRole("button", { name: /Show QR/ }));
+        await advance(0);
+        await advance(5000);
+        await advance(5000);
+
+        expect(dialog()).toBeInTheDocument();
+      });
+
+      it("dismisses and persists hidden when a poll brings a never-seen order", async () => {
+        getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+        renderDisplay([PREPARING]);
+        fireEvent.click(screen.getByRole("button", { name: /Show QR/ }));
+        await advance(0);
+        await advance(5000);
+        expect(dialog()).toBeInTheDocument();
+
+        getBoothQueueDisplay.mockResolvedValue([PREPARING, NEW]);
+        await advance(5000);
+
+        expect(dialog()).toBeNull();
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+      });
+
+      it("does not dismiss for an order that arrived between the last poll and opening", async () => {
+        getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+        renderDisplay([PREPARING]);
+        await advance(0);
+        getBoothQueueDisplay.mockResolvedValue([PREPARING, NEW]);
+        fireEvent.click(screen.getByRole("button", { name: /Show QR/ }));
+        await advance(5000);
+        await advance(5000);
+
+        expect(dialog()).toBeInTheDocument();
+      });
+
+      it("stays open after a reload with a stored open flag and existing orders", async () => {
+        window.localStorage.setItem(KEY, "1");
+        getBoothQueueDisplay.mockResolvedValue([PREPARING, READY]);
+        renderDisplay([]);
+        await advance(0);
+        await advance(5000);
+
+        expect(dialog()).toBeInTheDocument();
+      });
+
+      it("does not dismiss for a number that disappears and reappears", async () => {
+        getBoothQueueDisplay.mockResolvedValue([PREPARING, READY]);
+        renderDisplay([PREPARING, READY]);
+        fireEvent.click(screen.getByRole("button", { name: /Show QR/ }));
+        await advance(0);
+        await advance(5000);
+        getBoothQueueDisplay.mockResolvedValue([READY]);
+        await advance(5000);
+        expect(dialog()).toBeInTheDocument();
+        getBoothQueueDisplay.mockResolvedValue([PREPARING, READY]);
+        await advance(5000);
+        getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+        await advance(5000);
+
+        expect(dialog()).toBeInTheDocument();
+      });
+
+      it("ignores a poll that started before the overlay opened", async () => {
+        let release: (v: QueueDisplayOrder[]) => void = () => {};
+        getBoothQueueDisplay.mockImplementationOnce(
+          () =>
+            new Promise<QueueDisplayOrder[]>((resolve) => {
+              release = resolve;
+            }),
+        );
+        getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+        renderDisplay([PREPARING]);
+        await advance(0);
+        fireEvent.click(screen.getByRole("button", { name: /Show QR/ }));
+        await advance(5000);
+        await act(async () => {
+          release([PREPARING, NEW]);
+        });
+
+        expect(dialog()).toBeInTheDocument();
+      });
+    });
+
+    it("moves focus to Close on open and back to Show QR on close", async () => {
+      const user = userEvent.setup();
+      renderDisplay([PREPARING]);
+      const show = screen.getByRole("button", { name: /Show QR/ });
+
+      await user.click(show);
+      expect(screen.getByRole("button", { name: /Close/ })).toHaveFocus();
+      expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
+
+      await user.click(screen.getByRole("button", { name: /Close/ }));
+      expect(screen.getByRole("button", { name: /Show QR/ })).toHaveFocus();
+    });
+
+    it("closes on Escape and persists hidden", async () => {
+      const user = userEvent.setup();
+      renderDisplay([PREPARING]);
+      await user.click(screen.getByRole("button", { name: /Show QR/ }));
+
+      await user.keyboard("{Escape}");
+
+      expect(screen.queryByTitle("Ordering QR code")).toBeNull();
       expect(window.localStorage.getItem(KEY)).toBeNull();
     });
 
-    it("stays open while polls bring no new order", async () => {
-      window.localStorage.setItem(KEY, "1");
+    it("makes the page behind the overlay inert while it is open", async () => {
+      const user = userEvent.setup();
       getBoothQueueDisplay.mockResolvedValue([PREPARING]);
       renderDisplay([PREPARING]);
+      const heading = screen.getByText("Preparing");
+      expect(heading.closest("[inert]")).toBeNull();
 
-      await waitFor(() => expect(getBoothQueueDisplay).toHaveBeenCalled());
-      expect(screen.getByTitle("Ordering QR code")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /Show QR/ }));
+
+      expect(heading.closest("[inert]")).not.toBeNull();
     });
 
     it("does not crash when storage throws", async () => {
