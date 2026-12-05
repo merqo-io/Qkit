@@ -26,7 +26,7 @@ export async function placeClaimedOrder(
 
   await page.getByRole("button", { name: /Continue/ }).click();
   const checkout = page.getByRole("dialog");
-  await checkout.getByLabel("Your name").fill(name);
+  await checkout.getByLabel("Name for pickup").fill(name);
   await checkout.getByRole("button", { name: /Place order/ }).click();
 
   // Payment-required orders have no number until payment is claimed. The
