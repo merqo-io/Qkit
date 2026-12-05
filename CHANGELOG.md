@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-05
+
 ### Changed
 
 - `@merqo/ui` 0.73.1: the social link icons on the booth and order pages are hidden from screen readers, so each link is no longer read twice.
