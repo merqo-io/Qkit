@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The collapsed cart header on the menu wraps its count and price under the label at 320px instead of making the page scroll sideways.
 - Remaining 13px customer labels on the order-code page ("Order from" kicker and label) are 14px, and the order-status email consent sentence is 16px.
 
 ### Changed
