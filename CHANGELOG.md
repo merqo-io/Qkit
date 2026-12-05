@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Remaining 13px customer labels on the order-code page ("Order from" kicker and label) are 14px, and the order-status email consent sentence is 16px.
+
 ### Changed
 
 - Email on the order page is now an optional receipt: an "Email me a receipt" button under the order summary sends one receipt straight away (booth, order number and time, items, discount, total, payment status, link back) for any order that is not cancelled. The address is used once and not kept. The Alert me sheet now offers only This browser and Telegram.

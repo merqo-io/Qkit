@@ -199,7 +199,7 @@ export default async function OrderEntryPage({ params }: Props) {
           </div>
         )}
         <header className="mb-7">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-primary">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
             Order from
           </p>
           <h1 className="font-display mt-1 text-4xl font-semibold leading-[1.05] break-words">
@@ -220,7 +220,7 @@ export default async function OrderEntryPage({ params }: Props) {
             </p>
             {Object.keys(socialLinks).length > 0 && (
               <div className="mt-3 flex flex-col items-center gap-2">
-                <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Reach {booth.name} here
                 </p>
                 <SocialLinksRow links={socialLinks} />
