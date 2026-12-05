@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-05
+
 ### Changed
 
 - `@merqo/ui` 0.73.1: the social link icons on the booth and order pages are hidden from screen readers, so each link is no longer read twice.
@@ -21,8 +23,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Customer status page: the Alert me sheet now has an Email option. The customer types an address, gets one email when the order is ready, and the address is then deleted. It is hidden when email is not configured. This replaces the email field removed from checkout.
 - Dashboard Stats: a "Telegram ready alerts" card shows how many order-ready Telegram messages were sent, delivered and tapped, and the tap rate, for the last 7 and 30 days. The message now carries the customer's own order link so a tap can be counted (migration 0136).
-
 - Discount codes: a code can be limited to one booth, and a new Free item type gives one unit of a booth's priced menu item free at checkout (it drops if the item leaves the basket). The board and the customer status page show the discount as, for example, "Free: Latte". Help: Menu and stock explains discount codes.
 - Database: discount codes can be limited to one booth, and a new `free_item` kind gives one unit of one menu item free (options are not discounted); orders record a `discount_label`. Loopkit can request both through `issue_reward_code`. Migration 0134.
 - Customer screen: optional customer first name under each number (Settings > Board display), off by default; only a first word of up to 12 characters ever leaves the server.
