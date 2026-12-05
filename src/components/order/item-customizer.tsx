@@ -35,7 +35,7 @@ function ChoicePrice({ cents }: { cents?: number | null }) {
   return (
     <>
       {" "}
-      <span className="ml-1 font-mono text-[13px] opacity-80">
+      <span className="ml-1 font-mono text-sm opacity-80">
         +{formatMoney(cents)}
       </span>
     </>
@@ -172,7 +172,7 @@ function CustomizerBody({
             {allergens.map((a) => (
               <span
                 key={a}
-                className="inline-flex items-center gap-1 rounded-full border border-status-cancelled/40 bg-status-cancelled/10 px-2 py-0.5 text-[13px] font-medium capitalize text-status-cancelled"
+                className="inline-flex items-center gap-1 rounded-full border border-status-cancelled/40 bg-status-cancelled/10 px-2 py-0.5 text-sm font-medium capitalize text-status-cancelled"
               >
                 {ALLERGEN_ICONS[a]} {a}
               </span>
@@ -184,7 +184,7 @@ function CustomizerBody({
       <div className="space-y-5 px-4">
         {groups.map((g) => (
           <div key={g.id} className="space-y-2">
-            <p className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
               {g.label}
               {g.multiple && (
                 <span className="ml-2 normal-case tracking-normal text-muted-foreground/70">

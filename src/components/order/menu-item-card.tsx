@@ -22,7 +22,7 @@ function StockNote({
 }) {
   if (soldOut)
     return (
-      <p className="mt-1 text-[13px] font-semibold uppercase tracking-wide text-status-cancelled">
+      <p className="mt-1 text-sm font-semibold uppercase tracking-wide text-status-cancelled">
         Sold out
       </p>
     );
@@ -30,7 +30,7 @@ function StockNote({
   return (
     <p
       className={cn(
-        "mt-1 text-[13px] font-medium",
+        "mt-1 text-sm font-medium",
         left <= 5
           ? "font-semibold text-status-preparing"
           : "text-muted-foreground",
@@ -49,7 +49,7 @@ function StockNote({
 function MinNote({ min }: { min: number | undefined }) {
   if (min === undefined) return null;
   return (
-    <p className="mt-1 text-[13px] font-medium text-muted-foreground">
+    <p className="mt-1 text-base font-medium text-muted-foreground">
       Minimum {min} per order
     </p>
   );
@@ -126,7 +126,7 @@ export function MenuItemCard({
           <StockNote left={left} held={held} soldOut={soldOut} />
           <MinNote min={soldOut ? undefined : item.minOrderQty} />
           {configuredInCart > 0 && (
-            <p className="mt-1 text-[13px] font-semibold text-primary">
+            <p className="mt-1 text-sm font-semibold text-primary">
               {configuredInCart} in your order
             </p>
           )}
