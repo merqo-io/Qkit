@@ -6,10 +6,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Ordering flow text is now at least 14px on phones: helper sentences and warnings are 16px, short labels 14px (was 13px) across the menu, basket and checkout.
+
+### Tests
+
+- e2e: the shared social links row is checked on the closed booth page and the order status page in light and dark (links, new-tab attributes, hidden icons, 44px bordered chips, TikTok glyph contrast), so a regression is caught in CI without a production booth.
+
 ## [0.12.0] - 2026-12-05
 
 ### Changed
 
+- Customer order status and `/pay` pages: sentences, warnings and button labels are now 16px and short meta labels 14px on a phone (nothing under 14px), and the "Powered by merqo" link has a 44px tap area.
 - `@merqo/ui` 0.73.1: the social link icons on the booth and order pages are hidden from screen readers, so each link is no longer read twice.
 - Customer ordering: an applied discount code is re-checked whenever the basket changes, including edits made while checkout is closed, so a free item code no longer lingers after its item is removed.
 - Live board: a discount (for example "Free: Kopi") now shows on the ticket even with prices hidden, so the minimal board tells the kitchen about a free item; the amount still shows only when prices are on.
@@ -17,6 +26,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Customer status page: the Email option's success and error messages are now announced reliably by screen readers.
 - Customer ordering: the cart bar total now updates as soon as the basket changes while a discount code is applied, instead of waiting until checkout is reopened; a code that stops applying is dropped with a message.
 
 - Customer pay step: opening it no longer asks PayKit for the checkout twice, which could send the customer to a pay page whose link had already been replaced.

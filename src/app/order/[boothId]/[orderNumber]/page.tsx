@@ -75,7 +75,7 @@ function PastOrderStamp({
       >
         {PAST_STAMP[kind]}
       </span>
-      <dl className="space-y-0.5 text-[13px]">
+      <dl className="space-y-0.5 text-sm">
         <div className="flex justify-center gap-1.5">
           <dt className="text-muted-foreground">Placed</dt>
           <dd className="font-medium">
@@ -129,7 +129,7 @@ function OrderHeader({
         #{number}
       </h1>
       <p className="mt-3 text-lg font-medium">{customerName}</p>
-      <p className="text-[13px] text-muted-foreground">{boothName}</p>
+      <p className="text-sm text-muted-foreground">{boothName}</p>
       {past && (
         <PastOrderStamp
           status={status}
@@ -180,7 +180,7 @@ function OrderLines({
             )}
           </div>
           {formatOptions(item.options) && (
-            <p className="pl-5 text-[13px] text-muted-foreground">
+            <p className="pl-5 text-sm text-muted-foreground">
               {formatOptions(item.options)}
             </p>
           )}
@@ -229,7 +229,7 @@ function PickupQr({
   }
   return (
     <section className="flex flex-col items-center gap-3">
-      <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-primary">
+      <p className="text-base font-semibold uppercase tracking-[0.08em] text-primary">
         Show this at the pickup counter to collect
       </p>
       <div className="rounded-xl bg-paper p-4">
@@ -543,7 +543,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
             }))}
             customerName={order.customer_name}
             label={past ? "Order this again" : "Reorder these items"}
-            className="h-11 rounded-xl px-5"
+            className="h-11 rounded-xl px-5 text-base"
           />
         )}
         <Link

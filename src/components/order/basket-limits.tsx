@@ -20,7 +20,7 @@ function StockNotice({
         <p className="text-base font-semibold">
           Only {count(left, "item")} left
         </p>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">
+        <p className="mt-0.5 text-base text-muted-foreground">
           {leftHeld > 0
             ? "Other baskets also contain these items. Stock is checked when you order."
             : "Once they're gone, this stall stops taking orders."}

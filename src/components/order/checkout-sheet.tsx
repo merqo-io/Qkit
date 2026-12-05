@@ -123,7 +123,7 @@ export function CheckoutSheet({
                       )}
                       {item.name}
                       {options && (
-                        <span className="block truncate text-[13px] text-muted-foreground">
+                        <span className="block truncate text-sm text-muted-foreground">
                           {options}
                         </span>
                       )}
@@ -152,7 +152,7 @@ export function CheckoutSheet({
                   onDismissRecheckError={onDismissDiscountError}
                 />
                 <div className="flex shrink-0 items-baseline justify-between px-4 py-2.5">
-                  <span className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                     Total
                   </span>
                   <span className="font-mono text-base font-semibold">
@@ -177,7 +177,7 @@ export function CheckoutSheet({
           <section className="space-y-2.5">
             <Label
               htmlFor="customerName"
-              className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground"
+              className="text-sm font-semibold uppercase tracking-wider text-muted-foreground"
             >
               Your name
             </Label>
@@ -201,7 +201,7 @@ export function CheckoutSheet({
             )}
           </section>
 
-          <p className="text-[13px] leading-snug text-muted-foreground">
+          <p className="text-base leading-snug text-muted-foreground">
             We use your name to call out your order. See our{" "}
             <Link href="/legal/privacy" className="underline">
               Privacy Policy

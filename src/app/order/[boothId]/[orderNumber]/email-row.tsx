@@ -96,27 +96,32 @@ export function EmailRow({
           {phase === "busy" ? ALERT_COPY.emailBusy : ALERT_COPY.emailSubmit}
         </Button>
       </div>
-      <p
-        id={ids.consent}
-        className="text-left text-[13px] text-muted-foreground"
-      >
-        {ALERT_COPY.emailConsent}
-      </p>
-      {/* Both live regions stay mounted so a screen reader announces the text
-          change; a node inserted with its text already in it is often missed. */}
-      <p
-        role="status"
-        className="text-left text-base font-medium text-primary empty:hidden"
-      >
-        {phase === "done" ? ALERT_COPY.emailSuccess : ""}
-      </p>
-      <p
-        id={ids.error}
-        role="alert"
-        className="text-left text-base text-destructive empty:hidden"
-      >
-        {error ?? ""}
-      </p>
+      {/* Both live regions stay mounted and in layout (never display:none) so a
+          screen reader announces the text change; a node inserted with its text
+          already in it is often missed. They live in one block with the consent
+          line so an empty region adds no gap: its margin only applies when it
+          has text. */}
+      <div>
+        <p
+          id={ids.consent}
+          className="text-left text-[13px] text-muted-foreground"
+        >
+          {ALERT_COPY.emailConsent}
+        </p>
+        <p
+          role="status"
+          className="text-left text-base font-medium text-primary not-empty:mt-2"
+        >
+          {phase === "done" ? ALERT_COPY.emailSuccess : ""}
+        </p>
+        <p
+          id={ids.error}
+          role="alert"
+          className="text-left text-base text-destructive not-empty:mt-2"
+        >
+          {error ?? ""}
+        </p>
+      </div>
     </form>
   );
 }

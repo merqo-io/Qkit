@@ -195,6 +195,6 @@ are what stash the reorder handoff `OrderForm` reads on mount.
 ## Mobile type scale
 
 Customer-facing order components use explicit sizes for 390px phones: body and
-inputs `text-base` (16px, no iOS zoom), meta labels `text-[13px]`, tap targets
+inputs `text-base` (16px, no iOS zoom), meta labels `text-sm`, tap targets
 `h-11`. Sizes are set per element, never on a shared parent, so the order board
 and TV display fonts stay decoupled.

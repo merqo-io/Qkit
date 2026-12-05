@@ -61,7 +61,7 @@ export function PayPanel({
         <p className="font-display text-lg font-semibold text-success">
           Payment confirmed
         </p>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-base text-muted-foreground">
           The stall has confirmed your payment.
         </p>
       </section>
@@ -88,7 +88,7 @@ export function PayPanel({
           <p
             role="status"
             aria-live="polite"
-            className="text-sm font-semibold text-warning"
+            className="text-base font-semibold text-warning"
           >
             Payment sent. The stall is checking it.
           </p>

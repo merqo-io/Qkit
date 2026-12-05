@@ -51,7 +51,7 @@ export function OrderMenu({ sections, menuItems, renderItemCard }: Props) {
             id={`section-${s.id}`}
             className="scroll-mt-20 md:scroll-mt-4"
           >
-            <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               {s.label}
             </h2>
             <div className="space-y-2.5">{s.items.map(renderItemCard)}</div>
@@ -61,7 +61,7 @@ export function OrderMenu({ sections, menuItems, renderItemCard }: Props) {
     </div>
   ) : (
     <section>
-      <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         Menu
       </h2>
       <div className="space-y-2.5">{menuItems.map(renderItemCard)}</div>
