@@ -104,7 +104,7 @@ export function EmailRow({
       <div>
         <p
           id={ids.consent}
-          className="text-left text-[13px] text-muted-foreground"
+          className="text-left text-base text-muted-foreground"
         >
           {ALERT_COPY.emailConsent}
         </p>

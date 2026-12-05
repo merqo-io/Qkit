@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Remaining 13px customer labels on the order-code page ("Order from" kicker and label) are 14px, and the order-status email consent sentence is 16px.
+
 ### Changed
 
 - `@merqo/ui` bumped to 8c9b664: the shared status card and not-found description and the 404 home button are 16px, and the shared sign-in error copy gains a closed-sign-ups message, and the error page retry button, digest text and global error description and button use readable sizes.
