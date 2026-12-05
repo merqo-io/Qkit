@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Payments",
   summary:
     "Handle payment claims, confirm that you were paid and settle walk-up orders.",
-  reviewed: "2026-11-03",
+  reviewed: "2026-12-05",
   uiLabels: [
     "Take payment",
     "Set up payments in PayKit",

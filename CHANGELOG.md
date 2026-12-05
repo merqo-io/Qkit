@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - `@merqo/ui` bumped to 8c9b664: the shared status card and not-found description and the 404 home button are 16px, and the shared sign-in error copy gains a closed-sign-ups message, and the error page retry button, digest text and global error description and button use readable sizes.
+- Ordering flow text is now at least 14px on phones: helper sentences and warnings are 16px, short labels 14px (was 13px) across the menu, basket and checkout.
 
 ### Tests
 
@@ -26,6 +27,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Customer status page: the Email option's success and error messages are now announced reliably by screen readers.
 - Customer ordering: the cart bar total now updates as soon as the basket changes while a discount code is applied, instead of waiting until checkout is reopened; a code that stops applying is dropped with a message.
 
 - Customer pay step: opening it no longer asks PayKit for the checkout twice, which could send the customer to a pay page whose link had already been replaced.
