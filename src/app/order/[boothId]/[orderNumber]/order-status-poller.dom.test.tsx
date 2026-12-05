@@ -57,6 +57,7 @@ type Slots = {
   telegramRow?: ReactNode;
   pickupSlot?: ReactNode;
   pickupScan?: boolean;
+  emailAvailable?: boolean;
 };
 let activeSlots: Slots = {};
 
@@ -504,6 +505,29 @@ describe("OrderStatusPoller: alert sheet", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByTestId("pickup-slot")).toBeInTheDocument();
   });
+
+  it("offers the Email row while waiting when email is available", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    const user = userEvent.setup();
+    renderWithSlots("preparing", { emailAvailable: true });
+
+    await user.click(await screen.findByRole("button", { name: "Alert me" }));
+
+    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
+  });
+
+  it.each(["ready", "completed", "cancelled"] as const)(
+    "has no Alert me sheet, so no Email row, once the order is %s",
+    async (status) => {
+      getOrderStatus.mockResolvedValue(status);
+      renderWithSlots(status, { emailAvailable: true });
+
+      expect(
+        screen.queryByRole("button", { name: /Alert/ }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+    },
+  );
 
   it("holds the QR's space, with no counter line, when a poll flips to ready at a pickup scan booth", async () => {
     getOrderStatus.mockResolvedValue("ready");
