@@ -38,10 +38,19 @@ export function TelegramRow({
     if (connected) return;
     let cancelled = false;
     let polls = 0;
+    let inFlight = false;
     const refresh = async () => {
+      if (polls >= MAX_POLLS || inFlight) return;
       polls += 1;
-      const result = await readTelegramConnected(boothId, orderNumber, token);
-      if (!cancelled && result === true) setConnected(true);
+      inFlight = true;
+      try {
+        const result = await readTelegramConnected(boothId, orderNumber, token);
+        if (!cancelled && result === true) setConnected(true);
+      } catch {
+        // A failed check only means the row keeps showing Connect.
+      } finally {
+        inFlight = false;
+      }
     };
     const onVisible = () => {
       if (document.visibilityState === "visible") void refresh();

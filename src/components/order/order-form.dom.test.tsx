@@ -266,7 +266,7 @@ describe("OrderForm cart", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByRole("heading", { name: "Who's this for?" }),
+      within(dialog).getByRole("heading", { name: "Your order" }),
     ).toBeInTheDocument();
     expect(placeOrder).not.toHaveBeenCalled();
   });
@@ -278,7 +278,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
     await waitFor(() =>
-      expect(within(dialog).getByLabelText("Your name")).toHaveFocus(),
+      expect(within(dialog).getByLabelText("Name for pickup")).toHaveFocus(),
     );
   });
 
@@ -295,7 +295,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
     await waitFor(() => expect(dialog).toHaveFocus());
-    expect(within(dialog).getByLabelText("Your name")).not.toHaveFocus();
+    expect(within(dialog).getByLabelText("Name for pickup")).not.toHaveFocus();
   });
 
   it.each([
@@ -362,7 +362,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -399,7 +399,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -437,7 +437,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -490,7 +490,7 @@ describe("OrderForm cart", () => {
 
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText("Your name")).toHaveValue("Bo");
+    expect(within(dialog).getByLabelText("Name for pickup")).toHaveValue("Bo");
   });
 
   it("shows a placeholder when the booth has no menu yet", () => {
@@ -574,7 +574,7 @@ describe("OrderForm cart", () => {
 
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -591,7 +591,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -618,7 +618,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -653,7 +653,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -662,7 +662,7 @@ describe("OrderForm cart", () => {
         /couldn't confirm whether your order went through.*same details to recover it/i,
       ),
     );
-    const name = within(dialog).getByLabelText("Your name");
+    const name = within(dialog).getByLabelText("Name for pickup");
     await user.clear(name);
     await user.type(name, "Grace");
     await user.click(
@@ -694,7 +694,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     let dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -714,7 +714,7 @@ describe("OrderForm cart", () => {
     );
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -731,7 +731,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -758,7 +758,7 @@ describe("OrderForm cart", () => {
       await user.click(screen.getByRole("button", { name: "Add" }));
       await user.click(screen.getByRole("button", { name: /Continue/ }));
       const dialog = await screen.findByRole("dialog");
-      await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+      await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
       await user.click(
         within(dialog).getByRole("button", { name: /Place order/ }),
       );
@@ -791,7 +791,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     const button = within(dialog).getByRole("button", { name: /Place order/ });
     fireEvent.click(button);
     fireEvent.click(button);
@@ -828,7 +828,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -848,7 +848,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
 
     expect(within(dialog).queryByLabelText(/phone/i)).toBeNull();
     expect(within(dialog).queryByLabelText(/email/i)).toBeNull();
@@ -875,7 +875,7 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     let dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -888,7 +888,9 @@ describe("OrderForm cart", () => {
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     dialog = await screen.findByRole("dialog");
     await waitFor(() =>
-      expect(within(dialog).getByLabelText("Your name")).toHaveValue("Ada"),
+      expect(within(dialog).getByLabelText("Name for pickup")).toHaveValue(
+        "Ada",
+      ),
     );
   });
 
@@ -900,8 +902,14 @@ describe("OrderForm cart", () => {
     const dialog = await screen.findByRole("dialog");
 
     expect(
-      within(dialog).getByText(/We use your name to call out your order\./),
+      within(dialog).getByText(/We'll call this out when it's ready\./),
     ).toBeInTheDocument();
+    const input = within(dialog).getByLabelText("Name for pickup");
+    expect(input).not.toHaveAttribute("placeholder");
+    expect(input).toHaveAttribute("aria-describedby", "customerName-hint");
+    expect(
+      within(dialog).queryByRole("button", { name: "Back to menu" }),
+    ).not.toBeInTheDocument();
     const link = within(dialog).getByRole("link", { name: "Privacy Policy" });
     expect(link).toHaveAttribute("href", "/legal/privacy");
     const submit = within(dialog).getByRole("button", { name: /Place order/ });
@@ -921,7 +929,7 @@ describe("OrderForm cart", () => {
     );
 
     await waitFor(() =>
-      expect(within(dialog).getByLabelText("Your name")).toHaveFocus(),
+      expect(within(dialog).getByLabelText("Name for pickup")).toHaveFocus(),
     );
     expect(placeOrder).not.toHaveBeenCalled();
   });
@@ -1143,7 +1151,7 @@ describe("OrderForm booth limits and basket holds", () => {
       screen.getByRole("button", { name: /Continue · 2 items · S\$7\.00/ }),
     );
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );
@@ -1294,7 +1302,7 @@ describe("OrderForm booth limits and basket holds", () => {
 
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
     );

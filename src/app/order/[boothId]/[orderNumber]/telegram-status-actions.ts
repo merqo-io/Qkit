@@ -2,7 +2,8 @@
 
 // eslint-disable-next-line no-restricted-imports -- anonymous customer flow; the order token or booth id is the credential
 import { createServiceClient } from "@/lib/supabase/server";
-import { rateLimit } from "@/lib/rate-limit";
+import { headers } from "next/headers";
+import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { parseOrderRef } from "@/lib/schemas";
 import { isTerminal } from "@/lib/orders";
 import { getCustomerConnectStatus } from "@/lib/merqo/customer-notify";
@@ -20,20 +21,26 @@ export async function readTelegramConnected(
   token: string,
 ): Promise<boolean | null> {
   if (!parseOrderRef(boothId, orderNumber, token).ok) return null;
+  const ip = clientIp(await headers());
   if (!(await rateLimit(`tg-status:${token}`, 30, 60))) return null;
+  if (!(await rateLimit(`tg-status-ip:${ip}`, 60, 60))) return null;
 
   const supabase = await createServiceClient();
-  const [{ data: order }, { data: booth }] = await Promise.all([
-    supabase
-      .from("orders")
-      .select("id, status")
-      .eq("booth_id", boothId)
-      .eq("order_number", orderNumber)
-      .eq("access_token", token)
-      .maybeSingle(),
-    supabase.from("booths").select("vendor_id").eq("id", boothId).maybeSingle(),
-  ]);
-  if (!order || !booth?.vendor_id) return null;
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, status")
+    .eq("booth_id", boothId)
+    .eq("order_number", orderNumber)
+    .eq("access_token", token)
+    .maybeSingle();
+  if (!order) return null;
   if (isTerminal(order.status) || order.status === "ready") return null;
+
+  const { data: booth } = await supabase
+    .from("booths")
+    .select("vendor_id")
+    .eq("id", boothId)
+    .maybeSingle();
+  if (!booth?.vendor_id) return null;
   return getCustomerConnectStatus(booth.vendor_id, `qkit:${order.id}`);
 }

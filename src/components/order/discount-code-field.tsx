@@ -72,7 +72,7 @@ export function DiscountCodeField({
 
   if (applied) {
     return (
-      <div className="flex items-center justify-between gap-2 px-4 py-2.5 text-base">
+      <div className="flex items-center justify-between gap-2 px-4 py-3 text-base">
         <span className="min-w-0 break-words">
           <span className="font-mono font-semibold">{applied.code}</span>{" "}
           applied
@@ -106,7 +106,7 @@ export function DiscountCodeField({
 
   if (!open) {
     return (
-      <div className="px-4 py-2">
+      <div className="px-4 py-1">
         <Button
           type="button"
           variant="link"
@@ -126,11 +126,8 @@ export function DiscountCodeField({
   }
 
   return (
-    <div className="space-y-2 px-4 py-2.5">
-      <Label
-        htmlFor="discountCode"
-        className="text-sm font-semibold uppercase tracking-wider text-muted-foreground"
-      >
+    <div className="space-y-2 px-4 py-3">
+      <Label htmlFor="discountCode" className="text-sm font-medium">
         Discount code
       </Label>
       <div className="flex gap-2">
