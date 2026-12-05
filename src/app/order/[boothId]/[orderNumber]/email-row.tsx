@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Button } from "@merqo/ui/primitives";
 import { Mail } from "lucide-react";
 
@@ -24,13 +24,15 @@ export function EmailRow({
   orderNumber: string;
   token: string;
 }) {
+  const uid = useId();
+  const ids = { consent: `${uid}-consent`, error: `${uid}-error` };
   const [email, setEmail] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (phase === "busy") return;
+    if (phase !== "idle") return;
     const parsed = readyEmailSchema.safeParse(email.trim());
     if (!parsed.success) {
       setError(ALERT_COPY.emailErrors.invalid_email);
@@ -38,12 +40,19 @@ export function EmailRow({
     }
     setError(null);
     setPhase("busy");
-    const result = await subscribeReadyEmail({
-      boothId,
-      orderNumber,
-      token,
-      email: parsed.data,
-    });
+    let result: Awaited<ReturnType<typeof subscribeReadyEmail>>;
+    try {
+      result = await subscribeReadyEmail({
+        boothId,
+        orderNumber,
+        token,
+        email: parsed.data,
+      });
+    } catch {
+      setError(ALERT_COPY.emailErrors.unavailable);
+      setPhase("idle");
+      return;
+    }
     if (result.ok) {
       setPhase("done");
       return;
@@ -71,39 +80,43 @@ export function EmailRow({
           autoComplete="email"
           aria-label={ALERT_COPY.emailTitle}
           aria-invalid={error ? true : undefined}
+          aria-describedby={`${ids.consent} ${ids.error}`}
           placeholder={ALERT_COPY.emailPlaceholder}
           value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            setPhase("idle");
-          }}
+          disabled={phase === "done"}
+          onChange={(e) => setEmail(e.target.value)}
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base"
         />
         <Button
           type="submit"
           variant="outline"
-          disabled={phase === "busy"}
+          disabled={phase !== "idle"}
           className="min-h-11 rounded-full border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
         >
           {phase === "busy" ? ALERT_COPY.emailBusy : ALERT_COPY.emailSubmit}
         </Button>
       </div>
-      <p className="text-left text-[13px] text-muted-foreground">
+      <p
+        id={ids.consent}
+        className="text-left text-[13px] text-muted-foreground"
+      >
         {ALERT_COPY.emailConsent}
       </p>
-      {phase === "done" && (
-        <p
-          role="status"
-          className="text-left text-base font-medium text-primary"
-        >
-          {ALERT_COPY.emailSuccess}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-left text-base text-destructive">
-          {error}
-        </p>
-      )}
+      {/* Both live regions stay mounted so a screen reader announces the text
+          change; a node inserted with its text already in it is often missed. */}
+      <p
+        role="status"
+        className="text-left text-base font-medium text-primary empty:hidden"
+      >
+        {phase === "done" ? ALERT_COPY.emailSuccess : ""}
+      </p>
+      <p
+        id={ids.error}
+        role="alert"
+        className="text-left text-base text-destructive empty:hidden"
+      >
+        {error ?? ""}
+      </p>
     </form>
   );
 }
