@@ -14,6 +14,7 @@ import { Bell, BellRing, Check } from "lucide-react";
 import Link from "next/link";
 
 import { isNotifySupported } from "@/lib/order-alerts";
+import { EmailRow } from "./email-row";
 import { ALERT_COPY } from "./order-status-copy";
 
 interface Props {
@@ -22,8 +23,14 @@ interface Props {
   requesting: boolean;
   onEnable: () => void;
   // The Telegram row, built on the server because it mints a connect token.
-  // Further channels (email) are added as more rows beside it.
   telegramRow?: ReactNode;
+  // The one-off ready email; `available` is false when Resend is not configured.
+  email?: {
+    available: boolean;
+    boothId: string;
+    orderNumber: string;
+    token: string;
+  };
 }
 
 function browserHint(
@@ -85,6 +92,7 @@ export function AlertSheet({
   requesting,
   onEnable,
   telegramRow,
+  email,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [showHow, setShowHow] = useState(false);
@@ -147,6 +155,14 @@ export function AlertSheet({
           </div>
 
           {telegramRow}
+
+          {email?.available && (
+            <EmailRow
+              boothId={email.boothId}
+              orderNumber={email.orderNumber}
+              token={email.token}
+            />
+          )}
         </div>
 
         <div className="space-y-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-[13px] text-muted-foreground">

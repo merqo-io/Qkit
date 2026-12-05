@@ -29,6 +29,7 @@ import { FeedbackForm } from "@/components/widgets/feedback-form";
 import { ReorderButton } from "@/components/order/reorder-button";
 import { OrderStatusPoller } from "./order-status-poller";
 import { EarnLink } from "./earn-link";
+import { readyEmailAvailable } from "@/lib/email/resend";
 import { TelegramConnect } from "./telegram-connect";
 import { PoweredByMerqo } from "@/components/order/powered-by-merqo";
 import { showPoweredByMerqo } from "@/lib/powered-by";
@@ -481,6 +482,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
             }
             requiresArrivalConfirm={booth?.requires_arrival_confirm ?? false}
             telegramRow={telegramRow}
+            emailAvailable={readyEmailAvailable()}
             pickupSlot={<PickupQr url={pickupUrl} number={headingNumber} />}
             pickupScan={booth?.pickup_scan_enabled === true}
           />
