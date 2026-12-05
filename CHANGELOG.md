@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `@merqo/ui` bumped to 8c9b664: the shared status card and not-found description and the 404 home button are 16px, and the shared sign-in error copy gains a closed-sign-ups message, and the error page retry button, digest text and global error description and button use readable sizes.
+
 ### Tests
 
 - e2e: the shared social links row is checked on the closed booth page and the order status page in light and dark (links, new-tab attributes, hidden icons, 44px bordered chips, TikTok glyph contrast), so a regression is caught in CI without a production booth.
