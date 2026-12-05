@@ -33,7 +33,7 @@ export function RecentOrders({ boothId }: Props) {
 
   return (
     <section className="mb-7 rounded-xl border border-border bg-card p-4">
-      <h2 className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+      <h2 className="mb-2.5 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         <ReceiptText className="size-3.5" />
         Your orders here
       </h2>
@@ -84,7 +84,7 @@ export function RecentOrders({ boothId }: Props) {
                     for {o.customerName}
                   </span>
                 </span>
-                <span className="shrink-0 text-[13px] font-medium text-muted-foreground underline-offset-4 group-hover:underline">
+                <span className="shrink-0 text-sm font-medium text-muted-foreground underline-offset-4 group-hover:underline">
                   Track →
                 </span>
               </Link>

@@ -41,7 +41,7 @@ export function CartSummary({
         aria-expanded={cartExpanded}
         className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left"
       >
-        <span className="flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <span className="flex items-center gap-2 whitespace-nowrap text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           <ShoppingCart className="size-3.5" />
           Your order
         </span>
@@ -74,18 +74,18 @@ export function CartSummary({
                       {item.name}
                     </p>
                     {minimums?.has(item.menuItemId) && (
-                      <p className="text-[13px] text-muted-foreground">
+                      <p className="text-base text-muted-foreground">
                         Minimum {minimums.get(item.menuItemId)} per order
                       </p>
                     )}
                     {options && (
-                      <p className="text-[13px] break-words text-muted-foreground">
+                      <p className="text-base break-words text-muted-foreground">
                         {options}
                       </p>
                     )}
                     {item.price_cents !== null &&
                       item.price_cents !== undefined && (
-                        <p className="mt-0.5 font-mono text-[13px] text-muted-foreground">
+                        <p className="mt-0.5 font-mono text-sm text-muted-foreground">
                           <Money cents={item.price_cents * item.quantity} />
                         </p>
                       )}
@@ -122,7 +122,7 @@ export function CartSummary({
             <>
               <div className="perforation mx-4" />
               <div className="flex items-baseline justify-between px-4 py-3">
-                <span className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Total
                 </span>
                 <span className="font-mono text-lg font-bold">

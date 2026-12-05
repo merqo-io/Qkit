@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Ordering flow text is now at least 14px on phones: helper sentences and warnings are 16px, short labels 14px (was 13px) across the menu, basket and checkout.
+
 ## [0.12.0] - 2026-12-05
 
 ### Changed

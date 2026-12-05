@@ -129,7 +129,7 @@ export function DiscountCodeField({
     <div className="space-y-2 px-4 py-2.5">
       <Label
         htmlFor="discountCode"
-        className="text-[13px] font-semibold uppercase tracking-wider text-muted-foreground"
+        className="text-sm font-semibold uppercase tracking-wider text-muted-foreground"
       >
         Discount code
       </Label>
