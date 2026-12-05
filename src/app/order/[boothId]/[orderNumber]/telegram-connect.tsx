@@ -1,47 +1,46 @@
-import { CustomerTelegramConnect } from "@merqo/ui";
-import { Send } from "lucide-react";
-import { mintCustomerConnectToken } from "@/lib/merqo/customer-notify";
-import { ALERT_COPY } from "./order-status-copy";
+import {
+  getCustomerConnectStatus,
+  mintCustomerConnectToken,
+} from "@/lib/merqo/customer-notify";
+import { TelegramRow } from "./telegram-row";
 
 /**
  * Server component, same shape as EarnLink: mints a single-order-scoped
- * Telegram connect token from merqo and renders the Telegram row of the alert
- * sheet, or nothing on any mint failure: a merqo outage must never break the
- * order-status page. The shared button owns the deep-link scheme check; only
- * strings cross into it because @merqo/ui is a client module. The disclosure
- * text below is a one-line preview only; the full consent copy lives in
- * merqo's own connect flow, never restated or diverged from here.
+ * Telegram connect token from merqo, reads whether the customer already
+ * connected, and renders the Telegram row of the alert sheet, or nothing on
+ * any mint failure: a merqo outage must never break the order-status page.
+ * The shared button owns the deep-link scheme check; only strings cross into
+ * the client row because @merqo/ui is a client module. The disclosure text is
+ * a one-line preview only; the full consent copy lives in merqo's own connect
+ * flow, never restated or diverged from here.
  */
 export async function TelegramConnect({
   orderId,
   vendorId,
+  boothId,
+  orderNumber,
+  token,
 }: {
   orderId: string;
   vendorId: string;
+  boothId: string;
+  orderNumber: string;
+  token: string;
 }) {
-  const connect = await mintCustomerConnectToken(
-    vendorId,
-    "QKit",
-    `qkit:${orderId}`,
-  );
+  const notifyRef = `qkit:${orderId}`;
+  const [connect, connected] = await Promise.all([
+    mintCustomerConnectToken(vendorId, "QKit", notifyRef),
+    getCustomerConnectStatus(vendorId, notifyRef),
+  ]);
   if (!connect?.deep_link) return null;
 
   return (
-    <div className="space-y-1 rounded-xl border border-border bg-background p-3 [&_a]:text-base [&_p]:text-base">
-      <div className="flex items-center gap-3">
-        <Send className="size-5 shrink-0 text-primary" aria-hidden="true" />
-        <div className="min-w-0 flex-1 text-left">
-          <p className="text-base font-medium">{ALERT_COPY.telegramTitle}</p>
-          <p className="text-base text-muted-foreground">
-            {ALERT_COPY.telegramHint}
-          </p>
-        </div>
-      </div>
-      <CustomerTelegramConnect
-        deepLink={connect.deep_link}
-        linkLabel={ALERT_COPY.telegramConnect}
-        disclosure="We'll message you on Telegram when your order is ready, and about other merqo services you use. No marketing. You can block the bot any time. See merqo's disclosure page."
-      />
-    </div>
+    <TelegramRow
+      deepLink={connect.deep_link}
+      initialConnected={connected === true}
+      boothId={boothId}
+      orderNumber={orderNumber}
+      token={token}
+    />
   );
 }

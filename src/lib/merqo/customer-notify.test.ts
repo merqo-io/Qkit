@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import {
+  getCustomerConnectStatus,
   mintCustomerConnectToken,
   notifyCustomer,
   notifyVendor,
@@ -65,6 +66,54 @@ describe("mintCustomerConnectToken", () => {
   });
 });
 
+describe("getCustomerConnectStatus", () => {
+  it("posts the right body and returns connected true", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        new Response(JSON.stringify({ connected: true }), { status: 200 }),
+      );
+    await expect(getCustomerConnectStatus("v1", "qkit:o1")).resolves.toBe(true);
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(url).toBe("https://merqo.example/api/merqo/customer-connect-status");
+    expect(init?.headers).toMatchObject({
+      Authorization: "Bearer test-secret",
+    });
+    expect(JSON.parse(init?.body as string)).toEqual({
+      vendor_id: "v1",
+      notify_ref: "qkit:o1",
+    });
+  });
+
+  it("returns false when merqo says not connected", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ connected: false }), { status: 200 }),
+    );
+    await expect(getCustomerConnectStatus("v1", "qkit:o1")).resolves.toBe(
+      false,
+    );
+  });
+
+  it("returns null on a non-2xx response", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("{}", { status: 500 }),
+    );
+    await expect(getCustomerConnectStatus("v1", "qkit:o1")).resolves.toBeNull();
+  });
+
+  it("returns null on a timeout/network error", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("timeout"));
+    await expect(getCustomerConnectStatus("v1", "qkit:o1")).resolves.toBeNull();
+  });
+
+  it("returns null on a malformed body", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ connected: "yes" }), { status: 200 }),
+    );
+    await expect(getCustomerConnectStatus("v1", "qkit:o1")).resolves.toBeNull();
+  });
+});
+
 describe("notifyCustomer", () => {
   it("posts the right body/headers on success", async () => {
     const fetchSpy = vi
@@ -87,6 +136,23 @@ describe("notifyCustomer", () => {
       vendor_id: "v1",
       notify_ref: "qkit:o1",
       message: "Your order is ready for pickup!",
+    });
+  });
+
+  it("passes the optional button through in the body", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        new Response(JSON.stringify({ ok: true, sent: true }), { status: 200 }),
+      );
+    const button = { text: "Track order", url: "https://q.example/o" };
+    await notifyCustomer("v1", "qkit:o1", "hi", button);
+    const [, init] = fetchSpy.mock.calls[0];
+    expect(JSON.parse(init?.body as string)).toEqual({
+      vendor_id: "v1",
+      notify_ref: "qkit:o1",
+      message: "hi",
+      button,
     });
   });
 

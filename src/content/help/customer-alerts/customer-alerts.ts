@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "customer-alerts",
   title: "Customer alerts",
   summary: "What customers see at each stage and how ready alerts reach them.",
-  reviewed: "2026-12-05",
+  reviewed: "2026-12-06",
   uiLabels: [
     "Alert me when it's ready",
     "Email me a receipt",
@@ -61,7 +61,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Telegram for customers" },
     {
       type: "paragraph",
-      text: "While an order is not yet ready, its page also offers a Telegram link, worded Get notified on Telegram when it's ready. It opens a chat with merqo's bot, which messages the customer when you mark the order ready. The customer's Telegram connection belongs to merqo, not to QKit, and it can be used by other merqo apps too. The page explains this to them.",
+      text: "While an order is not yet ready, its page also offers a Telegram link, worded Get notified on Telegram when it's ready. It opens a chat with merqo's bot, which messages the customer when you mark the order ready, with your booth name and a Track order button that opens their order page. Once they have pressed Start in Telegram, the sheet shows Connected on Telegram. The customer's Telegram connection belongs to merqo, not to QKit, and it can be used by other merqo apps too. The page explains this to them.",
     },
     {
       type: "steps",
