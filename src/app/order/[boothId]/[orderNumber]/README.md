@@ -56,6 +56,15 @@ surfaces a loyalty "earn a stamp" link once the order completes.
   never break this page, same fail-closed rule as `EarnLink`).
 - `telegram-connect.dom.test.tsx` — RTL tests for `TelegramConnect`'s
   successful-mint (link + disclosure) and failed-mint (`null`) branches.
+- `telegram-tap-beacon.tsx` — `TelegramTapBeacon`: on arrival with `src=tg` it
+  calls `recordReadyTap` once, then strips `src` from the URL so a reload does
+  not recount. Runs in the browser so link previews and bots are not counted.
+- `telegram-tap-beacon.dom.test.tsx` — fires once under StrictMode, strips the
+  param, swallows a failed call.
+- `tap-actions.ts` — `recordReadyTap(boothId, orderNumber, token)`: token-checked
+  server action that bumps `tap_count` and sets `first_tapped_at` once on the
+  existing `order_ready_notifications` row (no row, no-op).
+- `tap-actions.test.ts` — increment, first tap kept, bad token, no order, no row.
 - `push-actions.ts` — `savePushSubscription(boothId, orderNumber, token,
 subscription)`: saves the customer's web push subscription for the
   order-ready alert (`src/lib/push/`). Token-gated and rate-limited like the

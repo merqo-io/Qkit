@@ -30,6 +30,7 @@ import { ReorderButton } from "@/components/order/reorder-button";
 import { OrderStatusPoller } from "./order-status-poller";
 import { EarnLink } from "./earn-link";
 import { TelegramConnect } from "./telegram-connect";
+import { TelegramTapBeacon } from "./telegram-tap-beacon";
 import { PoweredByMerqo } from "@/components/order/powered-by-merqo";
 import { showPoweredByMerqo } from "@/lib/powered-by";
 
@@ -269,7 +270,7 @@ function telegramOffer(
 
 interface Props {
   params: Promise<{ boothId: string; orderNumber: string }>;
-  searchParams: Promise<{ t?: string }>;
+  searchParams: Promise<{ t?: string; src?: string }>;
 }
 
 export const revalidate = 0;
@@ -318,7 +319,7 @@ async function resolveOrigin(): Promise<string> {
 
 export default async function OrderStatusPage({ params, searchParams }: Props) {
   const { boothId, orderNumber } = await params;
-  const { t: token } = await searchParams;
+  const { t: token, src } = await searchParams;
 
   // Validate the route params AND the per-order token before the query. booth_id
   // is not secret (it's in the URL a customer gets), and order numbers are short
@@ -422,6 +423,13 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-sm flex-col px-5 py-10">
+      {src === "tg" && (
+        <TelegramTapBeacon
+          boothId={boothId}
+          orderNumber={orderNumber}
+          token={token}
+        />
+      )}
       <Ticket shadow="lifted">
         <OrderHeader
           number={headingNumber}

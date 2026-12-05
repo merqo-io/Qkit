@@ -285,6 +285,44 @@ export type OrderTables = {
       },
     ];
   };
+  // Migration 0136: vendors read their own rows; writes are service-role only.
+  order_ready_notifications: {
+    Row: {
+      order_id: string;
+      vendor_id: string;
+      booth_id: string;
+      sent_at: string;
+      delivered_at: string | null;
+      first_tapped_at: string | null;
+      tap_count: number;
+    };
+    Insert: {
+      order_id: string;
+      vendor_id: string;
+      booth_id: string;
+      sent_at?: string;
+      delivered_at?: string | null;
+      first_tapped_at?: string | null;
+      tap_count?: number;
+    };
+    Update: {
+      order_id?: string;
+      vendor_id?: string;
+      booth_id?: string;
+      sent_at?: string;
+      delivered_at?: string | null;
+      first_tapped_at?: string | null;
+      tap_count?: number;
+    };
+    Relationships: [
+      {
+        foreignKeyName: "order_ready_notifications_order_id_fkey";
+        columns: ["order_id"];
+        referencedRelation: "orders";
+        referencedColumns: ["id"];
+      },
+    ];
+  };
   // Service-role only (migration 0131): no anon/authenticated grant.
   order_ready_emails: {
     Row: {

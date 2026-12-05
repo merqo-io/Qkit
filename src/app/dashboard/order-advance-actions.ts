@@ -74,7 +74,8 @@ export async function advanceOrder(
     });
   }
 
-  if (adv.next === "ready") await notifyOrderReady(supabase, orderId, userId);
+  if (adv.next === "ready")
+    await notifyOrderReady(supabase, orderId, userId, order);
   if (adv.next === "preparing" && order.order_number)
     await notifyPrintkit(order.booth_id, order.order_number);
 

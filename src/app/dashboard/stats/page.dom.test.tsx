@@ -64,6 +64,10 @@ vi.mock("./stats-view", () => ({
   },
 }));
 vi.mock("./reviews-card", () => ({ ReviewsCard: () => null }));
+vi.mock("./telegram-ready", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./telegram-ready")>()),
+  fetchTelegramReadyRows: async () => [],
+}));
 import StatsPage from "./page";
 
 beforeEach(() => {

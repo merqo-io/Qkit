@@ -6,6 +6,20 @@ const connectTokenSchema = z.object({
   deep_link: z.string(),
 });
 
+const notifyResultSchema = z.object({
+  ok: z.boolean().optional(),
+  sent: z.boolean().optional(),
+  // Older merqo builds do not report delivery; absent means unknown.
+  delivered: z
+    .boolean()
+    .nullish()
+    .transform((v) => v ?? null),
+});
+export type NotifyCustomerResult = {
+  sent: boolean;
+  delivered: boolean | null;
+};
+
 // Read lazily (not at module scope) so tests can set/override these per-case
 // via process.env rather than baking a stale value in at import time.
 function merqoBaseUrl(): string {
@@ -75,17 +89,16 @@ export async function mintCustomerConnectToken(
 }
 
 /**
- * Fire-and-forget: notifies a customer via merqo's
- * `POST /api/merqo/notify-customer` (`notify_ref` mode). Never throws — a
- * non-2xx response or network error is caught and logged, never propagated,
- * same rule as every other Telegram integration point in this ecosystem
- * (callers must never have their own result changed by this).
+ * Notifies a customer via merqo's `POST /api/merqo/notify-customer`
+ * (`notify_ref` mode). Never throws: a non-2xx response, network error or
+ * unexpected body is logged and returns `null`, so callers never have their
+ * own result changed by this.
  */
 export async function notifyCustomer(
   vendorId: string,
   notifyRef: string,
   message: string,
-): Promise<void> {
+): Promise<NotifyCustomerResult | null> {
   const result = await merqoFetch("/api/merqo/notify-customer", {
     vendor_id: vendorId,
     notify_ref: notifyRef,
@@ -93,10 +106,22 @@ export async function notifyCustomer(
   });
   if (!result.res) {
     console.error("notifyCustomer failed", result.error);
-    return;
+    return null;
   }
-  if (!result.res.ok)
+  if (!result.res.ok) {
     console.error("notifyCustomer: non-2xx response", result.res.status);
+    return null;
+  }
+  try {
+    const parsed = notifyResultSchema.safeParse(await result.res.json());
+    if (!parsed.success) return null;
+    return {
+      sent: parsed.data.sent === true,
+      delivered: parsed.data.delivered,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**
