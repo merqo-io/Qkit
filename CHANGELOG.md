@@ -10,6 +10,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Ordering flow text is now at least 14px on phones: helper sentences and warnings are 16px, short labels 14px (was 13px) across the menu, basket and checkout.
 
+### Tests
+
+- e2e: the shared social links row is checked on the closed booth page and the order status page in light and dark (links, new-tab attributes, hidden icons, 44px bordered chips, TikTok glyph contrast), so a regression is caught in CI without a production booth.
+
 ## [0.12.0] - 2026-12-05
 
 ### Changed
