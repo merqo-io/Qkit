@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `@merqo/ui` bumped to v0.73.2 (ab2e6b1): the Privacy Policy gains an "Order receipts by email" section and lists Resend as a sub-processor. The privacy legal version is 2026-12-06, so vendors re-accept it on next sign-in.
+
 ### Fixed
 
 - The collapsed cart header on the menu wraps its count and price under the label at 320px instead of making the page scroll sideways.
