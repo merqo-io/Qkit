@@ -58,7 +58,7 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   order-status page (or, for a payment-required order, to `../pay`; that
   entry has the access token but no order number yet). The name is saved on the device after a successful
   submit. Checkout sends no phone (the server field stays optional for other
-  paths) and no email; the ready email is offered on the order status page.
+  paths) and no email; an emailed receipt is offered on the order status page.
   Between the name field and the submit button the sheet renders one muted
   line stating the purpose. Under the sheet's Total, a `paysInPerson` prop (the
   booth takes no payment through QKit) adds "Pay at the counter when you

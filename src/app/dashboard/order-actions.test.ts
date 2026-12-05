@@ -132,20 +132,15 @@ vi.mock("@/lib/merqo/customer-notify", () => ({
   notifyCustomer: notifyCustomerMock,
 }));
 
-const { sendOrderReadyPushMock, sendOrderReadyEmailMock, afterMock } =
-  vi.hoisted(() => ({
-    sendOrderReadyPushMock: vi.fn(),
-    sendOrderReadyEmailMock: vi.fn(),
-    // Runs the deferred callback at once; a test may queue it instead.
-    afterMock: vi.fn((task: () => unknown) => {
-      void task();
-    }),
-  }));
+const { sendOrderReadyPushMock, afterMock } = vi.hoisted(() => ({
+  sendOrderReadyPushMock: vi.fn(),
+  // Runs the deferred callback at once; a test may queue it instead.
+  afterMock: vi.fn((task: () => unknown) => {
+    void task();
+  }),
+}));
 vi.mock("@/lib/push/send", () => ({
   sendOrderReadyPush: sendOrderReadyPushMock,
-}));
-vi.mock("@/lib/email/order-ready", () => ({
-  sendOrderReadyEmail: sendOrderReadyEmailMock,
 }));
 vi.mock("next/server", () => ({ after: afterMock }));
 
@@ -231,7 +226,6 @@ beforeEach(() => {
   notifyCustomerMock.mockReset().mockResolvedValue(null);
   upsertMock.mockReset().mockResolvedValue({ error: null });
   sendOrderReadyPushMock.mockReset().mockResolvedValue(undefined);
-  sendOrderReadyEmailMock.mockReset().mockResolvedValue(undefined);
   afterMock.mockClear();
 });
 
@@ -317,22 +311,13 @@ describe("advanceOrder", () => {
     expect(sendOrderReadyPushMock).toHaveBeenCalledWith(ID);
   });
 
-  it("sends the opt-in ready email after responding when advancing to ready", async () => {
-    maybeSingle.mockResolvedValue({
-      data: { id: ID, status: "preparing", payment_status: "not_required" },
-    });
-    await advanceOrder(ID);
-    expect(sendOrderReadyEmailMock).toHaveBeenCalledWith(ID);
-  });
-
-  it("still sends the ready email when the web push rejects", async () => {
+  it("still succeeds when the web push rejects", async () => {
     sendOrderReadyPushMock.mockRejectedValueOnce(new Error("push down"));
     maybeSingle.mockResolvedValue({
       data: { id: ID, status: "preparing", payment_status: "not_required" },
     });
     const res = await advanceOrder(ID);
     expect(res).toEqual({ success: true, status: "ready" });
-    expect(sendOrderReadyEmailMock).toHaveBeenCalledWith(ID);
   });
 
   it("does not wait for the web push before returning", async () => {

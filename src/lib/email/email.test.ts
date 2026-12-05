@@ -1,46 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { rows } = vi.hoisted(() => ({
-  rows: {
-    claimed: { data: [] as unknown[], error: null as unknown },
-    order: { data: null as unknown },
-    booth: { data: null as unknown },
-  },
-}));
-
-vi.mock("@/lib/supabase/server", () => ({
-  createServiceClient: async () => ({
-    from: (table: string) => {
-      if (table === "order_ready_emails") {
-        return {
-          delete: () => ({
-            eq: () => ({ select: () => Promise.resolve(rows.claimed) }),
-          }),
-        };
-      }
-      const result = table === "orders" ? rows.order : rows.booth;
-      return {
-        select: () => ({
-          eq: () => ({ maybeSingle: () => Promise.resolve(result) }),
-        }),
-      };
-    },
-  }),
-}));
-vi.mock("@/lib/order-display", () => ({
-  resolveOrderDisplay: async (
-    _s: unknown,
-    _b: string,
-    _v: string,
-    o: { orderNumber: string },
-  ) => o.orderNumber,
-}));
-
 import {
-  buildOrderReadyEmail,
+  buildOrderReceiptEmail,
   escapeHtml,
-  sendOrderReadyEmail,
-} from "./order-ready";
+  paymentLine,
+  type ReceiptInput,
+} from "./order-receipt";
 import { sendEmail } from "./resend";
 
 const fetchMock = vi.fn();
@@ -50,14 +15,6 @@ beforeEach(() => {
   fetchMock.mockReset().mockResolvedValue({ ok: true, status: 200 });
   vi.stubEnv("RESEND_API_KEY", "re_test");
   vi.stubEnv("RESEND_FROM", "merqo <noreply@mail.merqo.io>");
-  rows.claimed = {
-    data: [{ email: "ada@example.com", link_url: "https://x.merqo.io/o" }],
-    error: null,
-  };
-  rows.order = {
-    data: { booth_id: "b1", order_number: "0007", created_at: "2026-12-01" },
-  };
-  rows.booth = { data: { name: "Kopi Cart", vendor_id: "v1" } };
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -68,39 +25,126 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("buildOrderReadyEmail", () => {
-  it("names the booth and order and links the order page", () => {
-    const mail = buildOrderReadyEmail({
-      boothName: "Kopi Cart",
-      orderNumber: "0007",
-      link: "https://x.merqo.io/o",
-    });
-    expect(mail.subject).toBe("Your order is ready");
-    expect(mail.text).toContain("please collect");
-    expect(mail.text).toContain("Kopi Cart");
-    expect(mail.text).toContain("https://x.merqo.io/o");
+const base: ReceiptInput = {
+  boothId: undefined,
+} as unknown as ReceiptInput;
+
+function receipt(overrides: Partial<ReceiptInput> = {}): ReceiptInput {
+  return {
+    ...base,
+    boothName: "Kopi Cart",
+    orderNumber: "0007",
+    placedAt: "2026-12-01T16:30:00Z",
+    customerName: "Ada",
+    lines: [
+      { name: "Kopi O", quantity: 2, options: "Less ice", amountCents: 360 },
+      { name: "Toast", quantity: 1, options: "", amountCents: 250 },
+    ],
+    priced: true,
+    discountLabel: null,
+    discountCents: 0,
+    totalCents: 610,
+    paymentStatus: "not_required",
+    paymentMethodKind: null,
+    paidAt: null,
+    link: "https://x.merqo.io/o",
+    ...overrides,
+  };
+}
+
+describe("buildOrderReceiptEmail", () => {
+  it("lists booth, order, lines, options, total and the order link", () => {
+    const mail = buildOrderReceiptEmail(receipt());
+    expect(mail.subject).toBe("Your receipt from Kopi Cart (order #0007)");
+    expect(mail.text).toContain("Order receipt");
+    expect(mail.text).toContain("Order #0007");
+    expect(mail.text).toContain("Ada");
+    expect(mail.text).toContain("2 x Kopi O $3.60");
+    expect(mail.text).toContain("Less ice");
+    expect(mail.text).toContain("Total $6.10");
+    expect(mail.text).toContain("View your order: https://x.merqo.io/o");
+    expect(mail.text).toContain("not a tax invoice");
     expect(mail.html).toContain('href="https://x.merqo.io/o"');
+    expect(mail.html).toContain("max-width:480px");
   });
 
-  it("omits the link when there is none", () => {
-    const mail = buildOrderReadyEmail({
-      boothName: "Kopi Cart",
-      orderNumber: "0007",
-      link: null,
-    });
+  it("renders the date and time in Singapore time", () => {
+    const mail = buildOrderReceiptEmail(receipt());
+    expect(mail.text).toMatch(/2 Dec 2026/);
+    expect(mail.text).toMatch(/12:30\s?am/i);
+  });
+
+  it("shows a discount line with its label", () => {
+    const mail = buildOrderReceiptEmail(
+      receipt({
+        discountLabel: "Free: Toast",
+        discountCents: 250,
+        totalCents: 360,
+      }),
+    );
+    expect(mail.text).toContain("Free: Toast -$2.50");
+    expect(mail.text).toContain("Total $3.60");
+    expect(mail.html).toContain("Free: Toast");
+  });
+
+  it("omits amounts, discount and total for an unpriced order", () => {
+    const mail = buildOrderReceiptEmail(
+      receipt({
+        priced: false,
+        discountCents: 100,
+        lines: [
+          { name: "Kopi O", quantity: 1, options: "", amountCents: null },
+        ],
+      }),
+    );
+    expect(mail.text).toContain("1 x Kopi O");
+    expect(mail.text).not.toContain("$");
+    expect(mail.text).not.toContain("Total");
+  });
+
+  it("falls back without an order number and without a link", () => {
+    const mail = buildOrderReceiptEmail(
+      receipt({ orderNumber: null, link: null }),
+    );
+    expect(mail.subject).toBe("Your receipt from Kopi Cart");
+    expect(mail.text).not.toContain("Order #");
     expect(mail.text).not.toContain("View your order");
     expect(mail.html).not.toContain("<a ");
   });
 
-  it("escapes the vendor-controlled booth name in the HTML", () => {
-    const mail = buildOrderReadyEmail({
-      boothName: '<script>alert("x")</script>',
-      orderNumber: "1",
-      link: null,
-    });
+  it("escapes vendor and customer strings in the HTML", () => {
+    const mail = buildOrderReceiptEmail(
+      receipt({
+        boothName: '<script>alert("x")</script>',
+        customerName: "<b>Ada</b>",
+        lines: [
+          { name: "<i>x</i>", quantity: 1, options: "<u>", amountCents: 1 },
+        ],
+        discountLabel: "<s>",
+        discountCents: 1,
+      }),
+    );
     expect(mail.html).not.toContain("<script>");
+    expect(mail.html).not.toContain("<b>");
+    expect(mail.html).not.toContain("<i>");
+    expect(mail.html).not.toContain("<u>");
     expect(mail.html).toContain("&lt;script&gt;");
     expect(escapeHtml(`a&b'"`)).toBe("a&amp;b&#39;&quot;");
+  });
+});
+
+describe("paymentLine", () => {
+  it("covers every payment state", () => {
+    expect(paymentLine("not_required", null, null)).toBe("Pay at the stall");
+    expect(paymentLine("pending", "paynow", null)).toBe("Not paid yet");
+    expect(paymentLine("claimed", "paynow", null)).toBe(
+      "Payment sent, waiting for the stall to confirm",
+    );
+    expect(paymentLine("confirmed", "paynow", null)).toBe("Paid by PayNow");
+    expect(paymentLine("confirmed", "pointer", null)).toBe("Paid");
+    expect(paymentLine("confirmed", "paynow", "2026-12-01T16:30:00Z")).toMatch(
+      /^Paid by PayNow at 12:30\s?am$/i,
+    );
   });
 });
 
@@ -130,38 +174,5 @@ describe("sendEmail", () => {
     expect(await sendEmail(message)).toBe(false);
     fetchMock.mockRejectedValueOnce(new Error("network"));
     expect(await sendEmail(message)).toBe(false);
-  });
-});
-
-describe("sendOrderReadyEmail", () => {
-  it("sends one email to the claimed address", async () => {
-    await sendOrderReadyEmail("order-1");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(body.to).toEqual(["ada@example.com"]);
-    expect(body.subject).toBe("Your order is ready");
-  });
-
-  it("sends nothing when no address was stored or it was already claimed", async () => {
-    rows.claimed = { data: [], error: null };
-    await sendOrderReadyEmail("order-1");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("sends nothing and claims nothing when the env is unset", async () => {
-    vi.stubEnv("RESEND_FROM", "");
-    await sendOrderReadyEmail("order-1");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("never throws when Resend fails", async () => {
-    fetchMock.mockRejectedValue(new Error("down"));
-    await expect(sendOrderReadyEmail("order-1")).resolves.toBeUndefined();
-  });
-
-  it("never throws when the claim fails", async () => {
-    rows.claimed = { data: [], error: { message: "boom" } };
-    await expect(sendOrderReadyEmail("order-1")).resolves.toBeUndefined();
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

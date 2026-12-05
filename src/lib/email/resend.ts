@@ -25,8 +25,8 @@ export function emailConfigured(): boolean {
   return configured;
 }
 
-/** Lets the order page hide the email row when nothing could be sent. */
-export function readyEmailAvailable(): boolean {
+/** Lets the order page hide the receipt control when nothing could be sent. */
+export function emailAvailable(): boolean {
   return emailConfigured();
 }
 

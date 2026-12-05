@@ -79,23 +79,28 @@ export const ALERT_COPY = {
   telegramTitle: "Telegram",
   telegramHint: "Via the Merqo bot",
   telegramConnect: "Connect on Telegram →",
-  emailTitle: "Email",
-  emailPlaceholder: "you@example.com",
-  emailSubmit: "Email me when ready",
-  emailBusy: "Saving…",
-  emailSuccess: "We'll email you when it's ready.",
-  emailConsent:
-    "We use this email only to tell you this order is ready, then delete it.",
-  emailErrors: {
-    invalid_email: "Check the email address.",
-    not_found: "This order can't take an email alert any more.",
-    unavailable: "Email alerts aren't available right now.",
-  },
   browserBlocked: "Notifications are blocked in this browser's settings.",
   howTitle: "How alerts work",
   howBody:
-    "This browser alerts you while this page is open. Telegram can reach you with the screen locked once you connect it. Email reaches you wherever you read mail; we use the address once, then delete it. The browser only tells you about this order. The Telegram bot may also message you about other merqo services you use, as its disclosure says.",
+    "This browser alerts you while this page is open. Telegram can reach you with the screen locked once you connect it. The browser only tells you about this order. The Telegram bot may also message you about other merqo services you use, as its disclosure says.",
   privacy: "Privacy Policy",
+} as const;
+
+export const RECEIPT_COPY = {
+  open: "Email me a receipt",
+  label: "Email",
+  placeholder: "you@example.com",
+  submit: "Send receipt",
+  busy: "Sending…",
+  consent: "We send it once and don't keep your email.",
+  success: "Receipt sent. Check your inbox.",
+  another: "Send to another email",
+  errors: {
+    invalid_email: "Check the email address.",
+    not_found: "This order can't take a receipt any more.",
+    rate_limited: "Too many tries. Wait a minute and try again.",
+    unavailable: "Receipts can't be sent right now.",
+  },
 } as const;
 
 /** What to say once the page has lost touch with the stall's board. */

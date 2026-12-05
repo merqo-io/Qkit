@@ -73,7 +73,7 @@ subscription)`: saves the customer's web push subscription for the
   notification text and link are computed server-side.
 - `push-actions.test.ts` — unit tests for the save, bad ref, foreign host,
   rate limit, unknown order, not-waiting and per-order cap branches.
-- `email-actions.ts` — `subscribeReadyEmail({ boothId, orderNumber, token, email })`: saves (upserts, so a resubmit replaces the address) the one-off ready email in `qkit.order_ready_emails` for an unfinished order found by its access token. Returns `{ ok: true }` or `{ ok: false, error: "invalid_email" | "not_found" | "unavailable" }`; rate-limited per client IP and per order (never keyed on the token), never throws.
+- `email-actions.ts` — `emailReceipt({ boothId, orderNumber, token, email })`: finds the order by its access token (any status except cancelled; not while its payment is still pending), builds the receipt with `buildOrderReceiptEmail` and sends it through Resend at once. The address is never stored or logged. Returns `{ ok: true }` or `{ ok: false, error: "invalid_email" | "not_found" | "unavailable" | "rate_limited" }`; rate-limited per client IP (5 per minute) and per order (5 per 10 minutes), never keyed on the token, never throws.
 - `email-actions.test.ts` — unit tests for each outcome.
 - `loading.tsx` — animated skeleton matching the real ticket's shadow/layout, Blocks are the shared `Skeleton` primitive.
   shown while `page.tsx`'s server reads resolve.
@@ -131,8 +131,9 @@ subscription)`: saves the customer's web push subscription for the
   a finished order's header stamp already gives the placed time.
 - `order-status-copy.ts` — the status headlines and details, and the stale-connection notice.
 - `order-status-parts.tsx` — `StageTrack`, `StatusHeadline` and `WaitEstimate`, the poller's presentational pieces.
-- `email-row.tsx` — `EmailRow`: client form in the Alert me sheet. Validates with `readyEmailSchema`, calls `subscribeReadyEmail`, shows the consent line, then success or a mapped error. The poller renders it only when `page.tsx` passes `emailAvailable` (`readyEmailAvailable()`); the sheet only exists while the order is waiting, so it is hidden once ready, completed or cancelled.
-- `alert-sheet.tsx` — `AlertSheet`: the one "Alert me" pill and the bottom sheet it opens (This browser row, the server-built Telegram row passed as `telegramRow`, a "How alerts work · Privacy Policy" footer). The pill reads "Alerts on" once a channel is on, or "Sound only" (no check) when the browser blocked notifications but the chime is armed. The "How alerts work" button carries `aria-expanded` and `aria-controls`. The Email row renders from the `email` prop (`available` plus the order ref) and the "How alerts work" text covers it.
+- `receipt-email.tsx` — `ReceiptEmail`: the quiet "Email me a receipt" button at the foot of the order summary. It expands inline to a labelled email input, a Send receipt button and a consent line, validates with `receiptEmailSchema`, calls `emailReceipt`, then shows "Receipt sent" with a "Send to another email" button or a mapped error. Both live regions stay in layout. `page.tsx` renders it for every order that is not cancelled, only when `emailAvailable()` is true.
+- `receipt-email.dom.test.tsx` — expand, validation, success, each server error and the sending state.
+- `alert-sheet.tsx` — `AlertSheet`: the one "Alert me" pill and the bottom sheet it opens (This browser row, the server-built Telegram row passed as `telegramRow`, a "How alerts work · Privacy Policy" footer). The pill reads "Alerts on" once a channel is on, or "Sound only" (no check) when the browser blocked notifications but the chime is armed. The "How alerts work" button carries `aria-expanded` and `aria-controls`. The sheet carries no email row; email is a receipt, not an alert.
 - `use-ready-alert.ts` — `useReadyAlert`: popup, vibration, chime and title flash when the order turns ready.
 - `order-status-poller.dom.test.tsx` — RTL tests covering the poll loop,
   status transitions, the ready-state alert/notification/title-flash paths,
