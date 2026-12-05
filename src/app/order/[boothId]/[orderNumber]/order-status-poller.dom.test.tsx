@@ -57,7 +57,6 @@ type Slots = {
   telegramRow?: ReactNode;
   pickupSlot?: ReactNode;
   pickupScan?: boolean;
-  emailAvailable?: boolean;
 };
 let activeSlots: Slots = {};
 
@@ -506,28 +505,18 @@ describe("OrderStatusPoller: alert sheet", () => {
     expect(screen.getByTestId("pickup-slot")).toBeInTheDocument();
   });
 
-  it("offers the Email row while waiting when email is available", async () => {
+  it("offers only This browser and Telegram in the Alert me sheet", async () => {
     getOrderStatus.mockResolvedValue("preparing");
     const user = userEvent.setup();
-    renderWithSlots("preparing", { emailAvailable: true });
+    renderWithSlots("preparing", { telegramRow: <p>Telegram row</p> });
 
     await user.click(await screen.findByRole("button", { name: "Alert me" }));
 
-    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
+    expect(await screen.findByText("This browser")).toBeInTheDocument();
+    expect(screen.getByText("Telegram row")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+    expect(screen.queryByText(/email/i)).not.toBeInTheDocument();
   });
-
-  it.each(["ready", "completed", "cancelled"] as const)(
-    "has no Alert me sheet, so no Email row, once the order is %s",
-    async (status) => {
-      getOrderStatus.mockResolvedValue(status);
-      renderWithSlots(status, { emailAvailable: true });
-
-      expect(
-        screen.queryByRole("button", { name: /Alert/ }),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
-    },
-  );
 
   it("holds the QR's space, with no counter line, when a poll flips to ready at a pickup scan booth", async () => {
     getOrderStatus.mockResolvedValue("ready");

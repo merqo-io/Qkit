@@ -6,11 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Remaining 13px customer labels on the order-code page ("Order from" kicker and label) are 14px, and the order-status email consent sentence is 16px.
+
 ### Changed
 
 - Customer checkout sheet is cleaner: titled "Your order", two dividers, a larger Total with the payment note under it, a "Name for pickup" field with one helper line and privacy link, the amount on the Place order button, and no duplicate "Back to menu" close.
+- Email on the order page is now an optional receipt: an "Email me a receipt" button under the order summary sends one receipt straight away (booth, order number and time, items, discount, total, payment status, link back) for any order that is not cancelled. The address is used once and not kept. The Alert me sheet now offers only This browser and Telegram.
 - `@merqo/ui` bumped to 8c9b664: the shared status card and not-found description and the 404 home button are 16px, and the shared sign-in error copy gains a closed-sign-ups message, and the error page retry button, digest text and global error description and button use readable sizes.
 - Ordering flow text is now at least 14px on phones: helper sentences and warnings are 16px, short labels 14px (was 13px) across the menu, basket and checkout.
+
+### Removed
+
+- The email ready alert, its `qkit.order_ready_emails` table (migration 0137, apply only after this release is deployed) and the send on Mark Ready.
 
 ### Tests
 

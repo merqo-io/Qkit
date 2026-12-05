@@ -7,7 +7,7 @@ import {
   boothFormSchema,
   boardSettingsPatchSchema,
   placeOrderSchema,
-  readyEmailSchema,
+  receiptEmailSchema,
   checkoutFormSchema,
   orderStatusSchema,
   sanitizeOptionGroups,
@@ -904,13 +904,13 @@ describe("resolveSocialLinks", () => {
   });
 });
 
-describe("ready email schema", () => {
+describe("receipt email schema", () => {
   it("accepts a valid address and rejects junk or overlong input", () => {
-    expect(readyEmailSchema.safeParse("a@b.co").success).toBe(true);
-    expect(readyEmailSchema.safeParse("nope").success).toBe(false);
-    expect(readyEmailSchema.safeParse(`${"a".repeat(250)}@b.co`).success).toBe(
-      false,
-    );
+    expect(receiptEmailSchema.safeParse("a@b.co").success).toBe(true);
+    expect(receiptEmailSchema.safeParse("nope").success).toBe(false);
+    expect(
+      receiptEmailSchema.safeParse(`${"a".repeat(250)}@b.co`).success,
+    ).toBe(false);
   });
 
   it("asks the checkout form for the name only", () => {
