@@ -116,14 +116,9 @@ export async function emailReceipt(input: {
   try {
     if (!emailConfigured()) return { ok: false, error: "unavailable" };
     const ip = clientIp(await headers());
-    const allowed =
-      (await rateLimitStrict(`receipt-email:${ip}`, 5, 60)) &&
-      (await rateLimitStrict(
-        `receipt-email-order:${input.boothId}:${input.orderNumber}`,
-        5,
-        600,
-      ));
-    if (!allowed) return { ok: false, error: "rate_limited" };
+    if (!(await rateLimitStrict(`receipt-email:${ip}`, 5, 60))) {
+      return { ok: false, error: "rate_limited" };
+    }
 
     const supabase = await createServiceClient();
     const { data: order, error: orderError } = await supabase
@@ -146,6 +141,15 @@ export async function emailReceipt(input: {
     ) {
       return { ok: false, error: "not_found" };
     }
+
+    // Charged only after the token matched, so a stranger guessing order
+    // numbers cannot burn the real customer's budget.
+    const orderAllowed = await rateLimitStrict(
+      `receipt-email-order:${input.boothId}:${input.orderNumber}`,
+      5,
+      600,
+    );
+    if (!orderAllowed) return { ok: false, error: "rate_limited" };
 
     const { data: booth } = await supabase
       .from("booths")

@@ -179,6 +179,13 @@ describe("emailReceipt", () => {
     expect(keys.join("")).not.toContain(TOKEN);
   });
 
+  it("does not charge the per-order budget for a wrong token", async () => {
+    state.order = { data: null, error: null };
+    await emailReceipt(input);
+    const keys = rateLimitMock.mock.calls.map((c) => String(c[0]));
+    expect(keys).toEqual(["receipt-email:203.0.113.9"]);
+  });
+
   it("reports rate_limited", async () => {
     rateLimitMock.mockResolvedValue(false);
     expect(await emailReceipt(input)).toEqual({

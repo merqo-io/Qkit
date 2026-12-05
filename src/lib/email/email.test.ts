@@ -53,6 +53,15 @@ function receipt(overrides: Partial<ReceiptInput> = {}): ReceiptInput {
 }
 
 describe("buildOrderReceiptEmail", () => {
+  it("keeps the subject on one line when the booth name has line breaks", () => {
+    const mail = buildOrderReceiptEmail(
+      receipt({ boothName: "Kopi\r\nBcc: x@evil.co\u0000  Cart" }),
+    );
+    expect(mail.subject).toBe(
+      "Your receipt from Kopi Bcc: x@evil.co Cart (order #0007)",
+    );
+  });
+
   it("lists booth, order, lines, options, total and the order link", () => {
     const mail = buildOrderReceiptEmail(receipt());
     expect(mail.subject).toBe("Your receipt from Kopi Cart (order #0007)");

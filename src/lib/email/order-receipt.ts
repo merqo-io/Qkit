@@ -219,7 +219,7 @@ export function buildOrderReceiptEmail(input: ReceiptInput): {
   const when = formatDateTimeSgt(input.placedAt);
   const suffix = input.orderNumber ? ` (order #${input.orderNumber})` : "";
   return {
-    subject: `Your receipt from ${input.boothName}${suffix}`,
+    subject: `Your receipt from ${input.boothName.replace(/[\s\p{Cc}]+/gu, " ").trim()}${suffix}`,
     text: textBody(input, payment, when),
     html: htmlBody(input, payment, when),
   };
