@@ -1,5 +1,6 @@
-const { notifyPrintkitMock } = vi.hoisted(() => ({
+const { notifyPrintkitMock, upsertMock } = vi.hoisted(() => ({
   notifyPrintkitMock: vi.fn(),
+  upsertMock: vi.fn(),
 }));
 vi.mock("@/app/o/[code]/notify", () => ({
   notifyPrintkit: notifyPrintkitMock,
@@ -85,7 +86,8 @@ const {
 });
 
 vi.mock("@/lib/supabase/server", () => ({
-  createServiceClient: () => Promise.resolve({}),
+  createServiceClient: () =>
+    Promise.resolve({ from: () => ({ upsert: upsertMock }) }),
   createServerClient: () =>
     Promise.resolve({
       from: (table: string) => {
@@ -122,6 +124,9 @@ vi.mock("@/lib/paykit/client", () => ({
 
 const { notifyCustomerMock } = vi.hoisted(() => ({
   notifyCustomerMock: vi.fn(),
+}));
+vi.mock("@/lib/request-origin", () => ({
+  requestOrigin: () => Promise.resolve("https://qkit.merqo.io"),
 }));
 vi.mock("@/lib/merqo/customer-notify", () => ({
   notifyCustomer: notifyCustomerMock,
@@ -223,7 +228,8 @@ beforeEach(() => {
       confirmedAt: "2026-08-11T00:00:00Z",
     },
   });
-  notifyCustomerMock.mockReset().mockResolvedValue(undefined);
+  notifyCustomerMock.mockReset().mockResolvedValue(null);
+  upsertMock.mockReset().mockResolvedValue({ error: null });
   sendOrderReadyPushMock.mockReset().mockResolvedValue(undefined);
   sendOrderReadyEmailMock.mockReset().mockResolvedValue(undefined);
   afterMock.mockClear();
@@ -372,6 +378,69 @@ describe("advanceOrder", () => {
     });
     await advanceOrder(ID);
     expect(sendOrderReadyPushMock).not.toHaveBeenCalled();
+  });
+
+  describe("Telegram ready tracking", () => {
+    const TRACKED = {
+      id: ID,
+      booth_id: "b1",
+      order_number: "12",
+      access_token: "tok",
+      status: "preparing",
+      payment_status: "not_required",
+    };
+
+    it("appends the customer's tracked status link to the message", async () => {
+      maybeSingle.mockResolvedValue({ data: TRACKED });
+      await advanceOrder(ID);
+      expect(notifyCustomerMock).toHaveBeenCalledWith(
+        "v1",
+        `qkit:${ID}`,
+        "Your order is ready for pickup! Track it: https://qkit.merqo.io/order/b1/12?t=tok&src=tg",
+      );
+    });
+
+    it("records a delivered row when merqo reports sent and delivered", async () => {
+      maybeSingle.mockResolvedValue({ data: TRACKED });
+      notifyCustomerMock.mockResolvedValue({ sent: true, delivered: true });
+      await advanceOrder(ID);
+      expect(upsertMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          order_id: ID,
+          vendor_id: "v1",
+          booth_id: "b1",
+          delivered_at: expect.any(String),
+        }),
+        { onConflict: "order_id" },
+      );
+    });
+
+    it("leaves delivered_at empty when delivery is unknown", async () => {
+      maybeSingle.mockResolvedValue({ data: TRACKED });
+      notifyCustomerMock.mockResolvedValue({ sent: true, delivered: null });
+      await advanceOrder(ID);
+      expect(upsertMock).toHaveBeenCalledWith(
+        expect.objectContaining({ delivered_at: null }),
+        { onConflict: "order_id" },
+      );
+    });
+
+    it("writes nothing when the message was not sent", async () => {
+      maybeSingle.mockResolvedValue({ data: TRACKED });
+      notifyCustomerMock.mockResolvedValue({ sent: false, delivered: null });
+      await advanceOrder(ID);
+      expect(upsertMock).not.toHaveBeenCalled();
+    });
+
+    it("still returns success when the tracking write fails", async () => {
+      maybeSingle.mockResolvedValue({ data: TRACKED });
+      notifyCustomerMock.mockResolvedValue({ sent: true, delivered: true });
+      upsertMock.mockRejectedValue(new Error("db down"));
+      await expect(advanceOrder(ID)).resolves.toEqual({
+        success: true,
+        status: "ready",
+      });
+    });
   });
 
   it("still returns success when notifyCustomer rejects", async () => {

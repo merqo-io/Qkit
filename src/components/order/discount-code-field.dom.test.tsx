@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { useState } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { DiscountCodeField, type AppliedDiscount } from "./discount-code-field";
 
 const { checkDiscountCode } = vi.hoisted(() => ({
@@ -50,58 +50,23 @@ const freeKopi: AppliedDiscount = {
 describe("DiscountCodeField", () => {
   beforeEach(() => checkDiscountCode.mockReset());
 
-  it("drops a free item code when its item leaves the cart", async () => {
-    checkDiscountCode.mockResolvedValue({
-      success: false,
-      error: "This code needs Kopi in your order.",
-    });
-    const { rerender } = render(
-      <Harness lines={[kopi, teh]} subtotalCents={260} initial={freeKopi} />,
-    );
-    expect(checkDiscountCode).not.toHaveBeenCalled();
-    rerender(<Harness lines={[teh]} subtotalCents={120} initial={freeKopi} />);
-    await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("needs Kopi"),
-    );
-    expect(screen.queryByText("applied")).toBeNull();
-  });
-
-  it("re-checks on remount when the cart changed while unmounted", async () => {
-    checkDiscountCode.mockResolvedValue({
-      success: false,
-      error: "This code needs Kopi in your order.",
-    });
-    render(<Harness lines={[teh]} subtotalCents={120} initial={freeKopi} />);
-    await waitFor(() =>
-      expect(checkDiscountCode).toHaveBeenCalledWith("B1", "ZZFREE1", 120, [
-        { menuItemId: "teh", quantity: 1, options: [] },
-      ]),
-    );
-    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-  });
-
-  it("updates the amount when the subtotal changes", async () => {
-    checkDiscountCode.mockResolvedValue({
-      success: true,
-      code: "TEN",
-      discountCents: 50,
-      label: null,
-    });
-    const tenPct: AppliedDiscount = {
-      code: "TEN",
-      discountCents: 100,
-      label: null,
-      cartKey: cartKey(1000, [kopi]),
-    };
-    render(<Harness lines={[kopi]} subtotalCents={500} initial={tenPct} />);
-    await waitFor(() => expect(screen.getByText(/0\.50/)).toBeTruthy());
-    expect(checkDiscountCode).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not re-check when the cart matches what was validated", () => {
+  it("shows a re-check error handed down by the parent", () => {
     render(
-      <Harness lines={[kopi, teh]} subtotalCents={260} initial={freeKopi} />,
+      <DiscountCodeField
+        boothCode="B1"
+        subtotalCents={120}
+        lines={[teh]}
+        applied={null}
+        disabled={false}
+        onChange={() => {}}
+        recheckError="This code needs Kopi in your order."
+      />,
     );
+    expect(screen.getByRole("alert").textContent).toContain("needs Kopi");
+  });
+
+  it("does not re-check on its own when the cart differs", () => {
+    render(<Harness lines={[teh]} subtotalCents={120} initial={freeKopi} />);
     expect(checkDiscountCode).not.toHaveBeenCalled();
   });
 });

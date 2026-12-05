@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button, Input, Label } from "@merqo/ui/primitives";
 import { Money } from "@merqo/ui";
 
@@ -23,6 +23,8 @@ interface Props {
   applied: AppliedDiscount | null;
   disabled: boolean;
   onChange: (applied: AppliedDiscount | null) => void;
+  recheckError?: string | null;
+  onDismissRecheckError?: () => void;
 }
 
 export function DiscountCodeField({
@@ -32,55 +34,22 @@ export function DiscountCodeField({
   applied,
   disabled,
   onChange,
+  recheckError = null,
+  onDismissRecheckError,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const [checking, setChecking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [localError, setError] = useState<string | null>(null);
+  const error = localError ?? recheckError;
   const linesKey = JSON.stringify(previewLines(lines));
   const cartKey = `${subtotalCents}|${linesKey}`;
-
-  const appliedCode = applied?.code;
-  const validatedKey = applied?.cartKey;
-  useEffect(() => {
-    if (!appliedCode || validatedKey === cartKey) return;
-    let stale = false;
-    void checkDiscountCode(
-      boothCode,
-      appliedCode,
-      subtotalCents,
-      JSON.parse(linesKey),
-    ).then((result) => {
-      if (stale) return;
-      if (result.success) {
-        onChange({
-          code: result.code,
-          discountCents: result.discountCents,
-          label: result.label,
-          cartKey,
-        });
-        return;
-      }
-      onChange(null);
-      setError(result.error);
-    });
-    return () => {
-      stale = true;
-    };
-  }, [
-    subtotalCents,
-    linesKey,
-    cartKey,
-    appliedCode,
-    validatedKey,
-    boothCode,
-    onChange,
-  ]);
 
   async function apply() {
     if (value.trim().length === 0) return;
     setChecking(true);
     setError(null);
+    onDismissRecheckError?.();
     const result = await checkDiscountCode(
       boothCode,
       value,
@@ -176,6 +145,7 @@ export function DiscountCodeField({
           onChange={(e) => {
             setValue(e.target.value);
             setError(null);
+            onDismissRecheckError?.();
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {

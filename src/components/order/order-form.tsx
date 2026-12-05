@@ -33,6 +33,7 @@ import { BasketLimits } from "./basket-limits";
 import { CartSummary } from "./cart-summary";
 import { CheckoutSheet, type CheckoutFormValues } from "./checkout-sheet";
 import type { AppliedDiscount } from "./discount-code-field";
+import { useDiscountRecheck } from "./use-discount-recheck";
 import { OrderMenu } from "./order-menu";
 import { useOrderSubmission } from "./use-order-submission";
 import { logEvent } from "@/app/actions/events";
@@ -291,7 +292,8 @@ export function OrderForm({
   }
 
   const subtotal = cartTotal(cartItems);
-  const [discount, setDiscount] = useState<AppliedDiscount | null>(null);
+  const { discount, setDiscount, discountError, dismissDiscountError } =
+    useDiscountRecheck(code, subtotal, cartItems);
   const { total, discountCode } = applyDiscount(subtotal, discount);
   const itemCount = cartItems.reduce((n, it) => n + it.quantity, 0);
 
@@ -422,6 +424,8 @@ export function OrderForm({
         discount={discount}
         cartItems={cartItems}
         onDiscountChange={setDiscount}
+        discountError={discountError}
+        onDismissDiscountError={dismissDiscountError}
         paysInPerson={paysInPerson}
         closed={closed}
         submitting={submitting}

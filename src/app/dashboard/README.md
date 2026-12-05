@@ -23,7 +23,7 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
   and undo, and best-effort notification behavior, plus one `action_error`
   incident test per action. Database RLS is tested separately.
 - `order-action-helpers.ts` — non-action helpers shared by the order action
-  files (`loadOwnOrder`, `failWithIncident`, `notifyOrderReady`) and the notes on
+  files (`loadOwnOrder`, `failWithIncident`, `notifyOrderReady`, `buildReadyMessage`) and the notes on
   how the authenticated client and RLS authorize them.
 - `order-advance-actions.ts`, `order-payment-actions.ts`,
   `order-cancel-actions.ts`, `order-sweep-actions.ts` — the `"use server"` action
