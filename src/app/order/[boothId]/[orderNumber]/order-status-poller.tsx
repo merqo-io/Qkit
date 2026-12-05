@@ -63,8 +63,6 @@ interface Props {
   // Server-built pieces: the Telegram row of the alert sheet, and the pickup
   // QR that takes the alert pill's place once the order is ready.
   telegramRow?: ReactNode;
-  // Resend is configured, so the alert sheet may offer the ready email.
-  emailAvailable?: boolean;
   pickupSlot?: ReactNode;
   // The booth uses pickup scan, so a ready order shows a QR rather than the
   // counter line. Lets the poller hold the QR's space while the server catches up.
@@ -108,7 +106,6 @@ export function OrderStatusPoller({
   paymentSent,
   requiresArrivalConfirm,
   telegramRow,
-  emailAvailable,
   pickupSlot,
   pickupScan,
 }: Props) {
@@ -298,12 +295,6 @@ export function OrderStatusPoller({
             requesting={requesting}
             onEnable={onEnableAlerts}
             telegramRow={telegramRow}
-            email={{
-              available: emailAvailable === true,
-              boothId,
-              orderNumber,
-              token,
-            }}
           />
           {/* Says what will happen, not just what to remember: at NCS every
               customer came back to the counter to ask whether theirs was
