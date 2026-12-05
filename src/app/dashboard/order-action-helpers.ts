@@ -80,23 +80,51 @@ async function customerNotifyEnabled(
   );
 }
 
-const READY_TEXT = "Your order is ready for pickup!";
-
 type ReadyOrder = {
   booth_id: string;
   order_number: string | null;
   access_token?: string | null;
 };
 
-/** The ready message with the customer's own status link, `src=tg` marking a
- *  Telegram tap. Plain text when the origin or order fields are missing. */
+export type ReadyMessage = {
+  text: string;
+  button?: { text: string; url: string };
+};
+
+/** The ready text plus a "Track order" button carrying the customer's own
+ *  status link (`src=tg` marks a Telegram tap). The link rides a button, not
+ *  the text, so the message stays short. No button without an origin or token. */
 export function buildReadyMessage(
   origin: string | null,
   order: ReadyOrder | undefined,
-): string {
-  if (!origin || !order?.order_number || !order.access_token) return READY_TEXT;
-  const url = `${origin}/order/${order.booth_id}/${order.order_number}?t=${order.access_token}&src=tg`;
-  return `${READY_TEXT} Track it: ${url}`;
+  boothName?: string | null,
+): ReadyMessage {
+  const orderNumber = order?.order_number;
+  const head = orderNumber
+    ? `✅ Order #${orderNumber} is ready!`
+    : "✅ Your order is ready!";
+  const name = boothName?.trim();
+  const text = orderNumber && name ? `${head}\nCollect it at ${name}.` : head;
+  if (!origin || !orderNumber || !order.access_token) return { text };
+  return {
+    text,
+    button: {
+      text: "Track order",
+      url: `${origin}/order/${order.booth_id}/${orderNumber}?t=${order.access_token}&src=tg`,
+    },
+  };
+}
+
+async function readBoothName(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  boothId: string,
+): Promise<string | null> {
+  const { data } = await supabase
+    .from("booths")
+    .select("name")
+    .eq("id", boothId)
+    .maybeSingle();
+  return data?.name ?? null;
 }
 
 async function safeOrigin(): Promise<string | null> {
@@ -163,10 +191,16 @@ export async function notifyOrderReady(
   if (!userId) return;
   try {
     if (!(await customerNotifyEnabled(supabase, userId))) return;
+    const message = buildReadyMessage(
+      await safeOrigin(),
+      order,
+      order ? await readBoothName(supabase, order.booth_id) : null,
+    );
     const result = await notifyCustomer(
       userId,
       `qkit:${orderId}`,
-      buildReadyMessage(await safeOrigin(), order),
+      message.text,
+      message.button,
     );
     if (result?.sent && order)
       await recordReadyNotification(
