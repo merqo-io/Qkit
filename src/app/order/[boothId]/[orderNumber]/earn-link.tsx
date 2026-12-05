@@ -39,9 +39,9 @@ export async function EarnLink({
       <CardContent className="flex flex-col gap-3 p-4">
         <div>
           <p className="font-semibold">{offer.program_name ?? "Stamp card"}</p>
-          <p className="text-sm text-muted-foreground">{offerLine(offer)}</p>
+          <p className="text-base text-muted-foreground">{offerLine(offer)}</p>
         </div>
-        <Button asChild className="w-full">
+        <Button asChild className="w-full text-base">
           <Link
             href={`${loopkitBaseUrl}/earn?order=${encodeURIComponent(orderId)}`}
           >

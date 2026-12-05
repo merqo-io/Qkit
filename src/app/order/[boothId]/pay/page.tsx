@@ -26,10 +26,10 @@ function ClosedOrder({
   return (
     <div className="mx-auto max-w-sm space-y-4 px-5 py-10 text-center">
       <h1 className="font-display text-2xl font-semibold">{title}</h1>
-      <p className="text-sm text-muted-foreground">{detail}</p>
+      <p className="text-base text-muted-foreground">{detail}</p>
       <Link
         href={`/order/${boothId}`}
-        className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline"
+        className="inline-flex min-h-11 items-center text-base font-medium text-primary underline"
       >
         Order again from this stall
       </Link>
@@ -86,12 +86,12 @@ export default async function PayPage({ params, searchParams }: Props) {
       <h1 className="font-display text-2xl font-semibold">
         Could not open the payment page
       </h1>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-base text-muted-foreground">
         Nothing has been charged. Try again in a moment.
       </p>
       <a
         href={`/order/${boothId}/pay?t=${token}`}
-        className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline"
+        className="inline-flex min-h-11 items-center text-base font-medium text-primary underline"
       >
         Try again
       </a>

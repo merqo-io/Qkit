@@ -66,7 +66,7 @@ function BrowserRowAction({
       variant="outline"
       onClick={onEnable}
       disabled={requesting}
-      className="min-h-11 rounded-full border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
+      className="min-h-11 rounded-full text-base border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
     >
       {requesting ? ALERT_COPY.pillBusy : ALERT_COPY.browserTurnOn}
     </Button>
@@ -103,7 +103,7 @@ export function AlertSheet({
         <Button
           type="button"
           variant="outline"
-          className="mx-auto min-h-11 rounded-full border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
+          className="mx-auto min-h-11 rounded-full text-base border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
         >
           {browserOn ? (
             <Check className="size-4" aria-hidden="true" />
@@ -134,7 +134,7 @@ export function AlertSheet({
             />
             <div className="min-w-0 flex-1 text-left">
               <p className="text-base font-medium">{ALERT_COPY.browserTitle}</p>
-              <p className="text-[13px] text-muted-foreground">
+              <p className="text-base text-muted-foreground">
                 {browserHint(permission, popupWorks)}
               </p>
             </div>
@@ -149,7 +149,7 @@ export function AlertSheet({
           {telegramRow}
         </div>
 
-        <div className="space-y-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-[13px] text-muted-foreground">
+        <div className="space-y-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-base text-muted-foreground">
           <p className="flex items-center justify-center">
             <button
               type="button"

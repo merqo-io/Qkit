@@ -76,7 +76,12 @@ export function FeedbackForm({
 
   if (sent) {
     return (
-      <div className="rounded-xl border border-border bg-card px-4 py-3 text-center text-sm text-muted-foreground">
+      <div
+        className={cn(
+          "rounded-xl border border-border bg-card px-4 py-3 text-center text-muted-foreground",
+          source === "customer" ? "text-base" : "text-sm",
+        )}
+      >
         Thanks for the feedback, it helps us improve. 🙏
       </div>
     );
@@ -84,7 +89,14 @@ export function FeedbackForm({
 
   return (
     <div className="space-y-3 rounded-xl border border-border bg-card p-4">
-      <p className="text-sm font-medium">{prompt ?? "How was it?"}</p>
+      <p
+        className={cn(
+          "font-medium",
+          source === "customer" ? "text-base" : "text-sm",
+        )}
+      >
+        {prompt ?? "How was it?"}
+      </p>
       {metric === "nps" ? (
         <>
           <ToggleGroup
@@ -148,7 +160,10 @@ export function FeedbackForm({
         placeholder="Anything we can improve? (optional)"
         rows={3}
         maxLength={2000}
-        className="rounded-lg text-sm"
+        className={cn(
+          "rounded-lg",
+          source === "customer" ? "text-base" : "text-sm",
+        )}
       />
       <form
         onSubmit={(e) => {
@@ -159,7 +174,10 @@ export function FeedbackForm({
         <AsyncSubmitButton
           pending={pending}
           pendingChildren="Sending…"
-          className="h-11 w-full rounded-xl font-semibold"
+          className={cn(
+            "h-11 w-full rounded-xl font-semibold",
+            source === "customer" && "text-base",
+          )}
         >
           Send feedback
         </AsyncSubmitButton>

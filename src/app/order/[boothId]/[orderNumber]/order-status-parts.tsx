@@ -87,7 +87,7 @@ export function StageTrack({ status }: { status: OrderStatus }) {
             </span>
             <span
               className={cn(
-                "text-[13px] leading-tight",
+                "text-sm leading-tight",
                 isCurrent ? "font-bold text-foreground" : "font-medium",
                 !reached && "text-muted-foreground",
               )}
@@ -180,7 +180,7 @@ export function StatusHeadline({
       {misses >= STALE_AFTER_MISSES && !isTerminal(status) && (
         <p
           role="status"
-          className="mx-auto flex w-fit items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3 py-1.5 text-[13px] font-medium text-warning"
+          className="mx-auto flex w-fit items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3 py-1.5 text-base font-medium text-warning"
         >
           <WifiOff className="size-4" aria-hidden="true" />
           {staleNotice(lastCheckedAt)}

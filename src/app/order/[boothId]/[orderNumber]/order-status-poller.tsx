@@ -299,7 +299,7 @@ export function OrderStatusPoller({
           {/* Says what will happen, not just what to remember: at NCS every
               customer came back to the counter to ask whether theirs was
               ready, because nothing told them the page changes by itself. */}
-          <p className="text-[13px] font-medium text-muted-foreground">
+          <p className="text-base font-medium text-muted-foreground">
             {ALERT_COPY.keepOpen}
           </p>
         </div>
@@ -316,7 +316,7 @@ export function OrderStatusPoller({
       {/* A finished order's header already stamps when it was placed (see
           PastOrderStamp in page.tsx); saying it twice reads as two times. */}
       {!isTerminal(status) && elapsed && (
-        <p className="text-[13px] text-muted-foreground">Placed {elapsed}</p>
+        <p className="text-sm text-muted-foreground">Placed {elapsed}</p>
       )}
     </div>
   );
