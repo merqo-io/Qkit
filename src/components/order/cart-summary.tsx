@@ -39,13 +39,13 @@ export function CartSummary({
         type="button"
         onClick={onToggle}
         aria-expanded={cartExpanded}
-        className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left"
+        className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-4 text-left"
       >
         <span className="flex items-center gap-2 whitespace-nowrap text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           <ShoppingCart className="size-3.5" />
           Your order
         </span>
-        <span className="flex items-center gap-2 font-mono text-base font-semibold">
+        <span className="ml-auto flex shrink-0 items-center gap-2 font-mono text-base font-semibold">
           <span className="whitespace-nowrap">
             {count(itemCount, "item")}
             {cartPriced && ` · ${formatMoney(total)}`}

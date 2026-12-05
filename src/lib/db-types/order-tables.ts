@@ -323,35 +323,6 @@ export type OrderTables = {
       },
     ];
   };
-  // Service-role only (migration 0131): no anon/authenticated grant.
-  order_ready_emails: {
-    Row: {
-      order_id: string;
-      email: string;
-      link_url: string | null;
-      created_at: string;
-    };
-    Insert: {
-      order_id: string;
-      email: string;
-      link_url?: string | null;
-      created_at?: string;
-    };
-    Update: {
-      order_id?: string;
-      email?: string;
-      link_url?: string | null;
-      created_at?: string;
-    };
-    Relationships: [
-      {
-        foreignKeyName: "order_ready_emails_order_id_fkey";
-        columns: ["order_id"];
-        referencedRelation: "orders";
-        referencedColumns: ["id"];
-      },
-    ];
-  };
   // Migration 0110: one row per "Start new service"; vendors read their
   // own booths' rows, writes only through qkit.start_new_service.
   booth_service_starts: {

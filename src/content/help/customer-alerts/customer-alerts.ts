@@ -8,6 +8,7 @@ export const article: HelpArticle = {
   reviewed: "2026-12-05",
   uiLabels: [
     "Alert me when it's ready",
+    "Email me a receipt",
     "Notify customers on Telegram when their order is ready",
     "Notifications",
     "Desktop notifications",
@@ -20,7 +21,7 @@ export const article: HelpArticle = {
   covers: [
     "src/lib/order-alerts.ts",
     "src/lib/push/send.ts",
-    "src/lib/email/order-ready.ts",
+    "src/lib/email/order-receipt.ts",
     "src/components/order/checkout-sheet.tsx",
     "src/lib/merqo/customer-notify.ts",
     "src/app/dashboard/settings/settings-form.tsx",
@@ -30,7 +31,7 @@ export const article: HelpArticle = {
     "src/app/o/[code]/notify.ts",
     "src/app/order/[boothId]/[orderNumber]/order-status-poller.tsx",
     "src/app/order/[boothId]/[orderNumber]/telegram-connect.tsx",
-    "src/app/order/[boothId]/[orderNumber]/email-row.tsx",
+    "src/app/order/[boothId]/[orderNumber]/receipt-email.tsx",
     "src/app/order/[boothId]/display/queue-display.tsx",
   ],
   body: [
@@ -75,14 +76,14 @@ export const article: HelpArticle = {
       items: [
         "The switch is on unless you turn it off. Turning it off stops your booths using the Telegram ping, and does not disconnect the customer.",
         "If merqo is unreachable, the Telegram link is simply left off the page. Ordering and your Mark Ready tap are never held up.",
-        "Telegram, the browser alerts and the optional email are the only ways customers are alerted.",
+        "Telegram and the browser alerts are the only ways customers are alerted. Email is a receipt, not an alert.",
       ],
     },
 
-    { type: "heading", level: 2, text: "Email when ready" },
+    { type: "heading", level: 2, text: "Emailed receipt" },
     {
       type: "paragraph",
-      text: "After ordering, a customer can tap Alert me on their order page and choose Email to type an address and be emailed when the order is ready. Checkout itself only asks for a name. When you mark the order ready they get one email naming your booth and the order number, with a link to their order page. The address is used only for that notice and is deleted once it is sent, or when the order is completed or cancelled. It is on every plan and needs no setup from you. Walk-up orders have no checkout, so they never get an email.",
+      text: "Email is not a ready alert, because the wait is short. Instead, a customer can tap Email me a receipt under their order summary on the order page, type an address and get one receipt straight away: your booth name, the order number and time, the items, any discount, the total and whether it is paid, with a link back to their order page. The address is used for that one send and is not kept. The button is there for every order that is not cancelled, on every plan, and needs no setup from you. Walk-up orders have no order page, so they have no receipt button.",
     },
 
     { type: "heading", level: 2, text: "Show the queue on a screen" },

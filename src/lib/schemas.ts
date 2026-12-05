@@ -168,8 +168,8 @@ export const placeOrderSchema = z.object({
     .max(MAX_CART_LINES, "Too many items"),
 });
 
-/** The address a customer gives for the one-off ready email. */
-export const readyEmailSchema = z.email().max(254);
+/** The address a customer gives for a one-off emailed receipt. */
+export const receiptEmailSchema = z.email().max(254);
 
 /** Checkout form fields: the name only. */
 export const checkoutFormSchema = placeOrderSchema.pick({
