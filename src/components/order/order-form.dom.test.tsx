@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -13,15 +14,23 @@ import { webcrypto } from "node:crypto";
 import { OrderForm } from "./order-form";
 import type { MenuItem, SelectedOption } from "@/lib/types";
 
-const { placeOrder, addRecentOrder, push, holdCart, readAvailability } =
-  vi.hoisted(() => ({
-    placeOrder: vi.fn(),
-    addRecentOrder: vi.fn(),
-    push: vi.fn(),
-    holdCart: vi.fn(),
-    readAvailability: vi.fn(),
-  }));
+const {
+  placeOrder,
+  addRecentOrder,
+  push,
+  goToPay,
+  holdCart,
+  readAvailability,
+} = vi.hoisted(() => ({
+  placeOrder: vi.fn(),
+  addRecentOrder: vi.fn(),
+  push: vi.fn(),
+  goToPay: vi.fn(),
+  holdCart: vi.fn(),
+  readAvailability: vi.fn(),
+}));
 
+vi.mock("@/lib/go-to-pay", () => ({ goToPay }));
 vi.mock("@/app/o/[code]/actions", () => ({ placeOrder }));
 vi.mock("@/app/o/[code]/hold-actions", () => ({ holdCart, readAvailability }));
 vi.mock("@/lib/recent-orders", () => ({ addRecentOrder }));
@@ -90,6 +99,7 @@ function renderForm(closed = false, menuItems: MenuItem[] = [KOPI, TEH]) {
 beforeEach(() => {
   vi.stubGlobal("crypto", webcrypto);
   vi.clearAllMocks();
+  window.localStorage.clear();
   window.sessionStorage.clear(); // no stale reorder seed leaking between tests
   // Default: the hold call could not be made, so the form keeps showing the
   // stock it was rendered with.
@@ -362,7 +372,6 @@ describe("OrderForm cart", () => {
         "code123",
         {
           customerName: "Ada",
-          customerPhone: "",
           items: [expect.objectContaining({ menuItemId: "kopi", quantity: 1 })],
         },
         expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -400,7 +409,6 @@ describe("OrderForm cart", () => {
         "code123",
         {
           customerName: "Ada",
-          customerPhone: "",
           items: [expect.objectContaining({ menuItemId: "kopi", quantity: 1 })],
         },
         expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -412,7 +420,52 @@ describe("OrderForm cart", () => {
       token: "tok42",
       items: [expect.objectContaining({ menuItemId: "kopi", quantity: 1 })],
     });
-    expect(push).toHaveBeenCalledWith("/order/b1/pay?t=tok42");
+    expect(goToPay).toHaveBeenCalledTimes(1);
+    expect(goToPay).toHaveBeenCalledWith("b1", "tok42");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("clears the spinner when bfcache restores the page after the pay hand-off", async () => {
+    placeOrder.mockResolvedValueOnce({
+      success: true,
+      orderNumber: null,
+      boothId: "b1",
+      accessToken: "tok42",
+    });
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.click(
+      within(dialog).getByRole("button", { name: /Place order/ }),
+    );
+    await waitFor(() => expect(goToPay).toHaveBeenCalledTimes(1));
+    const placeBtn = () =>
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: /Place order|Placing/,
+      });
+    await waitFor(() => expect(placeBtn()).toBeDisabled());
+
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event("pageshow"), { persisted: true }),
+      );
+    });
+    await waitFor(() => expect(placeBtn()).toBeEnabled());
+
+    placeOrder.mockResolvedValueOnce({
+      success: true,
+      orderNumber: null,
+      boothId: "b1",
+      accessToken: "tok43",
+    });
+    await user.click(placeBtn());
+    await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(2));
+    const [firstKey, secondKey] = placeOrder.mock.calls.map((c) => c[2]);
+    expect(secondKey).toMatch(/^[0-9a-f-]{36}$/);
+    expect(secondKey).not.toBe(firstKey);
   });
 
   it("seeds the cart from a reorder handoff on mount", async () => {
@@ -789,7 +842,7 @@ describe("OrderForm cart", () => {
     setItem.mockRestore();
   });
 
-  it("renders the phone field as optional and submits successfully when left blank", async () => {
+  it("asks only for a name: no phone and no email field", async () => {
     const user = userEvent.setup();
     renderForm();
     await user.click(screen.getByRole("button", { name: "Add" }));
@@ -797,9 +850,8 @@ describe("OrderForm cart", () => {
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText("Your name"), "Ada");
 
-    const phoneField = within(dialog).getByLabelText("Phone number (optional)");
-    expect(phoneField).toBeInTheDocument();
-    expect(phoneField).toHaveValue("");
+    expect(within(dialog).queryByLabelText(/phone/i)).toBeNull();
+    expect(within(dialog).queryByLabelText(/email/i)).toBeNull();
 
     await user.click(
       within(dialog).getByRole("button", { name: /Place order/ }),
@@ -808,11 +860,36 @@ describe("OrderForm cart", () => {
     await waitFor(() =>
       expect(placeOrder).toHaveBeenCalledWith(
         "code123",
-        expect.objectContaining({ customerName: "Ada", customerPhone: "" }),
+        expect.objectContaining({ customerName: "Ada" }),
         expect.stringMatching(/^[0-9a-f-]{36}$/),
       ),
     );
+    expect(placeOrder.mock.calls[0][1]).not.toHaveProperty("customerPhone");
+    expect(placeOrder.mock.calls[0][1]).not.toHaveProperty("emailOptIn");
     expect(push).toHaveBeenCalledWith("/order/b1/0042?t=tok42");
+  });
+
+  it("remembers the name on this device and prefills it next time", async () => {
+    const user = userEvent.setup();
+    const first = renderForm();
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+    let dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
+    await user.click(
+      within(dialog).getByRole("button", { name: /Place order/ }),
+    );
+    await waitFor(() => expect(placeOrder).toHaveBeenCalled());
+    expect(window.localStorage.getItem("qkit:customer-name")).toBe("Ada");
+    first.unmount();
+
+    renderForm();
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+    dialog = await screen.findByRole("dialog");
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("Your name")).toHaveValue("Ada"),
+    );
   });
 
   it("tells the customer why their details are collected, with a privacy link, before the submit button", async () => {
@@ -823,9 +900,7 @@ describe("OrderForm cart", () => {
     const dialog = await screen.findByRole("dialog");
 
     expect(
-      within(dialog).getByText(
-        /We use your name, and your phone number if you give one, to identify your order and send you order updates\./,
-      ),
+      within(dialog).getByText(/We use your name to call out your order\./),
     ).toBeInTheDocument();
     const link = within(dialog).getByRole("link", { name: "Privacy Policy" });
     expect(link).toHaveAttribute("href", "/legal/privacy");
@@ -833,33 +908,6 @@ describe("OrderForm cart", () => {
     expect(
       link.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-  });
-
-  it("passes the phone value through to placeOrder when filled", async () => {
-    const user = userEvent.setup();
-    renderForm();
-    await user.click(screen.getByRole("button", { name: "Add" }));
-    await user.click(screen.getByRole("button", { name: /Continue/ }));
-    const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Your name"), "Ada");
-    await user.type(
-      within(dialog).getByLabelText("Phone number (optional)"),
-      "+6591234567",
-    );
-    await user.click(
-      within(dialog).getByRole("button", { name: /Place order/ }),
-    );
-
-    await waitFor(() =>
-      expect(placeOrder).toHaveBeenCalledWith(
-        "code123",
-        expect.objectContaining({
-          customerName: "Ada",
-          customerPhone: "+6591234567",
-        }),
-        expect.stringMatching(/^[0-9a-f-]{36}$/),
-      ),
-    );
   });
 
   it("blocks submit and shows an error when the name is left blank", async () => {

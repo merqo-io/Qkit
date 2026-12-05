@@ -60,6 +60,7 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
 - `min-order-qty.ts` — `validateMinOrderQty`: rejects a menu-item minimum above 20, the item's sold-out limit or the booth's per-order limit before `saveMenuItems` writes.
 - `availability.test.ts` — tests parsing, each block reason and its order of
   precedence, the messages, trimming and items excluded from the booth limit.
+- `customer-name-storage.ts` — `loadCustomerName`/`saveCustomerName`: remembers the checkout name in `localStorage` (`qkit:customer-name`), best-effort for SSR and private mode. `customer-name-storage.test.ts` covers it.
 - `cart-storage.ts` — `saveCart`/`loadCart`/`clearCart`: persists the
   in-progress customer cart to `sessionStorage` (keyed `qkit:cart:{boothId}`)
   as compact `ReorderLine`s, validated on read via `isValidLine`; best-effort
@@ -98,6 +99,7 @@ baselines)`: the one place that picks which baseline an order's display number
   log did not return its rows on prod. The state carries `degraded: true` when the
   restart log or booths could not be read, and the pages then show "Order
   numbers may be off. Refresh to retry."
+- `display-name.ts` — `formatDisplayName(name)`: first whitespace-delimited word, max 12 characters plus an ellipsis, `undefined` when blank; the only form of a customer name the public queue screen receives.
 - `daily-order-number.ts` — `serviceStartsByBooth(client, boothIds)`: today's
   restart times from `booth_service_starts` (0110) plus `booths.cap_reset_at`,
   so it still works at the latest restart if the table is not applied or
@@ -319,7 +321,7 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   pending/payment-status matrix.
 - `push/` — order-ready web push: subscription schema and push-host
   allowlist, the server-side sender, and the browser subscribe helper.
-- `email/` — order-ready email: `resend.ts` (`sendEmail`, a fetch call to Resend that never throws and skips when `RESEND_API_KEY` or `RESEND_FROM` is unset) and `order-ready.ts` (`buildOrderReadyEmail`, `escapeHtml`, `sendOrderReadyEmail`, which claims the opted-in address by deleting it and sends once); see its own README.
+- `email/` — order-ready email: `resend.ts` (`sendEmail`, `readyEmailAvailable`, a fetch call to Resend that never throws and skips when `RESEND_API_KEY` or `RESEND_FROM` is unset) and `order-ready.ts` (`buildOrderReadyEmail`, `escapeHtml`, `sendOrderReadyEmail`, which claims the opted-in address by deleting it and sends once); see its own README.
 - `loopkit/` — `earn-offer.ts`: `getEarnOffer`, the service-role RPC behind the order page's "Earn a stamp" link.
 - `paykit/` — server-only HTTP client for PayKit's `/api/v1/*` checkout API
   (vendor config upsert + full read-back, checkout create/claim/unclaim/
@@ -401,6 +403,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   DELETE/INSERT/UPDATE events into the board's order list. INSERT and UPDATE upsert by id, recovering missed inserts and avoiding replay duplicates.
 - `realtime-orders.test.ts` — tests payload validation (rejecting malformed
   events) and the fold logic for each event type.
+- `go-to-pay.ts` — `goToPay(boothId, token)`: hard navigation to the order pay step so it renders (and calls `createCheckout`) once.
 - `recent-orders.ts` — `getRecentOrders`/`getRecentOrdersForBooth`/
   `addRecentOrder`: customer order history in `localStorage`
   through the shared `readStored`/`writeStored`
@@ -663,4 +666,4 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
 
 - Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.
 
-`discount.ts` holds the discount code Zod schema, `computeDiscount` (percent or fixed, clamped so a total never goes below zero), `describeDiscount` and `expiryInstant` (end of the chosen Singapore day). The database re-checks everything at order placement.
+`discount.ts` holds the discount code Zod schema, `computeDiscountCents` (percent or fixed, clamped so a total never goes below zero), `describeDiscount` (also "Free: item" for the free_item kind), `previewLines` and `previewLinesSchema` (cart lines for `preview_discount`), `freeItemIssue` (a free item must be a priced item on the booth menu) and `expiryInstant` (end of the chosen Singapore day). The database re-checks everything at order placement.

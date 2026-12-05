@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import type { PaymentStatus } from "@/lib/types";
 import { usePolling } from "@merqo/ui";
 import { Button } from "@merqo/ui/primitives";
+import { goToPay } from "@/lib/go-to-pay";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { unclaimPayment, getPaymentStatus } from "./payment-actions";
 
@@ -35,8 +36,7 @@ export function PayPanel({
     const next = await getPaymentStatus(boothId, orderNumber, token);
     if (next && next !== status) {
       setStatus(next);
-      if (next === "pending")
-        router.replace(`/order/${boothId}/pay?t=${token}`);
+      if (next === "pending") goToPay(boothId, token);
       else router.refresh();
     }
   }, [boothId, orderNumber, token, status, router]);
@@ -73,7 +73,7 @@ export function PayPanel({
       const res = await unclaimPayment(boothId, orderNumber, token);
       if (res.success) {
         setStatus("pending");
-        router.replace(`/order/${boothId}/pay?t=${token}`);
+        goToPay(boothId, token);
       } else toast.error(res.error);
     });
   }

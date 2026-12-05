@@ -189,6 +189,6 @@ expectedAmountCents })`: `"use client"`, dynamically imported
 
 `order-card.dom.test.tsx` also asserts that the ticket actions (`Mark Ready`, `Mark Picked Up`) are real named buttons and that no button on the card lacks an accessible name.
 
-`order-card-parts.tsx` `TicketItems` adds a "Code X -$Y" line under the items when the order used a discount code.
+`order-card-parts.tsx` `TicketItems` adds a "Code X -$Y" line under the items when the order used a discount code, or the order's `discount_label` (for example "Free: Latte") when it has one. The code or label always shows, so the minimal board still tells the kitchen about a free item; the `-$Y` amount shows only when prices are on.
 
-Chit density: the order number is `text-2xl`, action buttons are `h-11` (the 44px touch minimum) and paddings use the compact `px-3` scale, so more chits fit at 100% size. The A-/A+ control still scales everything from 75% to 200%.
+Chit density: the order number is `text-2xl`, action buttons are `h-11` (the 44px touch minimum) and paddings use the compact `px-3` scale, so more chits fit at 100% size. The A-/A+ control still scales everything from 50% to 200%.

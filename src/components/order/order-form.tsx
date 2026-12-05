@@ -2,7 +2,7 @@
 
 import { formatMoney } from "@merqo/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { MenuItemCard } from "@/components/order/menu-item-card";
@@ -10,6 +10,7 @@ import { ItemCustomizer } from "@/components/order/item-customizer";
 import { Ticket } from "@/components/widgets/ticket";
 import { Button } from "@merqo/ui/primitives";
 
+import { loadCustomerName } from "@/lib/customer-name-storage";
 import { checkoutFormSchema } from "@/lib/schemas";
 import { count, itemHasChoices, orderHasPricing } from "@/lib/utils";
 import { cartKey, cartTotal } from "@/lib/cart";
@@ -32,6 +33,7 @@ import { BasketLimits } from "./basket-limits";
 import { CartSummary } from "./cart-summary";
 import { CheckoutSheet, type CheckoutFormValues } from "./checkout-sheet";
 import type { AppliedDiscount } from "./discount-code-field";
+import { useDiscountRecheck } from "./use-discount-recheck";
 import { OrderMenu } from "./order-menu";
 import { useOrderSubmission } from "./use-order-submission";
 import { logEvent } from "@/app/actions/events";
@@ -99,13 +101,17 @@ export function OrderForm({
     register,
     handleSubmit,
     setValue,
-    control,
+    getValues,
     formState: { errors },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutFormSchema),
   });
 
-  const emailOptIn = useWatch({ control, name: "emailOptIn" }) === true;
+  useEffect(() => {
+    if (!checkoutOpen || getValues("customerName")) return;
+    const saved = loadCustomerName();
+    if (saved) setValue("customerName", saved);
+  }, [checkoutOpen, getValues, setValue]);
 
   // Funnel: a QR landing (this form mounted). Fire-and-forget; paired with the
   // order_placed event to measure scan→order. Coarse — a refresh or back-nav
@@ -286,7 +292,8 @@ export function OrderForm({
   }
 
   const subtotal = cartTotal(cartItems);
-  const [discount, setDiscount] = useState<AppliedDiscount | null>(null);
+  const { discount, setDiscount, discountError, dismissDiscountError } =
+    useDiscountRecheck(code, subtotal, cartItems);
   const { total, discountCode } = applyDiscount(subtotal, discount);
   const itemCount = cartItems.reduce((n, it) => n + it.quantity, 0);
 
@@ -415,7 +422,10 @@ export function OrderForm({
         boothCode={code}
         subtotal={subtotal}
         discount={discount}
+        cartItems={cartItems}
         onDiscountChange={setDiscount}
+        discountError={discountError}
+        onDismissDiscountError={dismissDiscountError}
         paysInPerson={paysInPerson}
         closed={closed}
         submitting={submitting}
@@ -424,10 +434,6 @@ export function OrderForm({
         onSubmit={handleSubmit(onSubmit)}
         register={register}
         errors={errors}
-        emailOptIn={emailOptIn}
-        onEmailOptInChange={(checked) =>
-          setValue("emailOptIn", checked, { shouldValidate: true })
-        }
       />
 
       <ItemCustomizer

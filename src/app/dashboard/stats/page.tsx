@@ -19,6 +19,11 @@ import { groupReviewsByBooth, summarizeReviews } from "@/lib/reviews";
 import { StatsControls } from "./stats-controls";
 import { StatsView } from "./stats-view";
 import { ReviewsCard } from "./reviews-card";
+import { TelegramReadyCard } from "./telegram-ready-card";
+import {
+  fetchTelegramReadyRows,
+  summarizeTelegramReady,
+} from "./telegram-ready";
 import { fetchOrders, fetchAllTimeTotals, fetchReviewRows } from "./queries";
 import { PageHeader } from "@merqo/ui";
 
@@ -77,14 +82,17 @@ export default async function StatsPage({ searchParams }: Props) {
   const priorCutoff = new Date(
     Math.max(cutoffMs - (now - cutoffMs), floorMs),
   ).toISOString();
-  const [orders, reviewRows, allTime, priorOrders] = await Promise.all([
-    fetchOrders(supabaseEarly, queryIds, cutoff),
-    fetchReviewRows(supabaseEarly, allBoothIds),
-    fetchAllTimeTotals(supabaseEarly, allBoothIds),
-    wantPrior
-      ? fetchOrders(supabaseEarly, queryIds, priorCutoff, cutoff)
-      : Promise.resolve([]),
-  ]);
+  const [orders, reviewRows, allTime, priorOrders, telegramRows] =
+    await Promise.all([
+      fetchOrders(supabaseEarly, queryIds, cutoff),
+      fetchReviewRows(supabaseEarly, allBoothIds),
+      fetchAllTimeTotals(supabaseEarly, allBoothIds),
+      wantPrior
+        ? fetchOrders(supabaseEarly, queryIds, priorCutoff, cutoff)
+        : Promise.resolve([]),
+      fetchTelegramReadyRows(supabaseEarly, now),
+    ]);
+  const telegramWindows = summarizeTelegramReady(telegramRows, now);
   const summary = computeStats(orders);
   const avgWait = avgWaitSeconds(orders);
 
@@ -145,6 +153,8 @@ export default async function StatsPage({ searchParams }: Props) {
         selected={selectedBooth}
         range={range}
       />
+
+      <TelegramReadyCard windows={telegramWindows} />
     </div>
   );
 }

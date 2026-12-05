@@ -35,6 +35,12 @@ select is((select board_settings->>'show_ready_column' from qkit.vendors), 'true
   'the ready column toggle is persisted');
 select throws_ok($$ select qkit.patch_board_settings('{"show_ready_column":"yes"}') $$,'22023',null,
   'the ready column toggle must be a real boolean');
+select lives_ok($$ select qkit.patch_board_settings('{"show_customer_name_on_display":true}') $$,
+  'the customer name display toggle can be saved');
+select is((select board_settings->>'show_customer_name_on_display' from qkit.vendors), 'true',
+  'the customer name display toggle is persisted');
+select throws_ok($$ select qkit.patch_board_settings('{"show_customer_name_on_display":"yes"}') $$,'22023',null,
+  'the customer name display toggle must be a real boolean');
 select throws_ok($$ select qkit.patch_board_settings('{"plan":"pro"}') $$,'22023',null,
   'unknown privileged keys are rejected');
 select throws_ok($$ select qkit.patch_board_settings('{"desktop_notify":"true"}') $$,'22023',null,

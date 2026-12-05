@@ -13,11 +13,24 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { DiscountCodesManager, type CodeRow } from "./discount-codes-manager";
 
+const BOOTHS = [
+  {
+    id: "b1",
+    name: "Coffee Cart",
+    items: [
+      { id: "latte", name: "Latte", priced: true },
+      { id: "water", name: "Water", priced: false },
+    ],
+  },
+];
+
 const ROW: CodeRow = {
   id: "c1",
   code: "WELCOME10",
   kind: "percent",
   value: 10,
+  booth_id: null,
+  item_id: null,
   expires_at: null,
   max_uses: null,
   uses: 0,
@@ -32,7 +45,7 @@ beforeEach(() => {
 describe("DiscountCodesManager", () => {
   it("keeps the code when delete is cancelled", async () => {
     const user = userEvent.setup();
-    render(<DiscountCodesManager codes={[ROW]} canCreate />);
+    render(<DiscountCodesManager codes={[ROW]} booths={BOOTHS} canCreate />);
     await user.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -45,7 +58,7 @@ describe("DiscountCodesManager", () => {
 
   it("deletes the code when confirmed", async () => {
     const user = userEvent.setup();
-    render(<DiscountCodesManager codes={[ROW]} canCreate />);
+    render(<DiscountCodesManager codes={[ROW]} booths={BOOTHS} canCreate />);
     await user.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.click(
@@ -56,7 +69,7 @@ describe("DiscountCodesManager", () => {
 
   it("switches between percent and dollar discounts", async () => {
     const user = userEvent.setup();
-    render(<DiscountCodesManager codes={[]} canCreate />);
+    render(<DiscountCodesManager codes={[]} booths={BOOTHS} canCreate />);
     const percent = screen.getByRole("radio", { name: "% off" });
     const fixed = screen.getByRole("radio", { name: "$ off" });
     expect(percent).toBeChecked();
@@ -66,5 +79,41 @@ describe("DiscountCodesManager", () => {
     const value = screen.getByLabelText("Dollars off");
     expect(value).toHaveAttribute("step", "0.01");
     expect(value).not.toHaveAttribute("max");
+  });
+
+  it("lists a booth-limited free item code with the item name", () => {
+    render(
+      <DiscountCodesManager
+        codes={[
+          ROW,
+          {
+            ...ROW,
+            id: "c2",
+            code: "FREELATTE",
+            kind: "free_item",
+            value: null,
+            booth_id: "b1",
+            item_id: "latte",
+          },
+        ]}
+        booths={BOOTHS}
+        canCreate
+      />,
+    );
+    expect(screen.getByText(/Free: Latte/)).toHaveTextContent("Coffee Cart");
+    expect(screen.getByText(/10% off/)).toHaveTextContent("All booths");
+  });
+
+  it("asks for a booth and a priced item when the code is a free item", async () => {
+    const user = userEvent.setup();
+    render(<DiscountCodesManager codes={[]} booths={BOOTHS} canCreate />);
+    await user.click(screen.getByRole("radio", { name: "Free item" }));
+    expect(screen.queryByLabelText("Percent off")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Booth")).toHaveDisplayValue("Choose a booth");
+    await user.selectOptions(screen.getByLabelText("Booth"), "b1");
+    const item = screen.getByRole("combobox", { name: "Free item" });
+    expect(within(item).queryByText("Water")).not.toBeInTheDocument();
+    await user.selectOptions(item, "latte");
+    expect(item).toHaveValue("latte");
   });
 });

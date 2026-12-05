@@ -89,12 +89,12 @@ export default async function PayPage({ params, searchParams }: Props) {
       <p className="text-sm text-muted-foreground">
         Nothing has been charged. Try again in a moment.
       </p>
-      <Link
+      <a
         href={`/order/${boothId}/pay?t=${token}`}
         className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline"
       >
         Try again
-      </Link>
+      </a>
     </div>
   );
 }

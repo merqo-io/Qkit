@@ -60,6 +60,32 @@ const PAYMENT_CHECK_COPY: Partial<
   },
 };
 
+// Short on purpose: the pill is the one action on the ticket, so its words
+// carry the whole offer and the sheet carries the detail.
+export const ALERT_COPY = {
+  pill: "Alert me",
+  pillOn: "Alerts on",
+  pillSoundOnly: "Sound only",
+  pillBusy: "Just a sec…",
+  keepOpen: "Keep this page open. It turns to Ready when your order is up.",
+  title: "Alert me when it's ready",
+  description: "Choose how the stall should tell you.",
+  browserTitle: "This browser",
+  browserHint: "Chimes here. Keep this page open.",
+  browserHintPopup: "A popup and a chime, even with the tab in the back.",
+  browserOn: "On",
+  browserSoundOnly: "Sound only",
+  browserTurnOn: "Turn on",
+  telegramTitle: "Telegram",
+  telegramHint: "Via the Merqo bot",
+  telegramConnect: "Connect on Telegram →",
+  browserBlocked: "Notifications are blocked in this browser's settings.",
+  howTitle: "How alerts work",
+  howBody:
+    "This browser alerts you while this page is open. Telegram can reach you with the screen locked once you connect it. The browser only tells you about this order. The Telegram bot may also message you about other merqo services you use, as its disclosure says.",
+  privacy: "Privacy Policy",
+} as const;
+
 /** What to say once the page has lost touch with the stall's board. */
 export function staleNotice(lastCheckedAt: number | null): string {
   if (lastCheckedAt === null) return "No connection. Trying again.";

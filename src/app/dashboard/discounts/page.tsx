@@ -1,7 +1,12 @@
 import { BackButton, PageHeader } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
-import { DiscountCodesManager, type CodeRow } from "./discount-codes-manager";
+import { parseMenuItems } from "@/lib/schemas";
+import {
+  DiscountCodesManager,
+  type BoothOption,
+  type CodeRow,
+} from "./discount-codes-manager";
 
 export const revalidate = 0;
 
@@ -9,12 +14,31 @@ export default async function DiscountsPage() {
   const { vendor, entitlement } = await requireEntitledVendor();
   const supabase = await createServerClient();
 
-  const { data } = await supabase
-    .from("discount_codes")
-    .select("id, code, kind, value, expires_at, max_uses, uses, active")
-    .eq("vendor_id", vendor.id)
-    .is("source_ref", null)
-    .order("created_at", { ascending: false });
+  const [{ data }, { data: boothRows }] = await Promise.all([
+    supabase
+      .from("discount_codes")
+      .select(
+        "id, code, kind, value, booth_id, item_id, expires_at, max_uses, uses, active",
+      )
+      .eq("vendor_id", vendor.id)
+      .is("source_ref", null)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("booths")
+      .select("id, name, menu_items")
+      .eq("vendor_id", vendor.id)
+      .order("created_at", { ascending: true }),
+  ]);
+
+  const booths: BoothOption[] = (boothRows ?? []).map((b) => ({
+    id: b.id,
+    name: b.name,
+    items: parseMenuItems(b.menu_items).map((m) => ({
+      id: m.id,
+      name: m.name,
+      priced: (m.price_cents ?? 0) > 0,
+    })),
+  }));
 
   return (
     <div className="mx-auto max-w-lg space-y-8 md:max-w-4xl">
@@ -33,6 +57,7 @@ export default async function DiscountsPage() {
 
       <DiscountCodesManager
         codes={(data ?? []) as CodeRow[]}
+        booths={booths}
         canCreate={entitlement.discountCodes}
       />
     </div>

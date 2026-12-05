@@ -25,6 +25,11 @@ export function emailConfigured(): boolean {
   return configured;
 }
 
+/** Lets the order page hide the email row when nothing could be sent. */
+export function readyEmailAvailable(): boolean {
+  return emailConfigured();
+}
+
 /** Never throws. Returns whether Resend accepted the message. */
 export async function sendEmail(message: OutgoingEmail): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;

@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "customer-alerts",
   title: "Customer alerts",
   summary: "What customers see at each stage and how ready alerts reach them.",
-  reviewed: "2026-12-03",
+  reviewed: "2026-12-04",
   uiLabels: [
     "Alert me when it's ready",
     "Notify customers on Telegram when their order is ready",
@@ -81,13 +81,13 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Email when ready" },
     {
       type: "paragraph",
-      text: "At checkout a customer can tick Email me when my order is ready and type an address. When you mark the order ready they get one email naming your booth and the order number, with a link to their order page. The address is used only for that notice and is deleted once it is sent, or when the order is completed or cancelled. It is on every plan and needs no setup from you. Walk-up orders have no checkout, so they never get an email.",
+      text: "After ordering, a customer can add an email address on their order page to be emailed when the order is ready. Checkout itself only asks for a name. When you mark the order ready they get one email naming your booth and the order number, with a link to their order page. The address is used only for that notice and is deleted once it is sent, or when the order is completed or cancelled. It is on every plan and needs no setup from you. Walk-up orders have no checkout, so they never get an email.",
     },
 
     { type: "heading", level: 2, text: "Show the queue on a screen" },
     {
       type: "paragraph",
-      text: "The Customer screen button on the live board opens a public queue display for the booth. It lists order numbers under Preparing and Ready for pickup, with no names, and needs no login.",
+      text: "The Customer screen button on the live board opens a public queue display for the booth. It lists order numbers under Preparing and Ready for pickup, and needs no login. Names are left off unless you turn on Show customer names on the Customer screen in Settings.",
     },
     {
       type: "steps",

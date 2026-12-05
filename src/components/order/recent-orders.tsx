@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { goToPay } from "@/lib/go-to-pay";
 import { Button } from "@merqo/ui/primitives";
 import { ChevronDown, ChevronUp, ReceiptText } from "lucide-react";
 import { getRecentOrdersForBooth, type RecentOrder } from "@/lib/recent-orders";
@@ -50,6 +51,23 @@ export function RecentOrders({ boothId }: Props) {
             <li key={o.orderNumber ?? o.token}>
               <Link
                 href={href}
+                prefetch={false}
+                onClick={
+                  o.orderNumber || !o.token
+                    ? undefined
+                    : (e) => {
+                        if (
+                          e.button !== 0 ||
+                          e.metaKey ||
+                          e.ctrlKey ||
+                          e.shiftKey ||
+                          e.altKey
+                        )
+                          return;
+                        e.preventDefault();
+                        goToPay(boothId, o.token!);
+                      }
+                }
                 className="group flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2 text-base transition-colors hover:border-primary/50"
               >
                 <span className="truncate">

@@ -1,68 +1,72 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button, Input, Label } from "@merqo/ui/primitives";
 import { Money } from "@merqo/ui";
 
 import { checkDiscountCode } from "@/app/o/[code]/actions";
+import { previewLines } from "@/lib/discount";
 
 export interface AppliedDiscount {
   code: string;
   discountCents: number;
+  label: string | null;
+  cartKey: string;
 }
+
+type PreviewLine = Parameters<typeof previewLines>[0][number];
 
 interface Props {
   boothCode: string;
   subtotalCents: number;
+  lines: readonly PreviewLine[];
   applied: AppliedDiscount | null;
   disabled: boolean;
   onChange: (applied: AppliedDiscount | null) => void;
+  recheckError?: string | null;
+  onDismissRecheckError?: () => void;
 }
 
 export function DiscountCodeField({
   boothCode,
   subtotalCents,
+  lines,
   applied,
   disabled,
   onChange,
+  recheckError = null,
+  onDismissRecheckError,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const [checking, setChecking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const lastSubtotal = useRef(subtotalCents);
-
-  const appliedCode = applied?.code;
-  useEffect(() => {
-    if (lastSubtotal.current === subtotalCents) return;
-    lastSubtotal.current = subtotalCents;
-    if (!appliedCode) return;
-    void checkDiscountCode(boothCode, appliedCode, subtotalCents).then(
-      (result) => {
-        if (result.success) {
-          onChange({
-            code: result.code,
-            discountCents: result.discountCents,
-          });
-          return;
-        }
-        onChange(null);
-        setError(result.error);
-      },
-    );
-  }, [subtotalCents, appliedCode, boothCode, onChange]);
+  const [localError, setError] = useState<string | null>(null);
+  const error = localError ?? recheckError;
+  const linesKey = JSON.stringify(previewLines(lines));
+  const cartKey = `${subtotalCents}|${linesKey}`;
 
   async function apply() {
     if (value.trim().length === 0) return;
     setChecking(true);
     setError(null);
-    const result = await checkDiscountCode(boothCode, value, subtotalCents);
+    onDismissRecheckError?.();
+    const result = await checkDiscountCode(
+      boothCode,
+      value,
+      subtotalCents,
+      JSON.parse(linesKey),
+    );
     setChecking(false);
     if (!result.success) {
       setError(result.error);
       return;
     }
-    onChange({ code: result.code, discountCents: result.discountCents });
+    onChange({
+      code: result.code,
+      discountCents: result.discountCents,
+      label: result.label,
+      cartKey,
+    });
     setValue("");
   }
 
@@ -72,6 +76,11 @@ export function DiscountCodeField({
         <span className="min-w-0 break-words">
           <span className="font-mono font-semibold">{applied.code}</span>{" "}
           applied
+          {applied.label && (
+            <span className="block text-sm text-muted-foreground">
+              {applied.label}
+            </span>
+          )}
         </span>
         <span className="flex shrink-0 items-center gap-3">
           <span className="font-mono text-muted-foreground">
@@ -136,6 +145,7 @@ export function DiscountCodeField({
           onChange={(e) => {
             setValue(e.target.value);
             setError(null);
+            onDismissRecheckError?.();
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@merqo/ui/primitives";
 
@@ -24,13 +24,9 @@ import {
 } from "./status-actions";
 import { elapsedLabel, isTerminal } from "@/lib/orders";
 import type { OrderStatus } from "@/lib/types";
-import { statusCopy } from "./order-status-copy";
-import {
-  ReadyAlerts,
-  StageTrack,
-  StatusHeadline,
-  WaitEstimate,
-} from "./order-status-parts";
+import { AlertSheet } from "./alert-sheet";
+import { ALERT_COPY, statusCopy } from "./order-status-copy";
+import { StageTrack, StatusHeadline, WaitEstimate } from "./order-status-parts";
 import { useReadyAlert } from "./use-ready-alert";
 
 // Poll cadence. The customer status page is poll-only by design: Supabase
@@ -64,6 +60,38 @@ interface Props {
   // 'pending' order can also mean the vendor hasn't accepted it yet (no
   // printer connected, 0086) — that case shows no self-start button.
   requiresArrivalConfirm: boolean;
+  // Server-built pieces: the Telegram row of the alert sheet, and the pickup
+  // QR that takes the alert pill's place once the order is ready.
+  telegramRow?: ReactNode;
+  pickupSlot?: ReactNode;
+  // The booth uses pickup scan, so a ready order shows a QR rather than the
+  // counter line. Lets the poller hold the QR's space while the server catches up.
+  pickupScan?: boolean;
+}
+
+// Same footprint as the server-built pickup QR, so the page does not jump when
+// the refreshed server slot replaces it, and it says nothing in the meantime.
+function PickupPlaceholder() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="pickup-placeholder"
+      className="h-[244px]"
+    />
+  );
+}
+
+function ReadySlot({
+  pickupScan,
+  serverStatus,
+  pickupSlot,
+}: {
+  pickupScan: boolean | undefined;
+  serverStatus: OrderStatus;
+  pickupSlot: ReactNode;
+}) {
+  const serverStillShowsOldSlot = pickupScan && serverStatus !== "ready";
+  return serverStillShowsOldSlot ? <PickupPlaceholder /> : pickupSlot;
 }
 
 export function OrderStatusPoller({
@@ -77,6 +105,9 @@ export function OrderStatusPoller({
   awaitingPayment,
   paymentSent,
   requiresArrivalConfirm,
+  telegramRow,
+  pickupSlot,
+  pickupScan,
 }: Props) {
   const router = useRouter();
   const [status, setStatus] = useState<OrderStatus>(initialStatus);
@@ -236,7 +267,6 @@ export function OrderStatusPoller({
       <StatusHeadline
         status={status}
         copy={copy}
-        displayNumber={displayNumber}
         misses={misses}
         lastCheckedAt={lastCheckedAt}
       />
@@ -257,18 +287,36 @@ export function OrderStatusPoller({
         <WaitEstimate wait={wait} hideQueue={status === "preparing"} />
       )}
 
-      <ReadyAlerts
-        waiting={waiting}
-        armed={armed}
-        permission={permission}
-        requesting={requesting}
-        onEnable={onEnableAlerts}
-      />
+      {waiting && (
+        <div className="space-y-3">
+          <AlertSheet
+            armed={armed}
+            permission={permission}
+            requesting={requesting}
+            onEnable={onEnableAlerts}
+            telegramRow={telegramRow}
+          />
+          {/* Says what will happen, not just what to remember: at NCS every
+              customer came back to the counter to ask whether theirs was
+              ready, because nothing told them the page changes by itself. */}
+          <p className="text-[13px] font-medium text-muted-foreground">
+            {ALERT_COPY.keepOpen}
+          </p>
+        </div>
+      )}
+
+      {ready && (
+        <ReadySlot
+          pickupScan={pickupScan}
+          serverStatus={initialStatus}
+          pickupSlot={pickupSlot}
+        />
+      )}
 
       {/* A finished order's header already stamps when it was placed (see
           PastOrderStamp in page.tsx); saying it twice reads as two times. */}
       {!isTerminal(status) && elapsed && (
-        <p className="text-xs text-muted-foreground">Placed {elapsed}</p>
+        <p className="text-[13px] text-muted-foreground">Placed {elapsed}</p>
       )}
     </div>
   );

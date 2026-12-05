@@ -1,8 +1,10 @@
 import { after } from "next/server";
-import { createServerClient } from "@/lib/supabase/server";
+// eslint-disable-next-line no-restricted-imports -- the tracking row is service-role write only (no vendor write policy)
+import { createServerClient, createServiceClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/supabase/get-user";
 import { boardSettingsSchema } from "@/lib/schemas";
 import { notifyCustomer } from "@/lib/merqo/customer-notify";
+import { requestOrigin } from "@/lib/request-origin";
 import { sendOrderReadyPush } from "@/lib/push/send";
 import { sendOrderReadyEmail } from "@/lib/email/order-ready";
 import { recordOrderIncident } from "@/lib/ops-events";
@@ -45,7 +47,7 @@ export async function loadOwnOrder(orderId: string) {
   const { data: order, error } = await supabase
     .from("orders")
     .select(
-      "id, booth_id, order_number, status, payment_status, auto_completed, total_cents, created_at",
+      "id, booth_id, order_number, status, payment_status, auto_completed, total_cents, created_at, access_token",
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -79,6 +81,59 @@ async function customerNotifyEnabled(
   );
 }
 
+const READY_TEXT = "Your order is ready for pickup!";
+
+type ReadyOrder = {
+  booth_id: string;
+  order_number: string | null;
+  access_token?: string | null;
+};
+
+/** The ready message with the customer's own status link, `src=tg` marking a
+ *  Telegram tap. Plain text when the origin or order fields are missing. */
+export function buildReadyMessage(
+  origin: string | null,
+  order: ReadyOrder | undefined,
+): string {
+  if (!origin || !order?.order_number || !order.access_token) return READY_TEXT;
+  const url = `${origin}/order/${order.booth_id}/${order.order_number}?t=${order.access_token}&src=tg`;
+  return `${READY_TEXT} Track it: ${url}`;
+}
+
+async function safeOrigin(): Promise<string | null> {
+  try {
+    return await requestOrigin();
+  } catch {
+    return null;
+  }
+}
+
+/** Records the sent message for the Stats card; a failure only logs. */
+async function recordReadyNotification(
+  orderId: string,
+  vendorId: string,
+  boothId: string,
+  delivered: boolean | null,
+): Promise<void> {
+  try {
+    const service = await createServiceClient();
+    const now = new Date().toISOString();
+    const { error } = await service.from("order_ready_notifications").upsert(
+      {
+        order_id: orderId,
+        vendor_id: vendorId,
+        booth_id: boothId,
+        sent_at: now,
+        delivered_at: delivered === true ? now : null,
+      },
+      { onConflict: "order_id" },
+    );
+    if (error) console.error("recordReadyNotification failed", error.message);
+  } catch (err) {
+    console.error("recordReadyNotification failed", err);
+  }
+}
+
 /**
  * The customer alerts for a fresh `ready`: web push, the opt-in email and the
  * Telegram ping.
@@ -88,6 +143,7 @@ export async function notifyOrderReady(
   supabase: Awaited<ReturnType<typeof createServerClient>>,
   orderId: string,
   userId: string | null,
+  order?: ReadyOrder,
 ): Promise<void> {
   // Web push to a customer who asked for an alert, sent after the response so
   // Mark Ready (and "Mark all ready") is never slowed by the push services.
@@ -112,11 +168,18 @@ export async function notifyOrderReady(
   if (!userId) return;
   try {
     if (!(await customerNotifyEnabled(supabase, userId))) return;
-    await notifyCustomer(
+    const result = await notifyCustomer(
       userId,
       `qkit:${orderId}`,
-      "Your order is ready for pickup!",
+      buildReadyMessage(await safeOrigin(), order),
     );
+    if (result?.sent && order)
+      await recordReadyNotification(
+        orderId,
+        userId,
+        order.booth_id,
+        result.delivered,
+      );
   } catch (err) {
     console.error("advanceOrder: notifyCustomer failed", err);
   }

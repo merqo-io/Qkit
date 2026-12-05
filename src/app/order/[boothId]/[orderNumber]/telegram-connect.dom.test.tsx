@@ -28,12 +28,24 @@ describe("TelegramConnect", () => {
     );
     const link = await screen.findByRole("link");
     expect(link).toHaveAttribute("href", "https://t.me/merqobot?start=tok123");
-    expect(link).toHaveTextContent(/get notified on telegram/i);
+    expect(link).toHaveTextContent("Connect on Telegram");
+    expect(screen.getByText("Via the Merqo bot")).toBeInTheDocument();
     expect(
       screen.getByText(
         /we'll message you on telegram when your order is ready/i,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("renders nothing for a deep link with an unsafe scheme", async () => {
+    mintCustomerConnectTokenMock.mockResolvedValue({
+      token: "tok123",
+      deep_link: "javascript:alert(1)",
+    });
+
+    render(await TelegramConnect({ orderId: "o1", vendorId: "v1" }));
+
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("renders nothing when mintCustomerConnectToken returns null", async () => {

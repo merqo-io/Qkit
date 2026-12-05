@@ -8,10 +8,27 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- `@merqo/ui` 0.72.0: shared `SocialLinksRow` replaces the local widget; TikTok mark follows the text colour.
+- `@merqo/ui` 0.73.1: the social link icons on the booth and order pages are hidden from screen readers, so each link is no longer read twice.
+- Customer ordering: an applied discount code is re-checked whenever the basket changes, including edits made while checkout is closed, so a free item code no longer lingers after its item is removed.
+- Live board: a discount (for example "Free: Kopi") now shows on the ticket even with prices hidden, so the minimal board tells the kitchen about a free item; the amount still shows only when prices are on.
+- `@merqo/ui` 0.73.0: text size runs 50% to 200%, and the Customer screen now starts at 85% (saved sizes are kept); the live board stays at 100%.
+
+### Fixed
+
+- Customer ordering: the cart bar total now updates as soon as the basket changes while a discount code is applied, instead of waiting until checkout is reopened; a code that stops applying is dropped with a message.
+
+- Customer pay step: opening it no longer asks PayKit for the checkout twice, which could send the customer to a pay page whose link had already been replaced.
 
 ### Added
 
+- Dashboard Stats: a "Telegram ready alerts" card shows how many order-ready Telegram messages were sent, delivered and tapped, and the tap rate, for the last 7 and 30 days. The message now carries the customer's own order link so a tap can be counted (migration 0136).
+
+- Discount codes: a code can be limited to one booth, and a new Free item type gives one unit of a booth's priced menu item free at checkout (it drops if the item leaves the basket). The board and the customer status page show the discount as, for example, "Free: Latte". Help: Menu and stock explains discount codes.
+- Database: discount codes can be limited to one booth, and a new `free_item` kind gives one unit of one menu item free (options are not discounted); orders record a `discount_label`. Loopkit can request both through `issue_reward_code`. Migration 0134.
+- Customer screen: optional customer first name under each number (Settings > Board display), off by default; only a first word of up to 12 characters ever leaves the server.
+- Customer screen: Ready now takes two thirds of the width with larger column headings, and a footer line carries "Number up? Check your phone, then collect."
+- Customer screen: the ordering QR is now a full-screen overlay opened with Show QR (hidden by default) that closes by itself when the first new order arrives. It replaces the permanent QR column.
+- Order status page: simpler ticket (number, progress, headline with wait estimate, one "Alert me" pill, items, socials). The browser alert and Telegram connect now live in one sheet behind the pill, and the pickup QR takes the pill's place once the order is ready, with the number turning green.
 - Help: "Running a service" now explains how to use a second phone or tablet as a kitchen display (the live board already syncs orders and status changes across signed-in devices in real time).
 
 ### Security
@@ -20,6 +37,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Saving "Show customer names on the Customer screen" no longer fails with "Could not save settings": migration 0135 adds the setting to the board settings allowlist (apply it before deploying).
 - Deploy docs: corrected the claim that Production domain auto-assign is disabled. It is enabled, so `staging` -> `main` merges go live on `qkit.merqo.io` without a manual promote; the manual promote and rollback steps are kept for Staged deployments.
 
 - Live board header: removed the duplicate A-/100%/A+ text size control (the account menu's Preferences > Text size still sets it) and gave the remaining controls 44px-tall tap targets on phones.

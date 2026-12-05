@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { getBoothQueueDisplay } from "./actions";
+import { DEFAULT_BOARD_SETTINGS } from "@/lib/types";
 
 const { rateLimitMock } = vi.hoisted(() => ({ rateLimitMock: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -476,6 +477,80 @@ describe("getBoothQueueDisplay", () => {
       "ready_at",
       "status",
     ]);
+  });
+
+  it("never selects or returns customer names while the setting is off", async () => {
+    const selectSpy = vi.fn();
+    const query = chain({
+      data: [
+        {
+          order_number: "0001",
+          status: "preparing",
+          created_at: PLACED_FIRST,
+          priority_bumped_at: null,
+          customer_name: "Ada Lovelace",
+        },
+      ],
+      error: null,
+    });
+    query.select = (cols: string) => {
+      selectSpy(cols);
+      return query;
+    };
+    fromMock
+      .mockReturnValueOnce(chain({ data: { vendor_id: VENDOR }, error: null }))
+      .mockReturnValueOnce(chain({ data: null, error: null }))
+      .mockReturnValueOnce(query);
+
+    const res = await getBoothQueueDisplay(BOOTH);
+    expect(String(selectSpy.mock.calls[0]?.[0])).not.toContain("customer_name");
+    expect(res?.[0]).not.toHaveProperty("displayName");
+  });
+
+  it("returns a short first-word displayName when the vendor turned names on", async () => {
+    const selectSpy = vi.fn();
+    const query = chain({
+      data: [
+        {
+          order_number: "0001",
+          status: "preparing",
+          created_at: PLACED_FIRST,
+          priority_bumped_at: null,
+          customer_name: "Ada Lovelace",
+        },
+        {
+          order_number: "0002",
+          status: "preparing",
+          created_at: PLACED_SECOND,
+          priority_bumped_at: null,
+          customer_name: null,
+        },
+      ],
+      error: null,
+    });
+    query.select = (cols: string) => {
+      selectSpy(cols);
+      return query;
+    };
+    fromMock
+      .mockReturnValueOnce(chain({ data: { vendor_id: VENDOR }, error: null }))
+      .mockReturnValueOnce(
+        chain({
+          data: {
+            board_settings: {
+              ...DEFAULT_BOARD_SETTINGS,
+              show_customer_name_on_display: true,
+              daily_order_number_reset: false,
+            },
+          },
+          error: null,
+        }),
+      )
+      .mockReturnValueOnce(query);
+
+    const res = await getBoothQueueDisplay(BOOTH);
+    expect(String(selectSpy.mock.calls[0]?.[0])).toContain("customer_name");
+    expect(res?.map((o) => o.displayName)).toEqual(["Ada", undefined]);
   });
 
   it("returns null without reading orders when the plan has no counter ops", async () => {

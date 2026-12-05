@@ -145,15 +145,9 @@ const selectedOptionSchema = z.object({
 // to "omitted" right before the RPC call, the one place it actually matters.
 const customerPhone = z.string().trim().max(30).optional();
 
-// Both are plain fields so placeOrderSchema stays pick()-able; the pair is
-// checked by readyEmailIssue/checkoutFormSchema and resolved by readyEmailFor.
-const customerEmail = z.string().trim().max(254).optional();
-
 export const placeOrderSchema = z.object({
   customerName: z.string().min(1, "Your name is required").max(100),
   customerPhone,
-  customerEmail,
-  emailOptIn: z.boolean().optional(),
   discountCode: discountCodeInputSchema.optional(),
   items: z
     .array(
@@ -174,36 +168,13 @@ export const placeOrderSchema = z.object({
     .max(MAX_CART_LINES, "Too many items"),
 });
 
-/**
- * The address to store for the ready email: only when the box is ticked and
- * the address is valid. An unticked box discards whatever is in the field.
- */
-export function readyEmailFor(input: {
-  customerEmail?: string;
-  emailOptIn?: boolean;
-}): string | null {
-  if (!input.emailOptIn) return null;
-  const parsed = z.email().max(254).safeParse(input.customerEmail?.trim());
-  return parsed.success ? parsed.data : null;
-}
+/** The address a customer gives for the one-off ready email. */
+export const readyEmailSchema = z.email().max(254);
 
-/** Checkout form fields, with the ticked box requiring a valid address. */
-export const checkoutFormSchema = placeOrderSchema
-  .pick({
-    customerName: true,
-    customerPhone: true,
-    customerEmail: true,
-    emailOptIn: true,
-  })
-  .superRefine((value, ctx) => {
-    if (value.emailOptIn && readyEmailFor(value) === null) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["customerEmail"],
-        message: "Enter a valid email address",
-      });
-    }
-  });
+/** Checkout form fields: the name only. */
+export const checkoutFormSchema = placeOrderSchema.pick({
+  customerName: true,
+});
 
 export const menuItemFormSchema = z.object({
   id: z.string().min(1),
@@ -578,6 +549,9 @@ const boardSettingsFields = z.object({
   show_unpaid_border: z.boolean().default(true),
   // Opt-in: a missing key reads as false so the board defaults to two columns.
   show_ready_column: z.boolean().default(false),
+  // Opt-in: the public screen is least-privilege, so names stay off until the
+  // vendor turns this on.
+  show_customer_name_on_display: z.boolean().default(false),
 });
 
 export const boardSettingsSchema = boardSettingsFields.refine(
@@ -594,6 +568,7 @@ export const boardSettingsPatchSchema = boardSettingsFields
     customer_telegram_notify_enabled: z.boolean().optional(),
     show_unpaid_border: z.boolean().optional(),
     show_ready_column: z.boolean().optional(),
+    show_customer_name_on_display: z.boolean().optional(),
   })
   .strict()
   .refine(
@@ -677,6 +652,7 @@ export const orderRowSchema = z.object({
   total_cents: z.number().int().nonnegative(),
   discount_code: z.string().nullable(),
   discount_cents: z.number().int().nonnegative(),
+  discount_label: z.string().nullable().catch(null),
   payment_status: paymentStatusSchema,
   payment_method_kind: z
     .enum(["pointer", "paynow"])

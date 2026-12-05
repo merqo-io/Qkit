@@ -23,12 +23,14 @@ import {
   resolveSocialLinks,
 } from "@/lib/schemas";
 import { isStaleOrderView, isTerminal } from "@/lib/orders";
+import type { OrderStatus } from "@/lib/types";
 import { resolveOrderDisplay } from "@/lib/order-display";
 import { FeedbackForm } from "@/components/widgets/feedback-form";
 import { ReorderButton } from "@/components/order/reorder-button";
 import { OrderStatusPoller } from "./order-status-poller";
 import { EarnLink } from "./earn-link";
 import { TelegramConnect } from "./telegram-connect";
+import { TelegramTapBeacon } from "./telegram-tap-beacon";
 import { PoweredByMerqo } from "@/components/order/powered-by-merqo";
 import { showPoweredByMerqo } from "@/lib/powered-by";
 
@@ -72,7 +74,7 @@ function PastOrderStamp({
       >
         {PAST_STAMP[kind]}
       </span>
-      <dl className="space-y-0.5 text-sm">
+      <dl className="space-y-0.5 text-[13px]">
         <div className="flex justify-center gap-1.5">
           <dt className="text-muted-foreground">Placed</dt>
           <dd className="font-medium">
@@ -120,26 +122,19 @@ function OrderHeader({
           "font-mono text-6xl leading-none font-bold tracking-tight",
           past &&
             "text-muted-foreground line-through decoration-muted-foreground/70 decoration-2",
+          !past && status === "ready" && "text-status-ready",
         )}
       >
         #{number}
       </h1>
       <p className="mt-3 text-lg font-medium">{customerName}</p>
-      <p className="text-sm text-muted-foreground">{boothName}</p>
+      <p className="text-[13px] text-muted-foreground">{boothName}</p>
       {past && (
         <PastOrderStamp
           status={status}
           placedAt={placedAt}
           completedAt={completedAt}
         />
-      )}
-      {/* Says what will happen, not just what to remember: at NCS every
-          customer came back to the counter to ask whether theirs was ready,
-          because nothing told them the page changes by itself. */}
-      {!past && status !== "ready" && (
-        <p className="mt-3 text-xs font-medium text-muted-foreground">
-          Keep this page open. It turns to Ready when your order is up.
-        </p>
       )}
     </header>
   );
@@ -153,6 +148,7 @@ function OrderLines({
   totalCents,
   discountCode,
   discountCents,
+  discountLabel,
   payAtCounter,
 }: {
   items: ReturnType<typeof parseOrderItems>;
@@ -160,12 +156,13 @@ function OrderLines({
   totalCents: number;
   discountCode: string | null;
   discountCents: number;
+  discountLabel: string | null;
   payAtCounter: boolean;
 }) {
   return (
     <section className="space-y-1.5 px-6 py-5">
       {items.map((item, i) => (
-        <div key={i} className="text-sm">
+        <div key={i} className="text-base">
           <div className="flex justify-between gap-2">
             <span className="min-w-0 break-words">
               <span className="font-mono text-muted-foreground">
@@ -182,16 +179,20 @@ function OrderLines({
             )}
           </div>
           {formatOptions(item.options) && (
-            <p className="pl-5 text-xs text-muted-foreground">
+            <p className="pl-5 text-[13px] text-muted-foreground">
               {formatOptions(item.options)}
             </p>
           )}
         </div>
       ))}
       {priced && discountCode && discountCents > 0 && (
-        <div className="flex justify-between pt-1 text-sm text-muted-foreground">
+        <div className="flex justify-between pt-1 text-base text-muted-foreground">
           <span>
-            Code <span className="font-mono">{discountCode}</span>
+            {discountLabel ?? (
+              <>
+                Code <span className="font-mono">{discountCode}</span>
+              </>
+            )}
           </span>
           <span className="font-mono">-{formatMoney(discountCents)}</span>
         </div>
@@ -203,7 +204,7 @@ function OrderLines({
         </div>
       )}
       {payAtCounter && (
-        <p className="pt-1 text-sm text-muted-foreground">
+        <p className="pt-1 text-base text-muted-foreground">
           Pay at the counter when you collect.
         </p>
       )}
@@ -211,9 +212,65 @@ function OrderLines({
   );
 }
 
+function PickupQr({
+  url,
+  number,
+}: {
+  url: string | null;
+  number: string | number;
+}) {
+  if (!url) {
+    return (
+      <p className="flex min-h-11 items-center justify-center text-base font-medium text-status-ready">
+        Show your number {number} at the counter
+      </p>
+    );
+  }
+  return (
+    <section className="flex flex-col items-center gap-3">
+      <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-primary">
+        Show this at the pickup counter to collect
+      </p>
+      <div className="rounded-xl bg-paper p-4">
+        <QRCode value={url} size={180} />
+      </div>
+    </section>
+  );
+}
+
+function SocialFollow({
+  links,
+  boothName,
+}: {
+  links: ReturnType<typeof resolveSocialLinks>;
+  boothName: string | undefined;
+}) {
+  if (Object.keys(links).length === 0) return null;
+  return (
+    <>
+      <div className="perforation" />
+      <div className="flex flex-col items-center gap-2 px-6 py-5">
+        <p className={EYEBROW_CLASS}>Follow {boothName}</p>
+        <SocialLinksRow links={links} />
+      </div>
+    </>
+  );
+}
+
+// The connect row only makes sense while the order is still waiting: once it
+// is ready, completed or cancelled the moment has passed.
+function telegramOffer(
+  order: { id: string; status: OrderStatus },
+  vendorId: string | null | undefined,
+) {
+  if (!vendorId || isTerminal(order.status) || order.status === "ready")
+    return null;
+  return <TelegramConnect orderId={order.id} vendorId={vendorId} />;
+}
+
 interface Props {
   params: Promise<{ boothId: string; orderNumber: string }>;
-  searchParams: Promise<{ t?: string }>;
+  searchParams: Promise<{ t?: string; src?: string }>;
 }
 
 export const revalidate = 0;
@@ -262,7 +319,7 @@ async function resolveOrigin(): Promise<string> {
 
 export default async function OrderStatusPage({ params, searchParams }: Props) {
   const { boothId, orderNumber } = await params;
-  const { t: token } = await searchParams;
+  const { t: token, src } = await searchParams;
 
   // Validate the route params AND the per-order token before the query. booth_id
   // is not secret (it's in the URL a customer gets), and order numbers are short
@@ -288,7 +345,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
       supabase
         .from("orders")
         .select(
-          "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_cents, payment_status, payment_method_kind, paid_at, print_status, created_at, ready_at, completed_at, updated_at, source, auto_completed",
+          "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_cents, discount_label, payment_status, payment_method_kind, paid_at, print_status, created_at, ready_at, completed_at, updated_at, source, auto_completed",
         )
         .eq("booth_id", boothId)
         .eq("order_number", orderNumber)
@@ -350,6 +407,8 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
   // live order at the counter.
   const past = staleView || isTerminal(order.status);
 
+  const telegramRow = telegramOffer(order, booth?.vendor_id);
+
   const items = parseOrderItems(order.items);
   const priced = orderHasPricing(items);
 
@@ -364,6 +423,13 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-sm flex-col px-5 py-10">
+      {src === "tg" && (
+        <TelegramTapBeacon
+          boothId={boothId}
+          orderNumber={orderNumber}
+          token={token}
+        />
+      )}
       <Ticket shadow="lifted">
         <OrderHeader
           number={headingNumber}
@@ -397,7 +463,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
             <p className="font-display text-xl font-semibold text-balance">
               This is not today&apos;s order
             </p>
-            <p className="text-sm text-balance text-muted-foreground">
+            <p className="text-base text-balance text-muted-foreground">
               Your phone reopened an earlier one. It is kept here as a receipt
               and cannot be collected again.
             </p>
@@ -422,31 +488,10 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
               order.payment_status === "confirmed"
             }
             requiresArrivalConfirm={booth?.requires_arrival_confirm ?? false}
+            telegramRow={telegramRow}
+            pickupSlot={<PickupQr url={pickupUrl} number={headingNumber} />}
+            pickupScan={booth?.pickup_scan_enabled === true}
           />
-        )}
-
-        {/* The connect button only makes sense while the order is still
-            waiting — once it's ready/completed/cancelled, there's nothing
-            left to notify about, or the moment already passed. A stale view
-            (staleView) is the same case: that order's moment passed weeks
-            ago, and the one the customer is waiting for is a different row. */}
-        {!staleView &&
-          !isTerminal(order.status) &&
-          order.status !== "ready" &&
-          booth?.vendor_id && (
-            <TelegramConnect orderId={order.id} vendorId={booth.vendor_id} />
-          )}
-
-        {/* Pulled up next to the status/ETA block rather than buried in the
-            footer below items — a customer stares at this page for several
-            idle minutes while waiting, and something to do (follow the
-            booth) belongs near the thing they're already looking at, not
-            past the transactional content. */}
-        {Object.keys(socialLinks).length > 0 && (
-          <div className="flex flex-col items-center gap-2 px-6 pb-6">
-            <p className={EYEBROW_CLASS}>Follow {booth?.name}</p>
-            <SocialLinksRow links={socialLinks} />
-          </div>
         )}
 
         <div className="perforation" />
@@ -457,22 +502,13 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
           totalCents={order.total_cents}
           discountCode={order.discount_code}
           discountCents={order.discount_cents}
+          discountLabel={order.discount_label}
           payAtCounter={payAtCounter}
         />
 
-        {pickupUrl && (
-          <>
-            <div className="perforation" />
-            <section className="flex flex-col items-center gap-3 px-6 py-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-                Show this at the pickup counter to collect
-              </p>
-              <div className="rounded-xl bg-paper p-4">
-                <QRCode value={pickupUrl} size={180} />
-              </div>
-            </section>
-          </>
-        )}
+        {/* Last on the ticket: an optional follow-up for the idle minutes,
+            kept below what the customer actually came for. */}
+        <SocialFollow links={socialLinks} boothName={booth?.name} />
       </Ticket>
 
       {/* Only once the order is done, not while still in progress — a
@@ -510,7 +546,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
         )}
         <Link
           href={`/order/${boothId}`}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+          className="inline-flex min-h-11 items-center text-base font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
         >
           {items.length > 0 ? "Order something else" : "Order again"}
         </Link>

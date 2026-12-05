@@ -107,6 +107,7 @@ export type OrderTables = {
       status: OrderStatus;
       total_cents: number;
       discount_code: string | null;
+      discount_label: string | null;
       discount_cents: number;
       payment_status: PaymentStatus;
       payment_method_kind: PaymentKind | null;
@@ -134,6 +135,7 @@ export type OrderTables = {
       status?: OrderStatus;
       total_cents: number;
       discount_code?: string | null;
+      discount_label?: string | null;
       discount_cents?: number;
       payment_status?: PaymentStatus;
       payment_method_kind?: PaymentKind | null;
@@ -161,6 +163,7 @@ export type OrderTables = {
       status?: OrderStatus;
       total_cents?: number;
       discount_code?: string | null;
+      discount_label?: string | null;
       discount_cents?: number;
       payment_status?: PaymentStatus;
       payment_method_kind?: PaymentKind | null;
@@ -276,6 +279,44 @@ export type OrderTables = {
     Relationships: [
       {
         foreignKeyName: "order_push_subscriptions_order_id_fkey";
+        columns: ["order_id"];
+        referencedRelation: "orders";
+        referencedColumns: ["id"];
+      },
+    ];
+  };
+  // Migration 0136: vendors read their own rows; writes are service-role only.
+  order_ready_notifications: {
+    Row: {
+      order_id: string;
+      vendor_id: string;
+      booth_id: string;
+      sent_at: string;
+      delivered_at: string | null;
+      first_tapped_at: string | null;
+      tap_count: number;
+    };
+    Insert: {
+      order_id: string;
+      vendor_id: string;
+      booth_id: string;
+      sent_at?: string;
+      delivered_at?: string | null;
+      first_tapped_at?: string | null;
+      tap_count?: number;
+    };
+    Update: {
+      order_id?: string;
+      vendor_id?: string;
+      booth_id?: string;
+      sent_at?: string;
+      delivered_at?: string | null;
+      first_tapped_at?: string | null;
+      tap_count?: number;
+    };
+    Relationships: [
+      {
+        foreignKeyName: "order_ready_notifications_order_id_fkey";
         columns: ["order_id"];
         referencedRelation: "orders";
         referencedColumns: ["id"];
