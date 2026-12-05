@@ -64,6 +64,13 @@ function applyDiscount(subtotal: number, discount: AppliedDiscount | null) {
   };
 }
 
+function placeOrderLabel(submitting: boolean, priced: boolean, total: number) {
+  if (submitting) return "Placing order…";
+  return priced && total > 0
+    ? `Place order · ${formatMoney(total)}`
+    : "Place order";
+}
+
 export function OrderForm({
   code,
   boothId,
@@ -354,9 +361,7 @@ export function OrderForm({
     triggerLabel = `Continue · ${count(itemCount, "item")} · ${formatMoney(total)}`;
   else triggerLabel = `Continue · ${count(itemCount, "item")}`;
 
-  // Payment-agnostic: whether this booth requires payment isn't known here (decided
-  // server-side in place_order), so the label can't promise a number.
-  const confirmLabel = submitting ? "Placing order…" : "Place order";
+  const confirmLabel = placeOrderLabel(submitting, cartPriced, total);
 
   // A booth with no menu yet: show a friendly placeholder instead of an empty
   // list under a bare "Menu" heading with a dead "Add items" bar (reads broken).
