@@ -10,6 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Customer order status and `/pay` pages: sentences, warnings and button labels are now 16px and short meta labels 14px on a phone (nothing under 14px), and the "Powered by merqo" link has a 44px tap area.
 - `@merqo/ui` 0.73.1: the social link icons on the booth and order pages are hidden from screen readers, so each link is no longer read twice.
 - Customer ordering: an applied discount code is re-checked whenever the basket changes, including edits made while checkout is closed, so a free item code no longer lingers after its item is removed.
 - Live board: a discount (for example "Free: Kopi") now shows on the ticket even with prices hidden, so the minimal board tells the kitchen about a free item; the amount still shows only when prices are on.
