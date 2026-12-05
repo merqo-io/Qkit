@@ -8,7 +8,6 @@ import {
   Input,
   Label,
   Sheet,
-  SheetClose,
   SheetContent,
   SheetDescription,
   SheetFooter,
@@ -95,19 +94,18 @@ export function CheckoutSheet({
         className="mx-auto flex max-h-[85dvh] w-full max-w-lg flex-col gap-0 overflow-hidden rounded-t-2xl p-0"
         onOpenAutoFocus={focusCheckoutSheet}
       >
-        <SheetHeader className="shrink-0 gap-1 pt-5 pb-3">
+        <SheetHeader className="shrink-0 gap-1 px-4 pt-5 pb-3">
           <SheetTitle className="font-display text-xl font-semibold">
-            Who&apos;s this for?
+            Your order
           </SheetTitle>
           <SheetDescription className="sr-only">
-            Add your name to confirm this order.
+            Check your order and add a name for pickup.
           </SheetDescription>
         </SheetHeader>
 
         {hasItems && (
           <>
-            <div className="perforation shrink-0" />
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-2.5">
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-3">
               {cartEntries.map(([key, item]) => {
                 const options = formatOptions(item.options);
                 return (
@@ -140,7 +138,6 @@ export function CheckoutSheet({
             </div>
             {cartPriced && (
               <>
-                <div className="perforation shrink-0" />
                 <DiscountCodeField
                   boothCode={boothCode}
                   subtotalCents={subtotal}
@@ -151,19 +148,20 @@ export function CheckoutSheet({
                   recheckError={discountError}
                   onDismissRecheckError={onDismissDiscountError}
                 />
-                <div className="flex shrink-0 items-baseline justify-between px-4 py-2.5">
-                  <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    Total
-                  </span>
-                  <span className="font-mono text-base font-semibold">
-                    <Money cents={total} />
-                  </span>
+                <div className="perforation shrink-0" />
+                <div className="shrink-0 px-4 py-3">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-base font-medium">Total</span>
+                    <span className="font-mono text-lg font-semibold">
+                      <Money cents={total} />
+                    </span>
+                  </div>
+                  {paysInPerson && total > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      Pay at the counter when you collect.
+                    </p>
+                  )}
                 </div>
-                {paysInPerson && total > 0 && (
-                  <p className="shrink-0 px-4 pb-2.5 text-base text-muted-foreground">
-                    Pay at the counter when you collect.
-                  </p>
-                )}
               </>
             )}
           </>
@@ -172,44 +170,43 @@ export function CheckoutSheet({
 
         <form
           onSubmit={onSubmit}
-          className="flex shrink-0 flex-col gap-5 px-4 pt-4"
+          className="flex shrink-0 flex-col gap-4 px-4 pt-3"
         >
-          <section className="space-y-2.5">
-            <Label
-              htmlFor="customerName"
-              className="text-sm font-semibold uppercase tracking-wider text-muted-foreground"
-            >
-              Your name
+          <section className="space-y-2">
+            <Label htmlFor="customerName" className="text-sm font-medium">
+              Name for pickup
             </Label>
             <Input
               id="customerName"
-              placeholder="So we can call you when it's ready"
               className="h-12 rounded-xl text-base"
               aria-invalid={!!errors.customerName}
               aria-describedby={
-                errors.customerName ? "customerName-error" : undefined
+                errors.customerName
+                  ? "customerName-error customerName-hint"
+                  : "customerName-hint"
               }
               {...register("customerName")}
             />
             {errors.customerName && (
               <p
                 id="customerName-error"
-                className="text-base font-medium text-destructive"
+                className="text-sm font-medium text-destructive"
               >
                 {errors.customerName.message}
               </p>
             )}
+            <p
+              id="customerName-hint"
+              className="text-sm leading-snug text-muted-foreground"
+            >
+              We&apos;ll call this out when it&apos;s ready.{" "}
+              <Link href="/legal/privacy" className="underline">
+                Privacy Policy
+              </Link>
+            </p>
           </section>
 
-          <p className="text-base leading-snug text-muted-foreground">
-            We use your name to call out your order. See our{" "}
-            <Link href="/legal/privacy" className="underline">
-              Privacy Policy
-            </Link>
-            .
-          </p>
-
-          <SheetFooter className="gap-2 px-0 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <SheetFooter className="gap-2 px-0 pt-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {submitError && (
               <p
                 role="alert"
@@ -226,16 +223,6 @@ export function CheckoutSheet({
             >
               {confirmLabel}
             </Button>
-            <SheetClose asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-11 w-full font-normal text-muted-foreground"
-                disabled={submitting}
-              >
-                Back to menu
-              </Button>
-            </SheetClose>
           </SheetFooter>
         </form>
       </SheetContent>

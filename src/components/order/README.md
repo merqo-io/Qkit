@@ -36,12 +36,12 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   still shows the live item count/total, and expanding it is the only way to
   adjust or remove a customized (option-group) item, since those don't get
   the inline +/- the plain-item cards do. The sticky bottom bar is a trigger,
-  not a submit button: tapping it opens a bottom `Sheet` ("Who's this for?")
-  holding an itemized order recap (each line's name, options, and price,
-  between perforation dividers echoing the `Ticket` component's own stub
-  styling) so the customer can see exactly what they're confirming, the name
-  and optional phone fields, the real submit, and a "Back to menu" close
-  action — this keeps checkout a single short step regardless of how long
+  not a submit button: tapping it opens a bottom `Sheet` ("Your order")
+  holding an itemized order recap (each line's name, options, and price),
+  the Total block between two perforation dividers echoing the `Ticket`
+  component's own stub styling, the "Name for pickup" field and the real
+  submit, which shows the amount ("Place order · S$1.80") for a priced basket.
+  The sheet's X is the only close control. This keeps checkout a single short step regardless of how long
   the menu above it is (a multi-section menu no longer buries the fields at
   the bottom of a long scroll). Submit calls `placeOrder` (`@/app/o/[code]/actions`) with a
   stable idempotency key across automatic and manual retries of an unresolved
@@ -59,11 +59,10 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   entry has the access token but no order number yet). The name is saved on the device after a successful
   submit. Checkout sends no phone (the server field stays optional for other
   paths) and no email; the ready email is offered on the order status page.
-  Between the name field and the submit button the sheet renders one muted
-  line stating the purpose. Under the sheet's Total, a `paysInPerson` prop (the
+  Under the name field the sheet renders one muted helper line
+  stating the purpose. Under the sheet's Total, a `paysInPerson` prop (the
   booth takes no payment through QKit) adds "Pay at the counter when you
-  collect." for a basket that costs anything. That line ("We use your name to call out your
-  order. See our Privacy Policy.", linking to `/legal/privacy`) is the PDPA notification at the point of collection. Display
+  collect." for a basket that costs anything. That helper line ("We'll call this out when it's ready. Privacy Policy", linking to `/legal/privacy`) is the PDPA notification at the point of collection. Display
   only: no consent is recorded, and no SMS, voice or fax marketing exists, so
   the Do Not Call Registry does not apply. Menu items
   render grouped under `menuCategories` (`@/lib/menu-sections`'s
@@ -103,7 +102,7 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   sticky trigger opens the checkout sheet (itemized recap included) rather
   than submitting directly, and that an empty name inside the sheet focuses
   the field instead of calling `placeOrder`, and that the data-collection
-  notice and its Privacy Policy link render above the submit button.
+  helper line and its Privacy Policy link render above the submit button.
 - `recent-orders.tsx` — `RecentOrders({ boothId })`: reads
   `getRecentOrdersForBooth` from localStorage post-mount (avoids an SSR
   hydration mismatch — there's no server-side customer identity), rendering
@@ -175,8 +174,8 @@ are what stash the reorder handoff `OrderForm` reads on mount.
 - `basket-limits.tsx`: the low-stock and per-order limit notices above the menu.
 - `order-menu.tsx`: the grouped (section nav) or flat menu list.
 - `cart-summary.tsx`: the collapsible "Your order" ticket.
-- `checkout-sheet.tsx`: the bottom sheet with the order summary, the "Your name" field (prefilled from `@/lib/customer-name-storage`
-  on a return visit), one privacy line and the Place order button. It asks for
+- `checkout-sheet.tsx`: the bottom sheet with the order summary, the "Name for pickup" field (prefilled from `@/lib/customer-name-storage`
+  on a return visit), one helper line with the privacy link and the Place order button. It asks for
   nothing else: no phone and no email.
 - `powered-by-merqo.tsx`: the small "Powered by merqo" link to merqo.io shown
   on the customer pages for Free vendors.
