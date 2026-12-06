@@ -18,6 +18,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Migration 0138 freezes `orders.discount_code_id`, `discount_code` and `discount_cents` after placement, so a vendor update cannot repoint an order at another discount code and make a cancel release the wrong one. Deleting a code still clears the order's id.
 - The order status page shows a calm "No connection. We'll update this page when you're back online." notice when the phone loses signal, keeps the last known status on screen, and checks again the moment the phone is back online. The payment panel does the same and no longer throws on a dropped check.
 - The order status "Alert me" pill reads "Alerts on" when Telegram is connected, not only when the browser channel is on.
 - On patchy signal the vendor board refetches active orders when the browser comes back online or the tab becomes visible, shows an offline notice while the browser has no network, and offers Retry on a batch action whose requests were dropped.
