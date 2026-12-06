@@ -13,6 +13,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The order status page shows a calm "No connection. We'll update this page when you're back online." notice when the phone loses signal, keeps the last known status on screen, and checks again the moment the phone is back online or the tab returns. The payment panel does the same and no longer throws on a dropped check.
+- The order status "Alert me" pill reads "Alerts on" when Telegram is connected, not only when the browser channel is on.
 - The order page's "Connect on Telegram" link mints a fresh token on every tap instead of at page load, so it still works after merqo's 30 minute token expiry. The link is no longer offered once the order is ready, completed or cancelled.
 - The Telegram ready alert shows the same daily-reset number as the status page and board (for example "#001") instead of the raw order number; the Track order link is unchanged.
 - The collapsed cart header on the menu wraps its count and price under the label at 320px instead of making the page scroll sideways.

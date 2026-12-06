@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { OrderStatusPoller } from "./order-status-poller";
@@ -55,6 +55,7 @@ async function enableAlerts(user: ReturnType<typeof userEvent.setup>) {
 
 type Slots = {
   telegramRow?: ReactNode;
+  telegramConnected?: boolean;
   pickupSlot?: ReactNode;
   pickupScan?: boolean;
 };
@@ -443,6 +444,65 @@ describe("OrderStatusPoller: lost connection", () => {
   });
 });
 
+describe("OrderStatusPoller: offline phone", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("shows a calm notice while offline, keeps the status, and clears it on the next good poll", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    renderPoller("preparing");
+    await waitFor(() => expect(getOrderStatus).toHaveBeenCalled());
+    expect(screen.queryByText(/no connection/i)).not.toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    const notice = await screen.findByText(
+      "No connection. We'll update this page when you're back online.",
+    );
+    expect(notice).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByText("We're making it now")).toBeInTheDocument();
+
+    getOrderStatus.mockClear();
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await waitFor(() => expect(getOrderStatus).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.queryByText(/no connection/i)).not.toBeInTheDocument(),
+    );
+  });
+
+  it("shows the notice from the first render when the phone starts offline", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    getOrderStatus.mockRejectedValue(new Error("offline"));
+    renderPoller("preparing");
+    expect(await screen.findByText(/back online/i)).toBeInTheDocument();
+  });
+
+  it("polls straight away when the tab becomes visible again", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    renderPoller("preparing");
+    await waitFor(() => expect(getOrderStatus).toHaveBeenCalled());
+
+    getOrderStatus.mockClear();
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(getOrderStatus).toHaveBeenCalled());
+  });
+
+  it("does not poll on reconnect once the order is finished", async () => {
+    getOrderStatus.mockResolvedValue("completed");
+    renderPoller("completed");
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(getOrderStatus).not.toHaveBeenCalled();
+  });
+});
+
 function renderWithSlots(initialStatus: OrderStatus, slots: Slots) {
   activeSlots = slots;
   return renderPoller(initialStatus);
@@ -481,6 +541,15 @@ describe("OrderStatusPoller: alert sheet", () => {
     expect(await screen.findByText("On")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Alerts on", hidden: true }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the pill as on when only Telegram is connected", async () => {
+    getOrderStatus.mockResolvedValue("preparing");
+    renderWithSlots("preparing", { telegramConnected: true });
+
+    expect(
+      await screen.findByRole("button", { name: "Alerts on" }),
     ).toBeInTheDocument();
   });
 

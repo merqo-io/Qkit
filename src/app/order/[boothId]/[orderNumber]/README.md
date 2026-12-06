@@ -46,14 +46,14 @@ surfaces a loyalty "earn a stamp" link once the order completes.
   nothing and asks nothing.
 - `earn-link.dom.test.tsx` — RTL tests for `EarnLink`'s card variants (basic, unnamed,
   with goal and reward, goal without reward), the disabled branch, and the unset-URL case (no lookup, no link).
-- `telegram-connect.tsx` — `TelegramConnect({ orderId, vendorId, boothId, orderNumber, token })` (async
-  server component, same shape as `EarnLink`): reads merqo's connect status (`getCustomerConnectStatus`,
-  `notify_ref` `` `qkit:${orderId}` ``) and renders the Telegram row of the alert sheet (a server-rendered element passed as a prop of the client poller), or `null` when merqo is unreachable (a merqo outage must
+- `telegram-connect.tsx` — `TelegramConnect({ connected, boothId, orderNumber, token })` (server-renderable
+  wrapper): renders the Telegram row of the alert sheet (a server-rendered element passed as a prop of the client poller).
+  `page.tsx` reads merqo's connect status itself (`getCustomerConnectStatus`, `notify_ref` `` `qkit:${orderId}` ``) so the row and the alert pill share one lookup, and leaves the row out when merqo is unreachable (a merqo outage must
   never break this page, same fail-closed rule as `EarnLink`). It mints no token: merqo link tokens expire after 30 minutes, so the row links to `telegram/route.ts` instead.
 - `telegram/route.ts` — `GET /order/:boothId/:orderNumber/telegram?t=<token>`: validates the ref, rate-limits (20/60s per token, 60/60s per IP), looks the order up with the service client, mints a fresh connect token on every tap and 303-redirects to its `https://t.me` deep link. A bad ref, rate limit, unknown order, ready/over order, failed mint or non-Telegram link all redirect back to the status page, never an error. `telegram/route.test.ts` covers each branch.
 - `telegram-connect.dom.test.tsx` — RTL tests for `TelegramConnect`'s
-  route link + disclosure (no render-time mint), connected and merqo-unreachable (`null`) branches.
-- `telegram-row.tsx` — `TelegramRow` (client): the Telegram row. Renders its own connect link (to the telegram route, with a one-line disclosure preview; merqo's connect flow holds the actual consent copy) or shows a check, "Connected on Telegram" and "We'll message you when it's ready." instead of the connect link once connected. While not connected (and only while the sheet is open, since the row mounts with it) it calls `readTelegramConnected` on window focus/visibility and every 6s, at most 50 times (focus events respect the cap, one call in flight at a time, failures ignored), and stops once connected. `telegram-status-actions.test.ts` covers the action.
+  route link + disclosure (no render-time mint) and connected branches.
+- `telegram-row.tsx` — `TelegramRow` (client): the Telegram row. Renders its own connect link (to the telegram route, with a one-line disclosure preview; merqo's connect flow holds the actual consent copy) or shows a check, "Connected on Telegram" and "We'll message you when it's ready." instead of the connect link once connected. While not connected (and only while the sheet is open, since the row mounts with it) it calls `readTelegramConnected` on window focus/visibility and every 6s, at most 50 times (focus events respect the cap, one call in flight at a time, failures ignored), and stops once connected, calling `router.refresh()` at that moment so the server-fed alert pill reads "Alerts on". `telegram-status-actions.test.ts` covers the action.
 - `telegram-row.dom.test.tsx` — RTL tests for connected vs not-connected and the focus refresh.
 - `telegram-status-actions.ts` — `readTelegramConnected(boothId, orderNumber, token)`: token-gated, rate-limited (30/60s per token plus 60/60s per IP, booth read only after the order matches) server action over merqo's connect status; `null` when unknown or once the order is ready/over (merqo clears the link on the ready alert, so a later false is not shown).
 - `telegram-tap-beacon.tsx` — `TelegramTapBeacon`: on arrival with `src=tg` it
@@ -83,7 +83,13 @@ subscription)`: saves the customer's web push subscription for the
   customer devices (Safari/iOS, in-app webviews). Two checks in a row that
   fail, or that the server cannot answer, show a "No connection. Last
   checked ..." notice until one succeeds, so the page never keeps promising
-  a status it can no longer see. `status === "pending"` can
+  a status it can no longer see. When the phone itself reports offline
+  (`navigator.onLine` or the `offline` event) the notice reads "No connection.
+  We'll update this page when you're back online." (polite live region, last
+  status stays on screen); `online` and a return to the visible tab poll
+  immediately via `useReconnect`, and the next successful poll clears it.
+  It also takes a `telegramConnected` boolean from `page.tsx` for the alert
+  pill. `status === "pending"` can
   mean either of two independent gates (`requires_arrival_confirm`, or no
   printer connected — migration 0086), told apart by the `requiresArrivalConfirm`
   prop from `page.tsx`: with it on, a dedicated early-return branch shows no
@@ -133,7 +139,8 @@ subscription)`: saves the customer's web push subscription for the
 - `order-status-parts.tsx` — `StageTrack`, `StatusHeadline` and `WaitEstimate`, the poller's presentational pieces.
 - `receipt-email.tsx` — `ReceiptEmail`: the quiet "Email me a receipt" button at the foot of the order summary. It expands inline to a labelled email input, a Send receipt button and a consent line, validates with `receiptEmailSchema`, calls `emailReceipt`, then shows "Receipt sent" with a "Send to another email" button or a mapped error. Both live regions stay in layout. `page.tsx` renders it for every order that is not cancelled, only when `emailAvailable()` is true.
 - `receipt-email.dom.test.tsx` — expand, validation, success, each server error and the sending state.
-- `alert-sheet.tsx` — `AlertSheet`: the one "Alert me" pill and the bottom sheet it opens (This browser row, the server-built Telegram row passed as `telegramRow`, a "How alerts work · Privacy Policy" footer). The pill reads "Alerts on" once a channel is on, or "Sound only" (no check) when the browser blocked notifications but the chime is armed. The "How alerts work" button carries `aria-expanded` and `aria-controls`. The sheet carries no email row; email is a receipt, not an alert.
+- `alert-sheet.tsx` — `AlertSheet`: the one "Alert me" pill and the bottom sheet it opens (This browser row, the server-built Telegram row passed as `telegramRow`, a "How alerts work · Privacy Policy" footer). The pill reads "Alerts on" once the browser channel is on or Telegram is connected (a `telegramConnected` boolean from `page.tsx`, since the row is a server child whose state the sheet cannot read), or "Sound only" (no check) when the browser blocked notifications but the chime is armed. The "How alerts work" button carries `aria-expanded` and `aria-controls`. The sheet carries no email row; email is a receipt, not an alert.
+- `use-reconnect.ts` — `useReconnect(onReconnect, enabled)`: runs the callback on the window `online` event and when the tab turns visible, so `OrderStatusPoller` and `PayPanel` poll immediately after signal returns instead of waiting for the next tick.
 - `use-ready-alert.ts` — `useReadyAlert`: popup, vibration, chime and title flash when the order turns ready.
 - `order-status-poller.dom.test.tsx` — RTL tests covering the poll loop,
   status transitions, the ready-state alert/notification/title-flash paths,
@@ -240,7 +247,9 @@ subscription)`: saves the customer's web push subscription for the
   "Payment sent. The stall is checking it." with a "Tapped by
   mistake? Undo" button (`unclaimPayment`) — any other status renders
   nothing rather than throwing, defensively. The customer pays on
-  PayKit's own page, reached through `../pay`; nothing here claims.
+  PayKit's own page, reached through `../pay`; nothing here claims. A failed
+  check keeps the last known state, and `online`/visible re-check at once
+  (`useReconnect`).
 - `pay-panel.dom.test.tsx` — RTL tests for the claimed/undo/confirmed/
   not-required states.
 - `finalize-paid-order.ts` — **not** a `"use server"` file (same reason as
