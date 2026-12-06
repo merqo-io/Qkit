@@ -627,13 +627,34 @@ describe("BoothForm More settings on edit", () => {
         .getAllByRole("heading")
         .map((h) => h.textContent);
     };
-    const operations = titles("operations");
-    const customer = titles("customer");
-    expect(operations).toEqual(["Order flow", "Limits", "Printing", "Pickup"]);
-    expect(customer).toEqual(["Menu", "Payment", "Social links"]);
-    expect(Math.abs(operations.length - customer.length)).toBeLessThanOrEqual(
-      1,
+    const left = titles("left");
+    const right = titles("right");
+    expect(left).toEqual(["Order flow", "Pickup", "Social links"]);
+    expect(right).toEqual(["Limits", "Payment", "Printing"]);
+  });
+
+  it("shows Menu in the top block, visible without opening More settings", async () => {
+    await renderEdit({}, { expand: false });
+    const toggle = screen.getByRole("button", { name: "More settings" });
+    const panel = document.getElementById(
+      toggle.getAttribute("aria-controls") ?? "",
     );
+    const menu = screen.getByRole("heading", { name: "Menu" });
+    expect(menu).toBeVisible();
+    expect(panel).not.toBeNull();
+    expect(panel as HTMLElement).not.toContainElement(menu);
+    const column = menu.closest("form > div > div");
+    expect(column).not.toBeNull();
+    expect(
+      within(column as HTMLElement).getByRole("heading", {
+        name: "Name & photo",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(column as HTMLElement).queryByRole("heading", {
+        name: "Hours & availability",
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the rest collapsed behind a labelled, expandable control", async () => {
@@ -651,7 +672,6 @@ describe("BoothForm More settings on edit", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     for (const name of [
       "Order flow",
-      "Menu",
       "Payment",
       "Printing",
       "Pickup",

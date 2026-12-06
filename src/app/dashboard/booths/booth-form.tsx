@@ -247,59 +247,75 @@ export function BoothForm({
     >
       {/* Natural-height columns; gap-x only since Section already has mb-5. */}
       <div className="grid grid-cols-1 gap-x-5 md:grid-cols-2 md:items-start">
-        <Section
-          icon={<Store className="size-5" />}
-          eyebrow="Shown to customers"
-          title="Name & photo"
-          description="Your booth's name and banner image."
-        >
-          <div className="space-y-2.5">
-            <div className="flex items-center">
-              <Label
-                htmlFor="booth-name"
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-              >
-                Booth name
-              </Label>
-              <Hint label="About name and photo">
-                Your name and banner photo show at the top of the booth page
-                customers open from your QR. The name also prints on the QR
-                poster.
-              </Hint>
-            </div>
-            <Input
-              id="booth-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Mama's Kitchen"
-              className="h-12 rounded-xl text-base"
-            />
-          </div>
-
-          <div
-            role="group"
-            aria-labelledby="booth-banner-label"
-            className="space-y-2.5"
+        <div>
+          <Section
+            icon={<Store className="size-5" />}
+            eyebrow="Shown to customers"
+            title="Name & photo"
+            description="Your booth's name and banner image."
           >
-            <p
-              id="booth-banner-label"
-              className="text-xs leading-none font-semibold tracking-wider text-muted-foreground uppercase"
+            <div className="space-y-2.5">
+              <div className="flex items-center">
+                <Label
+                  htmlFor="booth-name"
+                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                >
+                  Booth name
+                </Label>
+                <Hint label="About name and photo">
+                  Your name and banner photo show at the top of the booth page
+                  customers open from your QR. The name also prints on the QR
+                  poster.
+                </Hint>
+              </div>
+              <Input
+                id="booth-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Mama's Kitchen"
+                className="h-12 rounded-xl text-base"
+              />
+            </div>
+
+            <div
+              role="group"
+              aria-labelledby="booth-banner-label"
+              className="space-y-2.5"
             >
-              Banner
-            </p>
-            <ImageUploader
-              bucket="booth-images"
-              pathPrefix={vendorId}
-              value={imageUrl}
-              onChange={setImageUrl}
-              onUpload={uploadQkitImage}
-              resizeImage={resizeToWebp}
-              imageComponent={MediaImage}
-              variant="banner"
-              deferUpload
-            />
-          </div>
-        </Section>
+              <p
+                id="booth-banner-label"
+                className="text-xs leading-none font-semibold tracking-wider text-muted-foreground uppercase"
+              >
+                Banner
+              </p>
+              <ImageUploader
+                bucket="booth-images"
+                pathPrefix={vendorId}
+                value={imageUrl}
+                onChange={setImageUrl}
+                onUpload={uploadQkitImage}
+                resizeImage={resizeToWebp}
+                imageComponent={MediaImage}
+                variant="banner"
+                deferUpload
+              />
+            </div>
+          </Section>
+
+          {initial ? (
+            <Section
+              icon={<UtensilsCrossed className="size-5" />}
+              eyebrow="What you sell"
+              title="Menu"
+              description="Add items customers can order."
+            >
+              <MenuLink
+                boothId={initial.boothId}
+                count={initial.menuItemCount}
+              />
+            </Section>
+          ) : null}
+        </div>
 
         <Section
           icon={<Clock className="size-5" />}
@@ -360,7 +376,7 @@ export function BoothForm({
             onToggle={() => setMoreOpen((open) => !open)}
           >
             <div className="grid grid-cols-1 gap-x-5 md:grid-cols-2 md:items-start">
-              <div data-settings-column="operations">
+              <div data-settings-column="left">
                 <Section
                   icon={<ClipboardList className="size-5" />}
                   eyebrow="How orders come in"
@@ -407,33 +423,6 @@ export function BoothForm({
                   )}
                 </Section>
 
-                <BoothLimitsSection
-                  entitlement={entitlement}
-                  dailyCupCap={dailyCupCap}
-                  onDailyCupCapChange={setDailyCupCap}
-                  maxItemsPerOrder={maxItemsPerOrder}
-                  onMaxItemsPerOrderChange={setMaxItemsPerOrder}
-                  boothId={initial?.boothId}
-                  boothName={initial?.name}
-                  savedDailyCupCap={initial?.daily_cup_cap}
-                  hasItemLimits={initial?.hasItemLimits}
-                />
-
-                <Section
-                  icon={<Printer className="size-5" />}
-                  eyebrow="At your counter"
-                  title="Printing"
-                  description="Optional. Auto-printed order labels."
-                >
-                  <PrintingSection
-                    value={printEnabled}
-                    onChange={setPrintEnabled}
-                    boothId={initial?.boothId}
-                    savedEnabled={initial?.print_enabled ?? false}
-                    available={entitlement.counterOps}
-                  />
-                </Section>
-
                 <Section
                   icon={<ScanLine className="size-5" />}
                   eyebrow="At your counter"
@@ -455,22 +444,33 @@ export function BoothForm({
                     <PickupKioskLink boothId={initial.boothId} />
                   ) : null}
                 </Section>
+
+                <Section
+                  icon={<Share2 className="size-5" />}
+                  eyebrow="Shown to customers"
+                  title="Social links"
+                  description="Shown on the order-status page after a customer orders."
+                >
+                  <SocialLinksSection
+                    value={socialLinks}
+                    onChange={setSocialLinks}
+                    vendorDefaults={vendorSocialLinks}
+                  />
+                </Section>
               </div>
 
-              <div data-settings-column="customer">
-                <Section
-                  icon={<UtensilsCrossed className="size-5" />}
-                  eyebrow="What you sell"
-                  title="Menu"
-                  description="Add items customers can order."
-                >
-                  {initial ? (
-                    <MenuLink
-                      boothId={initial.boothId}
-                      count={initial.menuItemCount}
-                    />
-                  ) : null}
-                </Section>
+              <div data-settings-column="right">
+                <BoothLimitsSection
+                  entitlement={entitlement}
+                  dailyCupCap={dailyCupCap}
+                  onDailyCupCapChange={setDailyCupCap}
+                  maxItemsPerOrder={maxItemsPerOrder}
+                  onMaxItemsPerOrderChange={setMaxItemsPerOrder}
+                  boothId={initial?.boothId}
+                  boothName={initial?.name}
+                  savedDailyCupCap={initial?.daily_cup_cap}
+                  hasItemLimits={initial?.hasItemLimits}
+                />
 
                 <div ref={paymentRef} id="payment" className="scroll-mt-20">
                   <Section
@@ -489,15 +489,17 @@ export function BoothForm({
                 </div>
 
                 <Section
-                  icon={<Share2 className="size-5" />}
-                  eyebrow="Shown to customers"
-                  title="Social links"
-                  description="Shown on the order-status page after a customer orders."
+                  icon={<Printer className="size-5" />}
+                  eyebrow="At your counter"
+                  title="Printing"
+                  description="Optional. Auto-printed order labels."
                 >
-                  <SocialLinksSection
-                    value={socialLinks}
-                    onChange={setSocialLinks}
-                    vendorDefaults={vendorSocialLinks}
+                  <PrintingSection
+                    value={printEnabled}
+                    onChange={setPrintEnabled}
+                    boothId={initial?.boothId}
+                    savedEnabled={initial?.print_enabled ?? false}
+                    available={entitlement.counterOps}
                   />
                 </Section>
               </div>
