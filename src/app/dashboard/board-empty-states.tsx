@@ -29,16 +29,28 @@ function NoBoothsTicket() {
   );
 }
 
-export function DisconnectedBanner() {
+export function DisconnectedBanner({ offline = false }: { offline?: boolean }) {
   return (
     <div
       role="status"
       className="mb-5 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning"
     >
-      Live updates interrupted, reconnecting. New orders may be delayed; the
-      board re-syncs automatically once it&apos;s back.
+      {offline
+        ? "You're offline. New orders won't appear and changes can't be saved until your signal is back; the board refreshes automatically."
+        : "Live updates interrupted, reconnecting. New orders may be delayed; the board re-syncs automatically once it's back."}
     </div>
   );
+}
+
+export function LiveStatusBanner({
+  status,
+  online,
+}: {
+  status: "connecting" | "connected" | "disconnected";
+  online: boolean;
+}) {
+  if (online && status !== "disconnected") return null;
+  return <DisconnectedBanner offline={!online} />;
 }
 
 export function AllCaughtUp() {
