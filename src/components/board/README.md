@@ -26,7 +26,8 @@ completed-orders history.
   and the customer's name, one line of always-visible options per item (the
   vendor's short codes via `optionCodes` where set, see `@/lib/ticket`), a
   single `AttentionLine` chosen by `ticketAttention` in place of stacked
-  badges, and one next-step button (`TicketActions`). Bump and cancel sit in
+  badges (including "Label not printed yet" once a print has sat queued over
+  2 minutes, ahead of printkit's 30 minute failure timeout), and one next-step button (`TicketActions`). Bump and cancel sit in
   a `TicketMenu` dropdown; "Preparing" and "Paid" go unstated. `showDate`
   switches on the history view: date and time, per-line prices and the
   total, none of which the live board shows. The notes below predate this
