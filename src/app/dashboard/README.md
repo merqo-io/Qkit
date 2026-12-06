@@ -33,7 +33,7 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
 - Validated vendor actions (the group files above) using the authenticated client
   and RLS. `advanceOrder` and `revertOrderAdvance` condition writes on the expected
   status and modify only fulfillment state/timestamps; the ready transition sends
-  best-effort customer notifications: the Telegram ping unless the vendor opts
+  best-effort customer notifications: the Telegram ping (headed by the status-page display number, raw number on the Track order link) unless the vendor opts
   out, and the customer's web push (`sendOrderReadyPush`, scheduled with
   `after()` so the vendor never waits on it).
   `confirmOrderPayment` and `confirmPaymentAndStart` confirm through PayKit before
