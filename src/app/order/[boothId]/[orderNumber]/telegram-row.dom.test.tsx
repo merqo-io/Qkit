@@ -3,10 +3,16 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { TelegramRow } from "./telegram-row";
 
-const { readMock, failNext } = vi.hoisted(() => ({
-  readMock: vi.fn(),
-  failNext: { on: false },
-}));
+const { readMock, failNext, refreshMock, router } = vi.hoisted(() => {
+  const refresh = vi.fn();
+  return {
+    readMock: vi.fn(),
+    failNext: { on: false },
+    refreshMock: refresh,
+    router: { refresh },
+  };
+});
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("./telegram-status-actions", () => ({
   readTelegramConnected: (...args: unknown[]) => {
     const tracked = readMock(...args);
@@ -22,6 +28,7 @@ const PROPS = {
 
 beforeEach(() => {
   failNext.on = false;
+  refreshMock.mockReset();
   readMock.mockReset().mockResolvedValue(false);
 });
 
@@ -57,6 +64,7 @@ describe("TelegramRow", () => {
     );
     expect(readMock).toHaveBeenCalledWith("b1", "12", "tok");
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(refreshMock).toHaveBeenCalledTimes(1);
   });
 
   it("skips a refresh while one is still in flight", async () => {

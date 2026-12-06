@@ -23,6 +23,9 @@ interface Props {
   onEnable: () => void;
   // The Telegram row, built on the server because it mints a connect token.
   telegramRow?: ReactNode;
+  // The customer connected Telegram for this order. The row is a server child
+  // whose state this component cannot read, so the page passes it separately.
+  telegramConnected?: boolean;
 }
 
 function browserHint(
@@ -84,6 +87,7 @@ export function AlertSheet({
   requesting,
   onEnable,
   telegramRow,
+  telegramConnected = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [showHow, setShowHow] = useState(false);
@@ -92,7 +96,7 @@ export function AlertSheet({
   // Blocked notifications still leave the chime and title flash armed.
   const soundOnly = denied && armed;
   let pillLabel: string = ALERT_COPY.pill;
-  if (browserOn) pillLabel = ALERT_COPY.pillOn;
+  if (browserOn || telegramConnected) pillLabel = ALERT_COPY.pillOn;
   else if (soundOnly) pillLabel = ALERT_COPY.pillSoundOnly;
   const popupWorks = isNotifySupported() && permission === "granted";
 
@@ -104,7 +108,7 @@ export function AlertSheet({
           variant="outline"
           className="mx-auto min-h-11 rounded-full text-base border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
         >
-          {browserOn ? (
+          {browserOn || telegramConnected ? (
             <Check className="size-4" aria-hidden="true" />
           ) : (
             <Bell className="size-4" aria-hidden="true" />

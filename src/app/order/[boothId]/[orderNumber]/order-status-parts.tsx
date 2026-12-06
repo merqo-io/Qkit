@@ -10,7 +10,7 @@ import {
   WifiOff,
 } from "lucide-react";
 
-import { staleNotice } from "./order-status-copy";
+import { OFFLINE_NOTICE, staleNotice } from "./order-status-copy";
 import {
   estimateRangeLabel,
   isTerminal,
@@ -138,11 +138,13 @@ export function StatusHeadline({
   copy,
   misses,
   lastCheckedAt,
+  offline = false,
 }: {
   status: OrderStatus;
   copy: { headline: string; detail: string };
   misses: number;
   lastCheckedAt: number | null;
+  offline?: boolean;
 }) {
   const ready = status === "ready";
   // Ready takes over the block: it is the moment the whole page exists for,
@@ -177,13 +179,14 @@ export function StatusHeadline({
       >
         {copy.detail}
       </p>
-      {misses >= STALE_AFTER_MISSES && !isTerminal(status) && (
+      {(offline || misses >= STALE_AFTER_MISSES) && !isTerminal(status) && (
         <p
           role="status"
+          aria-live="polite"
           className="mx-auto flex w-fit items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3 py-1.5 text-base font-medium text-warning"
         >
-          <WifiOff className="size-4" aria-hidden="true" />
-          {staleNotice(lastCheckedAt)}
+          <WifiOff className="size-4 shrink-0" aria-hidden="true" />
+          {offline ? OFFLINE_NOTICE : staleNotice(lastCheckedAt)}
         </p>
       )}
     </div>
