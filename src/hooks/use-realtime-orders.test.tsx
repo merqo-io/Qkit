@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { useRealtimeOrders } from "./use-realtime-orders";
 import type { BoardOrder } from "@/lib/types";
 
@@ -90,6 +90,10 @@ vi.mock("@/lib/supabase/client", () => ({
     removeChannel,
   }),
 }));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(() => {
   pgCallback = undefined;
@@ -285,5 +289,40 @@ describe("useRealtimeOrders", () => {
     const { result } = renderHook(() => useRealtimeOrders(["b1"], []));
     act(() => statusCallback?.("CHANNEL_ERROR"));
     await waitFor(() => expect(result.current.status).toBe("disconnected"));
+  });
+
+  it("refetches the active orders when the browser comes back online", async () => {
+    mockFrom.mockReturnValue(
+      makeOrdersQuery({
+        data: [{ ...order({ id: "missed" }), access_token: "t" }],
+        error: null,
+      }),
+    );
+    const { result } = renderHook(() => useRealtimeOrders(["b1"], []));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    act(() => window.dispatchEvent(new Event("offline")));
+    expect(result.current.online).toBe(false);
+    expect(mockFrom).not.toHaveBeenCalled();
+
+    onLine.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(result.current.online).toBe(true);
+    await waitFor(() =>
+      expect(result.current.orders.map((o) => o.id)).toContain("missed"),
+    );
+  });
+
+  it("refetches when the tab becomes visible again, but not when it hides", async () => {
+    mockFrom.mockReturnValue(makeOrdersQuery({ data: [], error: null }));
+    renderHook(() => useRealtimeOrders(["b1"], []));
+    const visibility = vi.spyOn(document, "visibilityState", "get");
+
+    visibility.mockReturnValue("hidden");
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(mockFrom).not.toHaveBeenCalled();
+
+    visibility.mockReturnValue("visible");
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    await waitFor(() => expect(mockFrom).toHaveBeenCalled());
   });
 });

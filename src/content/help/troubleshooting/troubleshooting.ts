@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Troubleshooting",
   summary:
     "Quick fixes for sign-up, the live board, payments, booths that will not take orders, QR codes, photos and stats.",
-  reviewed: "2026-11-16",
+  reviewed: "2026-12-06",
   uiLabels: [
     "Check your email",
     "Create account",
@@ -77,7 +77,7 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "The board updates in real time. If the connection drops, for example because the tab was asleep or the wifi is patchy, a notice appears at the top reading Live updates interrupted, reconnecting.",
+      text: "The board updates in real time. If the connection drops, for example because the tab was asleep or the wifi is patchy, a notice appears at the top reading Live updates interrupted, reconnecting, or You're offline when your phone has no signal. The board refreshes by itself once the connection is back.",
     },
     {
       type: "bullets",

@@ -33,7 +33,7 @@ import {
 } from "./board-derive";
 import {
   AllCaughtUp,
-  DisconnectedBanner,
+  LiveStatusBanner,
   NoBoothsState,
 } from "./board-empty-states";
 import { useBoothActive } from "./use-booth-active";
@@ -107,7 +107,11 @@ export function RealtimeOrderBoard({
   // Each capped booth's item count, re-read as its orders change so the
   // booth row's "N/cap items" follows a rush without a reload.
   const { withLiveCount, refreshCups } = useCupsToday(booths);
-  const { orders, status: liveStatus } = useRealtimeOrders(
+  const {
+    orders,
+    status: liveStatus,
+    online,
+  } = useRealtimeOrders(
     boothIds,
     initialOrders,
     alerts.handleNewOrder,
@@ -169,7 +173,7 @@ export function RealtimeOrderBoard({
     <div className={cn(batch.selectMode && "pb-40")}>
       {loadError && <LoadErrorBanner />}
       {numbersDegraded && <NumbersDegradedBanner />}
-      {liveStatus === "disconnected" && <DisconnectedBanner />}
+      <LiveStatusBanner status={liveStatus} online={online} />
       <BoardHeader
         booths={booths}
         selectedBooth={selectedBooth}
