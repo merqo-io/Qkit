@@ -14,7 +14,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: () => Promise.resolve({ from: fromMock }),
 }));
 vi.mock("@/lib/rate-limit", () => ({
-  rateLimit: (...args: unknown[]) => rateLimitMock(...args),
+  rateLimitStrict: (...args: unknown[]) => rateLimitMock(...args),
   clientIp: () => "1.2.3.4",
 }));
 vi.mock("@/lib/merqo/customer-notify", () => ({
@@ -27,10 +27,15 @@ const ORDER_ID = "44444444-4444-4444-8444-444444444444";
 const DEEP_LINK = "https://t.me/merqobot?start=abc";
 const STATUS_PAGE = `http://localhost/order/${BOOTH}/12?t=${TOKEN}`;
 
+const eqMock = vi.fn();
+
 function chain(data: unknown) {
   const obj: Record<string, unknown> = {};
   obj.select = () => obj;
-  obj.eq = () => obj;
+  obj.eq = (...args: unknown[]) => {
+    eqMock(...args);
+    return obj;
+  };
   obj.maybeSingle = () => Promise.resolve({ data });
   return obj;
 }
@@ -52,6 +57,7 @@ function call(token: string = TOKEN, orderNumber = "12") {
 
 beforeEach(() => {
   fromMock.mockReset();
+  eqMock.mockReset();
   rateLimitMock.mockReset().mockResolvedValue(true);
   mintMock
     .mockReset()
@@ -120,4 +126,32 @@ describe("telegram connect route", () => {
     const res = await call();
     expect(res.headers.get("location")).toBe(STATUS_PAGE);
   });
+
+  it("returns to the status page when the IP bucket denies but the token bucket allows", async () => {
+    rateLimitMock.mockImplementation((key: string) =>
+      Promise.resolve(!key.startsWith("tg-connect-ip:")),
+    );
+    const res = await call();
+    expect(res.headers.get("location")).toBe(STATUS_PAGE);
+    expect(rateLimitMock).toHaveBeenCalledWith("tg-connect-ip:1.2.3.4", 60, 60);
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(mintMock).not.toHaveBeenCalled();
+  });
+
+  it("matches the order on the request access token", async () => {
+    setup(null);
+    await call();
+    expect(eqMock).toHaveBeenCalledWith("access_token", TOKEN);
+    expect(mintMock).not.toHaveBeenCalled();
+  });
+
+  it.each([null, { vendor_id: null }])(
+    "returns to the status page when the booth is missing or has no vendor: %j",
+    async (booth) => {
+      setup({ id: ORDER_ID, status: "pending" }, booth);
+      const res = await call();
+      expect(res.headers.get("location")).toBe(STATUS_PAGE);
+      expect(mintMock).not.toHaveBeenCalled();
+    },
+  );
 });

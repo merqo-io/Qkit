@@ -93,6 +93,7 @@ export function TelegramRow({
       {!connected && (
         <div className="text-left">
           <a
+            rel="noreferrer"
             href={`/order/${encodeURIComponent(boothId)}/${encodeURIComponent(orderNumber)}/telegram?t=${encodeURIComponent(token)}`}
             className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
           >

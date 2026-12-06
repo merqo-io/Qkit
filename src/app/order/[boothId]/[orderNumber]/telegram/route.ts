@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 // eslint-disable-next-line no-restricted-imports -- anonymous customer flow; the order token is the credential
 import { createServiceClient } from "@/lib/supabase/server";
-import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { rateLimitStrict, clientIp } from "@/lib/rate-limit";
 import { parseOrderRef } from "@/lib/schemas";
 import { isTerminal } from "@/lib/orders";
 import { mintCustomerConnectToken } from "@/lib/merqo/customer-notify";
@@ -51,8 +51,8 @@ export async function GET(
 
   if (!valid) return back();
   const ip = clientIp(await headers());
-  if (!(await rateLimit(`tg-connect:${token}`, 20, 60))) return back();
-  if (!(await rateLimit(`tg-connect-ip:${ip}`, 60, 60))) return back();
+  if (!(await rateLimitStrict(`tg-connect:${token}`, 20, 60))) return back();
+  if (!(await rateLimitStrict(`tg-connect-ip:${ip}`, 60, 60))) return back();
 
   const supabase = await createServiceClient();
   const { data: order } = await supabase
