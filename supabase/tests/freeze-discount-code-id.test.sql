@@ -1,7 +1,7 @@
 -- Migration 0138: discount columns on orders are frozen, except the FK's
 -- non-NULL -> NULL change when a discount code is deleted. Fixtures roll back.
 begin;
-select plan(7);
+select plan(9);
 
 insert into auth.users (id, instance_id, aud, role, email)
 values ('01380000-0000-0000-0000-000000000001',
@@ -24,7 +24,10 @@ values
    'CODEONE', 100, '01380000-0000-0000-0000-0000000000d1'),
   ('01380000-0000-0000-0000-0000000000a2', '01380000-0000-0000-0000-0000000000b1',
    'B', '[{"menuItemId":"coffee","quantity":1}]', 400, 'pending', 'pending',
-   'CODEONE', 100, '01380000-0000-0000-0000-0000000000d1');
+   'CODEONE', 100, '01380000-0000-0000-0000-0000000000d1'),
+  ('01380000-0000-0000-0000-0000000000a3', '01380000-0000-0000-0000-0000000000b1',
+   'C', '[{"menuItemId":"coffee","quantity":1}]', 400, 'pending', 'pending',
+   'CODETWO', 100, '01380000-0000-0000-0000-0000000000d2');
 
 select throws_like(
   $$update qkit.orders set discount_code_id = '01380000-0000-0000-0000-0000000000d2'
@@ -54,6 +57,15 @@ select is(
 select is(
   (select discount_code from qkit.orders where id = '01380000-0000-0000-0000-0000000000a2'),
   'CODEONE', 'the discount code text on the order is untouched');
+
+select lives_ok(
+  $$update qkit.orders set discount_code_id = null
+    where id = '01380000-0000-0000-0000-0000000000a3'$$,
+  'discount_code_id can go from a code to NULL');
+select throws_like(
+  $$update qkit.orders set discount_code_id = '01380000-0000-0000-0000-0000000000d2'
+    where id = '01380000-0000-0000-0000-0000000000a3'$$,
+  '%ORDER_IMMUTABLE_COLUMN%', 'discount_code_id cannot go from NULL to a code');
 
 select * from finish();
 rollback;
