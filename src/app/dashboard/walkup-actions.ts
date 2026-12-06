@@ -188,7 +188,8 @@ export async function checkWalkupDiscountCode(
     !uuidSchema.safeParse(boothId).success ||
     !input.success ||
     !parsedLines.success ||
-    !Number.isInteger(subtotalCents)
+    !z.number().int().nonnegative().max(10_000_000).safeParse(subtotalCents)
+      .success
   )
     return fail("Code not valid");
 

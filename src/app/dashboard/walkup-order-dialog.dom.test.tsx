@@ -577,6 +577,28 @@ describe("WalkupOrderDialog", () => {
       ).toBeInTheDocument();
     });
 
+    it("hints to tap Apply while a typed code is not yet applied", async () => {
+      checkWalkupDiscountCode.mockResolvedValue({
+        success: true,
+        code: "TEN",
+        discountCents: 50,
+        label: null,
+      });
+      const user = await openWithItem();
+      expect(
+        screen.queryByText("Tap Apply to see the discount"),
+      ).not.toBeInTheDocument();
+      await user.type(screen.getByLabelText(/discount code/i), "ten");
+      expect(
+        screen.getByText("Tap Apply to see the discount"),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Apply" }));
+      await screen.findByText("Subtotal");
+      expect(
+        screen.queryByText("Tap Apply to see the discount"),
+      ).not.toBeInTheDocument();
+    });
+
     it("sends the code with the order", async () => {
       const user = await openWithItem();
       await user.type(screen.getByLabelText(/discount code/i), "TEN");
