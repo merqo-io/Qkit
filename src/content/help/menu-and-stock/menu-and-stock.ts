@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Menu and stock",
   summary:
     "Set up items, the daily item limit, basket holds and the per-order item limit.",
-  reviewed: "2026-12-05",
+  reviewed: "2026-12-06",
   uiLabels: [
     "Add item",
     "Add section",
@@ -55,7 +55,7 @@ export const article: HelpArticle = {
     {
       type: "steps",
       items: [
-        "Go to Booths, tap Edit on your booth, then open the Menu section. The row shows how many items you have.",
+        "Go to Booths, tap Edit on your booth, then find the Menu card near the top, under Name & photo. The row shows how many items you have.",
         "Tap Add item and fill in the Item name. Add a short description if it helps.",
         "Type the Price. It is optional: leave it blank for a booth that only runs a queue.",
         "Repeat for each item, then tap Save menu.",
