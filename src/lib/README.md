@@ -579,7 +579,7 @@ boolean`, migration 0080 — orders, booth_item_sold —
   prefixed when two would read the same), `suggestOptionCode(label)`
   (initials, offered as a placeholder and never applied), and
   `ticketAttention(...)` (the single most urgent flag for a ticket, or
-  null). `OPTION_CODE_MAX` bounds a code's length.
+  null; includes `print_stuck` for a label queued over `PRINT_STUCK_MS`). `OPTION_CODE_MAX` bounds a code's length.
 - `tz.ts` — Singapore-only wall-clock helpers built on cached
   `Intl.DateTimeFormat` instances: `sgtHour`/`sgtMinutes`/`sgtWeekday`,
   `WEEKDAY_ORDER`/`WEEKDAY_LABELS`, the weekday+time label `sgtWeekdayTime` (dates and times come from `@merqo/ui`: `formatDate`, `formatTime`, `formatDateTime`, `formatShortDate`, `<Timestamp>`), and `sgtStartOfDayIso` (built on `startOfSgDay`; the UTC
