@@ -61,7 +61,7 @@ entries, items, add, increment, decrement }` (`add` takes an optional quantity):
   the clock is set on mount and ticks per interval; `enabled=false` sets it
   once without ticking.
 - `use-realtime-orders.ts` — `useRealtimeOrders(boothIds, initialOrders, onInsert?, onChange?)`
-  returns `{ orders, status }` (`RealtimeStatus = "connecting" | "connected" |
+  returns `{ orders, status, online }` (`online` follows the browser's `online`/`offline` events; coming back online or the tab turning visible refetches the active orders like a reconnect does; `RealtimeStatus = "connecting" | "connected" |
 "disconnected"`). Subscribes to a Supabase Realtime `postgres_changes` channel
   (`vendor-orders`, schema `qkit`, table `orders`, filtered to
   `booth_id=in.(...)`), validates every payload through
@@ -87,7 +87,7 @@ refreshCups }`: keeps the board's per-booth "N/cap items" count current by
   `SUBSCRIBED` recovers the hydration gap, an `INSERT` payload updates state and
   fires `onInsert`, a reconnect (`CLOSED` → `SUBSCRIBED`) triggers a resync that
   keeps the newer of {local, snapshot} per id, error statuses flip to
-  `"disconnected"`, and `onChange` reports the booth per change. `useCupsToday`
+  `"disconnected"`, `online`/`offline` and tab-visible events refetch or flip `online`, and `onChange` reports the booth per change. `useCupsToday`
   is covered through the board's DOM tests.
 - `use-printer-status.ts` — `usePrinterStatus(boothId)` returns a small view
   of this booth's printer as PrintKit reports it: `loading`, `unreachable`, `unconfigured` (QKit has no PrintKit address or

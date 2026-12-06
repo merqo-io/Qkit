@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Running a service",
   summary:
     "Work the live board, log walk-up orders, restart the count, use a second kitchen screen and show the TV screen.",
-  reviewed: "2026-12-04",
+  reviewed: "2026-12-06",
   uiLabels: [
     "Live orders",
     "Incoming",

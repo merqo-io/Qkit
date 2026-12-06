@@ -145,6 +145,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("RealtimeOrderBoard sort toggle", () => {
@@ -187,6 +188,26 @@ describe("RealtimeOrderBoard sort toggle", () => {
     expect(
       screen.getByRole("radio", { name: "Latest", checked: true }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("RealtimeOrderBoard offline banner", () => {
+  it("shows the offline notice on an offline event and clears it when back online", () => {
+    render(
+      <RealtimeOrderBoard
+        booths={BOOTHS}
+        initialOrders={[]}
+        boardSettings={DEFAULT_BOARD_SETTINGS}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    expect(screen.queryByText(/You're offline/)).not.toBeInTheDocument();
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    act(() => window.dispatchEvent(new Event("offline")));
+    expect(screen.getByText(/You're offline/)).toBeInTheDocument();
+    onLine.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(screen.queryByText(/You're offline/)).not.toBeInTheDocument();
   });
 });
 
@@ -1433,7 +1454,12 @@ describe("RealtimeOrderBoard batch mark-ready", () => {
     await user.click(screen.getByRole("button", { name: "Select all" }));
     await user.click(screen.getByRole("button", { name: /mark 2 ready/i }));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("1 order couldn't be updated"),
+      expect(toast.error).toHaveBeenCalledWith(
+        "1 order couldn't be updated",
+        expect.objectContaining({
+          action: expect.objectContaining({ label: "Retry" }),
+        }),
+      ),
     );
     expect(toast).toHaveBeenCalledWith(
       "Marked 1 order ready",
@@ -1443,6 +1469,35 @@ describe("RealtimeOrderBoard batch mark-ready", () => {
     expect(advanceOrder).toHaveBeenCalledWith("o2", "preparing");
     expect(advanceOrder).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("button", { name: /^select$/i })).toBeEnabled();
+  });
+
+  it("retries only the dropped order from the batch toast", async () => {
+    vi.mocked(advanceOrder)
+      .mockResolvedValueOnce({ success: true, status: "ready" })
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ success: true, status: "ready" });
+    const user = userEvent.setup();
+    render(
+      <RealtimeOrderBoard
+        booths={BOOTHS}
+        initialOrders={[
+          order({ id: "o1", order_number: "0001" }),
+          order({ id: "o2", order_number: "0002" }),
+        ]}
+        boardSettings={DEFAULT_BOARD_SETTINGS}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    await user.click(screen.getByRole("button", { name: /^select$/i }));
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+    await user.click(screen.getByRole("button", { name: /mark 2 ready/i }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    const options = vi.mocked(toast.error).mock.calls[0][1] as unknown as {
+      action: { onClick: () => void };
+    };
+    await act(async () => options.action.onClick());
+    await waitFor(() => expect(advanceOrder).toHaveBeenCalledTimes(3));
+    expect(vi.mocked(advanceOrder).mock.calls[2]).toEqual(["o2", "preparing"]);
   });
 
   it.each(["stale", "rejected"])(
@@ -1476,7 +1531,16 @@ describe("RealtimeOrderBoard batch mark-ready", () => {
         screen.getByRole("button", { name: "Mark 2 Picked Up" }),
       );
       await waitFor(() =>
-        expect(toast.error).toHaveBeenCalledWith("1 order couldn't be updated"),
+        expect(toast.error).toHaveBeenCalledWith(
+          "1 order couldn't be updated",
+          ...(failure === "rejected"
+            ? [
+                expect.objectContaining({
+                  action: expect.objectContaining({ label: "Retry" }),
+                }),
+              ]
+            : []),
+        ),
       );
       expect(toast).toHaveBeenCalledWith(
         "Marked 1 order picked up",

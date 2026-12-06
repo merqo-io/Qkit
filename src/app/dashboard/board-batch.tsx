@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { undoToast } from "@merqo/ui";
 import { Button } from "@merqo/ui/primitives";
@@ -174,6 +174,7 @@ export function useBatchSelection() {
     });
   }, []);
   const [advancing, setAdvancing] = useState(false);
+  const advancingRef = useRef(false);
   // Moves each of `ids` one step on (advanceOrder: incoming to started,
   // preparing to ready, ready to picked up) and unticks them. Anything else still ticked stays ticked,
   // so a mixed selection is finished with the other button; unticking the
@@ -183,6 +184,8 @@ export function useBatchSelection() {
     expectedStatus: BatchStep,
     paymentById: ReadonlyMap<string, PaymentStatus>,
   ) {
+    if (advancingRef.current) return;
+    advancingRef.current = true;
     setAdvancing(true);
     try {
       const results = await Promise.allSettled(
@@ -202,15 +205,28 @@ export function useBatchSelection() {
           duration: BATCH_UNDO_MS,
           onUndo: () => undoAdvanced(moved, expectedStatus, paymentById),
         });
-      if (failed > 0)
-        toast.error(
-          `${failed} order${failed === 1 ? "" : "s"} couldn't be updated`,
-        );
+      // A rejected request never got the server's answer (dropped signal), so
+      // only those are offered a retry. The expected status makes a retry of
+      // an order that did land a harmless stale-state refusal.
+      const dropped = ids.filter((_, i) => results[i].status === "rejected");
+      if (failed > 0) {
+        const message = `${failed} order${failed === 1 ? "" : "s"} couldn't be updated`;
+        if (dropped.length > 0)
+          toast.error(message, {
+            action: {
+              label: "Retry",
+              onClick: () =>
+                void advanceSelected(dropped, expectedStatus, paymentById),
+            },
+          });
+        else toast.error(message);
+      }
       const left = new Set(selectedIds);
       for (const id of ids) left.delete(id);
       setSelectedIds(left);
       if (left.size === 0) setSelectMode(false);
     } finally {
+      advancingRef.current = false;
       setAdvancing(false);
     }
   }
