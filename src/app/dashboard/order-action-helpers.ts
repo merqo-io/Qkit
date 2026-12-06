@@ -4,6 +4,7 @@ import { createServerClient, createServiceClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/supabase/get-user";
 import { boardSettingsSchema } from "@/lib/schemas";
 import { notifyCustomer } from "@/lib/merqo/customer-notify";
+import { resolveOrderDisplay } from "@/lib/order-display";
 import { requestOrigin } from "@/lib/request-origin";
 import { sendOrderReadyPush } from "@/lib/push/send";
 import { recordOrderIncident } from "@/lib/ops-events";
@@ -84,6 +85,7 @@ type ReadyOrder = {
   booth_id: string;
   order_number: string | null;
   access_token?: string | null;
+  created_at?: string | null;
 };
 
 export type ReadyMessage = {
@@ -98,10 +100,11 @@ export function buildReadyMessage(
   origin: string | null,
   order: ReadyOrder | undefined,
   boothName?: string | null,
+  displayNumber?: string | null,
 ): ReadyMessage {
   const orderNumber = order?.order_number;
   const head = orderNumber
-    ? `✅ Order #${orderNumber} is ready!`
+    ? `✅ Order #${displayNumber || orderNumber} is ready!`
     : "✅ Your order is ready!";
   const name = boothName?.trim();
   const text = orderNumber && name ? `${head}\nCollect it at ${name}.` : head;
@@ -113,6 +116,26 @@ export function buildReadyMessage(
       url: `${origin}/order/${order.booth_id}/${orderNumber}?t=${order.access_token}&src=tg`,
     },
   };
+}
+
+/** The number the customer sees on the status page. The status link stays
+ *  keyed by the raw order_number; any failure here degrades to the raw number. */
+async function readDisplayNumber(
+  order: ReadyOrder | undefined,
+  vendorId: string,
+): Promise<string | null> {
+  if (!order?.order_number || !order.created_at) return null;
+  try {
+    return await resolveOrderDisplay(
+      await createServiceClient(),
+      order.booth_id,
+      vendorId,
+      { orderNumber: order.order_number, createdAt: order.created_at },
+    );
+  } catch (err) {
+    console.error("advanceOrder: display number lookup failed", err);
+    return null;
+  }
 }
 
 async function readBoothName(
@@ -195,6 +218,7 @@ export async function notifyOrderReady(
       await safeOrigin(),
       order,
       order ? await readBoothName(supabase, order.booth_id) : null,
+      await readDisplayNumber(order, userId),
     );
     const result = await notifyCustomer(
       userId,
