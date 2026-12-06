@@ -264,10 +264,11 @@ function SocialFollow({
 function telegramOffer(
   order: { id: string; status: OrderStatus },
   vendorId: string | null | undefined,
+  ref: { boothId: string; orderNumber: string; token: string },
 ) {
   if (!vendorId || isTerminal(order.status) || order.status === "ready")
     return null;
-  return <TelegramConnect orderId={order.id} vendorId={vendorId} />;
+  return <TelegramConnect orderId={order.id} vendorId={vendorId} {...ref} />;
 }
 
 interface Props {
@@ -409,7 +410,11 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
   // live order at the counter.
   const past = staleView || isTerminal(order.status);
 
-  const telegramRow = telegramOffer(order, booth?.vendor_id);
+  const telegramRow = telegramOffer(order, booth?.vendor_id, {
+    boothId,
+    orderNumber,
+    token,
+  });
 
   const items = parseOrderItems(order.items);
   const priced = orderHasPricing(items);

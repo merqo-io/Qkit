@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The Telegram ready alert now reads "Order #N is ready! Collect it at <booth>." with a "Track order" button instead of a pasted link (needs merqo PR 289 deployed first). The Alert me sheet shows "Connected on Telegram" once the customer has pressed Start, refreshing when they return to the page, without a reload.
 - Customer checkout sheet is cleaner: titled "Your order", two dividers, a larger Total with the payment note under it, a "Name for pickup" field with one helper line and privacy link, the amount on the Place order button, and no duplicate "Back to menu" close.
 - Email on the order page is now an optional receipt: an "Email me a receipt" button under the order summary sends one receipt straight away (booth, order number and time, items, discount, total, payment status, link back) for any order that is not cancelled. The address is used once and not kept. The Alert me sheet now offers only This browser and Telegram.
 - `@merqo/ui` bumped to 8c9b664: the shared status card and not-found description and the 404 home button are 16px, and the shared sign-in error copy gains a closed-sign-ups message, and the error page retry button, digest text and global error description and button use readable sizes.

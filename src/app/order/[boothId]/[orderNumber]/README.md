@@ -46,7 +46,7 @@ surfaces a loyalty "earn a stamp" link once the order completes.
   nothing and asks nothing.
 - `earn-link.dom.test.tsx` — RTL tests for `EarnLink`'s card variants (basic, unnamed,
   with goal and reward, goal without reward), the disabled branch, and the unset-URL case (no lookup, no link).
-- `telegram-connect.tsx` — `TelegramConnect({ orderId, vendorId })` (async
+- `telegram-connect.tsx` — `TelegramConnect({ orderId, vendorId, boothId, orderNumber, token })` (async
   server component, same shape as `EarnLink`): mints a single-order-scoped
   connect token from merqo (`mintCustomerConnectToken`,
   `@/lib/merqo/customer-notify`, `notify_ref` `` `qkit:${orderId}` ``) and
@@ -55,7 +55,10 @@ surfaces a loyalty "earn a stamp" link once the order completes.
   diverges from it — or `null` on any mint failure (a merqo outage must
   never break this page, same fail-closed rule as `EarnLink`).
 - `telegram-connect.dom.test.tsx` — RTL tests for `TelegramConnect`'s
-  successful-mint (link + disclosure) and failed-mint (`null`) branches.
+  successful-mint (link + disclosure), connected and failed-mint (`null`) branches.
+- `telegram-row.tsx` — `TelegramRow` (client): the Telegram row. Shows a check, "Connected on Telegram" and "We'll message you when it's ready." instead of the connect link once connected. While not connected (and only while the sheet is open, since the row mounts with it) it calls `readTelegramConnected` on window focus/visibility and every 6s, at most 50 times (focus events respect the cap, one call in flight at a time, failures ignored), and stops once connected. `telegram-status-actions.test.ts` covers the action.
+- `telegram-row.dom.test.tsx` — RTL tests for connected vs not-connected and the focus refresh.
+- `telegram-status-actions.ts` — `readTelegramConnected(boothId, orderNumber, token)`: token-gated, rate-limited (30/60s per token plus 60/60s per IP, booth read only after the order matches) server action over merqo's connect status; `null` when unknown or once the order is ready/over (merqo clears the link on the ready alert, so a later false is not shown).
 - `telegram-tap-beacon.tsx` — `TelegramTapBeacon`: on arrival with `src=tg` it
   calls `recordReadyTap` once, then strips `src` from the URL so a reload does
   not recount. Runs in the browser so link previews and bots are not counted.
