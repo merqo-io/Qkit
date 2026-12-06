@@ -37,7 +37,7 @@ from the Vitest/Playwright tests elsewhere in the repo.
 - `ops-events.test.sql` — `0108`: table exists, RLS on, anon/authenticated cannot select or insert, service_role can, the kind check rejects `other` and kinds qkit does not write, a 65-char ref is rejected, and the purge deletes a 31-day-old row while keeping a 29-day-old one.
 - `retention-purges.test.sql` — `0118`: anon/authenticated cannot run the idempotency purge, the purge clears keys older than 24 hours, keeps newer ones and returns the count, and the freeze trigger still blocks direct clearing, changing the key and the other frozen columns even with the purge flag on.
 - `order-push-subscriptions.test.sql` — `0105`: no anon/authenticated privilege on push subscriptions, RLS on, and the trigger that drops a completed or cancelled order's rows.
-- `order-ready-notifications.test.sql` � `0136`: a vendor reads only their own Telegram ready-alert rows, cannot insert, update or delete them, and anon cannot read.
+- `order-ready-notifications.test.sql` � `0136`: a vendor reads only their own Telegram ready-alert rows, cannot insert, update or delete them, and anon cannot read.
 - `order-ready-emails-dropped.test.sql` — `0137`: the ready-email table, its cleanup function and its trigger on `orders` are gone.
 - `entitlements.test.sql`, `0112`-`0114`: service-role-only `apply_vendor_entitlement`, last-writer-wins by `issued_at` (stale and replayed pushes are no-ops), contract checks, `vendor_effective_tier`/`vendor_pass_running`/`vendor_entitled`/`vendor_has_free_caps` for free, lapsed, running-pass and future-pass vendors, and the free-tier 6-item / 3-option-group menu caps.
 - `proof-storage-deletions.test.sql` — `0119` deleting an order (directly or by booth cascade) queues its payment screenshot path, orders without one queue nothing, and anon/authenticated cannot touch the queue.
@@ -163,3 +163,4 @@ with no cap staying unlimited.
 - Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.
 
 - `discount-codes.test.sql` covers discount code RLS, paid-plan gating, `place_order` redemption (percent, fixed, cap, expiry, floor at zero, free cart), the service-role-only generic-error preview, the use release on cancel and `issue_reward_code` (anon and authenticated denied, same `source_ref` returns one code and one row).
+- `freeze-discount-code-id.test.sql` — `0138`: discount_code, discount_cents and discount_code_id cannot be changed on an order, cancelling still releases a use on the order's own code, and deleting a discount code (FK set NULL) is not blocked.

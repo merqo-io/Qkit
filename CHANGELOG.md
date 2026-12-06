@@ -13,6 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Migration 0138 freezes `orders.discount_code_id`, `discount_code` and `discount_cents` after placement, so a vendor update cannot repoint an order at another discount code and make a cancel release the wrong one. Deleting a code still clears the order's id.
 - The live board warns "Label not printed yet" when a label has been queued over 2 minutes. printkit only reports a failed print after 30 minutes, and the Ready auto-clear usually completed the order first, so the "Label did not print" warning never showed.
 - The order page's "Connect on Telegram" link mints a fresh token on every tap instead of at page load, so it still works after merqo's 30 minute token expiry. The link is no longer offered once the order is ready, completed or cancelled.
 - The Telegram ready alert shows the same daily-reset number as the status page and board (for example "#001") instead of the raw order number; the Track order link is unchanged.
