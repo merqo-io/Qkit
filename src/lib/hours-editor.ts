@@ -69,3 +69,19 @@ export function dailyFromWeek(
     close: first?.close ?? fallbackClose,
   };
 }
+
+/**
+ * Returns the shared window when all seven days are open with identical
+ * times, so the editor can open in the simple daily view.
+ */
+export function uniformWeekWindow(
+  days: Record<WeekdayKey, DayWindow | null>,
+): DayWindow | null {
+  const wins = WEEKDAY_KEYS.map((k) => days[k]);
+  const first = wins[0];
+  if (!first) return null;
+  const same = wins.every(
+    (w) => w && w.open === first.open && w.close === first.close,
+  );
+  return same ? first : null;
+}
