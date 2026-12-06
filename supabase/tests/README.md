@@ -163,3 +163,4 @@ with no cap staying unlimited.
 - Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.
 
 - `discount-codes.test.sql` covers discount code RLS, paid-plan gating, `place_order` redemption (percent, fixed, cap, expiry, floor at zero, free cart), the service-role-only generic-error preview, the use release on cancel and `issue_reward_code` (anon and authenticated denied, same `source_ref` returns one code and one row).
+- `freeze-discount-code-id.test.sql` — `0138`: discount_code, discount_cents and discount_code_id cannot be changed on an order, cancelling still releases a use on the order's own code, repointing or setting a NULL id is blocked, clearing it (code deletion) is allowed.
