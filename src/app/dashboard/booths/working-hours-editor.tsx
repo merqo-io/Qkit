@@ -12,18 +12,34 @@ import {
   dailyFromWeek,
   dailyHours,
   emptyWeek,
+  uniformWeekWindow,
   weekFromDaily,
 } from "@/lib/hours-editor";
 
-const DAYS: { key: WeekdayKey; label: string }[] = [
-  { key: "mon", label: "Monday" },
-  { key: "tue", label: "Tuesday" },
-  { key: "wed", label: "Wednesday" },
-  { key: "thu", label: "Thursday" },
-  { key: "fri", label: "Friday" },
-  { key: "sat", label: "Saturday" },
-  { key: "sun", label: "Sunday" },
+const DAYS: { key: WeekdayKey; label: string; short: string }[] = [
+  { key: "mon", label: "Monday", short: "Mon" },
+  { key: "tue", label: "Tuesday", short: "Tue" },
+  { key: "wed", label: "Wednesday", short: "Wed" },
+  { key: "thu", label: "Thursday", short: "Thu" },
+  { key: "fri", label: "Friday", short: "Fri" },
+  { key: "sat", label: "Saturday", short: "Sat" },
+  { key: "sun", label: "Sunday", short: "Sun" },
 ];
+
+function initialState(value: BoothHours): {
+  mode: "daily" | "weekly";
+  open: string;
+  close: string;
+} {
+  if (value?.mode === "daily") {
+    return { mode: "daily", open: value.open, close: value.close };
+  }
+  const uniform = value ? uniformWeekWindow(value.days) : null;
+  if (uniform) {
+    return { mode: "daily", open: uniform.open, close: uniform.close };
+  }
+  return { mode: value?.mode ?? "daily", open: "", close: "" };
+}
 
 export function WorkingHoursEditor({
   value,
@@ -34,13 +50,10 @@ export function WorkingHoursEditor({
   onChange: (hours: BoothHours) => void;
   entitlement: Entitlement;
 }) {
-  const [mode, setMode] = useState<"daily" | "weekly">(value?.mode ?? "daily");
-  const [dailyOpen, setDailyOpen] = useState(
-    value?.mode === "daily" ? value.open : "",
-  );
-  const [dailyClose, setDailyClose] = useState(
-    value?.mode === "daily" ? value.close : "",
-  );
+  const initial = initialState(value);
+  const [mode, setMode] = useState<"daily" | "weekly">(initial.mode);
+  const [dailyOpen, setDailyOpen] = useState(initial.open);
+  const [dailyClose, setDailyClose] = useState(initial.close);
   const [days, setDays] = useState<Record<WeekdayKey, DayWindow | null>>(
     value?.mode === "weekly" ? value.days : emptyWeek(),
   );
@@ -123,23 +136,24 @@ export function WorkingHoursEditor({
           </Button>
         </div>
       ) : (
-        <div className="space-y-2">
-          {DAYS.map(({ key, label }) => {
+        <div className="space-y-1.5">
+          {DAYS.map(({ key, label, short }) => {
             const win = days[key];
             const open = win !== null && win !== undefined;
             return (
-              <div key={key} className="flex flex-wrap items-center gap-2">
-                <label className="flex w-32 items-center gap-2 text-sm">
+              <div key={key} className="flex flex-nowrap items-center gap-2">
+                <label className="flex w-14 shrink-0 items-center gap-2 text-sm">
                   <Checkbox
+                    aria-label={label}
                     checked={open}
                     onCheckedChange={(checked) =>
                       setDay(key, checked === true ? DEFAULT_WINDOW : null)
                     }
                   />
-                  <span className="font-medium">{label}</span>
+                  <span className="font-medium">{short}</span>
                 </label>
                 {open ? (
-                  <div className="flex items-center gap-1.5 text-sm">
+                  <div className="flex min-w-0 items-center gap-1.5 text-sm">
                     <Input
                       type="time"
                       aria-label={`${label} opens`}
@@ -147,7 +161,7 @@ export function WorkingHoursEditor({
                       onChange={(e) =>
                         setDay(key, { open: e.target.value, close: win.close })
                       }
-                      className="w-auto"
+                      className="w-auto px-2"
                     />
                     <span className="text-muted-foreground">–</span>
                     <Input
@@ -157,7 +171,7 @@ export function WorkingHoursEditor({
                       onChange={(e) =>
                         setDay(key, { open: win.open, close: e.target.value })
                       }
-                      className="w-auto"
+                      className="w-auto px-2"
                     />
                   </div>
                 ) : (
