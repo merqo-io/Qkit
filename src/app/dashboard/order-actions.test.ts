@@ -129,8 +129,12 @@ vi.mock("@/lib/paykit/client", () => ({
   getCheckoutByOrderRef: getCheckoutByOrderRefMock,
 }));
 
-const { notifyCustomerMock } = vi.hoisted(() => ({
+const { notifyCustomerMock, resolveOrderDisplayMock } = vi.hoisted(() => ({
   notifyCustomerMock: vi.fn(),
+  resolveOrderDisplayMock: vi.fn(),
+}));
+vi.mock("@/lib/order-display", () => ({
+  resolveOrderDisplay: resolveOrderDisplayMock,
 }));
 vi.mock("@/lib/request-origin", () => ({
   requestOrigin: () => Promise.resolve("https://qkit.merqo.io"),
@@ -182,6 +186,7 @@ beforeEach(() => {
   // sets a complete JSONB default) — boardSettingsSchema validates all its
   // fields, not just ready_auto_clear_min, so the mock must be complete too.
   boothSingle.mockReset().mockResolvedValue({ data: null });
+  resolveOrderDisplayMock.mockReset().mockResolvedValue(null);
   vendorSingle.mockReset().mockResolvedValue({
     data: {
       board_settings: {
@@ -407,6 +412,61 @@ describe("advanceOrder", () => {
       await advanceOrder(ID);
       expect(notifyCustomerMock.mock.calls[0][2]).toBe(
         "✅ Order #013 is ready!\nCollect it at Kopi Cart.",
+      );
+    });
+
+    it("uses the daily-reset display number in the text but the raw number in the button", async () => {
+      maybeSingle.mockResolvedValue({
+        data: {
+          ...TRACKED,
+          order_number: "0015",
+          created_at: "2026-10-14T01:15:00.000Z",
+        },
+      });
+      boothSingle.mockResolvedValue({ data: { name: "Kopi Cart" } });
+      resolveOrderDisplayMock.mockResolvedValue("001");
+      await advanceOrder(ID);
+      expect(resolveOrderDisplayMock).toHaveBeenCalledWith(
+        expect.anything(),
+        "b1",
+        "v1",
+        { orderNumber: "0015", createdAt: "2026-10-14T01:15:00.000Z" },
+      );
+      expect(notifyCustomerMock.mock.calls[0][2]).toBe(
+        "✅ Order #001 is ready!\nCollect it at Kopi Cart.",
+      );
+      expect(notifyCustomerMock.mock.calls[0][3].url).toContain(
+        "/order/b1/0015?",
+      );
+    });
+
+    it("shows the raw number when daily reset is off", async () => {
+      maybeSingle.mockResolvedValue({
+        data: {
+          ...TRACKED,
+          order_number: "0015",
+          created_at: "2026-10-14T01:15:00.000Z",
+        },
+      });
+      resolveOrderDisplayMock.mockResolvedValue("0015");
+      await advanceOrder(ID);
+      expect(notifyCustomerMock.mock.calls[0][2]).toBe(
+        "✅ Order #0015 is ready!",
+      );
+    });
+
+    it("falls back to the raw number when the display lookup throws", async () => {
+      maybeSingle.mockResolvedValue({
+        data: {
+          ...TRACKED,
+          order_number: "0015",
+          created_at: "2026-10-14T01:15:00.000Z",
+        },
+      });
+      resolveOrderDisplayMock.mockRejectedValue(new Error("db down"));
+      await advanceOrder(ID);
+      expect(notifyCustomerMock.mock.calls[0][2]).toBe(
+        "✅ Order #0015 is ready!",
       );
     });
 
