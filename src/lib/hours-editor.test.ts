@@ -4,6 +4,7 @@ import {
   dailyFromWeek,
   dailyHours,
   emptyWeek,
+  uniformWeekWindow,
   weekFromDaily,
 } from "./hours-editor";
 
@@ -94,5 +95,26 @@ describe("dailyFromWeek", () => {
       open: "07:30",
       close: "15:30",
     });
+  });
+});
+
+describe("uniformWeekWindow", () => {
+  it("returns the shared window when all seven days match", () => {
+    expect(uniformWeekWindow(weekFromDaily("09:00", "17:00"))).toEqual({
+      open: "09:00",
+      close: "17:00",
+    });
+  });
+
+  it("returns null when one day differs", () => {
+    const week = weekFromDaily("09:00", "17:00");
+    week.wed = { open: "10:00", close: "17:00" };
+    expect(uniformWeekWindow(week)).toBeNull();
+  });
+
+  it("returns null when one day is closed", () => {
+    const week = weekFromDaily("09:00", "17:00");
+    week.sun = null;
+    expect(uniformWeekWindow(week)).toBeNull();
   });
 });
