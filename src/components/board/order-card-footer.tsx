@@ -17,6 +17,7 @@ import type { OrderStatus } from "@/lib/types";
 const ATTENTION_ICON: Record<TicketAttention["kind"], typeof AlertTriangle> = {
   payment_claimed: Banknote,
   print_failed: Printer,
+  print_stuck: Printer,
   overtaken: AlertTriangle,
   unpaid: Banknote,
 };

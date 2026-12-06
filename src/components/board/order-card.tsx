@@ -216,6 +216,8 @@ function OrderCardInner({
     status,
     paymentStatus: payStatus,
     printStatus: order.print_status,
+    printStatusUpdatedAt: order.print_status_updated_at,
+    nowMs,
     overtaken,
   });
   // What the customer owes, printed on the payment buttons themselves: the one
