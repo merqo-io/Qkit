@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The booth edit page shows the Menu card under Name & photo instead of inside More settings, and More settings is regrouped as Order flow, Pickup, Social links on the left and Limits, Payment, Printing on the right.
 - `@merqo/ui` bumped to v0.73.2 (ab2e6b1): the Privacy Policy gains an "Order receipts by email" section and lists Resend as a sub-processor. The privacy legal version is 2026-12-06, so vendors re-accept it on next sign-in.
 
 ### Fixed
