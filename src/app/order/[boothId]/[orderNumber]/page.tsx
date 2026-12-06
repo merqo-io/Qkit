@@ -31,6 +31,7 @@ import { OrderStatusPoller } from "./order-status-poller";
 import { EarnLink } from "./earn-link";
 import { ReceiptEmail } from "./receipt-email";
 import { emailAvailable } from "@/lib/email/resend";
+import { getCustomerConnectStatus } from "@/lib/merqo/customer-notify";
 import { TelegramConnect } from "./telegram-connect";
 import { TelegramTapBeacon } from "./telegram-tap-beacon";
 import { PoweredByMerqo } from "@/components/order/powered-by-merqo";
@@ -260,15 +261,25 @@ function SocialFollow({
 }
 
 // The connect row only makes sense while the order is still waiting: once it
-// is ready, completed or cancelled the moment has passed.
-function telegramOffer(
+// is ready, completed or cancelled the moment has passed. Merqo's status is
+// read once so the row and the alert pill agree; null means merqo could not be
+// reached and the row is left out.
+async function telegramState(
   order: { id: string; status: OrderStatus },
   vendorId: string | null | undefined,
   ref: { boothId: string; orderNumber: string; token: string },
 ) {
-  if (!vendorId || isTerminal(order.status) || order.status === "ready")
-    return null;
-  return <TelegramConnect orderId={order.id} vendorId={vendorId} {...ref} />;
+  const connected =
+    vendorId && !isTerminal(order.status) && order.status !== "ready"
+      ? await getCustomerConnectStatus(vendorId, `qkit:${order.id}`)
+      : null;
+  return {
+    telegramConnected: connected,
+    telegramRow:
+      connected === null ? null : (
+        <TelegramConnect connected={connected} {...ref} />
+      ),
+  };
 }
 
 interface Props {
@@ -410,11 +421,11 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
   // live order at the counter.
   const past = staleView || isTerminal(order.status);
 
-  const telegramRow = telegramOffer(order, booth?.vendor_id, {
-    boothId,
-    orderNumber,
-    token,
-  });
+  const { telegramRow, telegramConnected } = await telegramState(
+    order,
+    booth?.vendor_id,
+    { boothId, orderNumber, token },
+  );
 
   const items = parseOrderItems(order.items);
   const priced = orderHasPricing(items);
@@ -496,6 +507,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
             }
             requiresArrivalConfirm={booth?.requires_arrival_confirm ?? false}
             telegramRow={telegramRow}
+            telegramConnected={telegramConnected === true}
             pickupSlot={<PickupQr url={pickupUrl} number={headingNumber} />}
             pickupScan={booth?.pickup_scan_enabled === true}
           />

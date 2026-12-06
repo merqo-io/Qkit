@@ -14,6 +14,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The order status page shows a calm "No connection. We'll update this page when you're back online." notice when the phone loses signal, keeps the last known status on screen, and checks again the moment the phone is back online. The payment panel does the same and no longer throws on a dropped check.
+- The order status "Alert me" pill reads "Alerts on" when Telegram is connected, not only when the browser channel is on.
 - On patchy signal the vendor board refetches active orders when the browser comes back online or the tab becomes visible, shows an offline notice while the browser has no network, and offers Retry on a batch action whose requests were dropped.
 - The live board warns "Label not printed yet" when a label has been queued over 2 minutes. printkit only reports a failed print after 30 minutes, and the Ready auto-clear usually completed the order first, so the "Label did not print" warning never showed.
 - The order page's "Connect on Telegram" link mints a fresh token on every tap instead of at page load, so it still works after merqo's 30 minute token expiry. The link is no longer offered once the order is ready, completed or cancelled.
