@@ -86,8 +86,8 @@ subscription)`: saves the customer's web push subscription for the
   a status it can no longer see. When the phone itself reports offline
   (`navigator.onLine` or the `offline` event) the notice reads "No connection.
   We'll update this page when you're back online." (polite live region, last
-  status stays on screen); `online` and a return to the visible tab poll
-  immediately via `useReconnect`, and the next successful poll clears it.
+  status stays on screen); `online` polls
+  immediately via `useReconnect` (a returning tab is `usePolling`'s own tick), and the next successful poll clears it.
   It also takes a `telegramConnected` boolean from `page.tsx` for the alert
   pill. `status === "pending"` can
   mean either of two independent gates (`requires_arrival_confirm`, or no
@@ -140,7 +140,7 @@ subscription)`: saves the customer's web push subscription for the
 - `receipt-email.tsx` — `ReceiptEmail`: the quiet "Email me a receipt" button at the foot of the order summary. It expands inline to a labelled email input, a Send receipt button and a consent line, validates with `receiptEmailSchema`, calls `emailReceipt`, then shows "Receipt sent" with a "Send to another email" button or a mapped error. Both live regions stay in layout. `page.tsx` renders it for every order that is not cancelled, only when `emailAvailable()` is true.
 - `receipt-email.dom.test.tsx` — expand, validation, success, each server error and the sending state.
 - `alert-sheet.tsx` — `AlertSheet`: the one "Alert me" pill and the bottom sheet it opens (This browser row, the server-built Telegram row passed as `telegramRow`, a "How alerts work · Privacy Policy" footer). The pill reads "Alerts on" once the browser channel is on or Telegram is connected (a `telegramConnected` boolean from `page.tsx`, since the row is a server child whose state the sheet cannot read), or "Sound only" (no check) when the browser blocked notifications but the chime is armed. The "How alerts work" button carries `aria-expanded` and `aria-controls`. The sheet carries no email row; email is a receipt, not an alert.
-- `use-reconnect.ts` — `useReconnect(onReconnect, enabled)`: runs the callback on the window `online` event and when the tab turns visible, so `OrderStatusPoller` and `PayPanel` poll immediately after signal returns instead of waiting for the next tick.
+- `use-reconnect.ts` — `useReconnect(onReconnect, enabled)`: runs the callback on the window `online` event only (tab visibility is `usePolling`'s, so a return would otherwise poll twice), so `OrderStatusPoller` and `PayPanel` poll immediately after signal returns instead of waiting for the next tick.
 - `use-ready-alert.ts` — `useReadyAlert`: popup, vibration, chime and title flash when the order turns ready.
 - `order-status-poller.dom.test.tsx` — RTL tests covering the poll loop,
   status transitions, the ready-state alert/notification/title-flash paths,
@@ -248,7 +248,7 @@ subscription)`: saves the customer's web push subscription for the
   mistake? Undo" button (`unclaimPayment`) — any other status renders
   nothing rather than throwing, defensively. The customer pays on
   PayKit's own page, reached through `../pay`; nothing here claims. A failed
-  check keeps the last known state, and `online`/visible re-check at once
+  check is ignored and keeps the last known state; `online` re-checks at once
   (`useReconnect`).
 - `pay-panel.dom.test.tsx` — RTL tests for the claimed/undo/confirmed/
   not-required states.

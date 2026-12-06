@@ -38,8 +38,8 @@ export function PayPanel({
     try {
       next = await getPaymentStatus(boothId, orderNumber, token);
     } catch {
-      // A dropped request on poor signal keeps the last known state; the next
-      // tick or reconnect asks again.
+      // Any failed check is ignored, whatever the cause: the last known state
+      // stays and the next tick or reconnect asks again.
       return;
     }
     if (next && next !== status) {

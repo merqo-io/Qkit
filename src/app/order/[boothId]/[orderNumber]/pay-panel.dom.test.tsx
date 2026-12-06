@@ -85,9 +85,29 @@ describe("PayPanel", () => {
 
     vi.mocked(getPaymentStatus).mockResolvedValueOnce("confirmed");
     act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("online"));
     });
     expect(await screen.findByText("Payment confirmed")).toBeInTheDocument();
+  });
+
+  it("polls exactly once when the tab becomes visible again", async () => {
+    render(
+      <PayPanel
+        boothId="b"
+        orderNumber="12"
+        token="tok"
+        initialStatus="claimed"
+      />,
+    );
+    await waitFor(() => expect(getPaymentStatus).toHaveBeenCalled());
+    vi.mocked(getPaymentStatus).mockClear();
+
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(getPaymentStatus).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(getPaymentStatus).toHaveBeenCalledTimes(1);
   });
 
   it("refreshes server-rendered payment instructions when confirmation arrives", async () => {

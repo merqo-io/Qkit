@@ -481,16 +481,33 @@ describe("OrderStatusPoller: offline phone", () => {
     expect(await screen.findByText(/back online/i)).toBeInTheDocument();
   });
 
-  it("polls straight away when the tab becomes visible again", async () => {
+  it("polls exactly once when the tab becomes visible again", async () => {
     getOrderStatus.mockResolvedValue("preparing");
     renderPoller("preparing");
     await waitFor(() => expect(getOrderStatus).toHaveBeenCalled());
 
     getOrderStatus.mockClear();
+    getWaitEstimate.mockClear();
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await waitFor(() => expect(getOrderStatus).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(getOrderStatus).toHaveBeenCalledTimes(1);
+    expect(getWaitEstimate).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the notice when the tab returns while the phone is still offline", async () => {
+    getOrderStatus.mockRejectedValue(new Error("offline"));
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    renderPoller("preparing");
+    await screen.findByText(/back online/i);
+
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.getByText(/back online/i)).toBeInTheDocument();
   });
 
   it("does not poll on reconnect once the order is finished", async () => {
