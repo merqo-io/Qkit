@@ -129,6 +129,53 @@ describe("placeWalkupOrder", () => {
     });
   });
 
+  it("passes a trimmed discount code to the RPC", async () => {
+    placedOk();
+    await placeWalkupOrder(
+      BOOTH_ID,
+      makeInput({ discountCode: "  ten " }),
+      false,
+    );
+    expect(rpcMock).toHaveBeenCalledWith(
+      "place_walkup_order",
+      expect.objectContaining({ p_discount_code: "TEN" }),
+    );
+  });
+
+  it("treats an empty or blank code as no code", async () => {
+    placedOk();
+    const res = await placeWalkupOrder(
+      BOOTH_ID,
+      makeInput({ discountCode: "   " }),
+      false,
+    );
+    expect(res.success).toBe(true);
+    expect(rpcMock.mock.calls[0]?.[1].p_discount_code).toBeUndefined();
+  });
+
+  it("rejects an over-long code without calling the RPC", async () => {
+    const res = await placeWalkupOrder(
+      BOOTH_ID,
+      makeInput({ discountCode: "A".repeat(25) }),
+      false,
+    );
+    expect(res.success).toBe(false);
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("maps an invalid or expired code to the customer-flow message", async () => {
+    rpcMock.mockResolvedValue({
+      data: null,
+      error: { message: "DISCOUNT_INVALID: code not valid" },
+    });
+    const res = await placeWalkupOrder(
+      BOOTH_ID,
+      makeInput({ discountCode: "NOPE" }),
+      false,
+    );
+    expect(res).toEqual({ success: false, error: "Code not valid" });
+  });
+
   it("returns the booth's checkout for an order placed unpaid", async () => {
     placedOk();
     orderLookupMock.mockResolvedValue(PENDING_ORDER);

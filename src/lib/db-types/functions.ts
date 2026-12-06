@@ -138,6 +138,7 @@ export type DbFunctions = {
       p_items: Json;
       p_paid?: boolean;
       p_customer_phone?: string;
+      p_discount_code?: string;
     };
     Returns: Json;
   };

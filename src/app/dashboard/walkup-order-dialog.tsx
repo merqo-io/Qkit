@@ -26,6 +26,7 @@ import { placeOrderSchema, type PlaceOrderInput } from "@/lib/schemas";
 import { getWalkupMenu } from "./walkup-menu-actions";
 import { setItemAvailability } from "./item-availability-actions";
 import { placeWalkupOrder, type WalkupPayment } from "./walkup-actions";
+import { useWalkupDiscount } from "./use-walkup-discount";
 import { confirmOrderPayment } from "./order-payment-actions";
 import { WalkupPayStep } from "./walkup-pay-step";
 import { WalkupMenuSection } from "./walkup-menu-grid";
@@ -119,6 +120,8 @@ export function WalkupOrderDialog({
     increment: incrementLine,
     decrement,
   } = useCart();
+  const subtotal = cartTotal(cartItems);
+  const discount = useWalkupDiscount(boothId, subtotal, cartItems);
   const [customizing, setCustomizing] = useState<MenuItem | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -134,6 +137,7 @@ export function WalkupOrderDialog({
     setBoothId(initialBoothId ?? booths[0]?.id ?? "");
     setCart(new Map());
     setCustomerName("");
+    discount.reset();
     setPayStep(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the open transition resets the dialog
   }, [open]);
@@ -235,6 +239,7 @@ export function WalkupOrderDialog({
   function nextCustomer() {
     setCart(new Map());
     setCustomerName("");
+    discount.reset();
     setPayStep(null);
     menuRequest.current += 1;
     const request = menuRequest.current;
@@ -254,7 +259,7 @@ export function WalkupOrderDialog({
     else onOpenChange(false);
   }
 
-  const total = cartTotal(cartItems);
+  const total = subtotal - discount.discountCents;
   const itemCount = cartItems.reduce((n, it) => n + it.quantity, 0);
   const hasItems = cartItems.length > 0;
   const cartPriced = orderHasPricing(cartItems);
@@ -274,6 +279,7 @@ export function WalkupOrderDialog({
     const input: PlaceOrderInput = {
       customerName: customerName.trim() || "Walk-up",
       items: cartItems,
+      discountCode: discount.input.trim() || undefined,
     };
     const parsed = placeOrderSchema.safeParse(input);
     if (!parsed.success) {
@@ -404,8 +410,16 @@ export function WalkupOrderDialog({
             <WalkupOrderSummary
               entries={cartEntries}
               itemCount={itemCount}
+              subtotal={subtotal}
+              discountCents={discount.discountCents}
+              discountLabel={discount.label}
               total={total}
               priced={cartPriced}
+              discountCode={discount.input}
+              onDiscountCodeChange={discount.onInputChange}
+              onApplyDiscount={discount.apply}
+              applyingDiscount={discount.applying}
+              discountError={discount.error}
               customerName={customerName}
               onCustomerNameChange={setCustomerName}
               expectsPayment={expectsPayment}

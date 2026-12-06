@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Walk-up orders keyed in on the dashboard accept an optional discount code, applied and redeemed like an online order (migration 0139, apply after 0138). The summary shows subtotal, discount and total.
+
 ### Changed
 
 - The booth edit page shows the Menu card under Name & photo instead of inside More settings, and More settings is regrouped as Order flow, Pickup, Social links on the left and Limits, Payment, Printing on the right.
