@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CustomerTelegramConnect } from "@merqo/ui";
 import { Check, Send } from "lucide-react";
 import { ALERT_COPY } from "./order-status-copy";
 import { readTelegramConnected } from "./telegram-status-actions";
@@ -12,8 +11,10 @@ import { readTelegramConnected } from "./telegram-status-actions";
 const POLL_MS = 6000;
 const MAX_POLLS = 50;
 
+const TELEGRAM_DISCLOSURE =
+  "We'll message you on Telegram when your order is ready, and about other merqo services you use. No marketing. You can block the bot any time. See merqo's disclosure page.";
+
 interface Props {
-  deepLink: string;
   initialConnected: boolean;
   boothId: string;
   orderNumber: string;
@@ -24,9 +25,10 @@ interface Props {
  * The Telegram row of the alert sheet. It only mounts while the sheet is open,
  * so the refresh below runs only then, and stops once connected. Once the
  * order is ready the server action answers null and the state is left alone.
+ * The connect link goes through the telegram route, which mints a fresh merqo
+ * token on every tap; a token baked in at render expires after 30 minutes.
  */
 export function TelegramRow({
-  deepLink,
   initialConnected,
   boothId,
   orderNumber,
@@ -89,11 +91,18 @@ export function TelegramRow({
         )}
       </div>
       {!connected && (
-        <CustomerTelegramConnect
-          deepLink={deepLink}
-          linkLabel={ALERT_COPY.telegramConnect}
-          disclosure="We'll message you on Telegram when your order is ready, and about other merqo services you use. No marketing. You can block the bot any time. See merqo's disclosure page."
-        />
+        <div className="text-left">
+          <a
+            rel="noreferrer"
+            href={`/order/${encodeURIComponent(boothId)}/${encodeURIComponent(orderNumber)}/telegram?t=${encodeURIComponent(token)}`}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {ALERT_COPY.telegramConnect}
+          </a>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {TELEGRAM_DISCLOSURE}
+          </p>
+        </div>
       )}
     </div>
   );

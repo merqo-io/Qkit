@@ -8,10 +8,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The booth edit page shows the Menu card under Name & photo instead of inside More settings, and More settings is regrouped as Order flow, Pickup, Social links on the left and Limits, Payment, Printing on the right.
 - `@merqo/ui` bumped to v0.73.2 (ab2e6b1): the Privacy Policy gains an "Order receipts by email" section and lists Resend as a sub-processor. The privacy legal version is 2026-12-06, so vendors re-accept it on next sign-in.
 
 ### Fixed
 
+- The order page's "Connect on Telegram" link mints a fresh token on every tap instead of at page load, so it still works after merqo's 30 minute token expiry. The link is no longer offered once the order is ready, completed or cancelled.
+- The Telegram ready alert shows the same daily-reset number as the status page and board (for example "#001") instead of the raw order number; the Track order link is unchanged.
 - The collapsed cart header on the menu wraps its count and price under the label at 320px instead of making the page scroll sideways.
 - Remaining 13px customer labels on the order-code page ("Order from" kicker and label) are 14px, and the order-status email consent sentence is 16px.
 

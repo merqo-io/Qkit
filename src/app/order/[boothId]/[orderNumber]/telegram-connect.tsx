@@ -1,18 +1,16 @@
-import {
-  getCustomerConnectStatus,
-  mintCustomerConnectToken,
-} from "@/lib/merqo/customer-notify";
+import { getCustomerConnectStatus } from "@/lib/merqo/customer-notify";
 import { TelegramRow } from "./telegram-row";
 
 /**
- * Server component, same shape as EarnLink: mints a single-order-scoped
- * Telegram connect token from merqo, reads whether the customer already
- * connected, and renders the Telegram row of the alert sheet, or nothing on
- * any mint failure: a merqo outage must never break the order-status page.
- * The shared button owns the deep-link scheme check; only strings cross into
- * the client row because @merqo/ui is a client module. The disclosure text is
- * a one-line preview only; the full consent copy lives in merqo's own connect
- * flow, never restated or diverged from here.
+ * Server component, same shape as EarnLink: reads whether the customer already
+ * connected and renders the Telegram row of the alert sheet, or nothing when
+ * merqo is unreachable: a merqo outage must never break the order-status page.
+ * No connect token is minted here; the row's link goes through the telegram
+ * route so each tap gets a fresh one. A mint can still fail at tap time (for
+ * example the bot username unset in merqo), which the route turns into a
+ * redirect back to this page. The disclosure text is a one-line preview only;
+ * the full consent copy lives in merqo's own connect flow, never restated or
+ * diverged from here.
  */
 export async function TelegramConnect({
   orderId,
@@ -27,17 +25,12 @@ export async function TelegramConnect({
   orderNumber: string;
   token: string;
 }) {
-  const notifyRef = `qkit:${orderId}`;
-  const [connect, connected] = await Promise.all([
-    mintCustomerConnectToken(vendorId, "QKit", notifyRef),
-    getCustomerConnectStatus(vendorId, notifyRef),
-  ]);
-  if (!connect?.deep_link) return null;
+  const connected = await getCustomerConnectStatus(vendorId, `qkit:${orderId}`);
+  if (connected === null) return null;
 
   return (
     <TelegramRow
-      deepLink={connect.deep_link}
-      initialConnected={connected === true}
+      initialConnected={connected}
       boothId={boothId}
       orderNumber={orderNumber}
       token={token}

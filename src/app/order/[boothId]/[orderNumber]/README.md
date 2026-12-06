@@ -47,16 +47,13 @@ surfaces a loyalty "earn a stamp" link once the order completes.
 - `earn-link.dom.test.tsx` — RTL tests for `EarnLink`'s card variants (basic, unnamed,
   with goal and reward, goal without reward), the disabled branch, and the unset-URL case (no lookup, no link).
 - `telegram-connect.tsx` — `TelegramConnect({ orderId, vendorId, boothId, orderNumber, token })` (async
-  server component, same shape as `EarnLink`): mints a single-order-scoped
-  connect token from merqo (`mintCustomerConnectToken`,
-  `@/lib/merqo/customer-notify`, `notify_ref` `` `qkit:${orderId}` ``) and
-  renders the Telegram row of the alert sheet (a server-rendered element passed as a prop of the client poller): a title plus the shared `CustomerTelegramConnect` deep-link button (which also rejects non-https/tg links) and a one-line disclosure preview — merqo's
-  own connect flow holds the actual consent copy, this never restates or
-  diverges from it — or `null` on any mint failure (a merqo outage must
-  never break this page, same fail-closed rule as `EarnLink`).
+  server component, same shape as `EarnLink`): reads merqo's connect status (`getCustomerConnectStatus`,
+  `notify_ref` `` `qkit:${orderId}` ``) and renders the Telegram row of the alert sheet (a server-rendered element passed as a prop of the client poller), or `null` when merqo is unreachable (a merqo outage must
+  never break this page, same fail-closed rule as `EarnLink`). It mints no token: merqo link tokens expire after 30 minutes, so the row links to `telegram/route.ts` instead.
+- `telegram/route.ts` — `GET /order/:boothId/:orderNumber/telegram?t=<token>`: validates the ref, rate-limits (20/60s per token, 60/60s per IP), looks the order up with the service client, mints a fresh connect token on every tap and 303-redirects to its `https://t.me` deep link. A bad ref, rate limit, unknown order, ready/over order, failed mint or non-Telegram link all redirect back to the status page, never an error. `telegram/route.test.ts` covers each branch.
 - `telegram-connect.dom.test.tsx` — RTL tests for `TelegramConnect`'s
-  successful-mint (link + disclosure), connected and failed-mint (`null`) branches.
-- `telegram-row.tsx` — `TelegramRow` (client): the Telegram row. Shows a check, "Connected on Telegram" and "We'll message you when it's ready." instead of the connect link once connected. While not connected (and only while the sheet is open, since the row mounts with it) it calls `readTelegramConnected` on window focus/visibility and every 6s, at most 50 times (focus events respect the cap, one call in flight at a time, failures ignored), and stops once connected. `telegram-status-actions.test.ts` covers the action.
+  route link + disclosure (no render-time mint), connected and merqo-unreachable (`null`) branches.
+- `telegram-row.tsx` — `TelegramRow` (client): the Telegram row. Renders its own connect link (to the telegram route, with a one-line disclosure preview; merqo's connect flow holds the actual consent copy) or shows a check, "Connected on Telegram" and "We'll message you when it's ready." instead of the connect link once connected. While not connected (and only while the sheet is open, since the row mounts with it) it calls `readTelegramConnected` on window focus/visibility and every 6s, at most 50 times (focus events respect the cap, one call in flight at a time, failures ignored), and stops once connected. `telegram-status-actions.test.ts` covers the action.
 - `telegram-row.dom.test.tsx` — RTL tests for connected vs not-connected and the focus refresh.
 - `telegram-status-actions.ts` — `readTelegramConnected(boothId, orderNumber, token)`: token-gated, rate-limited (30/60s per token plus 60/60s per IP, booth read only after the order matches) server action over merqo's connect status; `null` when unknown or once the order is ready/over (merqo clears the link on the ready alert, so a later false is not shown).
 - `telegram-tap-beacon.tsx` — `TelegramTapBeacon`: on arrival with `src=tg` it
