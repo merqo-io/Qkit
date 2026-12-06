@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Walk-up orders keyed in on the dashboard accept an optional discount code, applied and redeemed like an online order (migration 0139, apply after 0138). The summary shows subtotal, discount and total.
+
 ### Changed
 
 - The "Your orders here" list on the booth order page shows when each order was placed (Today, Yesterday or a short date, in Singapore time), so a repeated daily number is not confused with an older order.

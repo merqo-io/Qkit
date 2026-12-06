@@ -5,16 +5,23 @@ import userEvent from "@testing-library/user-event";
 import { WalkupOrderDialog } from "./walkup-order-dialog";
 import { toast } from "sonner";
 
-const { getWalkupMenu, placeWalkupOrder, confirmOrderPayment } = vi.hoisted(
-  () => ({
-    getWalkupMenu: vi.fn(),
-    placeWalkupOrder: vi.fn(),
-    confirmOrderPayment: vi.fn(),
-  }),
-);
+const {
+  getWalkupMenu,
+  placeWalkupOrder,
+  checkWalkupDiscountCode,
+  confirmOrderPayment,
+} = vi.hoisted(() => ({
+  getWalkupMenu: vi.fn(),
+  placeWalkupOrder: vi.fn(),
+  checkWalkupDiscountCode: vi.fn(),
+  confirmOrderPayment: vi.fn(),
+}));
 
 vi.mock("./walkup-menu-actions", () => ({ getWalkupMenu }));
-vi.mock("./walkup-actions", () => ({ placeWalkupOrder }));
+vi.mock("./walkup-actions", () => ({
+  placeWalkupOrder,
+  checkWalkupDiscountCode,
+}));
 vi.mock("./order-payment-actions", () => ({ confirmOrderPayment }));
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
@@ -531,5 +538,119 @@ describe("WalkupOrderDialog", () => {
     expect(
       screen.getByRole("button", { name: /add items to order/i }),
     ).toBeDisabled();
+  });
+
+  describe("discount code", () => {
+    async function openWithItem() {
+      const user = userEvent.setup();
+      render(
+        <WalkupOrderDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          booths={BOOTHS}
+          initialBoothId="b1"
+        />,
+      );
+      await user.click(await screen.findByRole("button", { name: "Add" }));
+      return user;
+    }
+
+    it("shows an optional discount code field", async () => {
+      await openWithItem();
+      expect(screen.getByLabelText(/discount code/i)).toBeInTheDocument();
+    });
+
+    it("shows the discount and the lower total once a code is applied", async () => {
+      checkWalkupDiscountCode.mockResolvedValue({
+        success: true,
+        code: "TEN",
+        discountCents: 50,
+        label: null,
+      });
+      const user = await openWithItem();
+      await user.type(screen.getByLabelText(/discount code/i), "ten");
+      await user.click(screen.getByRole("button", { name: "Apply" }));
+      expect(await screen.findByText("Subtotal")).toBeInTheDocument();
+      expect(screen.getByText(/Discount TEN/)).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /add order · 1 item · S\$3\.00/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("hints to tap Apply while a typed code is not yet applied", async () => {
+      checkWalkupDiscountCode.mockResolvedValue({
+        success: true,
+        code: "TEN",
+        discountCents: 50,
+        label: null,
+      });
+      const user = await openWithItem();
+      expect(
+        screen.queryByText("Tap Apply to see the discount"),
+      ).not.toBeInTheDocument();
+      await user.type(screen.getByLabelText(/discount code/i), "ten");
+      expect(
+        screen.getByText("Tap Apply to see the discount"),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Apply" }));
+      await screen.findByText("Subtotal");
+      expect(
+        screen.queryByText("Tap Apply to see the discount"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("sends the code with the order", async () => {
+      const user = await openWithItem();
+      await user.type(screen.getByLabelText(/discount code/i), "TEN");
+      await user.click(
+        screen.getByRole("button", { name: /add order · 1 item/i }),
+      );
+      await waitFor(() => expect(placeWalkupOrder).toHaveBeenCalled());
+      expect(placeWalkupOrder.mock.calls[0]?.[1]).toMatchObject({
+        discountCode: "TEN",
+      });
+    });
+
+    it("sends no code when the field is empty", async () => {
+      const user = await openWithItem();
+      await user.click(
+        screen.getByRole("button", { name: /add order · 1 item/i }),
+      );
+      await waitFor(() => expect(placeWalkupOrder).toHaveBeenCalled());
+      expect(placeWalkupOrder.mock.calls[0]?.[1].discountCode).toBeUndefined();
+    });
+
+    it("keeps the code and the cart when the code is refused", async () => {
+      placeWalkupOrder.mockResolvedValue({
+        success: false,
+        error: "Code not valid",
+      });
+      const user = await openWithItem();
+      await user.type(screen.getByLabelText(/discount code/i), "NOPE");
+      await user.click(
+        screen.getByRole("button", { name: /add order · 1 item/i }),
+      );
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith("Code not valid"),
+      );
+      expect(screen.getByLabelText(/discount code/i)).toHaveValue("NOPE");
+      expect(
+        screen.getByRole("button", { name: /add order · 1 item/i }),
+      ).toBeEnabled();
+    });
+
+    it("shows an inline error for a code that does not apply", async () => {
+      checkWalkupDiscountCode.mockResolvedValue({
+        success: false,
+        error: "Code not valid",
+      });
+      const user = await openWithItem();
+      await user.type(screen.getByLabelText(/discount code/i), "NOPE");
+      await user.click(screen.getByRole("button", { name: "Apply" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Code not valid",
+      );
+      expect(screen.getByLabelText(/discount code/i)).toHaveValue("NOPE");
+    });
   });
 });
