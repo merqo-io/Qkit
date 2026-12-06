@@ -15,7 +15,6 @@ vi.mock("./telegram-status-actions", () => ({
 }));
 
 const PROPS = {
-  deepLink: "https://t.me/merqobot?start=tok123",
   boothId: "b1",
   orderNumber: "12",
   token: "tok",
@@ -30,6 +29,10 @@ describe("TelegramRow", () => {
   it("shows the connect link while not connected", () => {
     render(<TelegramRow {...PROPS} initialConnected={false} />);
     expect(screen.getByRole("link")).toHaveTextContent("Connect on Telegram");
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "/order/b1/12/telegram?t=tok",
+    );
     expect(screen.queryByText("Connected on Telegram")).not.toBeInTheDocument();
   });
 
