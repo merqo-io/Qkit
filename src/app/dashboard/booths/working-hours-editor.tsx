@@ -12,6 +12,9 @@ import {
   dailyFromWeek,
   dailyHours,
   emptyWeek,
+  formatDayRange,
+  formatWindow,
+  groupWeek,
   uniformWeekWindow,
   weekFromDaily,
 } from "@/lib/hours-editor";
@@ -58,6 +61,8 @@ export function WorkingHoursEditor({
     value?.mode === "weekly" ? value.days : emptyWeek(),
   );
 
+  const [editing, setEditing] = useState(false);
+
   // Scheduled auto-close needs Pro or an Event Pass. Free booths open/close with the Active
   // toggle only; show a locked card that nudges to the plan page. (After hooks
   // so hook order stays stable across renders.)
@@ -86,6 +91,7 @@ export function WorkingHoursEditor({
 
   function goWeekly() {
     setMode("weekly");
+    setEditing(true);
     emitWeek(weekFromDaily(dailyOpen, dailyClose));
   }
 
@@ -101,7 +107,7 @@ export function WorkingHoursEditor({
 
   return (
     <div className="space-y-3">
-      {mode === "daily" ? (
+      {mode === "daily" && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Opens</span>
@@ -135,7 +141,50 @@ export function WorkingHoursEditor({
             Set different hours per day
           </Button>
         </div>
-      ) : (
+      )}
+      {mode === "weekly" && !editing && (
+        <div className="space-y-3">
+          <ul className="space-y-1 text-sm">
+            {groupWeek(days).map((group) => (
+              <li
+                key={group.from}
+                className="grid grid-cols-[5rem_1fr] items-baseline gap-2"
+              >
+                <span className="font-medium">
+                  {formatDayRange(group.from, group.to)}
+                </span>
+                <span
+                  className={group.window ? undefined : "text-muted-foreground"}
+                >
+                  {formatWindow(group.window)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-lg"
+              aria-expanded={false}
+              onClick={() => setEditing(true)}
+            >
+              Edit
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-lg"
+              onClick={goDaily}
+            >
+              Use same hours every day
+            </Button>
+          </div>
+        </div>
+      )}
+      {mode === "weekly" && editing && (
         <div className="space-y-1.5">
           {DAYS.map(({ key, label, short }) => {
             const win = days[key];
@@ -180,15 +229,27 @@ export function WorkingHoursEditor({
               </div>
             );
           })}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="mt-1 rounded-lg"
-            onClick={goDaily}
-          >
-            Use same hours every day
-          </Button>
+          <div className="mt-1 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-lg"
+              aria-expanded={true}
+              onClick={() => setEditing(false)}
+            >
+              Done
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-lg"
+              onClick={goDaily}
+            >
+              Use same hours every day
+            </Button>
+          </div>
         </div>
       )}
     </div>
