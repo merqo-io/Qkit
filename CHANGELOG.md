@@ -13,6 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The order page's "Connect on Telegram" link mints a fresh token on every tap instead of at page load, so it still works after merqo's 30 minute token expiry. The link is no longer offered once the order is ready, completed or cancelled.
 - The Telegram ready alert shows the same daily-reset number as the status page and board (for example "#001") instead of the raw order number; the Track order link is unchanged.
 - The collapsed cart header on the menu wraps its count and price under the label at 320px instead of making the page scroll sideways.
 - Remaining 13px customer labels on the order-code page ("Order from" kicker and label) are 14px, and the order-status email consent sentence is 16px.
