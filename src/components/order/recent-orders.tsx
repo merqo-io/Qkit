@@ -6,6 +6,7 @@ import { goToPay } from "@/lib/go-to-pay";
 import { Button } from "@merqo/ui/primitives";
 import { ChevronDown, ChevronUp, ReceiptText } from "lucide-react";
 import { getRecentOrdersForBooth, type RecentOrder } from "@/lib/recent-orders";
+import { sgtStartOfDayIso } from "@/lib/tz";
 
 interface Props {
   boothId: string;
@@ -15,15 +16,46 @@ interface Props {
 // this only collapses the longer tail.
 const COLLAPSED = 3;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const TIME_FORMAT = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Singapore",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Singapore",
+  day: "numeric",
+  month: "short",
+});
+
+// Daily order numbers reset each service day, so the day is what tells a
+// customer today's #003 from yesterday's. Entries without a usable placedAt
+// yield no label rather than a wrong one.
+function placedLabel(placedAt: unknown, now: number): string | null {
+  if (typeof placedAt !== "number" || !Number.isFinite(placedAt)) return null;
+  const when = new Date(placedAt);
+  if (Number.isNaN(when.getTime())) return null;
+  const time = TIME_FORMAT.format(when).replace(/\s/g, " ").toLowerCase();
+  const todayStart = Date.parse(sgtStartOfDayIso(new Date(now)));
+  if (placedAt >= todayStart) return `Today, ${time}`;
+  if (placedAt >= todayStart - DAY_MS) return `Yesterday, ${time}`;
+  return `${DATE_FORMAT.format(when)}, ${time}`;
+}
+
 export function RecentOrders({ boothId }: Props) {
   // Read after mount only — localStorage is unavailable during SSR and would
   // otherwise cause a hydration mismatch.
   const [orders, setOrders] = useState<RecentOrder[] | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is browser-only, so this read cannot run on the server
     setOrders(getRecentOrdersForBooth(boothId));
+    setNow(Date.now());
   }, [boothId]);
 
   if (!orders || orders.length === 0) return null;
@@ -47,6 +79,7 @@ export function RecentOrders({ boothId }: Props) {
             ? `/order/${boothId}/${o.orderNumber}${tokenQuery}`
             : `/order/${boothId}/pay${tokenQuery}`;
           const label = o.displayNumber ?? o.orderNumber;
+          const placed = placedLabel(o.placedAt, now);
           return (
             <li key={o.orderNumber ?? o.token}>
               <Link
@@ -83,6 +116,11 @@ export function RecentOrders({ boothId }: Props) {
                   <span className="text-muted-foreground">
                     for {o.customerName}
                   </span>
+                  {placed && (
+                    <span className="block text-sm text-muted-foreground">
+                      {placed}
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 text-sm font-medium text-muted-foreground underline-offset-4 group-hover:underline">
                   Track →
