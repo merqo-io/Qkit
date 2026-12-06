@@ -1129,6 +1129,23 @@ describe("OrderCard print status", () => {
     expect(screen.queryByText(/did not print/i)).not.toBeInTheDocument();
   });
 
+  it("warns when a label has been queued for 3 minutes", async () => {
+    render(
+      <OrderCard
+        order={makeOrder({
+          print_status: "queued",
+          print_status_updated_at: new Date(
+            Date.now() - 3 * 60_000,
+          ).toISOString(),
+        })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    expect(
+      await screen.findByText("Label not printed yet"),
+    ).toBeInTheDocument();
+  });
+
   it.each(["queued", "sent", "printed"] as const)(
     "shows no print-status UI when print_status is %s",
     (print_status) => {

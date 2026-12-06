@@ -129,8 +129,17 @@ describe("ticketAttention", () => {
     status: "preparing" as const,
     paymentStatus: "not_required" as const,
     printStatus: "printed",
+    printStatusUpdatedAt: null as string | null,
+    nowMs: null as number | null,
     overtaken: false,
   };
+  const NOW = Date.parse("2026-01-01T12:00:00Z");
+  const queuedAgo = (ms: number) => ({
+    ...live,
+    printStatus: "queued",
+    printStatusUpdatedAt: new Date(NOW - ms).toISOString(),
+    nowMs: NOW,
+  });
 
   it("is quiet for an ordinary ticket", () => {
     expect(ticketAttention(live)).toBeNull();
@@ -165,6 +174,41 @@ describe("ticketAttention", () => {
     );
   });
 
+  it("warns when a label has been queued over 2 minutes", () => {
+    expect(ticketAttention(queuedAgo(3 * 60_000))).toEqual({
+      kind: "print_stuck",
+      label: "Label not printed yet",
+      tone: "notice",
+    });
+  });
+
+  it("stays quiet for a label queued under 2 minutes", () => {
+    expect(ticketAttention(queuedAgo(60_000))).toBeNull();
+  });
+
+  it("stays quiet before mount or without a queued time", () => {
+    expect(
+      ticketAttention({ ...queuedAgo(5 * 60_000), nowMs: null }),
+    ).toBeNull();
+    expect(
+      ticketAttention({ ...queuedAgo(5 * 60_000), printStatusUpdatedAt: null }),
+    ).toBeNull();
+  });
+
+  it("ranks stuck below failed and a claimed payment, above the rest", () => {
+    const stuck = queuedAgo(5 * 60_000);
+    expect(ticketAttention({ ...stuck, paymentStatus: "claimed" })?.kind).toBe(
+      "payment_claimed",
+    );
+    expect(ticketAttention({ ...stuck, printStatus: "failed" })?.kind).toBe(
+      "print_failed",
+    );
+    expect(
+      ticketAttention({ ...stuck, overtaken: true, paymentStatus: "pending" })
+        ?.kind,
+    ).toBe("print_stuck");
+  });
+
   it("says nothing once the order is over", () => {
     for (const status of ["completed", "cancelled"] as const) {
       expect(
@@ -176,6 +220,7 @@ describe("ticketAttention", () => {
           overtaken: true,
         }),
       ).toBeNull();
+      expect(ticketAttention({ ...queuedAgo(5 * 60_000), status })).toBeNull();
     }
   });
 });

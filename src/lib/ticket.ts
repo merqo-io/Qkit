@@ -95,8 +95,21 @@ export function suggestOptionCode(label: string): string {
     .slice(0, OPTION_CODE_MAX);
 }
 
+/**
+ * How long a label may sit queued before the board warns. printkit only reports
+ * a print Failed after its 30 minute pickup timeout, and the Ready auto-clear
+ * usually completes the order first, so the failed warning would never show.
+ * A healthy printer picks a job up within seconds; 2 minutes is clearly stuck.
+ */
+export const PRINT_STUCK_MS = 2 * 60_000;
+
 export type TicketAttention = {
-  kind: "payment_claimed" | "print_failed" | "overtaken" | "unpaid";
+  kind:
+    | "payment_claimed"
+    | "print_failed"
+    | "print_stuck"
+    | "overtaken"
+    | "unpaid";
   label: string;
   /** "action" needs the vendor to do something; "notice" is worth a look. */
   tone: "action" | "notice";
@@ -107,17 +120,21 @@ export type TicketAttention = {
  * stack a badge for each of these, and at a counter that reads as noise: five
  * small pills are five things to parse before finding the drink. Ranked so the
  * slot always carries whichever costs the most if missed: money to check, a
- * cup with no label, an order nobody marked, then a payment not made yet.
+ * cup with no label, a label still queued, an order nobody marked, then a payment not made yet.
  */
 export function ticketAttention({
   status,
   paymentStatus,
   printStatus,
+  printStatusUpdatedAt,
+  nowMs,
   overtaken,
 }: {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   printStatus: string | null;
+  printStatusUpdatedAt: string | null;
+  nowMs: number | null;
   overtaken: boolean;
 }): TicketAttention | null {
   if (status === "completed" || status === "cancelled") return null;
@@ -131,6 +148,17 @@ export function ticketAttention({
     return {
       kind: "print_failed",
       label: "Label did not print",
+      tone: "notice",
+    };
+  if (
+    printStatus === "queued" &&
+    nowMs !== null &&
+    printStatusUpdatedAt !== null &&
+    nowMs - Date.parse(printStatusUpdatedAt) > PRINT_STUCK_MS
+  )
+    return {
+      kind: "print_stuck",
+      label: "Label not printed yet",
       tone: "notice",
     };
   if (overtaken)
