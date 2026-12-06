@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { RecentOrder } from "@/lib/recent-orders";
 
@@ -23,7 +23,39 @@ beforeEach(() => {
   goToPay.mockClear();
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("recent customer orders", () => {
+  describe("placed date", () => {
+    const NOW = new Date("2026-12-07T07:30:00Z");
+    const one = (placedAt: unknown) => {
+      read.mockReturnValue([{ ...orders[1], placedAt }]);
+      render(<RecentOrders boothId="booth-a" />);
+    };
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(NOW);
+    });
+    it("says Today for an order placed this SGT day", () => {
+      one(Date.parse("2026-12-07T06:15:00Z"));
+      expect(screen.getByText("Today, 2:15 pm")).toBeInTheDocument();
+    });
+    it("says Yesterday across the SGT midnight boundary", () => {
+      one(Date.parse("2026-12-06T15:30:00Z"));
+      expect(screen.getByText("Yesterday, 11:30 pm")).toBeInTheDocument();
+    });
+    it("shows a short date for older orders", () => {
+      one(Date.parse("2026-12-03T06:15:00Z"));
+      expect(screen.getByText("3 Dec, 2:15 pm")).toBeInTheDocument();
+    });
+    it("renders no date when placedAt is missing or invalid", () => {
+      one(undefined);
+      expect(screen.queryByText(/Today|Yesterday|Dec/)).toBeNull();
+      expect(screen.getByRole("link", { name: /#0002/ })).toBeInTheDocument();
+    });
+  });
   it("renders nothing without locally remembered orders", () => {
     read.mockReturnValue([]);
     const { container } = render(<RecentOrders boothId="unknown" />);
