@@ -79,6 +79,8 @@ export const ALERT_COPY = {
   telegramTitle: "Telegram",
   telegramHint: "Via the Merqo bot",
   telegramConnect: "Connect on Telegram →",
+  telegramConnected: "Connected on Telegram",
+  telegramConnectedHint: "We'll message you when it's ready.",
   browserBlocked: "Notifications are blocked in this browser's settings.",
   howTitle: "How alerts work",
   howBody:

@@ -69,3 +69,78 @@ export function dailyFromWeek(
     close: first?.close ?? fallbackClose,
   };
 }
+
+/**
+ * Returns the shared window when all seven days are open with identical
+ * times, so the editor can open in the simple daily view.
+ */
+export function uniformWeekWindow(
+  days: Record<WeekdayKey, DayWindow | null>,
+): DayWindow | null {
+  const wins = WEEKDAY_KEYS.map((k) => days[k]);
+  const first = wins[0];
+  if (!first) return null;
+  const same = wins.every(
+    (w) => w && w.open === first.open && w.close === first.close,
+  );
+  return same ? first : null;
+}
+
+export type WeekGroup = {
+  from: WeekdayKey;
+  to: WeekdayKey;
+  window: DayWindow | null;
+};
+
+function sameWindow(a: DayWindow | null, b: DayWindow | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.open === b.open && a.close === b.close;
+}
+
+/**
+ * Groups consecutive Mon..Sun days sharing the same window (or all closed).
+ * Non-adjacent matches stay separate so the summary reads in week order.
+ */
+export function groupWeek(
+  days: Record<WeekdayKey, DayWindow | null>,
+): WeekGroup[] {
+  const groups: WeekGroup[] = [];
+  for (const key of WEEKDAY_KEYS) {
+    const window = days[key] ?? null;
+    const last = groups[groups.length - 1];
+    if (last && sameWindow(last.window, window)) {
+      last.to = key;
+    } else {
+      groups.push({ from: key, to: key, window });
+    }
+  }
+  return groups;
+}
+
+const DAY_SHORT: Record<WeekdayKey, string> = {
+  mon: "Mon",
+  tue: "Tue",
+  wed: "Wed",
+  thu: "Thu",
+  fri: "Fri",
+  sat: "Sat",
+  sun: "Sun",
+};
+
+export function formatDayRange(from: WeekdayKey, to: WeekdayKey): string {
+  return from === to ? DAY_SHORT[from] : `${DAY_SHORT[from]}–${DAY_SHORT[to]}`;
+}
+
+export function formatTime12(time: string): string {
+  const [hh, mm] = time.split(":");
+  const hour = Number(hh);
+  const suffix = hour >= 12 ? "pm" : "am";
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${h12}:${mm} ${suffix}`;
+}
+
+export function formatWindow(window: DayWindow | null): string {
+  if (window === null) return "Closed";
+  const range = `${formatTime12(window.open)} – ${formatTime12(window.close)}`;
+  return window.close < window.open ? `${range} (next day)` : range;
+}

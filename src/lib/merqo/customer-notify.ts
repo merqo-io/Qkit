@@ -88,6 +88,30 @@ export async function mintCustomerConnectToken(
   }
 }
 
+const connectStatusSchema = z.object({ connected: z.boolean() });
+
+/**
+ * Whether the customer has connected Telegram for this order, via merqo's
+ * `POST /api/merqo/customer-connect-status`. `null` on any failure so the UI
+ * can fall back to the plain connect row.
+ */
+export async function getCustomerConnectStatus(
+  vendorId: string,
+  notifyRef: string,
+): Promise<boolean | null> {
+  const result = await merqoFetch("/api/merqo/customer-connect-status", {
+    vendor_id: vendorId,
+    notify_ref: notifyRef,
+  });
+  if (!result.res || !result.res.ok) return null;
+  try {
+    const parsed = connectStatusSchema.safeParse(await result.res.json());
+    return parsed.success ? parsed.data.connected : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Notifies a customer via merqo's `POST /api/merqo/notify-customer`
  * (`notify_ref` mode). Never throws: a non-2xx response, network error or
@@ -98,11 +122,13 @@ export async function notifyCustomer(
   vendorId: string,
   notifyRef: string,
   message: string,
+  button?: { text: string; url: string },
 ): Promise<NotifyCustomerResult | null> {
   const result = await merqoFetch("/api/merqo/notify-customer", {
     vendor_id: vendorId,
     notify_ref: notifyRef,
     message,
+    ...(button ? { button } : {}),
   });
   if (!result.res) {
     console.error("notifyCustomer failed", result.error);

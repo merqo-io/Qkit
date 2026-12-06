@@ -51,6 +51,7 @@ const {
   update,
   updateSelect,
   vendorSingle,
+  boothSingle,
   sweepLt,
   sweepSelect,
   sweepEqMock,
@@ -59,6 +60,7 @@ const {
   const sweepSelect = vi.fn();
   const sweepLt = vi.fn(() => ({ select: sweepSelect }));
   const vendorSingle = vi.fn();
+  const boothSingle = vi.fn();
 
   // Create a recursive chain that supports unlimited .eq() calls followed by .lt().
   // All .eq() calls share the same mock (sweepEqMock) so tests can assert on the
@@ -79,6 +81,7 @@ const {
     update: vi.fn(() => createChain()),
     updateSelect,
     vendorSingle,
+    boothSingle,
     sweepLt,
     sweepSelect,
     sweepEqMock,
@@ -94,6 +97,10 @@ vi.mock("@/lib/supabase/server", () => ({
         if (table === "vendors")
           return {
             select: () => ({ eq: () => ({ maybeSingle: vendorSingle }) }),
+          };
+        if (table === "booths")
+          return {
+            select: () => ({ eq: () => ({ maybeSingle: boothSingle }) }),
           };
         return {
           select: () => ({ eq: () => ({ maybeSingle }) }),
@@ -174,6 +181,7 @@ beforeEach(() => {
   // board_settings is always the full object in the DB (0065_ready_auto_clear
   // sets a complete JSONB default) — boardSettingsSchema validates all its
   // fields, not just ready_auto_clear_min, so the mock must be complete too.
+  boothSingle.mockReset().mockResolvedValue({ data: null });
   vendorSingle.mockReset().mockResolvedValue({
     data: {
       board_settings: {
@@ -298,7 +306,8 @@ describe("advanceOrder", () => {
     expect(notifyCustomerMock).toHaveBeenCalledWith(
       "v1",
       `qkit:${ID}`,
-      "Your order is ready for pickup!",
+      "✅ Your order is ready!",
+      undefined,
     );
   });
 
@@ -375,13 +384,60 @@ describe("advanceOrder", () => {
       payment_status: "not_required",
     };
 
-    it("appends the customer's tracked status link to the message", async () => {
+    it("sends the order number, booth name and a Track order button", async () => {
       maybeSingle.mockResolvedValue({ data: TRACKED });
+      boothSingle.mockResolvedValue({ data: { name: "Kopi Cart" } });
       await advanceOrder(ID);
       expect(notifyCustomerMock).toHaveBeenCalledWith(
         "v1",
         `qkit:${ID}`,
-        "Your order is ready for pickup! Track it: https://qkit.merqo.io/order/b1/12?t=tok&src=tg",
+        "✅ Order #12 is ready!\nCollect it at Kopi Cart.",
+        {
+          text: "Track order",
+          url: "https://qkit.merqo.io/order/b1/12?t=tok&src=tg",
+        },
+      );
+    });
+
+    it("keeps the order number as stored, leading zeros included", async () => {
+      maybeSingle.mockResolvedValue({
+        data: { ...TRACKED, order_number: "013" },
+      });
+      boothSingle.mockResolvedValue({ data: { name: "Kopi Cart" } });
+      await advanceOrder(ID);
+      expect(notifyCustomerMock.mock.calls[0][2]).toBe(
+        "✅ Order #013 is ready!\nCollect it at Kopi Cart.",
+      );
+    });
+
+    it("drops the second line when the booth has no name", async () => {
+      maybeSingle.mockResolvedValue({ data: TRACKED });
+      await advanceOrder(ID);
+      expect(notifyCustomerMock.mock.calls[0][2]).toBe(
+        "✅ Order #12 is ready!",
+      );
+    });
+
+    it("sends no button without an access token", async () => {
+      maybeSingle.mockResolvedValue({
+        data: { ...TRACKED, access_token: null },
+      });
+      boothSingle.mockResolvedValue({ data: { name: "Kopi Cart" } });
+      await advanceOrder(ID);
+      expect(notifyCustomerMock.mock.calls[0][3]).toBeUndefined();
+    });
+
+    it("falls back to a generic line without an order number", async () => {
+      maybeSingle.mockResolvedValue({
+        data: { ...TRACKED, order_number: null },
+      });
+      boothSingle.mockResolvedValue({ data: { name: "Kopi Cart" } });
+      await advanceOrder(ID);
+      expect(notifyCustomerMock).toHaveBeenCalledWith(
+        "v1",
+        `qkit:${ID}`,
+        "✅ Your order is ready!",
+        undefined,
       );
     });
 
@@ -515,7 +571,8 @@ describe("advanceOrder", () => {
     expect(notifyCustomerMock).toHaveBeenCalledWith(
       "v1",
       `qkit:${ID}`,
-      "Your order is ready for pickup!",
+      "✅ Your order is ready!",
+      undefined,
     );
   });
 
@@ -528,7 +585,8 @@ describe("advanceOrder", () => {
     expect(notifyCustomerMock).toHaveBeenCalledWith(
       "v1",
       `qkit:${ID}`,
-      "Your order is ready for pickup!",
+      "✅ Your order is ready!",
+      undefined,
     );
   });
 
