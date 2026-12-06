@@ -2,7 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-import { AllCaughtUp, EmptyColumn, NoBoothsState } from "./board-empty-states";
+import {
+  AllCaughtUp,
+  DisconnectedBanner,
+  EmptyColumn,
+  NoBoothsState,
+} from "./board-empty-states";
 
 describe("board empty states", () => {
   it("offers both booth set-up actions when the vendor has no booths", () => {
@@ -25,5 +30,14 @@ describe("board empty states", () => {
   it("renders a column placeholder as a compact empty state", () => {
     render(<EmptyColumn>No new orders</EmptyColumn>);
     expect(screen.getByText("No new orders")).toBeInTheDocument();
+  });
+
+  it("explains the reconnecting state and the offline state differently", () => {
+    const { rerender } = render(<DisconnectedBanner />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Live updates interrupted",
+    );
+    rerender(<DisconnectedBanner offline />);
+    expect(screen.getByRole("status")).toHaveTextContent("You're offline");
   });
 });

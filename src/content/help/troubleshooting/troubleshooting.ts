@@ -77,7 +77,7 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "The board updates in real time. If the connection drops, for example because the tab was asleep or the wifi is patchy, a notice appears at the top reading Live updates interrupted, reconnecting.",
+      text: "The board updates in real time. If the connection drops, for example because the tab was asleep or the wifi is patchy, a notice appears at the top reading Live updates interrupted, reconnecting, or You're offline when your phone has no signal. The board refreshes by itself once the connection is back.",
     },
     {
       type: "bullets",
