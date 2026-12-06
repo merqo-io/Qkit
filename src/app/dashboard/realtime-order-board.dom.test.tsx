@@ -145,6 +145,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("RealtimeOrderBoard sort toggle", () => {

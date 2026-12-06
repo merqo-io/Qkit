@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { useRealtimeOrders } from "./use-realtime-orders";
 import type { BoardOrder } from "@/lib/types";
 
@@ -90,6 +90,10 @@ vi.mock("@/lib/supabase/client", () => ({
     removeChannel,
   }),
 }));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(() => {
   pgCallback = undefined;
@@ -320,6 +324,5 @@ describe("useRealtimeOrders", () => {
     visibility.mockReturnValue("visible");
     act(() => document.dispatchEvent(new Event("visibilitychange")));
     await waitFor(() => expect(mockFrom).toHaveBeenCalled());
-    visibility.mockRestore();
   });
 });
