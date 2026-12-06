@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   applyRealtimeOrderEvent,
@@ -13,6 +20,42 @@ export type RealtimeStatus = "connecting" | "connected" | "disconnected";
 
 let channelSeq = 0;
 
+function subscribeOnline(notify: () => void) {
+  window.addEventListener("online", notify);
+  window.addEventListener("offline", notify);
+  return () => {
+    window.removeEventListener("online", notify);
+    window.removeEventListener("offline", notify);
+  };
+}
+
+// A phone that dropped signal or slept can come back before the socket
+// reports anything, so the browser's own signals trigger a refetch too.
+function useOnlineResync(resync: () => Promise<void>): boolean {
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+  const resyncRef = useRef(resync);
+  useEffect(() => {
+    resyncRef.current = resync;
+  });
+  useEffect(() => {
+    const onOnline = () => void resyncRef.current();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void resyncRef.current();
+    };
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+  return online;
+}
+
 export function useRealtimeOrders(
   boothIds: string[],
   initialOrders: BoardOrder[],
@@ -21,7 +64,7 @@ export function useRealtimeOrders(
   // null when the booth is unknown (a delete) or after a resync, which can
   // carry changes to any booth.
   onChange?: (boothId: string | null) => void,
-): { orders: BoardOrder[]; status: RealtimeStatus } {
+): { orders: BoardOrder[]; status: RealtimeStatus; online: boolean } {
   const [orders, setOrders] = useState<BoardOrder[]>(initialOrders);
   const [status, setStatus] = useState<RealtimeStatus>("connecting");
   const supabase = createClient();
@@ -154,5 +197,7 @@ export function useRealtimeOrders(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the supabase client and setOrders are stable; only the booth filter re-subscribes
   }, [filterString]);
 
-  return { orders, status };
+  const online = useOnlineResync(resync);
+
+  return { orders, status, online };
 }

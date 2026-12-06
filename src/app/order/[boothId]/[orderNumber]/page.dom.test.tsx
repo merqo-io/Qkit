@@ -38,12 +38,14 @@ vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("./order-status-poller", () => ({
   OrderStatusPoller: ({
     telegramRow,
+    telegramConnected,
     pickupSlot,
   }: {
     telegramRow?: React.ReactNode;
+    telegramConnected?: boolean;
     pickupSlot?: React.ReactNode;
   }) => (
-    <div data-testid="poller">
+    <div data-testid="poller" data-telegram-connected={telegramConnected}>
       {telegramRow}
       {pickupSlot}
     </div>
@@ -53,6 +55,12 @@ vi.mock("@/lib/powered-by", () => ({
   showPoweredByMerqo: poweredBy,
 }));
 vi.mock("./earn-link", () => ({ EarnLink: () => null }));
+const { connectStatusMock } = vi.hoisted(() => ({
+  connectStatusMock: vi.fn(),
+}));
+vi.mock("@/lib/merqo/customer-notify", () => ({
+  getCustomerConnectStatus: connectStatusMock,
+}));
 vi.mock("./telegram-connect", () => ({
   TelegramConnect: () => <div data-testid="telegram-connect" />,
 }));
@@ -142,6 +150,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 beforeEach(() => {
+  connectStatusMock.mockReset().mockResolvedValue(false);
   maybeSingle.mockReset();
   boothSingle.mockReset().mockResolvedValue({ data: booth });
   // No board_settings row -> boardSettingsSchema fails -> resolveOrderDisplay
@@ -183,6 +192,27 @@ describe("OrderStatusPage — TelegramConnect gating", () => {
       expect(screen.queryByTestId("telegram-connect")).not.toBeInTheDocument();
     },
   );
+});
+
+describe("OrderStatusPage — Telegram state for the alert pill", () => {
+  it("tells the poller when Telegram is connected", async () => {
+    connectStatusMock.mockResolvedValue(true);
+    await renderPage("preparing");
+    expect(screen.getByTestId("poller")).toHaveAttribute(
+      "data-telegram-connected",
+      "true",
+    );
+  });
+
+  it("reports not connected and drops the row when merqo is down", async () => {
+    connectStatusMock.mockResolvedValue(null);
+    await renderPage("preparing");
+    expect(screen.getByTestId("poller")).toHaveAttribute(
+      "data-telegram-connected",
+      "false",
+    );
+    expect(screen.queryByTestId("telegram-connect")).not.toBeInTheDocument();
+  });
 });
 
 describe("OrderStatusPage — ticket order", () => {

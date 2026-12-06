@@ -10,6 +10,7 @@ import { Button } from "@merqo/ui/primitives";
 import { goToPay } from "@/lib/go-to-pay";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { unclaimPayment, getPaymentStatus } from "./payment-actions";
+import { useReconnect } from "./use-reconnect";
 
 const POLL_MS = 5000;
 
@@ -33,17 +34,23 @@ export function PayPanel({
   // approach the order-status poller uses (realtime is flaky on customer
   // devices). The shared hook pauses while the tab is hidden.
   const poll = useCallback(async () => {
-    const next = await getPaymentStatus(boothId, orderNumber, token);
+    let next: PaymentStatus | null;
+    try {
+      next = await getPaymentStatus(boothId, orderNumber, token);
+    } catch {
+      // Any failed check is ignored, whatever the cause: the last known state
+      // stays and the next tick or reconnect asks again.
+      return;
+    }
     if (next && next !== status) {
       setStatus(next);
       if (next === "pending") goToPay(boothId, token);
       else router.refresh();
     }
   }, [boothId, orderNumber, token, status, router]);
-  usePolling(poll, {
-    intervalMs: POLL_MS,
-    enabled: status !== "confirmed" && status !== "not_required",
-  });
+  const polling = status !== "confirmed" && status !== "not_required";
+  usePolling(poll, { intervalMs: POLL_MS, enabled: polling });
+  useReconnect(() => void poll(), polling);
 
   if (status === "not_required") return null;
 

@@ -107,7 +107,9 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   `getRecentOrdersForBooth` from localStorage post-mount (avoids an SSR
   hydration mismatch — there's no server-side customer identity), rendering
   a collapsed-then-"Show all" list of `Link`s to each past order's status
-  page. An entry with no order number yet (a payment-required order) reads
+  page. Each row shows when it was placed in Asia/Singapore time ("Today,
+  2:15 pm", "Yesterday, ...", else "3 Dec, 2:15 pm") because daily order
+  numbers repeat; an entry with no valid `placedAt` shows no date. An entry with no order number yet (a payment-required order) reads
   "New order" and links to `/order/{boothId}/pay?t=…`, which sends a numbered
   order on to its status page and says when an unpaid one has expired. That
   link opens through `goToPay` (hard navigation), like `OrderForm`'s redirect;
