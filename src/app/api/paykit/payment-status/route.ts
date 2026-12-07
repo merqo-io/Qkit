@@ -38,14 +38,22 @@ function conflict(error: string) {
   return NextResponse.json({ error }, { status: 409 });
 }
 
-// Only a pending, confirmed row moves, so a repeat or a cancel is a no-op.
-async function startPaidOrder(supabase: ServiceClient, orderId: string) {
+// One guarded write confirms and starts together, so a failure leaves the order unconfirmed and a retry still starts it.
+async function confirmAndStart(
+  supabase: ServiceClient,
+  orderId: string,
+  confirmedAt: string | null,
+) {
   const { data, error } = await supabase
     .from("orders")
-    .update({ status: "preparing" })
+    .update({
+      payment_status: "confirmed",
+      status: "preparing",
+      paid_at: confirmedAt ?? new Date().toISOString(),
+    })
     .eq("id", orderId)
     .eq("status", "pending")
-    .eq("payment_status", "confirmed")
+    .neq("payment_status", "confirmed")
     .select("id");
   if (error) {
     console.error(
@@ -103,14 +111,26 @@ async function applyPaykitStatus(
   }
 
   const payment = { status: held.status, confirmedAt: held.confirmedAt };
-  const start = startsOnThisCallback(order, requiresArrival, payment.status);
+  if (startsOnThisCallback(order, requiresArrival, payment.status)) {
+    let orderNumber = order.order_number;
+    if (!orderNumber) {
+      const finalized = await finalizePaidOrder(
+        { id: order.id, boothId: order.booth_id },
+        { status: "claimed" },
+      );
+      if (!finalized.ok) return unavailable();
+      orderNumber = finalized.orderNumber;
+    }
+    if (!(await confirmAndStart(supabase, order.id, held.confirmedAt)))
+      return unavailable();
+    await notifyPrintkit(order.booth_id, orderNumber);
+    return NextResponse.json({ ok: true });
+  }
+
   if (order.order_number) {
     await writePaidMirror(supabase, order.id, payment);
-    if (payment.status === "confirmed") {
-      if (start && !(await startPaidOrder(supabase, order.id)))
-        return unavailable();
+    if (payment.status === "confirmed")
       await notifyPrintkit(order.booth_id, order.order_number);
-    }
     return NextResponse.json({ ok: true });
   }
 
@@ -119,8 +139,6 @@ async function applyPaykitStatus(
     payment,
   );
   if (!finalized.ok) return unavailable();
-  if (start && !(await startPaidOrder(supabase, order.id)))
-    return unavailable();
   return NextResponse.json({ ok: true });
 }
 

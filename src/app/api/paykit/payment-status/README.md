@@ -26,8 +26,9 @@ by PayKit, and a payment PayKit confirms by itself.
     `order_status_events` row, actor null), but only when this callback moves
     `payment_status` to confirmed and the booth does not use arrival
     confirmation. A repeat callback, a started or cancelled order, or an
-    order the vendor undid to pending never starts. A failed start returns
-    503 so PayKit retries. This callback is the only writer of `payment_status`;
+    order the vendor undid to pending never starts. The confirm and the
+    start are one guarded update (`pending`, not yet confirmed), so a failed
+    write returns 503 and the retry still starts the order. This callback is the only writer of `payment_status`;
     the vendor confirms and declines in PayKit.
   - `pending`: a `claimed` mirror goes back to `pending`.
   - A cancelled order, and an order that never took payment, are left alone

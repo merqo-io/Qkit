@@ -414,7 +414,11 @@ describe("POST /api/paykit/payment-status: applying the status", () => {
     expect(writePaidMirrorMock).not.toHaveBeenCalled();
   });
 
-  it("finalizes an unnumbered order paykit holds as confirmed, with paykit's confirmed_at", async () => {
+  it("finalizes an unnumbered order paykit holds as confirmed, with paykit's confirmed_at, when it is not started", async () => {
+    boothMaybeSingle.mockResolvedValue({
+      data: { vendor_id: "v1", requires_arrival_confirm: true },
+      error: null,
+    });
     paykitHolds("confirmed");
     const res = await callback("confirmed");
     expect(res.status).toBe(200);
@@ -428,12 +432,21 @@ describe("POST /api/paykit/payment-status: applying the status", () => {
     paykitHolds("confirmed");
     const res = await callback("confirmed");
     expect(res.status).toBe(200);
-    expect(updateMock).toHaveBeenCalledWith({ status: "preparing" });
+    expect(finalizePaidOrderMock).toHaveBeenCalledWith(
+      { id: ORDER_ID, boothId: BOOTH_ID },
+      { status: "claimed" },
+    );
+    expect(updateMock).toHaveBeenCalledWith({
+      payment_status: "confirmed",
+      status: "preparing",
+      paid_at: "2026-08-11T00:00:05Z",
+    });
     expect(updateFilters).toEqual([
       ["eq", "id", ORDER_ID],
       ["eq", "status", "pending"],
-      ["eq", "payment_status", "confirmed"],
+      ["neq", "payment_status", "confirmed"],
     ]);
+    expect(notifyPrintkitMock).toHaveBeenCalledWith(BOOTH_ID, "0007");
     expect(statusEventMock).toHaveBeenCalledWith({
       order_id: ORDER_ID,
       from_status: "pending",
@@ -477,7 +490,10 @@ describe("POST /api/paykit/payment-status: applying the status", () => {
     });
     paykitHolds("confirmed");
     await callback("confirmed");
-    expect(updateMock).toHaveBeenCalledWith({ status: "preparing" });
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "preparing" }),
+    );
+    expect(finalizePaidOrderMock).not.toHaveBeenCalled();
     expect(statusEventMock).toHaveBeenCalledTimes(1);
   });
 
@@ -494,12 +510,26 @@ describe("POST /api/paykit/payment-status: applying the status", () => {
     expect(statusEventMock).not.toHaveBeenCalled();
   });
 
-  it("503s so paykit retries when the start cannot be written", async () => {
+  it("503s when the start cannot be written, and the retry starts the order", async () => {
     updateResult.value = { error: { message: "boom" }, data: null };
+    paykitHolds("confirmed");
+    const failed = await callback("confirmed");
+    expect(failed.status).toBe(503);
+    expect(statusEventMock).not.toHaveBeenCalled();
+    expect(writePaidMirrorMock).not.toHaveBeenCalled();
+
+    updateResult.value = { error: null, data: [{ id: ORDER_ID }] };
+    const retried = await callback("confirmed");
+    expect(retried.status).toBe(200);
+    expect(statusEventMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("503s before confirming when the order cannot be numbered, so a retry still starts it", async () => {
+    finalizePaidOrderMock.mockResolvedValue({ ok: false });
     paykitHolds("confirmed");
     const res = await callback("confirmed");
     expect(res.status).toBe(503);
-    expect(statusEventMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
   });
 
   it("does not start an order on a claim", async () => {
