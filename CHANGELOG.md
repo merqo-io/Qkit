@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Removed
+
+- Legacy payment-proof readers: `proof-actions.ts`, the proof columns in the board order select, and the `payments` read in the Merqo metrics endpoint (revenue fields now return 0, as payment lives in paykit). Migration 0140 queues the remaining proof files for the nightly drain and clears the proof pointers; apply it by hand after merging.
+
 ### Added
 
 - Walk-up orders keyed in on the dashboard accept an optional discount code, applied and redeemed like an online order (migration 0139, apply after 0138). The summary shows subtotal, discount and total.
