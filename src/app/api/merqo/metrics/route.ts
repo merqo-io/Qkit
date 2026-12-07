@@ -25,50 +25,41 @@ export async function GET(request: Request) {
 
   const supabase = await createServiceClient();
 
-  // Five independent reads — issue them concurrently so endpoint latency is one
-  // round-trip, not the sum of five.
+  // Four independent reads — issue them concurrently so endpoint latency is one
+  // round-trip, not the sum of four.
   try {
-    const [vendors, booths, orders, payments, entitlements] = await Promise.all(
-      [
-        readAllRows((from, to) =>
-          supabase
-            .from("vendors")
-            .select("id, created_at")
-            .order("id")
-            .range(from, to),
-        ),
-        readAllRows((from, to) =>
-          supabase
-            .from("booths")
-            .select("id, vendor_id")
-            .order("id")
-            .range(from, to),
-        ),
-        readAllRows((from, to) =>
-          supabase
-            .from("orders")
-            .select("booth_id, status, total_cents, created_at")
-            .order("id")
-            .range(from, to),
-        ),
-        readAllRows((from, to) =>
-          supabase
-            .from("payments")
-            .select("amount_cents, created_at")
-            .order("id")
-            .range(from, to),
-        ),
-        readAllRows((from, to) =>
-          supabase
-            .from("vendor_entitlements")
-            .select(
-              "vendor_id, tier, founder, stats_window, event_pass_starts_at, event_pass_ends_at, valid_until",
-            )
-            .order("vendor_id")
-            .range(from, to),
-        ),
-      ],
-    );
+    const [vendors, booths, orders, entitlements] = await Promise.all([
+      readAllRows((from, to) =>
+        supabase
+          .from("vendors")
+          .select("id, created_at")
+          .order("id")
+          .range(from, to),
+      ),
+      readAllRows((from, to) =>
+        supabase
+          .from("booths")
+          .select("id, vendor_id")
+          .order("id")
+          .range(from, to),
+      ),
+      readAllRows((from, to) =>
+        supabase
+          .from("orders")
+          .select("booth_id, status, total_cents, created_at")
+          .order("id")
+          .range(from, to),
+      ),
+      readAllRows((from, to) =>
+        supabase
+          .from("vendor_entitlements")
+          .select(
+            "vendor_id, tier, founder, stats_window, event_pass_starts_at, event_pass_ends_at, valid_until",
+          )
+          .order("vendor_id")
+          .range(from, to),
+      ),
+    ]);
 
     const nowMs = Date.now();
     const tierByVendor = new Map(
@@ -89,10 +80,6 @@ export async function GET(request: Request) {
         booth_id: string;
         status: string;
         total_cents: number;
-        created_at: string;
-      }[],
-      payments: payments as {
-        amount_cents: number;
         created_at: string;
       }[],
     });

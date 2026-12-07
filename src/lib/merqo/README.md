@@ -36,7 +36,7 @@ notifyRef)`/`notifyCustomer(vendorId, notifyRef, message, button?)` (optional Te
   share one `merqoFetch` helper for the bearer-auth/timeout mechanics.
 - `entitlement-contract.ts`, `entitlementPayloadSchema`, the verbatim wire contract for merqo's entitlement push (kit, tier, founder, stats window, Event Pass window, expiry, `issued_at`).
 - `metrics.test.ts` — tests the metrics aggregation against synthetic
-  vendor/booth/order/payment fixtures.
+  vendor/booth/order fixtures.
 - `metrics.ts` — `computeMerqoMetrics`: QKit's own business metrics
   (revenue/GMV, active vendors, weekly order deltas, signups, plan mix,
   activation funnel) built on top of

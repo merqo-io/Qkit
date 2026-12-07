@@ -39,14 +39,10 @@ describe("computeMerqoMetrics", () => {
           created_at: iso(10),
         },
       ],
-      payments: [
-        { amount_cents: 900, created_at: iso(2) },
-        { amount_cents: 100, created_at: iso(45) },
-      ],
     });
 
-    expect(m.revenue_cents_30d).toBe(900);
-    expect(m.revenue_cents_all).toBe(1000);
+    expect(m.revenue_cents_30d).toBe(0);
+    expect(m.revenue_cents_all).toBe(0);
     expect(m.gmv_cents_30d).toBe(3000); // both paid within 30d, cancelled excluded
     expect(m.orders_7d).toBe(2); // both 1d orders (paid + cancelled) count as orders
     expect(m.orders_prev_7d).toBe(1); // the 10d order falls in the 7-14d prior window
@@ -76,7 +72,6 @@ describe("computeMerqoMetrics", () => {
           created_at: iso(1),
         },
       ],
-      payments: [],
     });
     expect(m.gmv_cents_30d).toBe(0);
     expect(m.orders_7d).toBe(1);

@@ -52,7 +52,6 @@ beforeEach(() => {
     total_cents: 100,
     created_at: new Date().toISOString(),
   }));
-  fixtures.payments = [];
 });
 
 it("rejects unauthorized callers before rate-limit or metrics database work", async () => {
