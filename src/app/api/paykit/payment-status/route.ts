@@ -60,16 +60,16 @@ async function confirmAndStart(
       "paykit payment-status callback: start failed",
       error.message,
     );
-    return false;
+    return "error";
   }
-  if (data && data.length > 0)
-    await recordOrderStatusEvent({
-      order_id: orderId,
-      from_status: "pending",
-      to_status: "preparing",
-      actor: null,
-    });
-  return true;
+  if (!data || data.length === 0) return "noop";
+  await recordOrderStatusEvent({
+    order_id: orderId,
+    from_status: "pending",
+    to_status: "preparing",
+    actor: null,
+  });
+  return "started";
 }
 
 // Starts only on the transition to confirmed, so a repeat or a vendor undo never restarts.
@@ -84,6 +84,28 @@ function startsOnThisCallback(
     order.status === "pending" &&
     !requiresArrival
   );
+}
+
+// Numbers the order as a claim first, so a failure before the guarded start leaves it unconfirmed.
+async function startPaidOrder(
+  supabase: ServiceClient,
+  order: CallbackOrder,
+  payment: { status: "claimed" | "confirmed"; confirmedAt: string | null },
+) {
+  let orderNumber = order.order_number;
+  if (!orderNumber) {
+    const finalized = await finalizePaidOrder(
+      { id: order.id, boothId: order.booth_id },
+      { status: "claimed" },
+    );
+    if (!finalized.ok) return unavailable();
+    orderNumber = finalized.orderNumber;
+  }
+  const result = await confirmAndStart(supabase, order.id, payment.confirmedAt);
+  if (result === "error") return unavailable();
+  if (result === "noop") await writePaidMirror(supabase, order.id, payment);
+  else await notifyPrintkit(order.booth_id, orderNumber);
+  return NextResponse.json({ ok: true });
 }
 
 // Applies the status paykit holds to one live, payment-taking order.
@@ -112,19 +134,7 @@ async function applyPaykitStatus(
 
   const payment = { status: held.status, confirmedAt: held.confirmedAt };
   if (startsOnThisCallback(order, requiresArrival, payment.status)) {
-    let orderNumber = order.order_number;
-    if (!orderNumber) {
-      const finalized = await finalizePaidOrder(
-        { id: order.id, boothId: order.booth_id },
-        { status: "claimed" },
-      );
-      if (!finalized.ok) return unavailable();
-      orderNumber = finalized.orderNumber;
-    }
-    if (!(await confirmAndStart(supabase, order.id, held.confirmedAt)))
-      return unavailable();
-    await notifyPrintkit(order.booth_id, orderNumber);
-    return NextResponse.json({ ok: true });
+    return startPaidOrder(supabase, order, payment);
   }
 
   if (order.order_number) {

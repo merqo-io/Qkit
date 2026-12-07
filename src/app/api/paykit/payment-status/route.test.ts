@@ -524,6 +524,20 @@ describe("POST /api/paykit/payment-status: applying the status", () => {
     expect(statusEventMock).toHaveBeenCalledTimes(1);
   });
 
+  it("writes the mirror and prints nothing when the guarded start matches no row", async () => {
+    updateResult.value = { error: null, data: [] };
+    paykitHolds("confirmed");
+    const res = await callback("confirmed");
+    expect(res.status).toBe(200);
+    expect(writePaidMirrorMock).toHaveBeenCalledWith(
+      expect.anything(),
+      ORDER_ID,
+      { status: "confirmed", confirmedAt: "2026-08-11T00:00:05Z" },
+    );
+    expect(notifyPrintkitMock).not.toHaveBeenCalled();
+    expect(statusEventMock).not.toHaveBeenCalled();
+  });
+
   it("503s before confirming when the order cannot be numbered, so a retry still starts it", async () => {
     finalizePaidOrderMock.mockResolvedValue({ ok: false });
     paykitHolds("confirmed");
