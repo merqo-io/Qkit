@@ -22,6 +22,14 @@ by PayKit, and a payment PayKit confirms by itself.
     (number, vendor alert, mirror, then print only when confirmed).
   - `claimed` or `confirmed` on a numbered order: `writePaidMirror`.
     `confirmed` sets `paid_at` and queues an eligible label.
+  - `confirmed` also starts a `pending` order (`preparing`, with an
+    `order_status_events` row, actor null), but only when this callback moves
+    `payment_status` to confirmed and the booth does not use arrival
+    confirmation. A repeat callback, a started or cancelled order, or an
+    order the vendor undid to pending never starts. The confirm and the
+    start are one guarded update (`pending`, not yet confirmed), so a failed
+    write returns 503 and the retry still starts the order. This callback is the only writer of `payment_status`;
+    the vendor confirms and declines in PayKit.
   - `pending`: a `claimed` mirror goes back to `pending`.
   - A cancelled order, and an order that never took payment, are left alone
     and logged.
@@ -35,7 +43,7 @@ by PayKit, and a payment PayKit confirms by itself.
     nothing.
 - `route.test.ts` — the gate (401, 429, 400, 404, 503), the read-back
   (PayKit unreachable, no transaction, vendor mismatch, amount mismatch, a
-  forged or stale body), each rule above, a repeated callback, and each
+  forged or stale body), each rule above, the start on a fresh confirm, no start on a repeat or in an arrival-confirmation booth, a failed start, and each
   `webhook_rejected` record.
 
 ## Connectivity

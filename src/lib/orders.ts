@@ -33,12 +33,10 @@ export const ADVANCE: Partial<
 };
 
 /**
- * A still-pending order with an outstanding payment claim gets the merged
- * "Mark paid & start" review action instead of separate confirm-payment and
- * advance buttons (order-card.tsx) — there's no real scenario where a
- * vendor confirms payment without also starting the order. Keyed on order
- * state, not source: a walk-up order left unpaid at creation needs the same
- * merge as a QR order. Pure.
+ * A still-pending order with an outstanding payment has no start button: the
+ * vendor reviews it in paykit (order-card-parts.tsx), whose callback starts it.
+ * Keyed on order state, not source: a walk-up order left unpaid at creation
+ * needs the same review as a QR order. Pure.
  */
 export function needsPaymentReview(
   status: OrderStatus,

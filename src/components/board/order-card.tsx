@@ -178,9 +178,6 @@ function OrderCardInner({
     pendingUndo,
     advanceStatus,
     undoAdvance,
-    confirmPayment,
-    confirmPaymentAndStart,
-    declinePayment,
     bump,
     restoreToReady,
     cancel,
@@ -277,9 +274,6 @@ function OrderCardInner({
         undoMs={undoMs}
         remainingAutoClearMs={remainingAutoClearMs}
         showDate={showDate}
-        onConfirmPayment={confirmPayment}
-        onConfirmPaymentAndStart={confirmPaymentAndStart}
-        onDeclinePayment={declinePayment}
         onAdvance={advanceStatus}
         onUndo={undoAdvance}
         onRestore={restoreToReady}

@@ -12,11 +12,7 @@ export const article: HelpArticle = {
     "Create account",
     "Live updates interrupted, reconnecting",
     "Says paid. Check the payment",
-    "View payment proof",
-    "Accept & start",
-    "Accept payment",
-    "Decline",
-    "Mark paid",
+    "Review payment",
     "Over plan limit",
     "This booth isn't taking orders right now",
     "This code expired. Please rescan.",
@@ -95,20 +91,20 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "Customers pay on a payment page run by PayKit, not inside QKit. When a customer marks an order as paid, its ticket on your board shows Says paid. Check the payment. Nothing marks the order as paid until you do.",
+      text: "Customers pay on a payment page run by PayKit, not inside QKit. When a customer marks an order as paid, its ticket on your board shows Says paid. Check the payment. Nothing marks the order as paid until you confirm it in PayKit.",
     },
     {
       type: "steps",
       items: [
-        "Open the order and tap View payment proof to see what the customer sent.",
+        "Tap Review payment on the ticket. It opens PayKit in a new tab.",
         "Check that the money landed in your account for the right amount.",
-        "Tap Accept & start to confirm the payment and start the order, or Decline to send it back to unpaid so the customer can try again. Once the order has been started, the same button reads Accept payment.",
-        "On a started order's ticket, the Mark paid button also confirms a claimed payment without opening the proof.",
+        "Confirm the payment in PayKit, which starts the order, or decline it to send it back to unpaid so the customer can try again.",
+        "Come back to the board. The ticket updates on its own.",
       ],
     },
     {
       type: "note",
-      text: "Starting, readying or handing over an order never confirms its payment. Only accepting the payment does.",
+      text: "Starting, readying or handing over an order never confirms its payment. Only confirming the payment in PayKit does.",
     },
     {
       type: "link",
