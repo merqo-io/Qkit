@@ -25,8 +25,8 @@ export async function GET(request: Request) {
 
   const supabase = await createServiceClient();
 
-  // Five independent reads — issue them concurrently so endpoint latency is one
-  // round-trip, not the sum of five.
+  // Four independent reads — issue them concurrently so endpoint latency is one
+  // round-trip, not the sum of four.
   try {
     const [vendors, booths, orders, entitlements] = await Promise.all([
       readAllRows((from, to) =>

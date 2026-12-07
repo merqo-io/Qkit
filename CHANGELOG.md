@@ -8,7 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
-- Legacy payment-proof readers: `proof-actions.ts`, the proof columns in the board order select, and the `payments` read in the Merqo metrics endpoint (revenue fields now return 0, as payment lives in paykit). Migration 0140 queues the remaining proof files for the nightly drain and clears the proof pointers; apply it by hand after merging.
+- Legacy payment-proof readers: `proof-actions.ts`, and the `payments` read in the Merqo metrics endpoint (revenue fields now return 0, as payment lives in paykit). Migration 0140 queues the remaining proof files for the nightly drain and clears the proof pointers; apply it by hand after merging. The proof columns stay in the board order select until the columns are dropped in phase B.
 
 ### Added
 
