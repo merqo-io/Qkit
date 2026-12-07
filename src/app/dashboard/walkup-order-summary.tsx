@@ -179,6 +179,7 @@ interface Props {
   onCustomerNameChange: (name: string) => void;
   expectsPayment: boolean;
   submitLabel: string;
+  boothName?: string;
   submitDisabled: boolean;
   onDecrement: (key: string) => void;
   onIncrement: (key: string) => void;
@@ -203,6 +204,7 @@ export function WalkupOrderSummary({
   onCustomerNameChange,
   expectsPayment,
   submitLabel,
+  boothName,
   submitDisabled,
   onDecrement,
   onIncrement,
@@ -271,7 +273,12 @@ export function WalkupOrderSummary({
         )}
       </div>
 
-      <div className="border-t border-border p-4">
+      <div className="space-y-2 border-t border-border p-4">
+        {boothName && (
+          <p className="text-center text-sm font-medium">
+            For <span className="font-semibold">{boothName}</span>
+          </p>
+        )}
         <Button
           type="button"
           size="lg"

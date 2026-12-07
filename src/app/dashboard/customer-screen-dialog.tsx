@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { ExternalLink, Tv } from "lucide-react";
 import { toast } from "sonner";
+import { defaultBoardBoothId } from "./board-derive";
+import { readLastBoardBooth, writeLastBoardBooth } from "./last-board-booth";
 import { writeTvOpened } from "@/lib/setup-checklist-storage";
 import { CopyButton } from "@merqo/ui";
 import {
@@ -21,7 +23,7 @@ import {
   TooltipTrigger,
 } from "@merqo/ui/primitives";
 
-type Booth = { id: string; name: string };
+type Booth = { id: string; name: string; walkup_default?: boolean };
 
 /** The public big-number queue screen for one booth. */
 export function customerScreenUrl(origin: string, boothId: string): string {
@@ -102,14 +104,17 @@ function ScreenOptions({ booth }: { booth: Booth }) {
  * display, in whatever browser the laptop runs, and a code to scan for a
  * device that is not attached to the computer at all.
  */
-export function CustomerScreenButton({
+export function CustomerScreenButton<T extends Booth>({
   booths,
   defaultBoothId,
+  boothIsActive = () => true,
   size = "default",
   iconOnly = false,
 }: {
-  booths: Booth[];
+  booths: T[];
   defaultBoothId?: string;
+  // Lets the All tab skip paused booths when it picks a booth to open on.
+  boothIsActive?: (b: T) => boolean;
   // "sm" matches a row of small buttons, as on a booth card.
   size?: "default" | "sm";
   // The TV icon alone, named by a hover tooltip, as on a booth card's row of
@@ -118,11 +123,25 @@ export function CustomerScreenButton({
 }) {
   const [open, setOpen] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
+  const [lastBooth, setLastBooth] = useState<string | null>(null);
   const booth =
-    booths.find((b) => b.id === (chosenId ?? defaultBoothId)) ?? booths[0];
+    booths.find((b) => b.id === chosenId) ??
+    booths.find(
+      (b) =>
+        b.id ===
+        defaultBoardBoothId(
+          booths,
+          defaultBoothId ?? "all",
+          boothIsActive,
+          lastBooth,
+        ),
+    ) ??
+    booths[0];
   const boothId = booth?.id;
   useEffect(() => {
-    if (open && boothId) writeTvOpened();
+    if (!open || !boothId) return;
+    writeTvOpened();
+    writeLastBoardBooth(boothId);
   }, [open, boothId]);
   if (booths.length === 0) return null;
 
@@ -135,7 +154,11 @@ export function CustomerScreenButton({
         iconOnly ? "rounded-lg" : "rounded-full",
         "pointer-coarse:h-11 pointer-coarse:min-w-11 max-sm:h-11 max-sm:min-w-11",
       )}
-      onClick={() => setOpen(true)}
+      onClick={() => {
+        setChosenId(null);
+        setLastBooth(readLastBoardBooth());
+        setOpen(true);
+      }}
       aria-label="Customer screen"
     >
       <Tv className="size-3.5" />

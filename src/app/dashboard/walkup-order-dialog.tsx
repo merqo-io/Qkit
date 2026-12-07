@@ -25,6 +25,7 @@ import { count, itemHasChoices, orderHasPricing } from "@/lib/utils";
 import { placeOrderSchema, type PlaceOrderInput } from "@/lib/schemas";
 import { getWalkupMenu } from "./walkup-menu-actions";
 import { setItemAvailability } from "./item-availability-actions";
+import { writeLastBoardBooth } from "./last-board-booth";
 import { placeWalkupOrder, type WalkupPayment } from "./walkup-actions";
 import { useWalkupDiscount } from "./use-walkup-discount";
 import { WalkupPayStep } from "./walkup-pay-step";
@@ -56,6 +57,13 @@ interface Props {
   // the permanent number, or null when the order was not placed.
   onPlacing?: () => void;
   onPlaced?: (boothId: string, orderNumber: string | null) => void;
+}
+
+// Named beside the Add order button only when there is a choice, so a wrong
+// default booth gets noticed before the order lands on it.
+function pickedBoothName(booths: Booth[], boothId: string) {
+  if (booths.length < 2) return undefined;
+  return booths.find((b) => b.id === boothId)?.name;
 }
 
 const permanentNumber = (_boothId: string, orderNumber: string) => orderNumber;
@@ -293,6 +301,7 @@ export function WalkupOrderDialog({
         return;
       }
       placedNumber = res.orderNumber;
+      writeLastBoardBooth(boothId);
       const shown = displayNumber(boothId, res.orderNumber);
       toast.success(`Order #${shown} added to the board`);
       if (res.payment && res.payment.amountCents > 0)
@@ -400,6 +409,7 @@ export function WalkupOrderDialog({
               onCustomerNameChange={setCustomerName}
               expectsPayment={expectsPayment}
               submitLabel={submitLabel}
+              boothName={pickedBoothName(booths, boothId)}
               submitDisabled={submitting || !hasItems}
               onDecrement={decrement}
               onIncrement={increment}
