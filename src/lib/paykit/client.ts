@@ -40,40 +40,19 @@ const vendorConfigFullResponseSchema = z.object({
   qr_image_url: z.string().nullable(),
 });
 
-/** `status` is where the payment stands in paykit. `payUrl` is the address of
- *  paykit's own pay page, non-null only when the checkout was created with a
- *  `returnUrl`. `createCheckout` always sets both; they are optional so a
- *  view built by hand, for a render, need not. */
-export type CheckoutView = (
-  | { type: "qr"; transactionId: string; payload: string }
-  | { type: "link"; transactionId: string; url: string; label: string }
-  | { type: "image"; transactionId: string; url: string }
-) & { status?: "pending" | "claimed" | "confirmed"; payUrl?: string | null };
+/** `payUrl` is paykit's own pay page, non-null only when the checkout was
+ *  created with a `returnUrl`. */
+export type CheckoutView = {
+  transactionId: string;
+  status: "pending" | "claimed" | "confirmed";
+  payUrl: string | null;
+};
 
-const checkoutCommon = {
+const checkoutResponseSchema = z.object({
   transaction_id: z.string(),
   status: z.enum(["pending", "claimed", "confirmed"]),
   pay_url: z.string().url().optional(),
-};
-
-const checkoutResponseSchema = z.discriminatedUnion("type", [
-  z.object({
-    ...checkoutCommon,
-    type: z.literal("qr"),
-    payload: z.string().min(1),
-  }),
-  z.object({
-    ...checkoutCommon,
-    type: z.literal("link"),
-    url: z.string().url(),
-    label: z.string(),
-  }),
-  z.object({
-    ...checkoutCommon,
-    type: z.literal("image"),
-    url: z.string().url(),
-  }),
-]);
+});
 
 export type TransactionStatus = {
   transactionId: string;
@@ -317,20 +296,14 @@ export async function createCheckout(args: {
     },
   );
   if (!result.ok) return result;
-  const d = result.data;
-  const common = {
-    transactionId: d.transaction_id,
-    status: d.status,
-    payUrl: d.pay_url ?? null,
+  return {
+    ok: true,
+    data: {
+      transactionId: result.data.transaction_id,
+      status: result.data.status,
+      payUrl: result.data.pay_url ?? null,
+    },
   };
-  if (d.type === "qr")
-    return { ok: true, data: { ...common, type: "qr", payload: d.payload } };
-  if (d.type === "link")
-    return {
-      ok: true,
-      data: { ...common, type: "link", url: d.url, label: d.label },
-    };
-  return { ok: true, data: { ...common, type: "image", url: d.url } };
 }
 
 function toTransactionStatus(
@@ -358,23 +331,6 @@ export async function unclaimCheckout(
     `/api/v1/checkout/${encodeURIComponent(transactionId)}/unclaim`,
     transactionStatusResponseSchema,
     { method: "POST" },
-  );
-  return result.ok
-    ? { ok: true, data: toTransactionStatus(result.data) }
-    : result;
-}
-
-/** Read-only status poll — not used by qkit's own polling today (the pay
- *  panel polls qkit's local `orders.payment_status` mirror instead, cheaper
- *  than round-tripping paykit every few seconds), but exposed for any future
- *  caller that needs the authoritative paykit-side status directly. */
-export async function getCheckoutStatus(
-  transactionId: string,
-): Promise<PaykitResult<TransactionStatus>> {
-  const result = await paykitRequest(
-    `/api/v1/checkout/${encodeURIComponent(transactionId)}`,
-    transactionStatusResponseSchema,
-    { method: "GET" },
   );
   return result.ok
     ? { ok: true, data: toTransactionStatus(result.data) }

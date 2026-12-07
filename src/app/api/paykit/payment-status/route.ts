@@ -18,11 +18,7 @@ import { recordOrderStatusEvent } from "@/lib/audit";
 
 type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
 
-// Only order_ref is read. paykit also sends transaction_id and status, and
-// both are ignored on purpose: the status applied below is the one paykit
-// answers with when asked, so a forged, replayed or out-of-order body can
-// never set a status paykit does not hold. The uuid check also keeps the
-// value safe to use as a filter.
+// Only order_ref is read; the status applied is what paykit answers with when asked.
 const bodySchema = z.object({ order_ref: uuidSchema });
 
 type CallbackOrder = {
@@ -42,8 +38,7 @@ function conflict(error: string) {
   return NextResponse.json({ error }, { status: 409 });
 }
 
-// A confirmed payment starts a pending order, the one write that does. Only a
-// pending, confirmed, uncancelled row moves, so a repeat or a cancel is a no-op.
+// Only a pending, confirmed row moves, so a repeat or a cancel is a no-op.
 async function startPaidOrder(supabase: ServiceClient, orderId: string) {
   const { data, error } = await supabase
     .from("orders")
@@ -57,7 +52,7 @@ async function startPaidOrder(supabase: ServiceClient, orderId: string) {
       "paykit payment-status callback: start failed",
       error.message,
     );
-    return;
+    return false;
   }
   if (data && data.length > 0)
     await recordOrderStatusEvent({
@@ -66,21 +61,29 @@ async function startPaidOrder(supabase: ServiceClient, orderId: string) {
       to_status: "preparing",
       actor: null,
     });
+  return true;
 }
 
-/**
- * Applies the status paykit holds to one live, payment-taking order.
- *  - claimed or confirmed, no number yet: finalizePaidOrder assigns the
- *    number, alerts the vendor, and writes the mirror. Only confirmed prints.
- *  - already numbered: write the mirror, then print only if confirmed.
- *  - confirmed: a pending order is started (see startPaidOrder).
- *  - pending: a claimed mirror goes back to pending, the same write the
- *    customer's own undo makes.
- */
+// Starts only on the transition to confirmed, so a repeat or a vendor undo never restarts.
+function startsOnThisCallback(
+  order: CallbackOrder,
+  requiresArrival: boolean,
+  status: string,
+) {
+  return (
+    status === "confirmed" &&
+    order.payment_status !== "confirmed" &&
+    order.status === "pending" &&
+    !requiresArrival
+  );
+}
+
+// Applies the status paykit holds to one live, payment-taking order.
 async function applyPaykitStatus(
   supabase: ServiceClient,
   order: CallbackOrder,
   held: CheckoutLookup,
+  requiresArrival: boolean,
 ) {
   if (held.status === "pending") {
     const { error } = await supabase
@@ -100,10 +103,12 @@ async function applyPaykitStatus(
   }
 
   const payment = { status: held.status, confirmedAt: held.confirmedAt };
+  const start = startsOnThisCallback(order, requiresArrival, payment.status);
   if (order.order_number) {
     await writePaidMirror(supabase, order.id, payment);
     if (payment.status === "confirmed") {
-      if (order.status === "pending") await startPaidOrder(supabase, order.id);
+      if (start && !(await startPaidOrder(supabase, order.id)))
+        return unavailable();
       await notifyPrintkit(order.booth_id, order.order_number);
     }
     return NextResponse.json({ ok: true });
@@ -114,9 +119,8 @@ async function applyPaykitStatus(
     payment,
   );
   if (!finalized.ok) return unavailable();
-  if (payment.status === "confirmed" && order.status === "pending") {
-    await startPaidOrder(supabase, order.id);
-  }
+  if (start && !(await startPaidOrder(supabase, order.id)))
+    return unavailable();
   return NextResponse.json({ ok: true });
 }
 
@@ -199,11 +203,10 @@ export async function POST(request: Request) {
   if (!order)
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
 
-  // No vendor is signed in here, so the vendor of record is the owner of the
-  // order's own booth.
+  // No vendor is signed in, so the vendor of record owns the order's booth.
   const { data: booth, error: boothError } = await supabase
     .from("booths")
-    .select("vendor_id")
+    .select("vendor_id, requires_arrival_confirm")
     .eq("id", order.booth_id)
     .maybeSingle();
   if (boothError) {
@@ -268,5 +271,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, ignored: "not_required" });
   }
 
-  return applyPaykitStatus(supabase, order, held.data);
+  return applyPaykitStatus(
+    supabase,
+    order,
+    held.data,
+    booth.requires_arrival_confirm === true,
+  );
 }

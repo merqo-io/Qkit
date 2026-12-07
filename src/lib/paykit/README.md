@@ -25,8 +25,7 @@ amountCents, orderRef, expiresAt, returnUrl?, title?})` (idempotent on `orderRef
   PayKit),
   `unclaimCheckout(id)` (customer "Tapped by mistake? Undo" — reverts `claimed` back to `pending`;
   idempotent on `pending`, and PayKit itself refuses to revert a `confirmed`
-  transaction, echoing that status back unchanged), `getCheckoutStatus(id)` (read-only poll,
-  not currently used by QKit's own polling — see its doc comment),
+  transaction, echoing that status back unchanged),
   `getCheckoutByOrderRef(orderRef)` (finds the transaction PayKit already
   holds for an order, without creating one, and the vendor that owns it; a 404 means PayKit has none),
   and `getBookingStatus(bookingId)` (read-only booking status — deposit/balance

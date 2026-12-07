@@ -3,7 +3,6 @@ import {
   getVendorConfig,
   createCheckout,
   unclaimCheckout,
-  getCheckoutStatus,
   getCheckoutByOrderRef,
   getBookingStatus,
 } from "./client";
@@ -255,7 +254,7 @@ describe("createCheckout", () => {
     expiresAt: "2026-10-14T01:45:00.000Z",
   };
 
-  it("maps a qr response", async () => {
+  it("maps the transaction and ignores the payment payload", async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, {
         type: "qr",
@@ -267,59 +266,7 @@ describe("createCheckout", () => {
     const res = await createCheckout(args);
     expect(res).toEqual({
       ok: true,
-      data: {
-        type: "qr",
-        transactionId: TX,
-        status: "pending",
-        payUrl: null,
-        payload: "0002",
-      },
-    });
-  });
-
-  it("maps a link response", async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse(200, {
-        type: "link",
-        transaction_id: TX,
-        status: "pending",
-        url: "https://pay.me/x",
-        label: "PayLah",
-      }),
-    );
-    const res = await createCheckout(args);
-    expect(res).toEqual({
-      ok: true,
-      data: {
-        type: "link",
-        transactionId: TX,
-        status: "pending",
-        payUrl: null,
-        url: "https://pay.me/x",
-        label: "PayLah",
-      },
-    });
-  });
-
-  it("maps an image response", async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse(200, {
-        type: "image",
-        transaction_id: TX,
-        status: "pending",
-        url: "https://img.example/qr.png",
-      }),
-    );
-    const res = await createCheckout(args);
-    expect(res).toEqual({
-      ok: true,
-      data: {
-        type: "image",
-        transactionId: TX,
-        status: "pending",
-        payUrl: null,
-        url: "https://img.example/qr.png",
-      },
+      data: { transactionId: TX, status: "pending", payUrl: null },
     });
   });
 
@@ -412,11 +359,9 @@ describe("createCheckout", () => {
     expect(res).toEqual({
       ok: true,
       data: {
-        type: "qr",
         transactionId: TX,
         status: "claimed",
         payUrl: "https://paykit.example/pay/tx?k=abc",
-        payload: "0002",
       },
     });
   });
@@ -463,7 +408,7 @@ describe("createCheckout", () => {
   });
 });
 
-describe("unclaimCheckout / getCheckoutStatus", () => {
+describe("unclaimCheckout", () => {
   const statusBody = {
     transaction_id: TX,
     status: "claimed",
@@ -505,14 +450,6 @@ describe("unclaimCheckout / getCheckoutStatus", () => {
       ok: true,
       data: expect.objectContaining({ status: "confirmed" }),
     });
-  });
-
-  it("getCheckoutStatus GETs the status route", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, statusBody));
-    await getCheckoutStatus(TX);
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toBe(`https://paykit.example/api/v1/checkout/${TX}`);
-    expect(init.method).toBe("GET");
   });
 
   it("surfaces a 404 as ok:false", async () => {
@@ -649,7 +586,7 @@ describe("path-segment encoding", () => {
     );
   });
 
-  it("encodes transactionId in unclaim/status routes", async () => {
+  it("encodes transactionId in the unclaim route", async () => {
     const statusBody = {
       transaction_id: TX,
       status: "claimed",
@@ -663,10 +600,6 @@ describe("path-segment encoding", () => {
     await unclaimCheckout(evilId);
     expect(String(fetchMock.mock.calls[0][0])).toBe(
       `https://paykit.example/api/v1/checkout/${encoded}/unclaim`,
-    );
-    await getCheckoutStatus(evilId);
-    expect(String(fetchMock.mock.calls[1][0])).toBe(
-      `https://paykit.example/api/v1/checkout/${encoded}`,
     );
   });
 
