@@ -5,22 +5,22 @@ Arrival-confirmed orders retain Start now until the vendor starts preparation. P
 ## Purpose
 
 The vendor's order ticket and what hangs off it: the status badge and the
-payment-proof viewer. Rendered by the live order board and by the
+read-only payment badge with its Review payment link to PayKit. Rendered by the live order board and by the
 completed-orders history.
 
 ## Contents
 
-- `order-card.dom.test.tsx` — RTL tests for `OrderCard`'s status/payment
+- `order-card.dom.test.tsx` — RTL tests for `OrderCard`'s status
   transitions, action-button wiring, the `displayNumber` override, the
-  walk-up origin badge, the batch-select checkbox, and the reconciled "Mark
-  paid & start" review action — the merged button (not two) for a pending
-  order with an outstanding payment claim, on both a QR and a walk-up order,
-  the plain Start-now button once payment is already settled, and that
-  tapping/undoing it calls `confirmPaymentAndStart`/`revertPaymentAndStart`.
+  walk-up origin badge, the batch-select checkbox, the read-only payment
+  badge (Paid, Payment claimed, Awaiting payment), the Review payment link
+  (PayKit's confirm URL with `kit`, `order_ref` and `return_to`; absent once
+  paid, not required or cancelled), no Start-now button on a pending order
+  with payment outstanding, and the plain Start-now button otherwise.
 - `order-card-parts.tsx` — the pieces `OrderCard` is assembled from, moved
   out of `order-card.tsx` unchanged: `TicketMenu` (the "more" menu),
   `TicketItems`, `TicketActions` (the action row and its Undo), the
-  proof review modal (`ProofReview`) and the `PendingUndo` type.
+  `PaymentReview` (payment badge plus Review payment link) and the `PendingUndo` type.
 - `order-card.tsx` — `OrderCard`, the vendor's order ticket, laid out for
   reading at a counter: the number (largest, last digit in the accent colour)
   and the customer's name, one line of always-visible options per item (the
@@ -28,7 +28,7 @@ completed-orders history.
   single `AttentionLine` chosen by `ticketAttention` in place of stacked
   badges (including "Label not printed yet" once a print has sat queued over
   2 minutes, ahead of printkit's 30 minute failure timeout), and one next-step button (`TicketActions`). Bump and cancel sit in
-  a `TicketMenu` dropdown; "Preparing" and "Paid" go unstated. `showDate`
+  a `TicketMenu` dropdown; "Preparing" goes unstated. `showDate`
   switches on the history view: date and time, per-line prices and the
   total, none of which the live board shows. The notes below predate this
   layout and describe behaviour that is unchanged (undo, payment review,
@@ -60,21 +60,15 @@ selected, onToggleSelect })`. Item options start expanded, not collapsed behind
   clock (`orderAgeTone`, ticks every 30s) moved to the footer beside the
   arrival timestamp (`formatTime` from `@merqo/ui`, bare time — or `<Timestamp variant="datetime">`, date+time,
   when `showDate` is set, for the completed-orders history list where every
-  card isn't from today), expandable item options, and the advance/cancel/
-  confirm-payment action buttons wired to the `@/app/dashboard/order-*-actions` files. A
-  still-`pending` order with an outstanding payment claim (`payment_status`
+  card isn't from today), expandable item options, and the advance/cancel
+  action buttons wired to the `@/app/dashboard/order-*-actions` files. A
+  still-`pending` order with payment outstanding (`payment_status`
   not `confirmed`/`not_required` — keyed on order state via `needsPaymentReview`
-  in `@/lib/orders`, not `order.source`, so an unpaid walk-up order gets it
-  too) collapses the separate confirm-payment and Start-now buttons into one
-  "Mark paid & start" tap (`confirmPaymentAndStart`) — there's no real
-  scenario where a vendor confirms payment without also starting the order.
-  Its undo (within the same `undoMs` window as every other advance) calls the
-  dedicated `revertPaymentAndStart`; both undo actions preserve confirmed
-  payments. The card's `pendingUndo` state carries an `action:
-"advance" | "paymentAndStart"` tag so its one undo button dispatches to
-  whichever action made the original change.
-  Pickup never confirms payment. Completed unpaid orders retain an explicit
-  Paykit-backed settlement action and proof review; cancelled orders do not.
+  in `@/lib/orders`, not `order.source`) has no Start-now button: the vendor
+  taps Review payment, confirms in PayKit, and PayKit's status callback
+  starts the order. The card's `pendingUndo` state carries the status to
+  revert to and the payment status to preserve.
+  Pickup never confirms payment. Completed unpaid orders keep their Review payment link; cancelled orders do not.
   Advancing (Mark Ready/Mark Picked Up) fires instantly — no confirm gate on
   a tapped-dozens-of-times-a-shift button — backed instead by an `undoMs`
   (default `DEFAULT_UNDO_MS`, 4s; vendor-configurable via
@@ -114,7 +108,7 @@ selected, onToggleSelect })`. Item options start expanded, not collapsed behind
   (amber wash) > unpaid (blue border on a plain card, open orders only, hidden
   when `showUnpaidBorder` is false; board_settings.show_unpaid_border). The
   says-paid wash is never toggleable and keeps a filled primary attention
-  line; its "Mark paid" buttons use the deep-amber `status-payment-claimed`
+  line; its Review payment button uses the deep-amber `status-payment-claimed`
   token. The footer's elapsed
   "Nm" label and the aging tone come from `useNow`, which is `null` until
   mount, so the card SSRs with no label and a "fresh" tone and fills both in on
@@ -131,13 +125,10 @@ selected, onToggleSelect })`. Item options start expanded, not collapsed behind
   mode is on) renders a `Checkbox` (`selected`, `onToggleSelect(order.id)`)
   next to the name/number block — selection state and the bulk `advanceOrder`
   call itself live on `RealtimeOrderBoard`, not here. A non-cancelled order
-  with `payment_status === "claimed"` also shows a dashed "View payment
-  proof" button (`ProofReview`, local to `order-card-parts.tsx`) that opens a
-  modal holding `PaymentProofViewer` (`./payment-proof-viewer.tsx`,
-  `next/dynamic`), so the ticket never grows. The modal has Accept (confirm
-  payment, and start the order when it is still pending) and Decline
-  (`declinePaymentClaim`: the claim goes back to unpaid so the customer can
-  pay again). A live ticket's status badge sits bottom-right of its bottom
+  shows its payment badge (Paid, Payment claimed or Awaiting payment) and, while unpaid or
+  claimed, a Review payment link that opens PayKit's confirm screen in a new
+  tab with `return_to` set to this board. Confirming and declining happen in
+  PayKit only. A live ticket's status badge sits bottom-right of its bottom
   strip, opposite the waiting time; "Preparing" goes unsaid.
 - `use-order-card-actions.ts` — `useOrderCardActions`: the card's status, payment, cancel and undo actions with their toasts; an action that never reaches the server (offline) toasts with a Retry (ignored while a retry runs) and leaves the status as it was; other thrown errors get a plain toast.
 - `use-undo-window.ts` — the timed undo window after a status change.
@@ -154,39 +145,12 @@ selected, onToggleSelect })`. Item options start expanded, not collapsed behind
   `config` prop; same rendered markup as before.
   `awaitingArrival` relabels pending "Not here yet" (same colours) for a
   booth that waits for the customer's "I'm here" tap.
-- `payment-proof-viewer.dom.test.tsx` — RTL tests for `PaymentProofViewer`:
-  the photo, no hint when PayKit reports none, the amount-match and
-  could-not-confirm hints, both duplicate warnings (a numbered order, with
-  its day when it is from an earlier day, or "another payment"), "No payment
-  screenshot on file", a failing action, and
-  that one order's photo is never shown under another. `getOrderPaymentProof`
-  is mocked.
-- `payment-proof-viewer.tsx` — `PaymentProofViewer({ orderId,
-expectedAmountCents })`: `"use client"`, dynamically imported
-  (`order-card-parts.tsx`'s `ProofReview`) so it loads only for a card
-  the vendor opens. On mount it makes one call, `getOrderPaymentProof`
-  (`@/app/dashboard/payment-evidence-actions`), which answers from PayKit, or
-  from QKit's own bucket for an order claimed before screenshots moved.
-  Renders nothing until it answers, then the photo plus a duplicate warning
-  ("This photo was already used for order #N", where N is the number on that
-  order's board card, plus "on 1 Oct" when the order is from an earlier day;
-  or "for another payment" when PayKit names one this board cannot), or "No
-  payment screenshot on file"
-  when there is none. The amount hint ("Amount matches $X.XX. Verify payment
-  in your payment app." or "Couldn't confirm the amount, check manually") is
-  PayKit's reading: PayKit reads the photo on its server just after the
-  claim. When PayKit has no reading (the photo could not be read, or an
-  order from before the move) no amount hint is shown. Nothing in QKit reads
-  the photo: there is no OCR, no worker and no Tesseract here any more. Both
-  hints only inform the vendor's own check and never confirm a payment.
 
 `order-card-parts.tsx` builds the ticket menu from the shared `DropdownMenu*` primitives in `@merqo/ui/primitives`; the menu is capped to the available height and scrolls.
 
 ## Parent
 
 [components](../README.md)
-
-`order-card-parts.tsx` shows "View payment proof" for every claimed, non-cancelled order. It no longer looks at `order.payment_proof_path`: PayKit holds the screenshot, so the order row cannot say whether one exists and the viewer finds out when opened.
 
 `order-card.dom.test.tsx` also asserts that the ticket actions (`Mark Ready`, `Mark Picked Up`) are real named buttons and that no button on the card lacks an accessible name.
 

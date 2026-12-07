@@ -5,24 +5,19 @@ import userEvent from "@testing-library/user-event";
 import { WalkupOrderDialog } from "./walkup-order-dialog";
 import { toast } from "sonner";
 
-const {
-  getWalkupMenu,
-  placeWalkupOrder,
-  checkWalkupDiscountCode,
-  confirmOrderPayment,
-} = vi.hoisted(() => ({
-  getWalkupMenu: vi.fn(),
-  placeWalkupOrder: vi.fn(),
-  checkWalkupDiscountCode: vi.fn(),
-  confirmOrderPayment: vi.fn(),
-}));
+const { getWalkupMenu, placeWalkupOrder, checkWalkupDiscountCode } = vi.hoisted(
+  () => ({
+    getWalkupMenu: vi.fn(),
+    placeWalkupOrder: vi.fn(),
+    checkWalkupDiscountCode: vi.fn(),
+  }),
+);
 
 vi.mock("./walkup-menu-actions", () => ({ getWalkupMenu }));
 vi.mock("./walkup-actions", () => ({
   placeWalkupOrder,
   checkWalkupDiscountCode,
 }));
-vi.mock("./order-payment-actions", () => ({ confirmOrderPayment }));
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
 }));
@@ -51,7 +46,6 @@ beforeEach(() => {
     accessToken: "tok",
     payment: null,
   });
-  confirmOrderPayment.mockResolvedValue({ success: true });
 });
 
 const PAID_MENU = {
@@ -76,7 +70,7 @@ const UNPAID_ORDER = {
   payment: {
     orderId: "order-1",
     amountCents: 350,
-    checkout: { type: "qr", transactionId: "tx-1", payload: "PAYNOW-PAYLOAD" },
+    transactionId: "tx-1",
   },
 };
 
@@ -94,7 +88,7 @@ async function placeUnpaidOrder(onOpenChange = vi.fn()) {
   );
   await user.click(await screen.findByRole("button", { name: "Add" }));
   await user.click(screen.getByRole("button", { name: /add order · 1 item/i }));
-  await screen.findByRole("button", { name: "Payment received" });
+  await screen.findByRole("button", { name: "Done" });
   return { user, onOpenChange };
 }
 
@@ -235,7 +229,7 @@ describe("WalkupOrderDialog", () => {
     );
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(
-      screen.queryByRole("button", { name: "Payment received" }),
+      screen.queryByRole("button", { name: "Done" }),
     ).not.toBeInTheDocument();
   });
 
@@ -274,7 +268,7 @@ describe("WalkupOrderDialog", () => {
     expect(screen.queryByText(/payment/i)).not.toBeInTheDocument();
   });
 
-  it("shows the amount and the payment QR once an unpaid order is placed", async () => {
+  it("shows the amount and a link to paykit's counter view once an unpaid order is placed", async () => {
     const { onOpenChange } = await placeUnpaidOrder();
 
     expect(placeWalkupOrder.mock.calls[0][2]).toBe(false);
@@ -282,56 +276,29 @@ describe("WalkupOrderDialog", () => {
       screen.getByRole("heading", { name: "Collect payment for order #0009" }),
     ).toBeInTheDocument();
     expect(screen.getByText("S$3.50")).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /open payment screen/i });
+    expect(new URL(link.getAttribute("href") ?? "").pathname).toBe(
+      "/dashboard/counter/tx-1",
+    );
     expect(
-      screen.getByText(/amount is already filled in/i),
-    ).toBeInTheDocument();
+      new URL(link.getAttribute("href") ?? "").searchParams.get("return_to"),
+    ).toBeTruthy();
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it("confirms the payment and closes on Payment received", async () => {
+  it("closes on Done", async () => {
     const { user, onOpenChange } = await placeUnpaidOrder();
 
-    await user.click(screen.getByRole("button", { name: "Payment received" }));
-
-    await waitFor(() =>
-      expect(confirmOrderPayment).toHaveBeenCalledWith("order-1"),
-    );
-    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(toast.success).toHaveBeenCalledWith("Order #0009 paid");
-  });
-
-  it("stays on the payment step when the confirm fails", async () => {
-    confirmOrderPayment.mockResolvedValue({
-      success: false,
-      error: "Failed to confirm payment",
-    });
-    const { user, onOpenChange } = await placeUnpaidOrder();
-
-    await user.click(screen.getByRole("button", { name: "Payment received" }));
-
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Failed to confirm payment"),
-    );
-    expect(onOpenChange).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("button", { name: "Payment received" }),
-    ).toBeEnabled();
-  });
-
-  it("closes without confirming on Collect later", async () => {
-    const { user, onOpenChange } = await placeUnpaidOrder();
-
-    await user.click(screen.getByRole("button", { name: "Collect later" }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    expect(confirmOrderPayment).not.toHaveBeenCalled();
   });
 
-  it("still lets staff confirm when the payment QR could not load", async () => {
+  it("points staff at the ticket when paykit could not be reached", async () => {
     getWalkupMenu.mockResolvedValue(PAID_MENU);
     placeWalkupOrder.mockResolvedValue({
       ...UNPAID_ORDER,
-      payment: { ...UNPAID_ORDER.payment, checkout: null },
+      payment: { ...UNPAID_ORDER.payment, transactionId: null },
     });
     const user = userEvent.setup();
     render(
@@ -348,11 +315,11 @@ describe("WalkupOrderDialog", () => {
     );
 
     expect(
-      await screen.findByText(/payment qr could not load/i),
+      await screen.findByText(/payment screen could not load/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Payment received" }),
-    ).toBeEnabled();
+      screen.queryByRole("link", { name: /open payment screen/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("names the order by the number on its ticket", async () => {
@@ -384,11 +351,6 @@ describe("WalkupOrderDialog", () => {
     ).toBeInTheDocument();
     expect(displayNumber).toHaveBeenCalledWith("b1", "0847");
     expect(toast.success).toHaveBeenCalledWith("Order #003 added to the board");
-
-    await user.click(screen.getByRole("button", { name: "Payment received" }));
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Order #003 paid"),
-    );
   });
 
   describe("at an event booth", () => {
@@ -456,7 +418,7 @@ describe("WalkupOrderDialog", () => {
       expect(await screen.findByText("1 left")).toBeInTheDocument();
     });
 
-    it("returns to order entry after Payment received", async () => {
+    it("returns to order entry on Done", async () => {
       getWalkupMenu.mockResolvedValue(PAID_MENU);
       placeWalkupOrder.mockResolvedValue(UNPAID_ORDER);
       const user = userEvent.setup();
@@ -473,44 +435,11 @@ describe("WalkupOrderDialog", () => {
       await user.click(
         screen.getByRole("button", { name: /add order · 1 item/i }),
       );
-      await user.click(
-        await screen.findByRole("button", { name: "Payment received" }),
-      );
+      await user.click(await screen.findByRole("button", { name: "Done" }));
 
       expect(
         await screen.findByRole("heading", { name: "New walk-up order" }),
       ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: /add items to order/i }),
-      ).toBeDisabled();
-      expect(onOpenChange).not.toHaveBeenCalled();
-    });
-
-    it("returns to order entry on Collect later", async () => {
-      getWalkupMenu.mockResolvedValue(PAID_MENU);
-      placeWalkupOrder.mockResolvedValue(UNPAID_ORDER);
-      const user = userEvent.setup();
-      const onOpenChange = vi.fn();
-      render(
-        <WalkupOrderDialog
-          open={true}
-          onOpenChange={onOpenChange}
-          booths={EVENT_BOOTHS}
-          initialBoothId="b1"
-        />,
-      );
-      await user.click(await screen.findByRole("button", { name: "Add" }));
-      await user.click(
-        screen.getByRole("button", { name: /add order · 1 item/i }),
-      );
-      await user.click(
-        await screen.findByRole("button", { name: "Collect later" }),
-      );
-
-      expect(
-        await screen.findByRole("heading", { name: "New walk-up order" }),
-      ).toBeInTheDocument();
-      expect(confirmOrderPayment).not.toHaveBeenCalled();
       expect(onOpenChange).not.toHaveBeenCalled();
     });
   });

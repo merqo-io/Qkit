@@ -126,26 +126,6 @@ const bookingStatusResponseSchema = z.object({
   balance_confirmed: z.boolean(),
 });
 
-/** What paykit holds as evidence for a transaction. Both signals are hints
- *  for a person: `duplicateOf` names another transaction of the same vendor
- *  that carries the same screenshot, and `amountMatch` is null when paykit
- *  did not check the amount. */
-export type CheckoutEvidence = {
-  proofUrl: string | null;
-  duplicateOf: { orderRef: string; kitSlug: string } | null;
-  amountMatch: boolean | null;
-};
-
-const checkoutEvidenceResponseSchema = z.object({
-  proof_url: z.string().url().nullable(),
-  signals: z.object({
-    duplicate_of: z
-      .object({ order_ref: z.string(), kit_slug: z.string() })
-      .nullable(),
-    amount_match: z.boolean().nullable(),
-  }),
-});
-
 const errorBodySchema = z.object({ error: z.string() });
 
 /**
@@ -384,20 +364,6 @@ export async function unclaimCheckout(
     : result;
 }
 
-/** Vendor "Confirm payment" tap. Idempotent on paykit's side. */
-export async function confirmCheckout(
-  transactionId: string,
-): Promise<PaykitResult<TransactionStatus>> {
-  const result = await paykitRequest(
-    `/api/v1/checkout/${encodeURIComponent(transactionId)}/confirm`,
-    transactionStatusResponseSchema,
-    { method: "POST" },
-  );
-  return result.ok
-    ? { ok: true, data: toTransactionStatus(result.data) }
-    : result;
-}
-
 /** Read-only status poll — not used by qkit's own polling today (the pay
  *  panel polls qkit's local `orders.payment_status` mirror instead, cheaper
  *  than round-tripping paykit every few seconds), but exposed for any future
@@ -439,30 +405,4 @@ export async function getCheckoutByOrderRef(
         },
       }
     : result;
-}
-
-/** Read the evidence paykit holds for a transaction: a link to the payment
- *  screenshot that expires after 300 seconds, and paykit's signals about it.
- *  The caller must already have established that the signed-in vendor owns
- *  the order this transaction belongs to; paykit trusts the calling kit. */
-export async function getCheckoutEvidence(
-  transactionId: string,
-): Promise<PaykitResult<CheckoutEvidence>> {
-  const result = await paykitRequest(
-    `/api/v1/checkout/${encodeURIComponent(transactionId)}/evidence`,
-    checkoutEvidenceResponseSchema,
-    { method: "GET" },
-  );
-  if (!result.ok) return result;
-  const duplicate = result.data.signals.duplicate_of;
-  return {
-    ok: true,
-    data: {
-      proofUrl: result.data.proof_url,
-      duplicateOf: duplicate
-        ? { orderRef: duplicate.order_ref, kitSlug: duplicate.kit_slug }
-        : null,
-      amountMatch: result.data.signals.amount_match,
-    },
-  };
 }

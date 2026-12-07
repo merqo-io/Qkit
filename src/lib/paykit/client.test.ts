@@ -3,10 +3,8 @@ import {
   getVendorConfig,
   createCheckout,
   unclaimCheckout,
-  confirmCheckout,
   getCheckoutStatus,
   getCheckoutByOrderRef,
-  getCheckoutEvidence,
   getBookingStatus,
 } from "./client";
 import { paymentDeadline } from "@/lib/orders";
@@ -465,7 +463,7 @@ describe("createCheckout", () => {
   });
 });
 
-describe("unclaimCheckout / confirmCheckout / getCheckoutStatus", () => {
+describe("unclaimCheckout / getCheckoutStatus", () => {
   const statusBody = {
     transaction_id: TX,
     status: "claimed",
@@ -509,18 +507,6 @@ describe("unclaimCheckout / confirmCheckout / getCheckoutStatus", () => {
     });
   });
 
-  it("confirmCheckout posts to the confirm route", async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse(200, { ...statusBody, status: "confirmed" }),
-    );
-    await confirmCheckout(TX);
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toBe(
-      `https://paykit.example/api/v1/checkout/${TX}/confirm`,
-    );
-    expect(init.method).toBe("POST");
-  });
-
   it("getCheckoutStatus GETs the status route", async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, statusBody));
     await getCheckoutStatus(TX);
@@ -531,7 +517,7 @@ describe("unclaimCheckout / confirmCheckout / getCheckoutStatus", () => {
 
   it("surfaces a 404 as ok:false", async () => {
     fetchMock.mockResolvedValue(jsonResponse(404, { error: "Not found" }));
-    const res = await confirmCheckout(TX);
+    const res = await unclaimCheckout(TX);
     expect(res).toEqual({ ok: false, status: 404, error: "Not found" });
   });
 });
@@ -663,7 +649,7 @@ describe("path-segment encoding", () => {
     );
   });
 
-  it("encodes transactionId in unclaim/confirm/status routes", async () => {
+  it("encodes transactionId in unclaim/status routes", async () => {
     const statusBody = {
       transaction_id: TX,
       status: "claimed",
@@ -678,12 +664,8 @@ describe("path-segment encoding", () => {
     expect(String(fetchMock.mock.calls[0][0])).toBe(
       `https://paykit.example/api/v1/checkout/${encoded}/unclaim`,
     );
-    await confirmCheckout(evilId);
-    expect(String(fetchMock.mock.calls[1][0])).toBe(
-      `https://paykit.example/api/v1/checkout/${encoded}/confirm`,
-    );
     await getCheckoutStatus(evilId);
-    expect(String(fetchMock.mock.calls[2][0])).toBe(
+    expect(String(fetchMock.mock.calls[1][0])).toBe(
       `https://paykit.example/api/v1/checkout/${encoded}`,
     );
   });
@@ -704,73 +686,6 @@ describe("path-segment encoding", () => {
     await getBookingStatus(evilId);
     expect(String(fetchMock.mock.calls[0][0])).toBe(
       `https://paykit.example/api/v1/bookings/${encoded}`,
-    );
-  });
-});
-
-describe("getCheckoutEvidence", () => {
-  it("maps the evidence response to camelCase", async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse(200, {
-        proof_url: "https://storage.example/signed?token=abc",
-        signals: {
-          duplicate_of: { order_ref: "order-2", kit_slug: "qkit" },
-          amount_match: true,
-        },
-      }),
-    );
-    const res = await getCheckoutEvidence(TX);
-    expect(res).toEqual({
-      ok: true,
-      data: {
-        proofUrl: "https://storage.example/signed?token=abc",
-        duplicateOf: { orderRef: "order-2", kitSlug: "qkit" },
-        amountMatch: true,
-      },
-    });
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toBe(
-      `https://paykit.example/api/v1/checkout/${TX}/evidence`,
-    );
-    expect(init.method).toBe("GET");
-  });
-
-  it("maps an answer with no screenshot and no signals", async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse(200, {
-        proof_url: null,
-        signals: { duplicate_of: null, amount_match: null },
-      }),
-    );
-    expect(await getCheckoutEvidence(TX)).toEqual({
-      ok: true,
-      data: { proofUrl: null, duplicateOf: null, amountMatch: null },
-    });
-  });
-
-  it("rejects a body that is missing the signals", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { proof_url: null }));
-    expect(await getCheckoutEvidence(TX)).toEqual({
-      ok: false,
-      status: 200,
-      error: "PayKit returned an unexpected response",
-    });
-  });
-
-  it("surfaces a 404 as ok:false", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(404, { error: "Not found" }));
-    expect(await getCheckoutEvidence(TX)).toEqual({
-      ok: false,
-      status: 404,
-      error: "Not found",
-    });
-  });
-
-  it("encodes the transaction id", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(404, { error: "Not found" }));
-    await getCheckoutEvidence("abc/../secret?x=1#frag");
-    expect(String(fetchMock.mock.calls[0][0])).toBe(
-      `https://paykit.example/api/v1/checkout/${encodeURIComponent("abc/../secret?x=1#frag")}/evidence`,
     );
   });
 });

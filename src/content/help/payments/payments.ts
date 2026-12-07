@@ -5,30 +5,27 @@ export const article: HelpArticle = {
   category: "payments",
   title: "Payments",
   summary:
-    "Handle payment claims, confirm that you were paid and settle walk-up orders.",
+    "See which orders are paid, review a payment in PayKit and settle walk-up orders.",
   reviewed: "2026-12-05",
   uiLabels: [
     "Take payment",
     "Set up payments in PayKit",
-    "View payment proof",
-    "Accept & start",
-    "Accept payment",
-    "Decline",
+    "Review payment",
+    "Payment claimed",
+    "Awaiting payment",
     "Says paid. Check the payment",
-    "Mark paid",
-    "Mark paid & start",
     "Not paid yet",
     "Payment sent. The stall is checking it.",
     "Tapped by mistake? Undo",
     "Payment confirmed",
-    "Payment received",
-    "Collect later",
+    "Open payment screen",
+    "Done",
     "PayKit booking ID",
   ],
   covers: [
     "src/components/board/order-card-parts.tsx",
     "src/components/board/order-card.tsx",
-    "src/app/dashboard/order-payment-actions.ts",
+    "src/app/api/paykit/payment-status/route.ts",
     "src/app/dashboard/booths/payment-section.tsx",
     "src/app/dashboard/booths/booking-status-section.tsx",
     "src/app/dashboard/walkup-pay-step.tsx",
@@ -40,7 +37,7 @@ export const article: HelpArticle = {
   body: [
     {
       type: "paragraph",
-      text: "QKit does not process payments itself. Your payment details and the customer's payment page belong to PayKit, a sibling merqo app. This guide covers what you set up in QKit, what customers see, and what you tap on the board.",
+      text: "QKit does not process payments itself. Your payment details and the customer's payment page belong to PayKit, a sibling merqo app. This guide covers what you set up in QKit, what customers see, and what the board shows. You confirm and decline payments in PayKit, not in QKit.",
     },
 
     { type: "heading", level: 2, text: "Set up payment for a booth" },
@@ -77,50 +74,46 @@ export const article: HelpArticle = {
       text: "If an unpaid order is cancelled or expires, the customer sees a message telling them not to pay for it.",
     },
 
-    { type: "heading", level: 2, text: "Confirm payment on the board" },
+    { type: "heading", level: 2, text: "Review payment from the board" },
     {
       type: "paragraph",
-      text: "A ticket that needs a look shows one line on it, such as Says paid. Check the payment. Which button you get depends on the order's stage.",
+      text: "Each ticket shows a payment badge: Paid, Payment claimed or Awaiting payment. The badge is read-only. You confirm or decline a payment in PayKit, and QKit updates on its own.",
     },
     {
       type: "bullets",
       items: [
-        "New order, customer says they paid: the ticket shows both View payment proof and Mark paid & start. Tap View payment proof, check it against your bank or PayKit, then tap Accept & start. That confirms the payment and starts the order in one tap. Decline sends the claim back to unpaid, and the customer can pay again. If you have already checked the money yourself, Mark paid & start does the same without opening the proof.",
-        "New order, no claim yet: only Mark paid & start shows. It confirms payment and starts the order in one tap.",
-        "Order already started, customer says they paid: Mark paid. Opening the proof there reads Accept payment instead of Accept & start.",
-        "Order already started, still unpaid: Mark paid. The ticket shows Not paid yet until you do. Use it when the customer paid you in person.",
+        "Payment claimed or Awaiting payment: tap Review payment on the ticket. It opens PayKit in a new tab, where you check the payment and confirm or decline it. Then come back to the board.",
+        "When you confirm in PayKit, a new order starts by itself and moves to Preparing. An order that has already started stays where it is and the badge changes to Paid.",
+        "When you decline in PayKit, the order goes back to unpaid and the customer can pay again.",
+        "A cancelled order stays cancelled, whatever PayKit says.",
       ],
-    },
-    {
-      type: "tip",
-      text: "Mark paid & start and Accept & start can be undone for a few seconds, like Mark Ready. How long is set by Undo window in Settings.",
     },
 
     { type: "heading", level: 2, text: "Payment is separate from pickup" },
     {
       type: "paragraph",
-      text: "Marking an order Ready or Picked Up never marks it paid. Only the payment buttons above do that. This keeps your records honest when a customer collects before paying.",
+      text: "Marking an order Ready or Picked Up never marks it paid. Only PayKit does that. This keeps your records honest when a customer collects before paying.",
     },
     {
       type: "bullets",
       items: [
-        "A Picked Up order that is still unpaid keeps its Mark paid button, so you can settle it later.",
+        "A Picked Up order that is still unpaid keeps its Review payment link, so you can settle it later.",
         "A cancelled order never asks for payment.",
-        "If PayKit cannot be reached, pickup still works and the order stays unpaid. Try the confirm button again when it is back.",
+        "If PayKit cannot be reached, pickup still works and the order stays unpaid.",
       ],
     },
 
     { type: "heading", level: 2, text: "Walk-up orders" },
     {
       type: "paragraph",
-      text: "When you key in an order for someone at the counter and the booth takes payment, the order dialog ends on a payment step. It shows the amount to pay and a QR to scan, or a link for the customer to open.",
+      text: "When you key in an order for someone at the counter and the booth takes payment, the order dialog ends on a payment step. It shows the amount to pay and an Open payment screen link to PayKit's counter page, where the customer pays and you confirm.",
     },
     {
       type: "bullets",
       items: [
-        "Tap Payment received once you have seen the payment arrive.",
-        "Tap Collect later to skip it. The ticket stays unpaid and keeps its own Mark paid.",
-        "If the QR cannot load, take payment another way, then tap Payment received.",
+        "Confirm the payment in PayKit. The ticket updates here once you do.",
+        "Tap Done to close the step. The ticket stays unpaid until PayKit confirms and keeps its own Review payment link.",
+        "If the payment screen cannot load, use Review payment on the ticket instead.",
       ],
     },
 

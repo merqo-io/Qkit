@@ -109,7 +109,7 @@ export function BoardDisplaySection({
         <ul aria-label="Colour key" className="space-y-2 border-t pt-3">
           <KeyRow swatchClassName="ticket-paid-claimed">
             Blue background: the customer says they paid. Check your payment
-            app, then tap Mark paid on the order.
+            app, then tap Review payment on the order.
           </KeyRow>
           <KeyRow swatchClassName="ticket-unpaid">
             Blue border: not paid yet (only when Highlight unpaid orders is on).

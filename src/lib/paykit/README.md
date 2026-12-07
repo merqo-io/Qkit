@@ -25,8 +25,7 @@ amountCents, orderRef, expiresAt, returnUrl?, title?})` (idempotent on `orderRef
   PayKit),
   `unclaimCheckout(id)` (customer "Tapped by mistake? Undo" — reverts `claimed` back to `pending`;
   idempotent on `pending`, and PayKit itself refuses to revert a `confirmed`
-  transaction, echoing that status back unchanged), `confirmCheckout(id)`
-  (vendor "Confirm payment"), `getCheckoutStatus(id)` (read-only poll,
+  transaction, echoing that status back unchanged), `getCheckoutStatus(id)` (read-only poll,
   not currently used by QKit's own polling — see its doc comment),
   `getCheckoutByOrderRef(orderRef)` (finds the transaction PayKit already
   holds for an order, without creating one, and the vendor that owns it; a 404 means PayKit has none),
@@ -56,6 +55,12 @@ amountCents, orderRef, expiresAt, returnUrl?, title?})` (idempotent on `orderRef
 - `setup-url.ts` — `paykitSetupUrl(returnTo, base?)`: PayKit's `/dashboard/config`
   with `return_to` set through `searchParams` (so it is encoded). Shared by the
   Go live card's server render and the booth form's Payment section.
+- `review-url.ts` — `paykitConfirmUrl(orderId, returnTo)` (PayKit's confirm
+  screen for an order, keyed on `kit=qkit` and `order_ref`) and
+  `paykitCounterUrl(transactionId, returnTo)` (the walk-up counter page).
+- `review-url.test.ts` — both URLs, with and without `return_to`.
+- `use-return-to.ts` — `useReturnTo()`: the current page address for
+  `return_to`, null on the server render.
 - `setup-url.test.ts` — base, encoding and query-string safety.
 - `payment-setup.test.ts` — each state, the three causes of `none`, that no
   identifier is carried, and `setupKind`.
@@ -87,7 +92,7 @@ calls `getBookingStatus`,
 prefilling `BookingStatusSection`), `src/app/order/[boothId]/
 [orderNumber]/page.tsx` and `payment-actions.ts`
 (`createCheckout` on the pay page; `transactionIdForOrder` then `unclaimCheckout` in the actions, customer side), and
-`src/app/dashboard/order-payment-actions.ts` (`confirmOrderPayment` and `confirmPaymentAndStart`, through `transactionIdForOrder`, vendor side).
+`src/app/dashboard/walkup-actions.ts` (`createCheckout` for the walk-up counter link).
 `PAYKIT_KIT_SECRET` / `NEXT_PUBLIC_PAYKIT_URL` are the two env vars this
 module reads — see `.env.example` for what they must equal on PayKit's side.
 
@@ -95,8 +100,8 @@ module reads — see `.env.example` for what they must equal on PayKit's side.
 
 [lib](../README.md)
 
-## Payment screenshots
+## Payment review
 
 The customer's screenshot and "I've paid" tap happen on PayKit's hosted pay page, not through this client: there is no `claimCheckout`. `createCheckout` with `returnUrl` is how a customer reaches it; PayKit checks `returnUrl` against the origin registered for QKit (`kit_api_keys.return_origin`) and answers 400 when it is not on it.
 
-`getCheckoutEvidence(id)` reads `GET /api/v1/checkout/{id}/evidence`: `proofUrl` (signed by PayKit, valid 300 seconds), `duplicateOf` (`{ orderRef, kitSlug }` of another transaction of the same vendor carrying the same file) and `amountMatch` (`null` when PayKit did not check). PayKit trusts the calling kit, so the caller must first establish that the signed-in vendor owns the order; `getOrderPaymentProof` in `src/app/dashboard/payment-evidence-actions.ts` is the only caller.
+The vendor confirms, declines and reviews proof in PayKit only. QKit sends them there with `review-url.ts` and learns the outcome from the status callback at `src/app/api/paykit/payment-status`.

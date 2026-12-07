@@ -192,7 +192,7 @@ describe("placeWalkupOrder", () => {
     });
     expect(res).toMatchObject({
       success: true,
-      payment: { orderId: "order-1", amountCents: 550, checkout },
+      payment: { orderId: "order-1", amountCents: 550, transactionId: "tx-1" },
     });
   });
 
@@ -209,7 +209,7 @@ describe("placeWalkupOrder", () => {
 
     expect(res).toMatchObject({
       success: true,
-      payment: { orderId: "order-1", amountCents: 550, checkout: null },
+      payment: { orderId: "order-1", amountCents: 550, transactionId: null },
     });
   });
 

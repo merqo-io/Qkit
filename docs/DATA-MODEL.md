@@ -85,10 +85,8 @@ calls to paykit's `/api/v1/*` HTTP API (`src/lib/paykit/client.ts`):
 vendor PayNow/pointer config now saves to paykit's vendor-scoped
 `vendor_payment_config` (`dashboard/booths/actions.ts`'s `saveBooth`, still
 surfaced through the unchanged `PaymentSection` UI), and the customer
-checkout render + claim + vendor confirm (`order/[boothId]/[orderNumber]/
-page.tsx`+`payment-actions.ts`, `dashboard/order-payment-actions.ts`'s
-`confirmOrderPayment`) call paykit's `createCheckout`/`claimCheckout`/
-`confirmCheckout`. `src/lib/payments/` (the local EMVCo QR builder +
+checkout render + claim (`order/[boothId]/[orderNumber]/
+page.tsx`+`payment-actions.ts`) call paykit's `createCheckout`/`claimCheckout`; the vendor confirms in paykit and its status callback writes `payment_status`. `src/lib/payments/` (the local EMVCo QR builder +
 render-adapter) is deleted — nothing reads/writes the full `booths.payment`
 config shape anymore. Two things deliberately were **not** changed, per this
 cutover's own scope:
@@ -101,8 +99,7 @@ cutover's own scope:
   instead without a further migration.
 - `orders.payment_status` stays qkit's local mirror, written after a
   successful paykit call, not replaced — the rest of the order-lifecycle
-  logic that depends on it (cancel-blocking and explicit payment confirmation in
-  `confirmOrderPayment`, the realtime board) is unaffected by this cutover.
+  logic that depends on it (cancel-blocking, the paykit status callback, the realtime board) is unaffected by this cutover.
 
 **Fulfillment/payment separation (2026-10-09):** the August cutover retained
 local auto-confirmation on pickup. The audit supersedes that behavior:

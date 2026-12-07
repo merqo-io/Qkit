@@ -304,10 +304,9 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   from `created_at` so every call for one order agrees; sent to PayKit as a
   checkout's `expires_at`; null for an unreadable date),
   `needsPaymentReview(status, paymentStatus)` (pure: whether a
-  still-`pending` order with an outstanding payment claim needs
-  `OrderCard`'s merged "Mark paid & start" review action instead of separate
-  confirm-payment/advance buttons — keyed on order state, not `order.source`,
-  so a walk-up order gets it too), `splitTrailingDigit(orderNumber)` (pure
+  still-`pending` order with an outstanding payment has no Start-now button
+  because the vendor reviews it in PayKit — keyed on order state, not
+  `order.source`, so a walk-up order gets it too), `splitTrailingDigit(orderNumber)` (pure
   string split into `{lead, last}` so a vendor's physical pickup-shelf-slot
   system, keyed off an order's last digit, can have that digit visually
   emphasized wherever the number is shown — `OrderCard`, the TV/queue

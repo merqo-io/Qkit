@@ -22,7 +22,10 @@ const {
 } = vi.hoisted(() => {
   const updateFilters: unknown[][] = [];
   const updateResult = {
-    value: { error: null as { message: string } | null },
+    value: {
+      error: null as { message: string } | null,
+      data: [{ id: "x" }] as { id: string }[] | null,
+    },
   };
   const updateMock = vi.fn((..._patch: unknown[]) => {
     const node = {
@@ -34,6 +37,7 @@ const {
         updateFilters.push(["neq", ...args]);
         return node;
       },
+      select: () => node,
       then: (resolve: (value: unknown) => unknown) =>
         Promise.resolve(updateResult.value).then(resolve),
     };
@@ -79,10 +83,13 @@ vi.mock("@/lib/supabase/server", () => ({
       },
     }),
 }));
-const { recordOpsEventMock, recordOrderIncidentMock } = vi.hoisted(() => ({
-  recordOpsEventMock: vi.fn(),
-  recordOrderIncidentMock: vi.fn(),
-}));
+const { recordOpsEventMock, recordOrderIncidentMock, statusEventMock } =
+  vi.hoisted(() => ({
+    recordOpsEventMock: vi.fn(),
+    recordOrderIncidentMock: vi.fn(),
+    statusEventMock: vi.fn(),
+  }));
+vi.mock("@/lib/audit", () => ({ recordOrderStatusEvent: statusEventMock }));
 vi.mock("@/lib/ops-events", () => ({
   recordOpsEvent: recordOpsEventMock,
   recordOrderIncident: recordOrderIncidentMock,
@@ -168,7 +175,8 @@ beforeEach(() => {
   readEqMock.mockReset();
   updateMock.mockClear();
   updateFilters.length = 0;
-  updateResult.value = { error: null };
+  updateResult.value = { error: null, data: [{ id: ORDER_ID }] };
+  statusEventMock.mockReset().mockResolvedValue(undefined);
   getCheckoutByOrderRefMock.mockReset();
   paykitHolds("claimed");
   finalizePaidOrderMock
@@ -416,6 +424,46 @@ describe("POST /api/paykit/payment-status: applying the status", () => {
     );
   });
 
+  it("starts a pending order once paykit holds confirmed", async () => {
+    paykitHolds("confirmed");
+    const res = await callback("confirmed");
+    expect(res.status).toBe(200);
+    expect(updateMock).toHaveBeenCalledWith({ status: "preparing" });
+    expect(updateFilters).toEqual([
+      ["eq", "id", ORDER_ID],
+      ["eq", "status", "pending"],
+      ["eq", "payment_status", "confirmed"],
+    ]);
+    expect(statusEventMock).toHaveBeenCalledWith({
+      order_id: ORDER_ID,
+      from_status: "pending",
+      to_status: "preparing",
+      actor: null,
+    });
+  });
+
+  it("a repeated confirmed callback starts nothing and logs no second transition", async () => {
+    orderMaybeSingle.mockResolvedValue({
+      data: order({
+        status: "preparing",
+        order_number: "0007",
+        payment_status: "confirmed",
+      }),
+      error: null,
+    });
+    updateResult.value = { error: null, data: [] };
+    paykitHolds("confirmed");
+    const res = await callback("confirmed");
+    expect(res.status).toBe(200);
+    expect(statusEventMock).not.toHaveBeenCalled();
+  });
+
+  it("does not start an order on a claim", async () => {
+    await callback("claimed");
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(statusEventMock).not.toHaveBeenCalled();
+  });
+
   it("503s when the order cannot be finalized", async () => {
     finalizePaidOrderMock.mockResolvedValue({ ok: false });
     const res = await callback("claimed");
@@ -470,7 +518,7 @@ describe("POST /api/paykit/payment-status: applying the status", () => {
 
   it("503s when the return to pending fails to write", async () => {
     paykitHolds("pending");
-    updateResult.value = { error: { message: "boom" } };
+    updateResult.value = { error: { message: "boom" }, data: null };
     const res = await callback("pending");
     expect(res.status).toBe(503);
   });

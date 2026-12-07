@@ -15,20 +15,12 @@ import type { BoardOrder } from "@/lib/types";
 // content is the server action's job (covered in order-actions.test.ts).
 const {
   advanceOrder,
-  confirmOrderPayment,
-  confirmPaymentAndStart,
-  declinePaymentClaim,
-  revertPaymentAndStart,
   cancelOrder,
   bumpOrder,
   revertOrderAdvance,
   restoreAutoCompleted,
 } = vi.hoisted(() => ({
   advanceOrder: vi.fn(),
-  confirmOrderPayment: vi.fn(),
-  confirmPaymentAndStart: vi.fn(),
-  declinePaymentClaim: vi.fn(),
-  revertPaymentAndStart: vi.fn(),
   cancelOrder: vi.fn(),
   bumpOrder: vi.fn(),
   revertOrderAdvance: vi.fn(),
@@ -40,36 +32,12 @@ vi.mock("@/app/dashboard/order-advance-actions", () => ({
   revertOrderAdvance,
   restoreAutoCompleted,
 }));
-vi.mock("@/app/dashboard/order-payment-actions", () => ({
-  confirmOrderPayment,
-  confirmPaymentAndStart,
-  declinePaymentClaim,
-  revertPaymentAndStart,
-}));
 vi.mock("@/app/dashboard/order-cancel-actions", () => ({
   cancelOrder,
   bumpOrder,
 }));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
-
-// PaymentProofViewer is dynamically imported (next/dynamic, see order-card.tsx)
-// — its own rendering of the photo, the duplicate warning and the amount hint
-// is covered by payment-proof-viewer.dom.test.tsx. Here we only assert
-// the wiring: the trigger's visibility rules and the props it's given.
-vi.mock("./payment-proof-viewer", () => ({
-  PaymentProofViewer: ({
-    orderId,
-    expectedAmountCents,
-  }: {
-    orderId: string;
-    expectedAmountCents: number;
-  }) => (
-    <div data-testid="proof-viewer">
-      {orderId}:{expectedAmountCents}
-    </div>
-  ),
-}));
 
 function makeOrder(overrides: Partial<BoardOrder> = {}): BoardOrder {
   return {
@@ -106,22 +74,11 @@ beforeEach(() => {
   vi.mocked(toast.error).mockReset();
   vi.mocked(toast.success).mockReset();
   advanceOrder.mockReset();
-  confirmOrderPayment.mockReset();
-  confirmPaymentAndStart.mockReset();
-  declinePaymentClaim.mockReset().mockResolvedValue({ success: true });
-  revertPaymentAndStart.mockReset();
   cancelOrder.mockReset();
   bumpOrder.mockReset();
   revertOrderAdvance.mockReset();
   restoreAutoCompleted.mockReset();
   advanceOrder.mockResolvedValue({ success: true, status: "ready" });
-  confirmOrderPayment.mockResolvedValue({ success: true });
-  confirmPaymentAndStart.mockResolvedValue({
-    success: true,
-    status: "preparing",
-    prevPaymentStatus: "claimed",
-  });
-  revertPaymentAndStart.mockResolvedValue({ success: true, status: "pending" });
   cancelOrder.mockResolvedValue({ success: true });
   bumpOrder.mockResolvedValue({ success: true });
   revertOrderAdvance.mockResolvedValue({ success: true, status: "preparing" });
@@ -712,137 +669,6 @@ describe("OrderCard — batch select", () => {
 });
 
 describe("OrderCard payment", () => {
-  it.each(["pending", "claimed"] as const)(
-    "keeps a completed %s payment settleable without displaying Paid",
-    async (paymentStatus) => {
-      const user = userEvent.setup();
-      render(
-        <OrderCard
-          order={makeOrder({
-            status: "completed",
-            payment_status: paymentStatus,
-          })}
-        />,
-        { wrapper: TooltipProvider },
-      );
-      expect(screen.queryByText(/^Paid$/i)).not.toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: /mark paid/i }));
-      expect(confirmOrderPayment).toHaveBeenCalledWith("o1");
-      await waitFor(() =>
-        expect(
-          screen.queryByRole("button", { name: /mark paid/i }),
-        ).not.toBeInTheDocument(),
-      );
-    },
-  );
-
-  it("pickup and its undo preserve a real confirmation made during the undo window", async () => {
-    const user = userEvent.setup();
-    advanceOrder.mockResolvedValue({ success: true, status: "completed" });
-    revertOrderAdvance.mockResolvedValue({ success: true, status: "ready" });
-    render(
-      <OrderCard
-        order={makeOrder({ status: "ready", payment_status: "claimed" })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    await user.click(screen.getByRole("button", { name: "Mark Picked Up" }));
-    await screen.findByRole("button", { name: /undo/i });
-    expect(screen.queryByText(/^Paid$/i)).not.toBeInTheDocument();
-    expect(confirmOrderPayment).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: /mark paid/i }));
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: /mark paid/i }),
-      ).not.toBeInTheDocument(),
-    );
-    expect(confirmOrderPayment).toHaveBeenCalledWith("o1");
-    await user.click(screen.getByRole("button", { name: /undo/i }));
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Mark Picked Up" }),
-      ).toBeInTheDocument(),
-    );
-    expect(
-      screen.queryByRole("button", {
-        name: /mark paid/i,
-      }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Says paid. Check the payment"),
-    ).not.toBeInTheDocument();
-    expect(confirmOrderPayment).toHaveBeenCalledTimes(1);
-    expect(revertOrderAdvance).toHaveBeenCalledWith(
-      "o1",
-      "ready",
-      "completed",
-      "claimed",
-    );
-  });
-
-  it("a failed PayKit confirmation leaves a completed order unpaid and retryable", async () => {
-    const user = userEvent.setup();
-    confirmOrderPayment.mockResolvedValue({
-      success: false,
-      error: "Failed to confirm payment",
-    });
-    render(
-      <OrderCard
-        order={makeOrder({ status: "completed", payment_status: "claimed" })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    await user.click(screen.getByRole("button", { name: /mark paid/i }));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Failed to confirm payment"),
-    );
-    expect(screen.queryByText(/^Paid$/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /mark paid/i })).toBeEnabled();
-  });
-
-  it("shows a Mark paid button for a claimed order", () => {
-    render(
-      <OrderCard
-        order={makeOrder({
-          payment_status: "claimed",
-          created_at: new Date().toISOString(),
-        })}
-      />,
-      {
-        wrapper: TooltipProvider,
-      },
-    );
-    expect(
-      screen.getByRole("button", { name: /mark paid/i }),
-    ).toBeInTheDocument();
-  });
-
-  it("confirms payment via the action", async () => {
-    const user = userEvent.setup();
-    render(
-      <OrderCard
-        order={makeOrder({
-          payment_status: "claimed",
-          created_at: new Date().toISOString(),
-        })}
-      />,
-      {
-        wrapper: TooltipProvider,
-      },
-    );
-    await user.click(screen.getByRole("button", { name: /mark paid/i }));
-    expect(confirmOrderPayment).toHaveBeenCalledWith("o1");
-  });
-
-  it("says nothing about payment once it is confirmed", () => {
-    render(<OrderCard order={makeOrder({ payment_status: "confirmed" })} />, {
-      wrapper: TooltipProvider,
-    });
-    // Paid is the state where there is nothing left to do, so the ticket
-    // stays quiet rather than spending a badge on it.
-    expect(screen.queryByText(/paid/i)).not.toBeInTheDocument();
-  });
-
   it("flags a payment that has not been made yet", () => {
     render(
       <OrderCard
@@ -871,30 +697,6 @@ describe("OrderCard payment", () => {
     expect(screen.queryByText("Label did not print")).not.toBeInTheDocument();
     expect(
       screen.queryByText("A later order is already out"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("prints what is owed on the payment button", () => {
-    render(
-      <OrderCard
-        order={makeOrder({ status: "preparing", payment_status: "claimed" })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    expect(
-      screen.getByRole("button", {
-        name: /mark paid.*S\$7\.00/i,
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it("shows no payment UI when payment is not required", () => {
-    render(
-      <OrderCard order={makeOrder({ payment_status: "not_required" })} />,
-      { wrapper: TooltipProvider },
-    );
-    expect(
-      screen.queryByRole("button", { name: /mark paid/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -984,26 +786,34 @@ describe("OrderCard payment", () => {
   });
 });
 
-describe("OrderCard — reconciled payment+start", () => {
-  it("shows one merged button, not two, for a pending order awaiting payment confirm", () => {
+describe("OrderCard payment review", () => {
+  const link = () => screen.getByRole("link", { name: /review payment/i });
+
+  it("links a pending order awaiting payment to paykit's confirm screen, with the board as the way back", () => {
     render(
       <OrderCard
-        order={makeOrder({ status: "pending", payment_status: "claimed" })}
+        order={makeOrder({
+          id: "order-1",
+          status: "pending",
+          payment_status: "claimed",
+        })}
       />,
       { wrapper: TooltipProvider },
     );
+    const url = new URL(link().getAttribute("href") ?? "");
+    expect(url.pathname).toBe("/dashboard/confirm");
+    expect(url.searchParams.get("kit")).toBe("qkit");
+    expect(url.searchParams.get("order_ref")).toBe("order-1");
+    expect(url.searchParams.get("return_to")).toBe(window.location.href);
     expect(
-      screen.getByRole("button", { name: /mark paid.*start/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^mark paid(?! &)/i }),
+      screen.queryByRole("button", { name: /mark paid|accept|decline/i }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /start now/i }),
     ).not.toBeInTheDocument();
   });
 
-  it("shows the merged button for an unpaid walk-up order too", () => {
+  it("links an unpaid walk-up order too", () => {
     render(
       <OrderCard
         order={makeOrder({
@@ -1014,9 +824,71 @@ describe("OrderCard — reconciled payment+start", () => {
       />,
       { wrapper: TooltipProvider },
     );
+    expect(link()).toBeInTheDocument();
+  });
+
+  it.each(["pending", "claimed"] as const)(
+    "keeps a completed %s payment reviewable",
+    (paymentStatus) => {
+      render(
+        <OrderCard
+          order={makeOrder({
+            status: "completed",
+            payment_status: paymentStatus,
+          })}
+        />,
+        { wrapper: TooltipProvider },
+      );
+      expect(link()).toBeInTheDocument();
+    },
+  );
+
+  it("prints what is owed on the link", () => {
+    render(
+      <OrderCard
+        order={makeOrder({ status: "preparing", payment_status: "claimed" })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    expect(link()).toHaveTextContent(/S\$7\.00/);
+  });
+
+  it.each(["confirmed", "not_required"] as const)(
+    "shows no link once payment is %s",
+    (paymentStatus) => {
+      render(
+        <OrderCard order={makeOrder({ payment_status: paymentStatus })} />,
+        {
+          wrapper: TooltipProvider,
+        },
+      );
+      expect(
+        screen.queryByRole("link", { name: /review payment/i }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ["confirmed", "Paid"],
+    ["claimed", "Payment claimed"],
+    ["pending", "Awaiting payment"],
+  ] as const)("badges a %s payment as %s", (paymentStatus, label) => {
+    render(<OrderCard order={makeOrder({ payment_status: paymentStatus })} />, {
+      wrapper: TooltipProvider,
+    });
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  it("shows no link on a cancelled order", () => {
+    render(
+      <OrderCard
+        order={makeOrder({ status: "cancelled", payment_status: "claimed" })}
+      />,
+      { wrapper: TooltipProvider },
+    );
     expect(
-      screen.getByRole("button", { name: /mark paid.*start/i }),
-    ).toBeInTheDocument();
+      screen.queryByRole("link", { name: /review payment/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("lets the vendor start an arrived non-payment order", async () => {
@@ -1035,7 +907,7 @@ describe("OrderCard — reconciled payment+start", () => {
     expect(advanceOrder).toHaveBeenCalledWith("o1", "confirmed");
   });
 
-  it("shows the plain Start now button, not the merged one, once payment is already settled", () => {
+  it("shows the plain Start now button once no payment is needed", () => {
     render(
       <OrderCard
         order={makeOrder({ status: "pending", payment_status: "not_required" })}
@@ -1045,72 +917,6 @@ describe("OrderCard — reconciled payment+start", () => {
     expect(
       screen.getByRole("button", { name: /start now/i }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /mark paid.*start/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("tapping the merged button calls confirmPaymentAndStart and shows an undo option", async () => {
-    const user = userEvent.setup();
-    confirmPaymentAndStart.mockResolvedValueOnce({
-      success: true,
-      status: "preparing",
-      prevPaymentStatus: "claimed",
-    });
-    render(
-      <OrderCard
-        order={makeOrder({
-          id: "order-1",
-          status: "pending",
-          payment_status: "claimed",
-        })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    await user.click(screen.getByRole("button", { name: /mark paid.*start/i }));
-    expect(confirmPaymentAndStart).toHaveBeenCalledWith("order-1");
-    expect(
-      await screen.findByRole("button", { name: /undo/i }),
-    ).toBeInTheDocument();
-  });
-
-  it("undoes the merged action's status back to pending, but leaves payment confirmed", async () => {
-    // paykit's own confirm already happened for real and can't be undone
-    // (see revertPaymentAndStart's own doc comment) — undo only un-starts
-    // the order, so it lands back on the plain "Start now" button, not the
-    // merged one (payment no longer needs review).
-    const user = userEvent.setup();
-    confirmPaymentAndStart.mockResolvedValueOnce({
-      success: true,
-      status: "preparing",
-      prevPaymentStatus: "claimed",
-    });
-    render(
-      <OrderCard
-        order={makeOrder({
-          id: "order-1",
-          status: "pending",
-          payment_status: "claimed",
-        })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-
-    await user.click(screen.getByRole("button", { name: /mark paid.*start/i }));
-    await user.click(await screen.findByRole("button", { name: /undo/i }));
-
-    expect(revertPaymentAndStart).toHaveBeenCalledWith("order-1", "claimed");
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /^start now$/i }),
-      ).toBeInTheDocument(),
-    );
-    expect(
-      screen.queryByRole("button", { name: /mark paid.*start/i }),
-    ).not.toBeInTheDocument();
-    expect(toast.success).toHaveBeenCalledWith(
-      "Payment stays confirmed. Refund via PayKit if needed.",
-    );
   });
 });
 
@@ -1155,162 +961,6 @@ describe("OrderCard print status", () => {
       expect(screen.queryByText(/did not print/i)).not.toBeInTheDocument();
     },
   );
-});
-
-describe("OrderCard — payment proof review", () => {
-  it("shows a View payment proof trigger for a claimed order with an uploaded proof photo", () => {
-    render(
-      <OrderCard
-        order={makeOrder({
-          payment_status: "claimed",
-          payment_proof_path: "vendor-1/order-1.png",
-        })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    expect(
-      screen.getByRole("button", { name: /view payment proof/i }),
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId("proof-viewer")).not.toBeInTheDocument();
-  });
-
-  it("shows the trigger for a claimed order with no proof path of its own (PayKit holds the photo)", () => {
-    render(
-      <OrderCard
-        order={makeOrder({
-          payment_status: "claimed",
-          payment_proof_path: null,
-        })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    expect(
-      screen.getByRole("button", { name: /view payment proof/i }),
-    ).toBeInTheDocument();
-  });
-
-  it.each(["pending", "not_required"] as const)(
-    "shows no trigger while payment is %s",
-    (payment_status) => {
-      render(<OrderCard order={makeOrder({ payment_status })} />, {
-        wrapper: TooltipProvider,
-      });
-      expect(
-        screen.queryByRole("button", { name: /view payment proof/i }),
-      ).not.toBeInTheDocument();
-    },
-  );
-
-  it("shows no trigger on a cancelled order, even a claimed one", () => {
-    render(
-      <OrderCard
-        order={makeOrder({ status: "cancelled", payment_status: "claimed" })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    expect(
-      screen.queryByRole("button", { name: /view payment proof/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("shows no trigger once payment is confirmed, even with a proof photo on file", () => {
-    render(
-      <OrderCard
-        order={makeOrder({
-          payment_status: "confirmed",
-          payment_proof_path: "vendor-1/order-1.png",
-        })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    expect(
-      screen.queryByRole("button", { name: /view payment proof/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("shows the trigger for the merged mark-paid-and-start review too (a still-pending claimed order)", () => {
-    render(
-      <OrderCard
-        order={makeOrder({
-          status: "pending",
-          payment_status: "claimed",
-          payment_proof_path: "vendor-1/order-1.png",
-        })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    expect(
-      screen.getByRole("button", { name: /view payment proof/i }),
-    ).toBeInTheDocument();
-  });
-
-  async function openProof(order: BoardOrder) {
-    const user = userEvent.setup();
-    render(<OrderCard order={order} />, { wrapper: TooltipProvider });
-    await user.click(
-      screen.getByRole("button", { name: /view payment proof/i }),
-    );
-    return user;
-  }
-
-  it("opens a modal with PaymentProofViewer for the order id and total, not on the ticket", async () => {
-    await openProof(
-      makeOrder({
-        id: "order-9",
-        payment_status: "claimed",
-        total_cents: 550,
-      }),
-    );
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toContainElement(screen.getByTestId("proof-viewer"));
-    expect(screen.getByTestId("proof-viewer")).toHaveTextContent("order-9:550");
-  });
-
-  it("accepts the claim from the modal and closes it", async () => {
-    const user = await openProof(
-      makeOrder({ payment_status: "claimed", status: "preparing" }),
-    );
-    await user.click(
-      await screen.findByRole("button", { name: /accept payment/i }),
-    );
-    await waitFor(() => expect(confirmOrderPayment).toHaveBeenCalledWith("o1"));
-    expect(confirmPaymentAndStart).not.toHaveBeenCalled();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("accepting a still-pending claimed order starts it too", async () => {
-    const user = await openProof(
-      makeOrder({ payment_status: "claimed", status: "pending" }),
-    );
-    await user.click(
-      await screen.findByRole("button", { name: /accept & start/i }),
-    );
-    await waitFor(() =>
-      expect(confirmPaymentAndStart).toHaveBeenCalledWith("o1"),
-    );
-    expect(confirmOrderPayment).not.toHaveBeenCalled();
-  });
-
-  it("declines the claim from the modal and closes it", async () => {
-    const user = await openProof(makeOrder({ payment_status: "claimed" }));
-    await user.click(await screen.findByRole("button", { name: /decline/i }));
-    await waitFor(() => expect(declinePaymentClaim).toHaveBeenCalledWith("o1"));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("toasts the reason when a decline fails", async () => {
-    declinePaymentClaim.mockResolvedValue({
-      success: false,
-      error: "This payment was already confirmed",
-    });
-    const user = await openProof(makeOrder({ payment_status: "claimed" }));
-    await user.click(await screen.findByRole("button", { name: /decline/i }));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "This payment was already confirmed",
-      ),
-    );
-  });
 });
 
 describe("OrderCard status placement", () => {

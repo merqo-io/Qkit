@@ -27,7 +27,6 @@ import { getWalkupMenu } from "./walkup-menu-actions";
 import { setItemAvailability } from "./item-availability-actions";
 import { placeWalkupOrder, type WalkupPayment } from "./walkup-actions";
 import { useWalkupDiscount } from "./use-walkup-discount";
-import { confirmOrderPayment } from "./order-payment-actions";
 import { WalkupPayStep } from "./walkup-pay-step";
 import { WalkupMenuSection } from "./walkup-menu-grid";
 import { WalkupOrderSummary } from "./walkup-order-summary";
@@ -76,12 +75,11 @@ interface PayStep extends WalkupPayment {
  * making, which reads wrong from this side.
  *
  * Two steps at a booth that takes payment. The order is placed first, unpaid,
- * and only then does the dialog turn into WalkupPayStep: the amount and the
- * booth's own QR, for staff to show the customer. Placing first is what makes
- * the QR possible at all (the amount on it is the server's total, and paykit
- * keys the transaction on the order's id), and it means closing the dialog
- * half-way loses nothing: the ticket is on the board with its own "Mark as
- * paid". A booth with no payment set up never sees the second step, or any
+ * and only then does the dialog turn into WalkupPayStep: the amount and a link
+ * to paykit's counter view. Placing first is what makes the transaction
+ * possible at all (paykit keys it on the order's id), and it means closing the
+ * dialog half-way loses nothing: the ticket is on the board with its own
+ * "Review payment" link. A booth with no payment set up never sees the second step, or any
  * payment control.
  *
  * Once an order is done (placed, and paid or left for later) the dialog
@@ -109,7 +107,6 @@ export function WalkupOrderDialog({
   const [remaining, setRemaining] = useState<Remaining>({});
   const [expectsPayment, setExpectsPayment] = useState(false);
   const [payStep, setPayStep] = useState<PayStep | null>(null);
-  const [confirming, setConfirming] = useState(false);
   const [loadingMenu, setLoadingMenu] = useState(false);
   const {
     cart,
@@ -311,25 +308,6 @@ export function WalkupOrderDialog({
     }
   }
 
-  async function onPaid(step: PayStep) {
-    setConfirming(true);
-    try {
-      const res = await confirmOrderPayment(step.orderId);
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(`Order #${step.orderNumber} paid`);
-      finishOrder();
-    } catch {
-      toast.error(
-        "Could not confirm the payment. Mark it as paid from the ticket on the board.",
-      );
-    } finally {
-      setConfirming(false);
-    }
-  }
-
   const multiBooth = booths.length > 1;
 
   return (
@@ -354,10 +332,8 @@ export function WalkupOrderDialog({
         {payStep && (
           <WalkupPayStep
             amountCents={payStep.amountCents}
-            checkout={payStep.checkout}
-            confirming={confirming}
-            onPaid={() => onPaid(payStep)}
-            onLater={finishOrder}
+            transactionId={payStep.transactionId}
+            onDone={finishOrder}
           />
         )}
 

@@ -14,6 +14,7 @@ import {
 } from "@/app/order/[boothId]/[orderNumber]/finalize-paid-order";
 import { notifyPrintkit } from "@/app/o/[code]/notify";
 import { recordOpsEvent, recordOrderIncident } from "@/lib/ops-events";
+import { recordOrderStatusEvent } from "@/lib/audit";
 
 type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
 
@@ -41,11 +42,38 @@ function conflict(error: string) {
   return NextResponse.json({ error }, { status: 409 });
 }
 
+// A confirmed payment starts a pending order, the one write that does. Only a
+// pending, confirmed, uncancelled row moves, so a repeat or a cancel is a no-op.
+async function startPaidOrder(supabase: ServiceClient, orderId: string) {
+  const { data, error } = await supabase
+    .from("orders")
+    .update({ status: "preparing" })
+    .eq("id", orderId)
+    .eq("status", "pending")
+    .eq("payment_status", "confirmed")
+    .select("id");
+  if (error) {
+    console.error(
+      "paykit payment-status callback: start failed",
+      error.message,
+    );
+    return;
+  }
+  if (data && data.length > 0)
+    await recordOrderStatusEvent({
+      order_id: orderId,
+      from_status: "pending",
+      to_status: "preparing",
+      actor: null,
+    });
+}
+
 /**
  * Applies the status paykit holds to one live, payment-taking order.
  *  - claimed or confirmed, no number yet: finalizePaidOrder assigns the
  *    number, alerts the vendor, and writes the mirror. Only confirmed prints.
  *  - already numbered: write the mirror, then print only if confirmed.
+ *  - confirmed: a pending order is started (see startPaidOrder).
  *  - pending: a claimed mirror goes back to pending, the same write the
  *    customer's own undo makes.
  */
@@ -74,8 +102,10 @@ async function applyPaykitStatus(
   const payment = { status: held.status, confirmedAt: held.confirmedAt };
   if (order.order_number) {
     await writePaidMirror(supabase, order.id, payment);
-    if (payment.status === "confirmed")
+    if (payment.status === "confirmed") {
+      if (order.status === "pending") await startPaidOrder(supabase, order.id);
       await notifyPrintkit(order.booth_id, order.order_number);
+    }
     return NextResponse.json({ ok: true });
   }
 
@@ -83,7 +113,11 @@ async function applyPaykitStatus(
     { id: order.id, boothId: order.booth_id },
     payment,
   );
-  return finalized.ok ? NextResponse.json({ ok: true }) : unavailable();
+  if (!finalized.ok) return unavailable();
+  if (payment.status === "confirmed" && order.status === "pending") {
+    await startPaidOrder(supabase, order.id);
+  }
+  return NextResponse.json({ ok: true });
 }
 
 async function readBody(request: Request) {
