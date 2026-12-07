@@ -13,22 +13,21 @@ import {
   type PlaceOrderInput,
   uuidSchema,
 } from "@/lib/schemas";
-import { createCheckout, type CheckoutView } from "@/lib/paykit/client";
+import { createCheckout } from "@/lib/paykit/client";
 import { notifyPrintkit } from "@/app/o/[code]/notify";
 import { paymentDeadline } from "@/lib/orders";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 
 /**
  * What the walk-up dialog needs to collect payment for an order it has just
- * placed unpaid: the order to confirm, the server-priced amount, and the
- * booth's own payment view (PayNow QR with that amount filled in, payment
- * link, or QR image). `checkout` is null when paykit could not be reached;
- * the order is still payable, staff just take the money another way.
+ * placed unpaid: the server-priced amount and paykit's transaction, which the
+ * counter view is keyed on. `transactionId` is null when paykit could not be
+ * reached; the ticket still carries its own "Review payment" link.
  */
 export interface WalkupPayment {
   orderId: string;
   amountCents: number;
-  checkout: CheckoutView | null;
+  transactionId: string | null;
 }
 
 type Result = ActionResult<{
@@ -42,7 +41,7 @@ type Result = ActionResult<{
  * when there is nothing to collect (the booth takes no payment, the order is
  * free, or staff already marked it paid). Runs after the order exists, so it
  * never throws and never fails the placement: a miss here only means the
- * dialog skips its payment step and the ticket keeps its own "Mark paid".
+ * dialog skips its payment step and the ticket keeps its own "Review payment".
  */
 async function pendingPayment(
   supabase: Awaited<ReturnType<typeof createServerClient>>,
@@ -65,8 +64,8 @@ async function pendingPayment(
     } = await supabase.auth.getUser();
     if (!user) return null;
 
-    // Same order reference, so the same paykit transaction that
-    // confirmOrderPayment later finds (order_ref is the idempotency key).
+    // order_ref is the idempotency key, so paykit's confirm screen finds this
+    // same transaction by the order id.
     const checkout = await createCheckout({
       vendorId: user.id,
       amountCents: order.total_cents,
@@ -76,7 +75,7 @@ async function pendingPayment(
     return {
       orderId: order.id,
       amountCents: order.total_cents,
-      checkout: checkout.ok ? checkout.data : null,
+      transactionId: checkout.ok ? checkout.data.transactionId : null,
     };
   } catch (err) {
     console.error("placeWalkupOrder: payment lookup failed", err);

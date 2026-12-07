@@ -36,6 +36,27 @@ describe("groupVisibleOrders", () => {
     expect(groups.startableIds).toEqual(["p"]);
   });
 
+  it("never lists an unpaid or arrival-gated order as startable", () => {
+    const pay = (id: string, payment_status: string, booth_id = "b1") =>
+      ({
+        id,
+        status: "pending",
+        booth_id,
+        payment_status,
+      }) as unknown as BoardOrder;
+    const g = groupVisibleOrders(
+      [
+        pay("claimed", "claimed"),
+        pay("pending", "pending"),
+        pay("paid", "confirmed"),
+        pay("gated", "confirmed", "b2"),
+      ],
+      [{ id: "b2", requires_arrival_confirm: true }] as never,
+      new Set(),
+    );
+    expect(g.startableIds).toEqual(["paid"]);
+  });
+
   it("counts ticked orders against the column they sit in", () => {
     const ticked = groupVisibleOrders(visible, [], new Set(["m", "r", "gone"]));
     expect(ticked.tickedPreparing).toEqual(["m"]);

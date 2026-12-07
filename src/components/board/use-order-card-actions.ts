@@ -10,27 +10,9 @@ import {
   bumpOrder,
   cancelOrder as cancelOrderAction,
 } from "@/app/dashboard/order-cancel-actions";
-import {
-  confirmOrderPayment,
-  confirmPaymentAndStart,
-  declinePaymentClaim,
-  revertPaymentAndStart,
-} from "@/app/dashboard/order-payment-actions";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import type { BoardOrder, OrderStatus } from "@/lib/types";
-import type { PendingUndo } from "./order-card-parts";
 import { useUndoWindow } from "./use-undo-window";
-
-function revertPendingUndo(orderId: string, pending: PendingUndo) {
-  return pending.action === "paymentAndStart"
-    ? revertPaymentAndStart(orderId, pending.prevPaymentStatus)
-    : revertOrderAdvance(
-        orderId,
-        pending.revertTo,
-        pending.revertFrom,
-        pending.prevPaymentStatus,
-      );
-}
 
 type ActionResult<T> =
   | ({ success: true } & T)
@@ -132,14 +114,8 @@ export function useOrderCardActions({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs local state to the prop until its realtime echo arrives
     setStatus(order.status);
   }, [order.status]);
-  // Payment status is driven by the (realtime-updated) prop so a customer's
-  // remote "I've paid" claim appears live on the board. A local flag only
-  // covers the vendor's own confirm tap for instant feedback before the
-  // realtime echo arrives.
-  const [confirmedLocally, setConfirmedLocally] = useState(false);
-  const payStatus = confirmedLocally ? "confirmed" : order.payment_status;
-  // Same optimistic-then-realtime-confirmed pattern as confirmedLocally above —
-  // an instant "bumped" state for the vendor who tapped it, superseded by the
+  const payStatus = order.payment_status;
+  // An instant "bumped" state for the vendor who tapped it, superseded by the
   // realtime-updated prop once that echo arrives (or reflecting another
   // session's bump immediately, without waiting on this one's own tap).
   const [bumpedLocally, setBumpedLocally] = useState(false);
@@ -173,7 +149,6 @@ export function useOrderCardActions({
           revertTo,
           revertFrom: res.status,
           prevPaymentStatus,
-          action: "advance",
         });
       }
     });
@@ -185,20 +160,16 @@ export function useOrderCardActions({
     const orderId = order.id;
     stopTimer();
     return run(async () => {
-      const res = await revertPendingUndo(orderId, pending);
+      const res = await revertOrderAdvance(
+        orderId,
+        pending.revertTo,
+        pending.revertFrom,
+        pending.prevPaymentStatus,
+      );
       if (!res.success) {
         toast.error(res.error);
       } else {
         setStatus(res.status);
-        // Undo only un-starts the order here — the payment half already went
-        // through paykit for real and can't be undone (same principle as
-        // cancelOrder's "Refund the customer directly" on a confirmed
-        // payment), so make that explicit rather than let the vendor assume
-        // "Undo" also unconfirmed the payment.
-        if (pending.action === "paymentAndStart")
-          toast.success(
-            "Payment stays confirmed. Refund via PayKit if needed.",
-          );
       }
       // Clearing the local pendingUndo is enough to restore this card's own
       // buttons — status is no longer terminal, so `closed` already flips
@@ -210,40 +181,6 @@ export function useOrderCardActions({
       setPendingUndo(null);
       setTimeout(() => onUndoWindowChange?.(orderId, false), 1000);
     });
-  }
-
-  function confirmPayment() {
-    return runToasting(run, confirmOrderPayment(order.id), () =>
-      setConfirmedLocally(true),
-    );
-  }
-
-  // Reconciled "Mark paid & start" review action: there's no real scenario
-  // where a vendor confirms payment on a still-pending order without also
-  // starting it, so one tap does both atomically instead of two separate
-  // taps (Mark paid + Start now).
-  function confirmPaymentAndStartHandler() {
-    return run(async () => {
-      const res = await confirmPaymentAndStart(order.id);
-      if (!res.success) {
-        toast.error(res.error);
-      } else {
-        setStatus(res.status);
-        setConfirmedLocally(true);
-        openUndoWindow({
-          revertTo: "pending",
-          revertFrom: res.status,
-          prevPaymentStatus: res.prevPaymentStatus,
-          action: "paymentAndStart",
-        });
-      }
-    });
-  }
-
-  // The customer's claim goes back to unpaid; the order itself is untouched,
-  // so they can pay again. The payment status prop follows via realtime.
-  function declinePayment() {
-    return runToasting(run, declinePaymentClaim(order.id));
   }
 
   function bump() {
@@ -267,9 +204,6 @@ export function useOrderCardActions({
     pendingUndo,
     advanceStatus,
     undoAdvance,
-    confirmPayment,
-    confirmPaymentAndStart: confirmPaymentAndStartHandler,
-    declinePayment,
     bump,
     restoreToReady,
     cancel,

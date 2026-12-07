@@ -1,4 +1,4 @@
-const PAYKIT_FALLBACK_URL = "https://paykit.merqo.io";
+export const PAYKIT_FALLBACK_URL = "https://paykit.merqo.io";
 
 /**
  * paykit's payment setup page, optionally carrying `returnTo` as the way back.

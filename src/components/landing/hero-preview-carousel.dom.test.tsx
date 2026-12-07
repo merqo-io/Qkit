@@ -14,12 +14,6 @@ vi.mock("@/app/dashboard/order-advance-actions", () => ({
   revertOrderAdvance: vi.fn(),
   restoreAutoCompleted: vi.fn(),
 }));
-vi.mock("@/app/dashboard/order-payment-actions", () => ({
-  confirmOrderPayment: vi.fn(),
-  confirmPaymentAndStart: vi.fn(),
-  declinePaymentClaim: vi.fn(),
-  revertPaymentAndStart: vi.fn(),
-}));
 vi.mock("@/app/dashboard/order-cancel-actions", () => ({
   cancelOrder: vi.fn(),
   bumpOrder: vi.fn(),

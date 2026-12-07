@@ -36,10 +36,7 @@ landing route. `order-card.tsx` and
 `dashboard/booths/option-groups-editor.tsx` render their Price/Cost fields via
 `@merqo/ui`'s `MoneyInput`, not a local component; `ticket.tsx`/`ticket-section.tsx` are the shared card
 shell used by both the dashboard and the ordering flow. `feedback-form.tsx` posts
-to a server action under `src/app/actions/`. `payment-proof-viewer.tsx`
-(dynamically imported by `order-card.tsx`) calls `getOrderPaymentProof` in
-`src/app/dashboard/payment-evidence-actions.ts` for the photo link and
-PayKit's signals. It reads nothing out of the photo itself: PayKit checks the amount on its server.
+to a server action under `src/app/actions/`.
 
 ## Shared package note
 

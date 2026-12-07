@@ -657,7 +657,7 @@ describe("SettingsForm Ready column toggle", () => {
   it("explains the two blues in a colour key", () => {
     render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
     const key = screen.getByRole("list", { name: /colour key/i });
-    expect(key).toHaveTextContent(/blue background.*mark paid/i);
+    expect(key).toHaveTextContent(/blue background.*review payment/i);
     expect(key).toHaveTextContent(/blue border.*not paid yet/i);
   });
 });
