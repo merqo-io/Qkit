@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { BoardOrder } from "@/lib/types";
-import { groupVisibleOrders } from "./board-derive";
+import { defaultBoardBoothId, groupVisibleOrders } from "./board-derive";
 
 function o(id: string, status: string): BoardOrder {
   return {
@@ -61,5 +61,61 @@ describe("groupVisibleOrders", () => {
     const ticked = groupVisibleOrders(visible, [], new Set(["m", "r", "gone"]));
     expect(ticked.tickedPreparing).toEqual(["m"]);
     expect(ticked.tickedReady).toEqual(["r"]);
+  });
+});
+
+describe("defaultBoardBoothId", () => {
+  const A = { id: "a", active: true, walkup_default: false };
+  const B = { id: "b", active: true, walkup_default: false };
+  const C = { id: "c", active: true, walkup_default: true };
+  const live = (x: { active: boolean }) => x.active;
+
+  it("follows a filtered tab", () => {
+    expect(defaultBoardBoothId([A, B], "b", live, "a")).toBe("b");
+  });
+
+  it("takes the only active booth", () => {
+    expect(
+      defaultBoardBoothId([{ ...A, active: false }, B], "all", live, "a"),
+    ).toBe("b");
+  });
+
+  it("takes the last chosen booth while it is still active", () => {
+    expect(defaultBoardBoothId([A, B, C], "all", live, "b")).toBe("b");
+  });
+
+  it("ignores a last chosen booth that is paused or gone", () => {
+    expect(
+      defaultBoardBoothId([A, { ...B, active: false }, C], "all", live, "b"),
+    ).toBe("c");
+    expect(defaultBoardBoothId([A, B, C], "all", live, "zzz")).toBe("c");
+  });
+
+  it("takes the walk-up booth when nothing was chosen", () => {
+    expect(defaultBoardBoothId([A, B, C], "all", live, null)).toBe("c");
+  });
+
+  it("ignores a paused walk-up booth and takes the first active one", () => {
+    expect(
+      defaultBoardBoothId([A, B, { ...C, active: false }], "all", live, null),
+    ).toBe("a");
+  });
+
+  it("falls back to the first booth when none is active", () => {
+    expect(
+      defaultBoardBoothId(
+        [
+          { ...A, active: false },
+          { ...B, active: false },
+        ],
+        "all",
+        live,
+        null,
+      ),
+    ).toBe("a");
+  });
+
+  it("returns undefined for no booths", () => {
+    expect(defaultBoardBoothId([], "all", live, null)).toBeUndefined();
   });
 });

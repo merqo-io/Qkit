@@ -133,6 +133,7 @@ export function BoardHeader({
           <CustomerScreenButton
             booths={booths}
             defaultBoothId={selectedBooth?.id}
+            boothIsActive={boothIsActive}
           />
           <Button
             variant="default"

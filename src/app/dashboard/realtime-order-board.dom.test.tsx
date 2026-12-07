@@ -2222,3 +2222,56 @@ describe("RealtimeOrderBoard numbering across restarts and midnight", () => {
     }
   });
 });
+
+describe("RealtimeOrderBoard booth dialog default on the All tab", () => {
+  const TWO = [
+    { id: "b1", name: "Kopi Cart", is_active: true, open: true },
+    { id: "b2", name: "Teh Stand", is_active: true, open: true },
+  ];
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.mocked(getWalkupMenu).mockResolvedValue({
+      menuItems: [],
+      remaining: {},
+      expectsPayment: false,
+      paymentKind: null,
+    });
+  });
+
+  it("opens the walk-up dialog on the booth last used on this device", async () => {
+    window.localStorage.setItem("qkit:last-board-booth", "b2");
+    const user = userEvent.setup();
+    render(
+      <RealtimeOrderBoard
+        booths={TWO}
+        initialOrders={[]}
+        boardSettings={DEFAULT_BOARD_SETTINGS}
+      />,
+      { wrapper: TooltipProvider },
+    );
+
+    await user.click(screen.getByRole("button", { name: /new order/i }));
+
+    await waitFor(() => expect(getWalkupMenu).toHaveBeenCalledWith("b2"));
+  });
+
+  it("opens the customer screen on the booth last used on this device", async () => {
+    window.localStorage.setItem("qkit:last-board-booth", "b2");
+    const user = userEvent.setup();
+    render(
+      <RealtimeOrderBoard
+        booths={TWO}
+        initialOrders={[]}
+        boardSettings={DEFAULT_BOARD_SETTINGS}
+      />,
+      { wrapper: TooltipProvider },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Customer screen" }));
+
+    expect(
+      await screen.findByRole("radio", { name: "Teh Stand" }),
+    ).toBeChecked();
+  });
+});

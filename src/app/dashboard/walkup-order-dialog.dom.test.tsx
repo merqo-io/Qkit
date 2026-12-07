@@ -583,3 +583,27 @@ describe("WalkupOrderDialog", () => {
     });
   });
 });
+
+describe("WalkupOrderDialog booth name and memory", () => {
+  it("names the booth by the Add order button and remembers it after placing", async () => {
+    window.localStorage.clear();
+    const user = userEvent.setup();
+    render(
+      <WalkupOrderDialog
+        open
+        onOpenChange={vi.fn()}
+        initialBoothId="b2"
+        booths={[
+          { id: "b1", name: "Kopi Cart" },
+          { id: "b2", name: "Teh Stand" },
+        ]}
+      />,
+    );
+    await user.click(await screen.findByRole("button", { name: "Add" }));
+    expect(screen.getByText("Teh Stand", { selector: "p span" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /^Add order/ }));
+    await waitFor(() =>
+      expect(window.localStorage.getItem("qkit:last-board-booth")).toBe("b2"),
+    );
+  });
+});

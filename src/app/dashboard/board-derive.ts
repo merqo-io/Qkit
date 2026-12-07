@@ -88,15 +88,27 @@ export function groupVisibleOrders(
   };
 }
 
+type BoothChoice = { id: string; walkup_default?: boolean };
+
 /**
- * The booth the walk-up dialog opens on. With no booth filtered, start on the
- * booth set up for walk-ups, not on whichever booth happens to be listed first.
+ * The booth a booth dialog (walk-up order, customer screen) opens on. A
+ * filtered tab names the booth outright; otherwise it follows what the vendor
+ * is using: the only open booth, then the one last picked on this device, then
+ * the walk-up booth, then the first open one. Picking the first listed booth
+ * blindly sent walk-up orders to the wrong stall.
  */
-export function walkupStartBoothId(
-  booths: BoothView[],
+export function defaultBoardBoothId<T extends BoothChoice>(
+  booths: T[],
   effectiveFilter: string,
-  boothIsActive: (b: BoothView) => boolean,
-) {
+  boothIsActive: (b: T) => boolean,
+  lastBoothId: string | null,
+): string | undefined {
   if (effectiveFilter !== "all") return effectiveFilter;
-  return booths.find((b) => b.walkup_default && boothIsActive(b))?.id;
+  const active = booths.filter(boothIsActive);
+  if (active.length === 1) return active[0].id;
+  const last = active.find((b) => b.id === lastBoothId);
+  if (last) return last.id;
+  const walkup = active.find((b) => b.walkup_default);
+  if (walkup) return walkup.id;
+  return (active[0] ?? booths[0])?.id;
 }
