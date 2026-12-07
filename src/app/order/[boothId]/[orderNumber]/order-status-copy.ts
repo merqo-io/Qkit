@@ -105,6 +105,10 @@ export const RECEIPT_COPY = {
   },
 } as const;
 
+/** Shown while the phone itself reports no network, before any poll has failed. */
+export const OFFLINE_NOTICE =
+  "No connection. We'll update this page when you're back online.";
+
 /** What to say once the page has lost touch with the stall's board. */
 export function staleNotice(lastCheckedAt: number | null): string {
   if (lastCheckedAt === null) return "No connection. Trying again.";

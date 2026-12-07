@@ -28,6 +28,7 @@ import { AlertSheet } from "./alert-sheet";
 import { ALERT_COPY, statusCopy } from "./order-status-copy";
 import { StageTrack, StatusHeadline, WaitEstimate } from "./order-status-parts";
 import { useReadyAlert } from "./use-ready-alert";
+import { useReconnect } from "./use-reconnect";
 
 // Poll cadence. The customer status page is poll-only by design: Supabase
 // realtime (WebSocket) is unreliable on the devices customers actually use —
@@ -63,6 +64,8 @@ interface Props {
   // Server-built pieces: the Telegram row of the alert sheet, and the pickup
   // QR that takes the alert pill's place once the order is ready.
   telegramRow?: ReactNode;
+  // Whether Telegram is connected for this order, for the alert pill's label.
+  telegramConnected?: boolean;
   pickupSlot?: ReactNode;
   // The booth uses pickup scan, so a ready order shows a QR rather than the
   // counter line. Lets the poller hold the QR's space while the server catches up.
@@ -106,12 +109,16 @@ export function OrderStatusPoller({
   paymentSent,
   requiresArrivalConfirm,
   telegramRow,
+  telegramConnected,
   pickupSlot,
   pickupScan,
 }: Props) {
   const router = useRouter();
   const [status, setStatus] = useState<OrderStatus>(initialStatus);
   const [misses, setMisses] = useState(0);
+  // The phone's own network flag, read after mount so the server and first
+  // client render agree. Only a notice: the last known status stays on screen.
+  const [offline, setOffline] = useState(false);
   // Set by the first poll that succeeds, never during render, so the server
   // and the browser cannot disagree about the time.
   const [lastCheckedAt, setLastCheckedAt] = useState<number | null>(null);
@@ -157,6 +164,10 @@ export function OrderStatusPoller({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock is only readable after mount
     setPermission(notifyPermission());
+    setOffline(!navigator.onLine);
+    const goOffline = () => setOffline(true);
+    window.addEventListener("offline", goOffline);
+    return () => window.removeEventListener("offline", goOffline);
   }, []);
 
   useEffect(() => {
@@ -222,6 +233,7 @@ export function OrderStatusPoller({
       return;
     }
     setMisses(0);
+    setOffline(false);
     setLastCheckedAt(Date.now());
     if (next !== status) {
       setStatus(next);
@@ -231,6 +243,11 @@ export function OrderStatusPoller({
     setWait(estimate);
   }, [boothId, orderNumber, token, status, router]);
   usePolling(poll, { intervalMs: POLL_MS, enabled: !isTerminal(status) });
+
+  useReconnect(() => {
+    setOffline(false);
+    void poll();
+  }, !isTerminal(status));
 
   useReadyAlert(status, boothName, displayNumber);
 
@@ -269,6 +286,7 @@ export function OrderStatusPoller({
         copy={copy}
         misses={misses}
         lastCheckedAt={lastCheckedAt}
+        offline={offline}
       />
 
       {needsArrival && (
@@ -295,6 +313,7 @@ export function OrderStatusPoller({
             requesting={requesting}
             onEnable={onEnableAlerts}
             telegramRow={telegramRow}
+            telegramConnected={telegramConnected}
           />
           {/* Says what will happen, not just what to remember: at NCS every
               customer came back to the counter to ask whether theirs was

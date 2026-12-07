@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 import { PayPanel } from "./pay-panel";
 import { goToPay } from "@/lib/go-to-pay";
 import { getPaymentStatus } from "./payment-actions";
@@ -56,6 +62,52 @@ describe("PayPanel", () => {
     expect(goToPay).toHaveBeenCalledTimes(1);
     expect(goToPay).toHaveBeenCalledWith("b", "tok");
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("checks again straight away when the phone comes back online, and survives a failed check", async () => {
+    render(
+      <PayPanel
+        boothId="b"
+        orderNumber="12"
+        token="tok"
+        initialStatus="claimed"
+      />,
+    );
+    await waitFor(() => expect(getPaymentStatus).toHaveBeenCalled());
+    vi.mocked(getPaymentStatus).mockClear();
+
+    vi.mocked(getPaymentStatus).mockRejectedValueOnce(new Error("offline"));
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await waitFor(() => expect(getPaymentStatus).toHaveBeenCalledTimes(1));
+    expect(screen.getByText(/payment sent/i)).toBeInTheDocument();
+
+    vi.mocked(getPaymentStatus).mockResolvedValueOnce("confirmed");
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(await screen.findByText("Payment confirmed")).toBeInTheDocument();
+  });
+
+  it("polls exactly once when the tab becomes visible again", async () => {
+    render(
+      <PayPanel
+        boothId="b"
+        orderNumber="12"
+        token="tok"
+        initialStatus="claimed"
+      />,
+    );
+    await waitFor(() => expect(getPaymentStatus).toHaveBeenCalled());
+    vi.mocked(getPaymentStatus).mockClear();
+
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(getPaymentStatus).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(getPaymentStatus).toHaveBeenCalledTimes(1);
   });
 
   it("refreshes server-rendered payment instructions when confirmation arrives", async () => {

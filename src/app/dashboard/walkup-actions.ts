@@ -1,6 +1,13 @@
 "use server";
 import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
+// eslint-disable-next-line no-restricted-imports -- preview_discount is service_role only; the booth is first read through the vendor's own session
+import { createServiceClient } from "@/lib/supabase/server";
+import {
+  discountCodeInputSchema,
+  discountErrorMessage,
+  previewLinesSchema,
+} from "@/lib/discount";
 import {
   placeOrderSchema,
   type PlaceOrderInput,
@@ -83,6 +90,8 @@ async function pendingPayment(
 // counter is the authority on whether they can take this order, not the
 // booth's schedule/serviceability (see migration 0060's comment).
 function messageFor(raw: string): string {
+  const discount = discountErrorMessage(raw);
+  if (discount) return discount;
   if (raw.includes("ORDER_UNAUTHORIZED")) return "Not your booth.";
   if (raw.includes("ORDER_SOLD_OUT") || raw.includes("ORDER_ITEM_UNAVAILABLE"))
     return "An item just sold out. Adjust the order.";
@@ -114,7 +123,11 @@ export async function placeWalkupOrder(
   if (!uuidSchema.safeParse(boothId).success) return fail("Invalid booth");
   if (!z.boolean().safeParse(paid).success)
     return fail("Invalid payment state");
-  const parsed = placeOrderSchema.safeParse(input);
+  const code = input.discountCode?.trim();
+  const parsed = placeOrderSchema.safeParse({
+    ...input,
+    discountCode: code ? code : undefined,
+  });
   if (!parsed.success) return fail("Invalid order details");
 
   const supabase = await createServerClient();
@@ -124,6 +137,7 @@ export async function placeWalkupOrder(
     p_customer_name: parsed.data.customerName,
     p_items: parsed.data.items,
     p_paid: paid,
+    p_discount_code: parsed.data.discountCode,
   });
   if (error) {
     const message = messageFor(error.message);
@@ -148,5 +162,68 @@ export async function placeWalkupOrder(
     payment: paid
       ? null
       : await pendingPayment(supabase, boothId, out.data.access_token),
+  });
+}
+
+type DiscountPreview = ActionResult<{
+  code: string;
+  discountCents: number;
+  label: string | null;
+}>;
+
+/**
+ * Prices a code for the walk-up summary. The booth is looked up through the
+ * caller's own session (RLS), so a vendor can only preview codes against a
+ * booth they own; place_walkup_order re-checks and redeems it.
+ */
+export async function checkWalkupDiscountCode(
+  boothId: string,
+  discountCode: string,
+  subtotalCents: number,
+  lines: unknown = [],
+): Promise<DiscountPreview> {
+  const input = discountCodeInputSchema.safeParse(discountCode);
+  const parsedLines = previewLinesSchema.safeParse(lines);
+  if (
+    !uuidSchema.safeParse(boothId).success ||
+    !input.success ||
+    !parsedLines.success ||
+    !z.number().int().nonnegative().max(10_000_000).safeParse(subtotalCents)
+      .success
+  )
+    return fail("Code not valid");
+
+  const supabase = await createServerClient();
+  const { data: booth } = await supabase
+    .from("booths")
+    .select("short_code")
+    .eq("id", boothId)
+    .maybeSingle();
+  if (!booth) return fail("Not your booth.");
+
+  const service = await createServiceClient();
+  const { data, error } = await service.rpc("preview_discount", {
+    p_short_code: booth.short_code,
+    p_code: input.data,
+    p_subtotal_cents: subtotalCents,
+    p_lines: parsedLines.data,
+  });
+  if (error) {
+    return fail(
+      discountErrorMessage(error.message) ?? "Could not check that code.",
+    );
+  }
+  const out = z
+    .object({
+      code: z.string(),
+      discount_cents: z.number().int(),
+      label: z.string().nullish(),
+    })
+    .safeParse(data);
+  if (!out.success) return fail("Could not check that code.");
+  return ok({
+    code: out.data.code,
+    discountCents: out.data.discount_cents,
+    label: out.data.label ?? null,
   });
 }

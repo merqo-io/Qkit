@@ -6,13 +6,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Walk-up orders keyed in on the dashboard accept an optional discount code, applied and redeemed like an online order (migration 0139, apply after 0138). The summary shows subtotal, discount and total.
+
 ### Changed
 
+- The "Your orders here" list on the booth order page shows when each order was placed (Today, Yesterday or a short date, in Singapore time), so a repeated daily number is not confused with an older order.
 - The booth edit page shows the Menu card under Name & photo instead of inside More settings, and More settings is regrouped as Order flow, Pickup, Social links on the left and Limits, Payment, Printing on the right.
 - `@merqo/ui` bumped to v0.73.2 (ab2e6b1): the Privacy Policy gains an "Order receipts by email" section and lists Resend as a sub-processor. The privacy legal version is 2026-12-06, so vendors re-accept it on next sign-in.
 
 ### Fixed
 
+- Migration 0138 freezes `orders.discount_code_id`, `discount_code` and `discount_cents` after placement, so a vendor update cannot repoint an order at another discount code and make a cancel release the wrong one. Deleting a code still clears the order's id.
+- The order status page shows a calm "No connection. We'll update this page when you're back online." notice when the phone loses signal, keeps the last known status on screen, and checks again the moment the phone is back online. The payment panel does the same and no longer throws on a dropped check.
+- The order status "Alert me" pill reads "Alerts on" when Telegram is connected, not only when the browser channel is on.
 - On patchy signal the vendor board refetches active orders when the browser comes back online or the tab becomes visible, shows an offline notice while the browser has no network, and offers Retry on a batch action whose requests were dropped.
 - The live board warns "Label not printed yet" when a label has been queued over 2 minutes. printkit only reports a failed print after 30 minutes, and the Ready auto-clear usually completed the order first, so the "Label did not print" warning never showed.
 - The order page's "Connect on Telegram" link mints a fresh token on every tap instead of at page load, so it still works after merqo's 30 minute token expiry. The link is no longer offered once the order is ready, completed or cancelled.

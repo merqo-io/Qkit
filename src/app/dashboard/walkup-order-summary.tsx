@@ -13,12 +13,18 @@ function CartLines({
   onIncrement,
   priced,
   total,
+  subtotal,
+  discountCents,
+  discountLabel,
 }: {
   entries: ReturnType<typeof useCart>["entries"];
   onDecrement: (key: string) => void;
   onIncrement: (key: string) => void;
   priced: boolean;
   total: number;
+  subtotal: number;
+  discountCents: number;
+  discountLabel?: string;
 }) {
   return (
     <div className="space-y-3">
@@ -61,6 +67,22 @@ function CartLines({
           </div>
         );
       })}
+      {priced && discountCents > 0 && (
+        <div className="space-y-1 border-t border-border pt-3 text-sm">
+          <div className="flex items-baseline justify-between text-muted-foreground">
+            <span>Subtotal</span>
+            <span className="font-mono">
+              <Money cents={subtotal} />
+            </span>
+          </div>
+          <div className="flex items-baseline justify-between text-muted-foreground">
+            <span className="truncate">Discount {discountLabel}</span>
+            <span className="font-mono">
+              -<Money cents={discountCents} />
+            </span>
+          </div>
+        </div>
+      )}
       {priced && (
         <div className="flex items-baseline justify-between border-t border-border pt-3">
           <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -75,11 +97,84 @@ function CartLines({
   );
 }
 
+function DiscountField({
+  code,
+  label,
+  error,
+  applying,
+  canApply,
+  onChange,
+  onApply,
+}: {
+  code: string;
+  label?: string;
+  error: string | null;
+  applying: boolean;
+  canApply: boolean;
+  onChange: (code: string) => void;
+  onApply: () => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label
+        htmlFor="walkup-discount-code"
+        className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+      >
+        Discount code (optional)
+      </Label>
+      <div className="flex gap-2">
+        <Input
+          id="walkup-discount-code"
+          value={code}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-11 min-w-0 flex-1 rounded-xl uppercase"
+          maxLength={24}
+          autoCapitalize="characters"
+          autoComplete="off"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "walkup-discount-error" : undefined}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 min-w-11 rounded-xl"
+          disabled={applying || !code.trim() || !canApply}
+          onClick={onApply}
+        >
+          {applying ? "Checking…" : "Apply"}
+        </Button>
+      </div>
+      {error && (
+        <p
+          id="walkup-discount-error"
+          role="alert"
+          className="text-xs text-destructive"
+        >
+          {error}
+        </p>
+      )}
+      {code.trim() && !label && !error && !applying && (
+        <p className="text-xs text-muted-foreground">
+          Tap Apply to see the discount
+        </p>
+      )}
+    </div>
+  );
+}
+
 interface Props {
   entries: ReturnType<typeof useCart>["entries"];
   itemCount: number;
+  subtotal: number;
+  discountCents: number;
+  discountLabel?: string;
   total: number;
   priced: boolean;
+  discountCode: string;
+  onDiscountCodeChange: (code: string) => void;
+  onApplyDiscount: () => void;
+  applyingDiscount: boolean;
+  discountError: string | null;
   customerName: string;
   onCustomerNameChange: (name: string) => void;
   expectsPayment: boolean;
@@ -94,8 +189,16 @@ interface Props {
 export function WalkupOrderSummary({
   entries,
   itemCount,
+  subtotal,
+  discountCents,
+  discountLabel,
   total,
   priced,
+  discountCode,
+  onDiscountCodeChange,
+  onApplyDiscount,
+  applyingDiscount,
+  discountError,
   customerName,
   onCustomerNameChange,
   expectsPayment,
@@ -121,6 +224,9 @@ export function WalkupOrderSummary({
             onIncrement={onIncrement}
             priced={priced}
             total={total}
+            subtotal={subtotal}
+            discountCents={discountCents}
+            discountLabel={discountLabel}
           />
         ) : (
           <p className="text-sm text-muted-foreground">
@@ -144,6 +250,16 @@ export function WalkupOrderSummary({
             maxLength={100}
           />
         </div>
+
+        <DiscountField
+          code={discountCode}
+          label={discountLabel}
+          error={discountError}
+          applying={applyingDiscount}
+          canApply={hasItems && priced}
+          onChange={onDiscountCodeChange}
+          onApply={onApplyDiscount}
+        />
 
         {/* A free order has nothing to collect, so no payment step
             follows it (see pendingPayment in walkup-actions). */}

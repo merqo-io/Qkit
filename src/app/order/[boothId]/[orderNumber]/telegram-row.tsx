@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Send } from "lucide-react";
 import { ALERT_COPY } from "./order-status-copy";
 import { readTelegramConnected } from "./telegram-status-actions";
@@ -34,6 +35,7 @@ export function TelegramRow({
   orderNumber,
   token,
 }: Props) {
+  const router = useRouter();
   const [connected, setConnected] = useState(initialConnected);
 
   useEffect(() => {
@@ -47,7 +49,11 @@ export function TelegramRow({
       inFlight = true;
       try {
         const result = await readTelegramConnected(boothId, orderNumber, token);
-        if (!cancelled && result === true) setConnected(true);
+        if (!cancelled && result === true) {
+          setConnected(true);
+          // The alert pill is server-fed; refresh so it reads "Alerts on".
+          router.refresh();
+        }
       } catch {
         // A failed check only means the row keeps showing Connect.
       } finally {
@@ -69,7 +75,7 @@ export function TelegramRow({
       window.removeEventListener("focus", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [connected, boothId, orderNumber, token]);
+  }, [connected, boothId, orderNumber, token, router]);
 
   return (
     <div className="space-y-1 rounded-xl border border-border bg-background p-3 [&_a]:text-base [&_p]:text-base">
