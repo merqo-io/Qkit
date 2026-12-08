@@ -224,16 +224,16 @@ export function MenuEditor({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Menu items
         </Label>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="rounded-lg"
+            className="rounded-lg pointer-coarse:min-h-11"
             onClick={addCategory}
             disabled={atCategoryCap}
           >
@@ -247,9 +247,8 @@ export function MenuEditor({
           ) : (
             <Button
               type="button"
-              variant="outline"
               size="sm"
-              className="rounded-lg"
+              className="rounded-lg pointer-coarse:min-h-11"
               onClick={addItem}
             >
               <Plus className="size-3.5" /> Add item
@@ -333,7 +332,7 @@ export function MenuEditor({
             type="button"
             variant="outline"
             size="sm"
-            className="w-full rounded-lg"
+            className="w-full rounded-lg pointer-coarse:min-h-11"
             onClick={addItem}
           >
             <Plus className="size-3.5" /> Add item

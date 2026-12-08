@@ -55,7 +55,7 @@ function AvailabilityToggle({
           : "Hidden, tap to make available again"
       }
       onClick={onToggle}
-      className="rounded-lg text-muted-foreground hover:text-foreground data-[unavailable=true]:border-dashed data-[unavailable=true]:text-muted-foreground/60"
+      className="rounded-lg text-muted-foreground hover:text-foreground pointer-coarse:size-11 data-[unavailable=true]:border-dashed data-[unavailable=true]:text-muted-foreground/60"
       data-unavailable={!available}
     >
       {available ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
@@ -129,56 +129,29 @@ export function MenuItemRow({
           style={style}
           className={cn(
             standalone
-              ? "space-y-3 rounded-xl border border-border bg-card p-3.5"
-              : "space-y-3 p-3.5",
+              ? "space-y-3 rounded-xl border border-border bg-card p-3 sm:p-3.5"
+              : "space-y-3 p-3 sm:p-3.5",
             isDragging && "opacity-40",
           )}
         >
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
             <button
               type="button"
-              className="mt-2 flex shrink-0 cursor-grab touch-none items-center justify-center self-start text-muted-foreground hover:text-foreground active:cursor-grabbing pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              className="order-1 flex shrink-0 sm:mt-2 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               aria-label="Reorder item"
               {...attributes}
               {...listeners}
             >
               <GripVertical className="size-4" />
             </button>
-            <ImageUploader
-              bucket="booth-images"
-              pathPrefix={vendorId}
-              value={item.image_url ?? null}
-              onChange={(url) => update(index, { image_url: url })}
-              onUpload={uploadQkitImage}
-              resizeImage={resizeToWebp}
-              imageComponent={MediaImage}
-              variant="thumb"
-              deferUpload
-            />
-            <div className="flex flex-1 flex-col gap-2">
-              <Input
-                placeholder="Item name"
-                aria-label="Item name"
-                value={item.name}
-                onChange={(e) => update(index, { name: e.target.value })}
-                className="rounded-lg"
-              />
-              <Input
-                placeholder="Description (optional)"
-                aria-label={`Description of ${item.name || "this item"}`}
-                value={item.description}
-                onChange={(e) => update(index, { description: e.target.value })}
-                className="rounded-lg"
-              />
-            </div>
-            <div className="flex shrink-0 flex-col gap-2">
+            <div className="order-2 ml-auto flex shrink-0 gap-2 sm:order-3 sm:flex-col">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="rounded-lg text-muted-foreground hover:text-foreground"
+                    className="rounded-lg text-muted-foreground hover:text-foreground pointer-coarse:size-11"
                     aria-label="More actions"
                   >
                     <MoreVertical className="size-4" />
@@ -206,6 +179,37 @@ export function MenuItemRow({
                 available={item.available}
                 onToggle={() => update(index, { available: !item.available })}
               />
+            </div>
+            <div className="order-3 flex basis-full gap-2 sm:order-2 sm:basis-0 sm:flex-1">
+              <ImageUploader
+                bucket="booth-images"
+                pathPrefix={vendorId}
+                value={item.image_url ?? null}
+                onChange={(url) => update(index, { image_url: url })}
+                onUpload={uploadQkitImage}
+                resizeImage={resizeToWebp}
+                imageComponent={MediaImage}
+                variant="thumb"
+                deferUpload
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <Input
+                  placeholder="Item name"
+                  aria-label="Item name"
+                  value={item.name}
+                  onChange={(e) => update(index, { name: e.target.value })}
+                  className="rounded-lg"
+                />
+                <Input
+                  placeholder="Description (optional)"
+                  aria-label={`Description of ${item.name || "this item"}`}
+                  value={item.description}
+                  onChange={(e) =>
+                    update(index, { description: e.target.value })
+                  }
+                  className="rounded-lg"
+                />
+              </div>
             </div>
           </div>
 
