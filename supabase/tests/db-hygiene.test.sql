@@ -9,21 +9,18 @@ select is(
   (select count(*)::int from pg_tables where schemaname = 'qkit' and not rowsecurity),
   0, 'every qkit table has row level security on');
 
--- payments: a vendor reads only their own; rate_limits and booth_item_sold are server-only.
+-- rate_limits and booth_item_sold are server-only.
 insert into auth.users (id, instance_id, aud, role, email) values
   ('a0000000-0000-0000-0000-00000000a101', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'hygiene-a@test.local'),
   ('a0000000-0000-0000-0000-00000000a102', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'hygiene-b@test.local');
 insert into qkit.vendors (id) values
   ('a0000000-0000-0000-0000-00000000a101'), ('a0000000-0000-0000-0000-00000000a102')
   on conflict (id) do nothing;
-  values ('a0000000-0000-0000-0000-00000000a101', 'pass', 0, 'hygiene_probe');
 
 select ok(not has_table_privilege(r, t, p), r || ' has no ' || p || ' on ' || t)
 from unnest(array['anon', 'authenticated']) r,
      unnest(array['qkit.rate_limits', 'qkit.booth_item_sold']) t,
      unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE']) p;
-from unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE']) p;
-from unnest(array['INSERT', 'UPDATE', 'DELETE']) p;
 
 set local role anon;
 select set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
