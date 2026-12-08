@@ -55,9 +55,8 @@ function writeForward(
  * thrown: paykit already holds the payment, so a missed mirror write must not
  * fail the caller.
  *
- * The payment screenshot is not part of the mirror. paykit holds it with the
- * transaction, and `orders.payment_proof_path` / `payment_proof_hash` are
- * written by nothing: they remain only on orders claimed before that moved.
+ * The payment screenshot is not part of the mirror: paykit holds it with the
+ * transaction.
  */
 export async function writePaidMirror(
   supabase: ServiceClient,

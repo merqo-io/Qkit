@@ -207,43 +207,6 @@ export type AccountTables = {
     };
     Relationships: [];
   };
-  payments: {
-    Row: {
-      id: string;
-      vendor_id: string;
-      kind: "pass" | "subscription";
-      amount_cents: number;
-      source: string;
-      note: string | null;
-      created_at: string;
-    };
-    Insert: {
-      id?: string;
-      vendor_id: string;
-      kind: "pass" | "subscription";
-      amount_cents: number;
-      source?: string;
-      note?: string | null;
-      created_at?: string;
-    };
-    Update: {
-      id?: string;
-      vendor_id?: string;
-      kind?: "pass" | "subscription";
-      amount_cents?: number;
-      source?: string;
-      note?: string | null;
-      created_at?: string;
-    };
-    Relationships: [
-      {
-        foreignKeyName: "payments_vendor_id_fkey";
-        columns: ["vendor_id"];
-        referencedRelation: "vendors";
-        referencedColumns: ["id"];
-      },
-    ];
-  };
   platform_settings: {
     Row: {
       id: number;

@@ -53,7 +53,7 @@ success and retain retry availability.
 
 `actions.ts` also exposes `saveModifierGroups` (writes `booths.modifier_groups` and the re-expanded `menu_items` in one update; `saveMenuItems` re-expands linked copies from the stored library too), `seedSampleMenu` (in `seed-sample-menu.ts`, kept out of `actions.ts` for its line cap: the one-tap Kopi/Teh/Milo starter menu: only on an empty menu, within the item cap, guarded on `menu_revision` so a double tap adds nothing twice), `toggleBoothActive`, `regenerateShortCode`,
 `startNewService` (resets the daily item count through the
-`start_new_service` RPC, migration 0106) and `deleteBooth`. Deleting a booth cascades to its orders, and `deleteBooth` then calls `drainProofDeletions()` best-effort to remove their payment screenshots from Storage; the editor requires an
+`start_new_service` RPC, migration 0106) and `deleteBooth`. Deleting a booth cascades to its orders; the editor requires an
 explicit confirmation. `CloseBoothControl` uses a confirmation and three-second
 hold to close an existing booth, with a reversible undo; reopening is immediate.
 
