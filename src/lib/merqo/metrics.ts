@@ -30,19 +30,13 @@ export type MerqoMetricsInput = {
     total_cents: number;
     created_at: string;
   }[];
-  payments: { amount_cents: number; created_at: string }[];
 };
 
 export function computeMerqoMetrics(input: MerqoMetricsInput): MerqoMetrics {
-  const { nowMs, vendors, booths, orders, payments } = input;
+  const { nowMs, vendors, booths, orders } = input;
   const cutoff30d = new Date(nowMs - 30 * MS_PER_DAY).toISOString();
   const cutoff7d = new Date(nowMs - 7 * MS_PER_DAY).toISOString();
   const cutoff14d = new Date(nowMs - 14 * MS_PER_DAY).toISOString();
-
-  const revenue_cents_30d = payments
-    .filter((p) => p.created_at >= cutoff30d)
-    .reduce((s, p) => s + p.amount_cents, 0);
-  const revenue_cents_all = payments.reduce((s, p) => s + p.amount_cents, 0);
 
   const gmv_cents_30d = orders
     .filter((o) => o.created_at >= cutoff30d && o.status !== "cancelled")
@@ -68,8 +62,9 @@ export function computeMerqoMetrics(input: MerqoMetricsInput): MerqoMetrics {
   );
 
   return {
-    revenue_cents_30d,
-    revenue_cents_all,
+    // Payment lives in paykit; merqo's metrics schema still requires these.
+    revenue_cents_30d: 0,
+    revenue_cents_all: 0,
     gmv_cents_30d,
     active_vendors: f.withOrder,
     orders_7d,

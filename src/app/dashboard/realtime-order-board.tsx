@@ -22,6 +22,7 @@ import {
   type PhoneSection,
 } from "./board-sections";
 import { BoardHeader } from "./board-header";
+import { readLastBoardBooth } from "./last-board-booth";
 import { BoothStatusDialog } from "./board-booth-dialog";
 import { BoardFilterBar } from "./board-filter-bar";
 import { BoardColumns, BoardSelectionBar } from "./board-columns";
@@ -29,7 +30,7 @@ import { renderBoardCard } from "./board-card-renderer";
 import {
   activeOrders,
   groupVisibleOrders,
-  walkupStartBoothId,
+  defaultBoardBoothId,
 } from "./board-derive";
 import {
   AllCaughtUp,
@@ -95,12 +96,17 @@ export function RealtimeOrderBoard({
   const [sortOrder, setSortOrder] = useState<AgeSortOrder>("earliest");
   const [phoneSection, setPhoneSection] = useState<PhoneSection>("incoming");
   const [walkupOpen, setWalkupOpen] = useState(false);
+  const [lastBooth, setLastBooth] = useState<string | null>(null);
+  const openWalkup = () => {
+    setLastBooth(readLastBoardBooth());
+    setWalkupOpen(true);
+  };
   const [boothDialogOpen, setBoothDialogOpen] = useState(false);
   const { boothIsActive, setBoothActive, activeBoothCount } =
     useBoothActive(booths);
   const { undoWindowIds, handleUndoWindowChange } = useUndoWindowIds();
   const batch = useBatchSelection();
-  useWalkupAutoOpen(booths, () => setWalkupOpen(true));
+  useWalkupAutoOpen(booths, openWalkup);
   useOrderSweeps(boardSettings);
   const alerts = useNewOrderAlerts({ boothName, boardSettings });
 
@@ -181,7 +187,7 @@ export function RealtimeOrderBoard({
         boothIsActive={boothIsActive}
         onToggleBooth={setBoothActive}
         onOpenBoothDialog={() => setBoothDialogOpen(true)}
-        onNewOrder={() => setWalkupOpen(true)}
+        onNewOrder={openWalkup}
         idle={idle}
         visibleCount={visible.length}
       />
@@ -252,10 +258,11 @@ export function RealtimeOrderBoard({
         open={walkupOpen}
         onOpenChange={setWalkupOpen}
         booths={booths.filter(boothIsActive)}
-        initialBoothId={walkupStartBoothId(
-          booths,
+        initialBoothId={defaultBoardBoothId(
+          booths.filter(boothIsActive),
           effectiveFilter,
           boothIsActive,
+          lastBooth,
         )}
         displayNumber={numbering.newOrderNumber}
         onPlacing={alerts.handleWalkupPlacing}

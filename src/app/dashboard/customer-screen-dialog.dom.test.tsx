@@ -22,6 +22,7 @@ const urlFor = (id: string) => customerScreenUrl(window.location.origin, id);
 let open: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
+  window.localStorage.clear();
   vi.clearAllMocks();
   open = vi.fn().mockReturnValue({});
   vi.stubGlobal("open", open);
@@ -95,6 +96,16 @@ describe("CustomerScreenButton", () => {
       expect(writeText).toHaveBeenCalledWith(urlFor(KOPI.id)),
     );
     expect(await screen.findByRole("status")).toHaveTextContent("Copied");
+  });
+
+  it("on the All tab opens on the booth last used, and remembers the one opened", async () => {
+    window.localStorage.setItem("qkit:last-board-booth", TEH.id);
+    render(<CustomerScreenButton booths={[KOPI, TEH]} />);
+    const user = await openDialog();
+
+    expect(screen.getByRole("radio", { name: TEH.name })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: KOPI.name }));
+    expect(window.localStorage.getItem("qkit:last-board-booth")).toBe(KOPI.id);
   });
 
   it("has no booth picker for a single booth", async () => {
