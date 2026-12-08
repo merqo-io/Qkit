@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Input,
+  Textarea,
 } from "@merqo/ui/primitives";
 
 import { ImageUploader, resizeToWebp } from "@merqo/ui";
@@ -200,14 +201,15 @@ export function MenuItemRow({
                   onChange={(e) => update(index, { name: e.target.value })}
                   className="rounded-lg"
                 />
-                <Input
+                <Textarea
+                  rows={1}
                   placeholder="Description (optional)"
                   aria-label={`Description of ${item.name || "this item"}`}
                   value={item.description}
                   onChange={(e) =>
                     update(index, { description: e.target.value })
                   }
-                  className="rounded-lg"
+                  className="field-sizing-content min-h-9 max-h-40 resize-none rounded-lg py-1.5 pointer-coarse:min-h-11"
                 />
               </div>
             </div>

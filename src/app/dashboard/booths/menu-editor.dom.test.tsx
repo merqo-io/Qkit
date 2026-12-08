@@ -166,6 +166,17 @@ describe("MenuEditor drag handle", () => {
   });
 });
 
+describe("MenuEditor item description", () => {
+  it("is a wrapping textarea that updates the item", async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    const field = screen.getByRole("textbox", { name: "Description of Latte" });
+    expect(field.tagName).toBe("TEXTAREA");
+    await user.type(field, "Hot coffee");
+    expect(field).toHaveValue("Hot coffee");
+  });
+});
+
 describe("MenuEditor item-level allergens", () => {
   it("hides the allergen checkboxes behind a collapsed Advanced toggle by default", () => {
     render(<Host />);
