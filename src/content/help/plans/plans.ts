@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "plans",
   title: "Plans",
   summary: "What Free and Pro include and what Over plan limit means.",
-  reviewed: "2026-12-03",
+  reviewed: "2026-12-08",
   uiLabels: ["Event pass", "Over plan limit", "New booth"],
   covers: [
     "src/lib/plan.ts",
