@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- Legacy payment-proof storage (phase B, migration 0141): the `orders.payment_proof_path` and `payment_proof_hash` columns and their index, the proof deletion queue table, trigger and function, the `payment-proofs` bucket and its storage policy, the unused `qkit.payments` ledger, the proof drain cron and `vercel.json` cron entry, and `proof-storage-cleanup`. Apply the migration by hand on staging, then prod, after deploying; it refuses to run if the bucket still holds files.
 - Legacy payment-proof readers: `proof-actions.ts`, and the `payments` read in the Merqo metrics endpoint (revenue fields now return 0, as payment lives in paykit). Migration 0140 queues the remaining proof files for the nightly drain and clears the proof pointers; apply it by hand after merging. The proof columns stay in the board order select until the columns are dropped in phase B.
 
 ### Added

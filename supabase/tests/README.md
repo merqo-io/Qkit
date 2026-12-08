@@ -40,12 +40,11 @@ from the Vitest/Playwright tests elsewhere in the repo.
 - `order-ready-notifications.test.sql` � `0136`: a vendor reads only their own Telegram ready-alert rows, cannot insert, update or delete them, and anon cannot read.
 - `order-ready-emails-dropped.test.sql` — `0137`: the ready-email table, its cleanup function and its trigger on `orders` are gone.
 - `entitlements.test.sql`, `0112`-`0114`: service-role-only `apply_vendor_entitlement`, last-writer-wins by `issued_at` (stale and replayed pushes are no-ops), contract checks, `vendor_effective_tier`/`vendor_pass_running`/`vendor_entitled`/`vendor_has_free_caps` for free, lapsed, running-pass and future-pass vendors, and the free-tier 6-item / 3-option-group menu caps.
-- `proof-storage-deletions.test.sql` — `0119` deleting an order (directly or by booth cascade) queues its payment screenshot path, orders without one queue nothing, and anon/authenticated cannot touch the queue.
-- `queue-legacy-proof-files.test.sql` — `0140` queues each stored screenshot path once in the drain shape, clears the proof pointers, leaves the orders in place, queues nothing on a re-run, and does not requeue when the orders are later deleted.
 - `item-counts-toward-booth-limit.test.sql` — `0121`: flagged items are left out of `booth_cups_today`, the daily cap trigger and `booth_availability`, an order of only flagged items is accepted at a full cap, unflagged items still hit the cap, and `hold_cart` does not charge flagged items to the booth total.
 - `item-min-order-qty.test.sql` — `0130`: a customer order below an item's `minOrderQty` is refused, at the minimum is accepted, option lines of one item sum, invalid minimums are ignored and walk-up orders are exempt.
 - `modifier-groups.test.sql` — `0125`: the backfill promotes a group repeated identically on 2+ items into `booths.modifier_groups` and links each copy with `shared_id`, leaves single-item and differing groups alone, never changes inline content or ids, is idempotent, `place_order` still prices a linked choice, and another vendor cannot read or update the column.
-- `db-hygiene.test.sql` — `0109` foreign key indexes, RLS on every table, own-vendor-only `payments` reads, and no anon/authenticated access to `rate_limits` or `booth_item_sold`.
+- `drop-legacy-proof-storage.test.sql` — `0141` the proof columns, hash index, deletion queue, trigger, payments ledger and bucket policy no longer exist.
+- `db-hygiene.test.sql` — `0109` foreign key indexes, RLS on every table, and no anon/authenticated access to `rate_limits` or `booth_item_sold`.
 - `item-stock-window.test.sql` — `0120`: a per-item Sold-out limit counts only the current service window (orders before midnight or before Start new service and cancelled orders do not count), Start new service restores full stock, and `place_order` still refuses a limit reached inside the window with `ORDER_SOLD_OUT`.
 - `sold-out-item-order.test.sql` — `0127`: the order page payload keeps an unavailable item (flagged `available=false`, cost stripped) while `place_order` still refuses it with `ORDER_ITEM_UNAVAILABLE`.
 - `order-limiter-hardening.test.sql` — `0111`: a payment-first booth accepts the 30th open unpaid order and refuses the 31st with `ORDER_BUSY`, an idempotent replay still returns at the cap, counter booths, orders older than 30 minutes and cancelled orders do not count, the basket-hold bucket stores holds through 180 calls a minute and drops the 181st, and `place_order`/`hold_cart` grants, `SECURITY DEFINER` and `search_path`.
@@ -135,12 +134,7 @@ review: Docker Desktop's Linux database engine is unavailable.
     retried call for the same order; the loosened freeze trigger still
     blocks changing an already-assigned `order_number` to a different value
     or erasing it back to `NULL` (`ORDER_IMMUTABLE_COLUMN`) — only the
-    one-time `NULL` → assigned transition is permitted; `anon` cannot read
-    the `payment-proofs` storage bucket (a real row is seeded first, as the
-    privileged role, so the check proves RLS actually filters it out).
-    It also pins the bucket's own limits from migration `0093` (1 MB
-    `file_size_limit`, JPEG/PNG/WebP `allowed_mime_types`), so a later
-    migration cannot quietly loosen them.
+    one-time `NULL` → assigned transition is permitted.
 
 ## Connectivity
 

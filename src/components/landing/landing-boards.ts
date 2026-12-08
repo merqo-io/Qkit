@@ -88,8 +88,6 @@ export function toBoardOrder(
     payment_status: payment,
     payment_method_kind: payment === "not_required" ? null : "paynow",
     paid_at: null,
-    payment_proof_path: null,
-    payment_proof_hash: null,
     print_status: "not_required",
     print_status_updated_at: null,
     created_at: created,
