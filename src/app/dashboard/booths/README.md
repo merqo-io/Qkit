@@ -162,3 +162,5 @@ Booth creation, menu item and option-group caps follow the cached tier (free: 1 
 The confirm dialog in `booth-danger-zone.tsx`, the row menu in `menu-item-row.tsx` (capped to the available height, scrolls) and the toggle groups in `option-groups-editor.tsx` use the `AlertDialog*`, `DropdownMenu*` and `ToggleGroup*` primitives from `@merqo/ui/primitives`.
 
 On touch screens the section chevron and grip, the item grip and the working-hours time fields (the shared `Input type="time"`) grow to 44px. The Advanced and Customization expanders set `aria-expanded` and `aria-controls`.
+
+`touch-info-tooltip.tsx` wraps the shared `InfoTooltip` and grows its hit area to 44px on coarse pointers (a padded pseudo-element, so the layout is unchanged). The item description in `menu-item-row.tsx` is an auto-growing `Textarea` that stays one line tall when short.

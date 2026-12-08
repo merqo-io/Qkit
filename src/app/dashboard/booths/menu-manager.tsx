@@ -16,9 +16,9 @@ import {
   BackButton,
   commitPendingImages,
   formatMoney,
-  InfoTooltip,
   PendingImageUploadError,
 } from "@merqo/ui";
+import { TouchInfoTooltip } from "./touch-info-tooltip";
 import { Button } from "@merqo/ui/primitives";
 
 import { useAsyncAction, navigatingAway } from "@/hooks/use-async-action";
@@ -343,7 +343,7 @@ export function MenuManager({
         >
           <Upload className="size-3.5" /> Import CSV
         </Button>
-        <InfoTooltip
+        <TouchInfoTooltip
           content={
             <span className="block max-w-64">
               CSV columns: name, description, price, cost, available. One row

@@ -1,6 +1,7 @@
 "use client";
 
-import { InfoTooltip, MoneyInput } from "@merqo/ui";
+import { MoneyInput } from "@merqo/ui";
+import { TouchInfoTooltip } from "./touch-info-tooltip";
 import {
   Checkbox,
   Input,
@@ -109,7 +110,7 @@ export function MenuItemPricingFields({
           >
             Cost
           </Label>
-          <InfoTooltip
+          <TouchInfoTooltip
             content="Private, used only for your profit/margin stats, never shown to customers."
             ariaLabel="About cost"
             trigger="tap"
@@ -137,7 +138,7 @@ export function MenuItemPricingFields({
             >
               Sold-out limit
             </Label>
-            <InfoTooltip
+            <TouchInfoTooltip
               content="Orders stop once this many are sold. Leave blank for unlimited."
               ariaLabel="About sold-out limit"
               trigger="tap"
@@ -170,7 +171,7 @@ export function MenuItemPricingFields({
           >
             Minimum per order
           </Label>
-          <InfoTooltip
+          <TouchInfoTooltip
             content="Customers must order at least this many of this item. Leave blank for no minimum."
             ariaLabel="About minimum per order"
             trigger="tap"
