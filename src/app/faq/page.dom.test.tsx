@@ -80,7 +80,7 @@ describe("FaqRoute", () => {
     expect(text).not.toContain("$");
     expect(text).not.toContain("—");
     expect(text).not.toContain("!");
-    expect(text).not.toMatch(/Pro (plan|monthly)|Pro S\$/);
+    expect(text).not.toMatch(/\bPro\b(?! free for 30 days)/);
     expect(text).not.toMatch(/event pass|monthly|day pass|beta|free plan/i);
     expect(text).not.toMatch(
       /\b(live|now|available today|proven|shopkit|reachkit|Pte|GST)\b/i,
