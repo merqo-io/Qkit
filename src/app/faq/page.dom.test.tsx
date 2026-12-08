@@ -73,14 +73,14 @@ describe("FaqRoute", () => {
     expect(screen.getByText("a merqo kit")).toBeInTheDocument();
   });
 
-  it("keeps the copy free of prices, plan names, readiness claims and dashes", () => {
+  it("keeps the copy free of prices, plan pricing, readiness claims and dashes", () => {
     const text = FAQ_GROUPS.flatMap((g) =>
       g.rows.map((r) => `${r.q} ${r.a}`),
     ).join(" ");
     expect(text).not.toContain("$");
     expect(text).not.toContain("—");
     expect(text).not.toContain("!");
-    expect(text).not.toMatch(/\bPro\b/);
+    expect(text).not.toMatch(/Pro (plan|monthly)|Pro S\$/);
     expect(text).not.toMatch(/event pass|monthly|day pass|beta|free plan/i);
     expect(text).not.toMatch(
       /\b(live|now|available today|proven|shopkit|reachkit|Pte|GST)\b/i,

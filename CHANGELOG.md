@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.13.0] - 2026-12-08
 
 ### Removed
 
@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Public copy no longer states a charging start date. The landing page, FAQ, Plan page notice and Plans help guide now say "Try Pro free for 30 days, starting at your first order."
 - The walk-up order dialog and the Customer screen dialog now open on the booth you are using when the board shows All: the only open booth, else the booth last used on this device, else the walk-up booth, else the first open booth. The walk-up order summary names the chosen booth above the Add order button.
 - Payment review moved to PayKit. The board ticket shows a read-only payment badge (Paid, Payment claimed, Awaiting payment) and a Review payment link that opens PayKit's confirm screen with a way back to the board. The Mark paid, Mark paid & start, Accept and Decline buttons and QKit's payment proof viewer are gone. PayKit's status callback now starts a pending order only when the payment turns confirmed in that callback: never on a repeat, never an order the vendor undid to pending, never a cancelled order, and never in a booth that waits for the customer's arrival. A failed start returns 503 so PayKit retries. The callback has no signed-in vendor, so the start is logged as an order status event with no actor and the old "confirm payment and start" and decline audit entries are no longer written. The walk-up payment step links to PayKit's counter page instead of showing a QR. The customer's "Tapped by mistake? Undo" stays, as PayKit's hosted page has none. The legacy proof storage cleanup is a separate change.
 - The "Your orders here" list on the booth order page shows when each order was placed (Today, Yesterday or a short date, in Singapore time), so a repeated daily number is not confused with an older order.

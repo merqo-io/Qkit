@@ -21,7 +21,7 @@ export const article: HelpArticle = {
   body: [
     {
       type: "paragraph",
-      text: "QKit has two plans, Free and Pro, plus an optional Event Pass for up to 3 consecutive days. Charging starts 1 January 2027. Your current plan is shown at the top of the Plan page. This guide lists what each one allows, and what happens to your booths when your plan changes.",
+      text: "QKit has two plans, Free and Pro, plus an optional Event Pass for up to 3 consecutive days. Try Pro free for 30 days, starting at your first order. Your current plan is shown at the top of the Plan page. This guide lists what each one allows, and what happens to your booths when your plan changes.",
     },
 
     { type: "heading", level: 2, text: "What each plan includes" },

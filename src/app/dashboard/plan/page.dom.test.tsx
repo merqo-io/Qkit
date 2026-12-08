@@ -80,11 +80,11 @@ describe("PlanPage", () => {
     expect(container.textContent).not.toContain("Starter");
   });
 
-  it("drops the pilot notice and says when charging starts", async () => {
+  it("shows the 30-day Pro trial notice", async () => {
     requireEntitledVendor.mockResolvedValue(entitlement("free"));
     const { container } = render(await PlanPage());
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Charging starts 1 January 2027.",
+      "Try Pro free for 30 days. Free stays free.",
     );
     expect(container.textContent).not.toContain("free during the pilot");
   });
