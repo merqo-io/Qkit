@@ -40,7 +40,7 @@ alwaysShowCount })`: client-side pager over pre-rendered rows —
   the specific gated `feature` for funnel analysis. A wrapper over the shared `ProLock` from `@merqo/ui`, which owns the pill and its touch target.
 - `site-footer.test.tsx` — wordmark, tagline, copyright, About, Terms and
   Privacy links; sign-in link only with `showSignIn`.
-- `site-footer.tsx` — `SiteFooter({ showSignIn })`: `@merqo/ui`'s family
+- `site-footer.tsx` — `SiteFooter({ showSignIn, reserveBackToTop })`: `@merqo/ui`'s family
   `Footer` (`layout="compact"`: brand and copyright on one row, links on the
   next on a phone, one row from `sm`) with QKit's wordmark and tagline. The landing page and `/about`
   pass `showSignIn`; the dashboard layout ends with it, without.

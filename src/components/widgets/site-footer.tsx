@@ -4,8 +4,16 @@ import { Footer } from "@merqo/ui";
  * qkit's copy of the family footer: `@merqo/ui`'s shared `Footer` with the
  * qkit wordmark and tagline. The landing page and `/about` pass `showSignIn`;
  * the dashboard leaves it off, since everyone there is already signed in.
+ * `reserveBackToTop` is for pages that render the fixed `BackToTop` button
+ * (only the landing page), so its links stay clear of it.
  */
-export function SiteFooter({ showSignIn = false }: { showSignIn?: boolean }) {
+export function SiteFooter({
+  showSignIn = false,
+  reserveBackToTop = false,
+}: {
+  showSignIn?: boolean;
+  reserveBackToTop?: boolean;
+}) {
   return (
     <Footer
       wordmark={
@@ -22,6 +30,7 @@ export function SiteFooter({ showSignIn = false }: { showSignIn?: boolean }) {
       kitName="qkit"
       copyright="© 2026 merqo"
       showSignIn={showSignIn}
+      reserveBackToTop={reserveBackToTop}
       faqHref="/faq"
       layout="compact"
     />
