@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The vendor board's Booth status dialog no longer overflows: booth rows and the description stay inside the dialog and long booth names truncate.
+
 ### Changed
 
 - Moved `@merqo/ui` to v0.74.0. Its `Footer` reserves bottom space for `BackToTop` only when `reserveBackToTop` is passed, so footers on pages without the button are shorter on phones. `SiteFooter` takes a `reserveBackToTop` passthrough and the landing page, the only page that renders `BackToTop`, passes it.
