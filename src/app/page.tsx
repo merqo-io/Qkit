@@ -204,7 +204,7 @@ export default async function LandingPage() {
         </section>
       </main>
 
-      <SiteFooter showSignIn />
+      <SiteFooter showSignIn reserveBackToTop />
 
       <BackToTop />
     </div>
