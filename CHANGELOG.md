@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- `@merqo/ui` bumped to v0.74.1 (f8fe4f8): dialogs default to a single `minmax(0,1fr)` column so wide children can no longer push a dialog past its max width on phones, and the shared footer reserves BackToTop space only when asked. The landing page passes `reserveBackToTop` to `SiteFooter` because it renders `BackToTop`.
+
 ## [0.13.0] - 2026-12-08
 
 ### Removed
