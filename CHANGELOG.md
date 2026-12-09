@@ -8,7 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Moved `@merqo/ui` to v0.74.0. Its `Footer` reserves bottom space for `BackToTop` only when `reserveBackToTop` is passed, so footers on pages without the button are shorter on phones. `SiteFooter` takes a `reserveBackToTop` passthrough and the landing page, the only page that renders `BackToTop`, passes it.
+- `@merqo/ui` bumped to v0.74.1 (f8fe4f8): dialogs default to a single `minmax(0,1fr)` column so wide children can no longer push a dialog past its max width on phones, and the shared footer reserves BackToTop space only when asked. The landing page passes `reserveBackToTop` to `SiteFooter` because it renders `BackToTop`.
 
 ## [0.13.0] - 2026-12-08
 
