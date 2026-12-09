@@ -51,6 +51,11 @@ describe("SiteFooter", () => {
       "/legal/privacy",
     );
   });
+
+  it("accepts reserveBackToTop and still renders the footer links", () => {
+    render(<SiteFooter reserveBackToTop />);
+    expect(screen.getByRole("link", { name: "FAQ" })).toBeInTheDocument();
+  });
 });
 
 describe("SiteFooter reserveBackToTop", () => {
