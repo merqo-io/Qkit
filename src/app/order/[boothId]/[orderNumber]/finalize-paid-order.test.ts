@@ -225,14 +225,4 @@ describe("writePaidMirror", () => {
     expect(updateMock).toHaveBeenCalledTimes(1);
     expect(errorSpy).toHaveBeenCalled();
   });
-
-  it.each([
-    [{ status: "claimed" as const }],
-    [{ status: "confirmed" as const, confirmedAt: "2026-08-11T00:00:05Z" }],
-  ])("never writes the screenshot columns (%j)", async (payment) => {
-    await write(payment);
-    const patch = updateMock.mock.calls[0][0] as Record<string, unknown>;
-    expect(patch).not.toHaveProperty("payment_proof_path");
-    expect(patch).not.toHaveProperty("payment_proof_hash");
-  });
 });

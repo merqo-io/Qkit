@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 
 const PRICING = {
   pilotLine:
-    "Charging starts 1 January 2027. Free stays free: the whole order flow, including ready alerts.",
+    "Try Pro free for 30 days, starting at your first order. Free stays free: the whole order flow, including ready alerts.",
   eventPass: {
     name: "Event Pass",
     price: "Flat S$14 per event",

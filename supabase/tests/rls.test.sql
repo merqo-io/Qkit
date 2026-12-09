@@ -10,7 +10,7 @@
 -- app/browser boot. (Supabase's official RLS-testing path.)
 
 begin;
-select plan(156);
+select plan(153);
 
 -- ── Fixtures (created as the superuser test role → RLS bypassed here) ─────────
 -- Two vendors, each with one INACTIVE booth (inactive so the public-read policy
@@ -1107,38 +1107,6 @@ select throws_like(
   '%permission denied%',
   'authenticated cannot set printkit_location_id directly');
 reset role;
-
--- storage: no anon/public read on payment-proofs. Seed a real row as the
--- privileged test role first, so the anon check below proves RLS actually
--- filters it out, not just that the bucket happens to be empty. anon has the
--- platform's default full table grant on storage.objects (same as every
--- other bucket) -- with no matching SELECT policy, RLS silently returns zero
--- rows rather than throwing, so is_empty is the correct assertion here (not
--- throws_ok, which only fits a table-level grant revoke).
-insert into storage.objects (bucket_id, name)
-values ('payment-proofs', '00000000-0000-0000-0000-00000000000d/proof.jpg');
-
-set local role anon;
-select set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
-select is_empty(
-  $$ select 1 from storage.objects where bucket_id = 'payment-proofs' $$,
-  'anon cannot read payment-proofs bucket objects'
-);
-reset role;
-
--- storage: payment-proofs enforces its own size and MIME limits (migration
--- 0093), so an upload that skips the browser resize and claimPayment's
--- validation is still bounded at the storage layer.
-select is(
-  (select file_size_limit from storage.buckets where id = 'payment-proofs'),
-  1048576::bigint,
-  'payment-proofs caps objects at 1 MB'
-);
-select is(
-  (select allowed_mime_types from storage.buckets where id = 'payment-proofs'),
-  array['image/jpeg', 'image/png', 'image/webp']::text[],
-  'payment-proofs accepts only JPEG, PNG and WebP'
-);
 
 -- booths.daily_cup_cap (migration 0094): the cap is enforced by the
 -- orders_daily_cup_cap trigger, not by app code, so it must hold for every

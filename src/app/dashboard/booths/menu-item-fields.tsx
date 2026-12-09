@@ -1,6 +1,7 @@
 "use client";
 
-import { InfoTooltip, MoneyInput } from "@merqo/ui";
+import { MoneyInput } from "@merqo/ui";
+import { TouchInfoTooltip } from "./touch-info-tooltip";
 import {
   Checkbox,
   Input,
@@ -80,8 +81,8 @@ export function MenuItemPricingFields({
 }) {
   const minQtyError = minOrderQtyError(item, maxItemsPerOrder);
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="min-w-[8rem] flex-1 space-y-1">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:flex sm:flex-wrap sm:items-end">
+      <div className="min-w-0 space-y-1 sm:min-w-[8rem] sm:flex-1">
         <Label
           htmlFor={`menu-item-${index}-price`}
           className="text-xs font-medium text-muted-foreground"
@@ -97,11 +98,11 @@ export function MenuItemPricingFields({
             placeholder="Optional"
             cents={item.price_cents}
             onCommit={onPrice}
-            className="rounded-lg pl-7"
+            className="rounded-lg pl-7 pointer-coarse:h-11"
           />
         </div>
       </div>
-      <div className="min-w-[8rem] flex-1 space-y-1">
+      <div className="min-w-0 space-y-1 sm:min-w-[8rem] sm:flex-1">
         <div className="flex items-center gap-1">
           <Label
             htmlFor={`menu-item-${index}-cost`}
@@ -109,7 +110,7 @@ export function MenuItemPricingFields({
           >
             Cost
           </Label>
-          <InfoTooltip
+          <TouchInfoTooltip
             content="Private, used only for your profit/margin stats, never shown to customers."
             ariaLabel="About cost"
             trigger="tap"
@@ -124,12 +125,12 @@ export function MenuItemPricingFields({
             placeholder="Optional"
             cents={item.cost_cents}
             onCommit={onCost}
-            className="rounded-lg pl-7"
+            className="rounded-lg pl-7 pointer-coarse:h-11"
           />
         </div>
       </div>
       {stockCaps ? (
-        <div className="min-w-[8rem] flex-1 space-y-1">
+        <div className="min-w-0 space-y-1 sm:min-w-[8rem] sm:flex-1">
           <div className="flex items-center gap-1">
             <Label
               htmlFor={`menu-item-${index}-stock`}
@@ -137,7 +138,7 @@ export function MenuItemPricingFields({
             >
               Sold-out limit
             </Label>
-            <InfoTooltip
+            <TouchInfoTooltip
               content="Orders stop once this many are sold. Leave blank for unlimited."
               ariaLabel="About sold-out limit"
               trigger="tap"
@@ -153,16 +154,16 @@ export function MenuItemPricingFields({
                 : String(item.stock)
             }
             onChange={(e) => onStock(e.target.value)}
-            className="h-9 w-full rounded-lg"
+            className="h-9 w-full rounded-lg pointer-coarse:h-11"
           />
         </div>
       ) : (
-        <div className="flex min-w-[8rem] flex-1 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2 sm:min-w-[8rem] sm:flex-1">
           <ProLock feature="stock_cap" label="Pro" />
           <span className="text-xs text-muted-foreground">Sold-out limit</span>
         </div>
       )}
-      <div className="min-w-[8rem] flex-1 space-y-1">
+      <div className="min-w-0 space-y-1 sm:min-w-[8rem] sm:flex-1">
         <div className="flex items-center gap-1">
           <Label
             htmlFor={`menu-item-${index}-min-qty`}
@@ -170,7 +171,7 @@ export function MenuItemPricingFields({
           >
             Minimum per order
           </Label>
-          <InfoTooltip
+          <TouchInfoTooltip
             content="Customers must order at least this many of this item. Leave blank for no minimum."
             ariaLabel="About minimum per order"
             trigger="tap"
@@ -183,14 +184,14 @@ export function MenuItemPricingFields({
           value={item.minOrderQty === undefined ? "" : String(item.minOrderQty)}
           onChange={(e) => onMinOrderQty(e.target.value)}
           aria-invalid={minQtyError !== null}
-          className="h-9 w-full rounded-lg"
+          className="h-9 w-full rounded-lg pointer-coarse:h-11"
         />
         {minQtyError && (
           <p className="text-xs text-destructive">{minQtyError}</p>
         )}
       </div>
       {categories.length > 0 && (
-        <div className="min-w-[8rem] flex-1 space-y-1">
+        <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1 sm:min-w-[8rem] sm:flex-1">
           <Label
             htmlFor={`menu-item-${index}-section`}
             className="text-xs font-medium text-muted-foreground"
@@ -203,7 +204,7 @@ export function MenuItemPricingFields({
           >
             <SelectTrigger
               id={`menu-item-${index}-section`}
-              className="h-9 w-full rounded-lg"
+              className="h-9 w-full rounded-lg pointer-coarse:h-11"
             >
               <SelectValue placeholder="No section" />
             </SelectTrigger>
@@ -221,7 +222,7 @@ export function MenuItemPricingFields({
       {stockCaps && hasBoothLimit && (
         <label
           htmlFor={`menu-item-${index}-counts`}
-          className="flex min-h-11 basis-full cursor-pointer items-start gap-2 text-sm"
+          className="col-span-2 flex min-h-11 basis-full cursor-pointer items-start gap-2 text-sm"
         >
           <Checkbox
             id={`menu-item-${index}-counts`}

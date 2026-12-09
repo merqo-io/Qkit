@@ -16,9 +16,9 @@ import {
   BackButton,
   commitPendingImages,
   formatMoney,
-  InfoTooltip,
   PendingImageUploadError,
 } from "@merqo/ui";
+import { TouchInfoTooltip } from "./touch-info-tooltip";
 import { Button } from "@merqo/ui/primitives";
 
 import { useAsyncAction, navigatingAway } from "@/hooks/use-async-action";
@@ -315,61 +315,56 @@ export function MenuManager({
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 md:max-w-2xl">
+    <div className="mx-auto max-w-lg space-y-6 pb-20 md:max-w-2xl md:pb-0">
       <BackButton
         href={`/dashboard/booths/${boothId}`}
         label={`Back to ${boothName}`}
         LinkComponent={Link}
       />
 
-      <PageHeader
-        className="mb-0"
-        title="Menu"
-        action={
-          <div className="flex items-center gap-2">
-            <InfoTooltip
-              content={
-                <span className="block max-w-64">
-                  CSV columns: name, description, price, cost, available. One
-                  row per item, price/cost optional. Add group_name, group_type
-                  (one/any), choice_label, choice_price, choice_code rows right
-                  after an item for its customization. choice_code is the short
-                  code printed on the order ticket, up to 6 characters.
-                </span>
-              }
-              ariaLabel="CSV column format"
-              trigger="tap"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-lg"
-              onClick={onExport}
-            >
-              <Download className="size-3.5" />
-              {items.length === 0 ? "Download template" : "Export CSV"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-lg"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload className="size-3.5" /> Import CSV
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".csv,text/csv"
-              className="hidden"
-              onChange={onFileSelected}
-              aria-label="Import CSV"
-            />
-          </div>
-        }
-      />
+      <PageHeader className="mb-0" title="Menu" />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="flex-1 rounded-lg pointer-coarse:min-h-11 sm:flex-none"
+          onClick={onExport}
+        >
+          <Download className="size-3.5" />
+          {items.length === 0 ? "Download template" : "Export CSV"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="flex-1 rounded-lg pointer-coarse:min-h-11 sm:flex-none"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <Upload className="size-3.5" /> Import CSV
+        </Button>
+        <TouchInfoTooltip
+          content={
+            <span className="block max-w-64">
+              CSV columns: name, description, price, cost, available. One row
+              per item, price/cost optional. Add group_name, group_type
+              (one/any), choice_label, choice_price, choice_code rows right
+              after an item for its customization. choice_code is the short code
+              printed on the order ticket, up to 6 characters.
+            </span>
+          }
+          ariaLabel="CSV column format"
+          trigger="tap"
+        />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".csv,text/csv"
+          className="hidden"
+          onChange={onFileSelected}
+          aria-label="Import CSV"
+        />
+      </div>
       {importPreview && (
         <div className="space-y-3 rounded-xl border border-border bg-card p-4">
           <p className="text-sm font-medium">

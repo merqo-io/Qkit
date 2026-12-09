@@ -12,16 +12,6 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
 ## Contents
 
 - `help/` - `feedback.ts` (Zod `helpFeedbackSchema`, `summarizeHelpFeedback`, a pure mapper from the `help_feedback_counts()` rows and the latest No comments, migration 0124) and `feedback-queries.ts` (`loadMyHelpVote`) for the help article "Was this helpful?" votes in `qkit.help_feedback` (migration 0122).
-- `proof-storage-cleanup.ts` — `drainProofDeletions(limit = 100)`: removes the
-  payment-screenshot objects that migration 0119's trigger queued when their
-  order was deleted, using the service-role client, and clears the queue rows.
-  Only a Storage call without an error counts as done (Storage already
-  returns no error for a missing object); any error bumps `attempts` and sets
-  `last_error`, and rows at 5 attempts are no longer read but stay for manual
-  inspection. Never throws and returns `DrainResult` `{ removed, failed, ok }`
-  (`ok` is false on a queue read or clear error or a caught exception); the
-  cron route turns `failed > 0` or `!ok` into a 500, while `deleteBooth` runs it
-  best-effort and ignores the result.
 - `landing/showcase.ts` — `getShowcaseVendors()`: the admin-curated "Vendors on QKit" list (`{ name, logoUrl }[]`) from the anon `get_showcase_vendors` RPC through a cookie-less publishable-key client, Zod-parsed (bad rows dropped), cached an hour under the `showcase-vendors` tag, `[]` on any error. `landing/showcase.test.ts` covers parsing and the error paths.
 - `page-metadata.ts` — `pageMetadata({ title, description? }, parent)` plus the `SITE_*` constants shared with the root layout. Next replaces `openGraph`/`twitter` per page, so each page builds its own share title and description here and carries the root share image over from the resolved `parent`. `page-metadata.test.ts` covers it.
 - `landing-nav-user.ts` — `getLandingNavUser(user)`: the public nav's `NavUser`, named after the vendor's stall via `loadEntitlement()` and `toNavUser` from `@merqo/ui`; falls back to the auth-user name when the vendor read fails.
@@ -535,10 +525,9 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   role) plus entitlement/user/vendor read helpers; see its own README.
 - `db-types/` ([README](db-types/README.md)) — the `Database["qkit"]` shape split by table group, composed
   back into `Database` in `types.ts`: `account-tables.ts` (vendors, admins,
-  admin_audit, events, entitlements, payments, platform_settings, legal state,
+  admin_audit, events, entitlements, platform_settings, legal state,
   feedback), `order-tables.ts` (booths, orders, status events, push
-  subscriptions, service starts, ops_events), `proof-storage-tables.ts` (the
-  payment-screenshot deletion queue) and `functions.ts` (RPC
+  subscriptions, service starts, ops_events) and `functions.ts` (RPC
   signatures). No barrel file; import the file you need or `@/lib/types`.
 - `types.ts` — the hand-maintained mirror of the `qkit` Postgres schema: core
   domain types (`OrderStatus`, `OrderSource` — `"qr"` | `"walkup"`, migration
@@ -546,7 +535,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   `OrderItem`, `BoardSettings`/`DEFAULT_BOARD_SETTINGS` — now also
   `daily_order_number_reset`/`default_prep_minutes`, migration 0062), and the
   full `Database["qkit"]` `Tables`/`Functions`/`Enums` shape (vendors, admins,
-  admin_audit, events, payments, vendor_entitlements, feedback,
+  admin_audit, events, vendor_entitlements, feedback,
   booths, now also `walkup_default:
 boolean`, migration 0080 — orders, booth_item_sold —
   `vendor_telegram`/`telegram_link_tokens` from migration 0076 were dropped

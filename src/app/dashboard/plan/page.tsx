@@ -67,7 +67,7 @@ export default async function PlanPage() {
         <PricingLadder
           catalog={catalog}
           highlight="qkit"
-          notice="Charging starts 1 January 2027."
+          notice="Try Pro free for 30 days. Free stays free."
           slugs={catalog.plans
             .map((plan) => plan.slug)
             .filter((slug) => slug !== "starter")}

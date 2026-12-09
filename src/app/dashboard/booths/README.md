@@ -53,7 +53,7 @@ success and retain retry availability.
 
 `actions.ts` also exposes `saveModifierGroups` (writes `booths.modifier_groups` and the re-expanded `menu_items` in one update; `saveMenuItems` re-expands linked copies from the stored library too), `seedSampleMenu` (in `seed-sample-menu.ts`, kept out of `actions.ts` for its line cap: the one-tap Kopi/Teh/Milo starter menu: only on an empty menu, within the item cap, guarded on `menu_revision` so a double tap adds nothing twice), `toggleBoothActive`, `regenerateShortCode`,
 `startNewService` (resets the daily item count through the
-`start_new_service` RPC, migration 0106) and `deleteBooth`. Deleting a booth cascades to its orders, and `deleteBooth` then calls `drainProofDeletions()` best-effort to remove their payment screenshots from Storage; the editor requires an
+`start_new_service` RPC, migration 0106) and `deleteBooth`. Deleting a booth cascades to its orders; the editor requires an
 explicit confirmation. `CloseBoothControl` uses a confirmation and three-second
 hold to close an existing booth, with a reversible undo; reopening is immediate.
 
@@ -141,7 +141,7 @@ Booth creation, menu item and option-group caps follow the cached tier (free: 1 
 - `seed-sample-menu.ts` — `seedSampleMenu(boothId)` server action behind the sample-menu button.
 - `turn-on-booth-payment.ts` — `turnOnBoothPayment(boothId)`: one-tap Take payment on from the Go live card; writes the kind PayKit holds, refuses unless PayKit has usable details. `turn-on-booth-payment.test.ts` covers it.
 - `sample-menu-prompt.tsx` — `SampleMenuPrompt`: the "Start with a sample menu" button `menu-manager.tsx` shows while the menu is empty; calls `seedSampleMenu` and hands the saved items back. `sample-menu-prompt.dom.test.tsx` tests it.
-- `menu-editor.tsx` holds the section and item layout and drag-and-drop; an empty menu shows the shared `EmptyState`.
+- `menu-editor.tsx` holds the section and item layout and drag-and-drop; an empty menu shows the shared `EmptyState`. On a phone the item card header is two rows (grip plus visibility and kebab actions, then thumbnail beside name and description), price/cost/limit fields sit in a two-column grid with the section picker full width, controls grow to 44px on coarse pointers, and `MenuManager` pads the page bottom so the floating help button never covers the Save row. The CSV actions sit in their own row under the Menu title.
   `use-menu-mutations.ts` owns every item and category edit (add, remove with
   undo, duplicate, price, cost, stock, allergens, section rename).
   `menu-item-allergens.tsx` is its collapsible allergen section and
@@ -162,3 +162,5 @@ Booth creation, menu item and option-group caps follow the cached tier (free: 1 
 The confirm dialog in `booth-danger-zone.tsx`, the row menu in `menu-item-row.tsx` (capped to the available height, scrolls) and the toggle groups in `option-groups-editor.tsx` use the `AlertDialog*`, `DropdownMenu*` and `ToggleGroup*` primitives from `@merqo/ui/primitives`.
 
 On touch screens the section chevron and grip, the item grip and the working-hours time fields (the shared `Input type="time"`) grow to 44px. The Advanced and Customization expanders set `aria-expanded` and `aria-controls`.
+
+`touch-info-tooltip.tsx` wraps the shared `InfoTooltip` and grows its hit area to 44px on coarse pointers (a padded pseudo-element, so the layout is unchanged). The item description in `menu-item-row.tsx` is an auto-growing `Textarea` that stays one line tall when short.

@@ -178,10 +178,12 @@ describe("public landing page", () => {
       screen.getAllByRole("link", { name: "Get started" }).length,
     ).toBeGreaterThan(0);
   });
-  it("shows the charging date and the approved prices", async () => {
+  it("shows the trial line and the approved prices", async () => {
     const { container } = render(await LandingPage());
     const text = container.textContent ?? "";
-    expect(text).toContain("Charging starts 1 January 2027.");
+    expect(text).toContain(
+      "Try Pro free for 30 days, starting at your first order. Free stays free: the whole order flow, including ready alerts.",
+    );
     expect(text).toContain("Free stays free");
     expect(text).toContain("Flat S$14 per event");
     expect(text).toContain("Up to 3 consecutive days");

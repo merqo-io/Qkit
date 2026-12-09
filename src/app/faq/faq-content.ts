@@ -62,7 +62,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     rows: [
       {
         q: "Is it free, and is QKit finished?",
-        a: "QKit finished its pilot in Sep 2026 and is open for founding vendors. Charging starts 1 January 2027. Free stays free: the whole order flow, including ready alerts.",
+        a: "QKit finished its pilot in Sep 2026 and is open for founding vendors. Try Pro free for 30 days, starting at your first order. Free stays free: the whole order flow, including ready alerts.",
       },
       {
         q: "Who runs QKit, and what if I want to stop?",
