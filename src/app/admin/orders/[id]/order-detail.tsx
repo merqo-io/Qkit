@@ -7,6 +7,7 @@ import {
   formatStamp,
   maskCustomerName,
   printState,
+  printkitHistoryUrl,
   summarizeAlerts,
   summarizeItems,
 } from "@/lib/admin/order-inspector";
@@ -151,6 +152,10 @@ function PrintSection({
     order.print_status_updated_at,
     nowMs,
   );
+  const printkitUrl =
+    order.print_status !== "not_required" || booth?.print_enabled
+      ? printkitHistoryUrl(process.env.NEXT_PUBLIC_PRINTKIT_URL)
+      : null;
   return (
     <Section title="Print">
       <Row label="Print status" value={print.status} />
@@ -162,6 +167,21 @@ function PrintSection({
       {print.stuck && (
         <p className="mt-2 font-semibold text-status-cancelled">
           Label queued for over 2 minutes and not printed yet.
+        </p>
+      )}
+      {printkitUrl && (
+        <p className="mt-2 text-sm">
+          <a
+            href={printkitUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold underline"
+          >
+            Open in printkit
+          </a>{" "}
+          <span className="text-muted-foreground">
+            Opens print history for the account you are signed in with.
+          </span>
         </p>
       )}
     </Section>

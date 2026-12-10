@@ -167,6 +167,16 @@ export function printState(
   return { status, since: updatedAt, stuck };
 }
 
+/** Printkit has no admin page, so the closest troubleshooting view is the vendor history page. */
+export function printkitHistoryUrl(base: string | undefined): string | null {
+  if (!base) return null;
+  try {
+    return new URL("/dashboard/history", base).toString();
+  } catch {
+    return null;
+  }
+}
+
 export type ItemLine = {
   quantity: number;
   name: string;
