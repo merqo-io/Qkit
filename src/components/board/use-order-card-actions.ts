@@ -38,11 +38,10 @@ async function cancelOrderOrThrow(
   run: ReturnType<typeof useAsyncAction>["run"],
   orderId: string,
   onCancelled: () => void,
-  action: (id: string) => Promise<ActionResult<object>> = cancelOrderAction,
 ) {
   let failure: Error | null = null;
   await run(async () => {
-    const res = await action(orderId).catch(() => null);
+    const res = await cancelOrderAction(orderId).catch(() => null);
     if (!res?.success) {
       failure = new Error(res?.error ?? "");
       return;
@@ -198,20 +197,26 @@ export function useOrderCardActions({
   const cancel = () =>
     cancelOrderOrThrow(run, order.id, () => setStatus("cancelled"));
 
-  const noShow = () =>
-    cancelOrderOrThrow(
-      run,
-      order.id,
-      () => {
-        setStatus("cancelled");
-        toast.success("Marked as not collected");
-      },
-      async (id) => {
-        const res = await markOrderNoShow(id);
-        if (!res.success) toast.error(res.error);
-        return res;
-      },
-    );
+  // A server refusal (e.g. a payment in progress) is toasted with its own
+  // message and the dialog closes; only a transport failure rethrows so the
+  // dialog shows its generic error. Never both.
+  const noShow = async () => {
+    let transportFailed = false;
+    await run(async () => {
+      const res = await markOrderNoShow(order.id).catch(() => null);
+      if (!res) {
+        transportFailed = true;
+        return;
+      }
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      setStatus("cancelled");
+      toast.success("Marked as not collected");
+    });
+    if (transportFailed) throw new Error("");
+  };
 
   return {
     status,

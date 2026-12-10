@@ -562,6 +562,11 @@ describe("OrderCard", () => {
     );
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nope"));
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it.each(["confirmed", "claimed", "pending"] as const)(
