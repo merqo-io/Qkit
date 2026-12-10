@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Cancelled orders now record why (`orders.cancel_reason`: vendor, no_show, expired, unpaid), so no-shows and expiries can be counted. Migration 0142 must be applied by hand.
+- `markOrderNoShow` lets a vendor mark a Ready order as not collected.
+- Pending pay-at-counter QR orders nobody accepted expire after `board_settings.pending_expire_min` (default 30 minutes, null = off), both in the scheduled sweep and the open board's poll. Walk-up orders never expire.
+
 ### Fixed
 
 - The vendor board's Booth status dialog no longer overflows: booth rows and the description stay inside the dialog and long booth names truncate.

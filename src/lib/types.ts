@@ -10,6 +10,10 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
+// Why an order was cancelled (orders.cancel_reason, migration 0142). null on
+// rows cancelled before the column existed and on every non-cancelled order.
+export type CancelReason = "vendor" | "no_show" | "expired" | "unpaid";
+
 export type OrderStatus =
   | "pending"
   | "confirmed"
@@ -70,6 +74,11 @@ export type BoardSettings = {
   // 'completed' (sweepReadyOrders, order-sweep-actions.ts). null disables the
   // sweep. Default 3 — see migration 0065.
   ready_auto_clear_min: number | null;
+  // Minutes a pending pay-at-counter QR order can wait unaccepted before the
+  // sweep cancels it as 'expired' (migration 0142). null disables expiry.
+  // Default 30; valid range 5-240. Optional so rows and fixtures that predate
+  // the key read as the default instead of failing to typecheck.
+  pending_expire_min?: number | null;
   // Vendor-side opt-out for the customer Telegram "order ready" ping
   // (advanceOrder's ready transition, see customerNotifyEnabled in
   // order-action-helpers.ts) — a brand-preference switch layered on top of the
@@ -101,6 +110,7 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   default_prep_minutes: null,
   undo_seconds: 4,
   ready_auto_clear_min: 3,
+  pending_expire_min: 30,
   customer_telegram_notify_enabled: true,
   show_unpaid_border: true,
   show_ready_column: false,

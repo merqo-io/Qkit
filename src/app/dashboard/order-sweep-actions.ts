@@ -81,7 +81,7 @@ export async function sweepAbandonedPayments(): Promise<void> {
 
   const { data: swept, error } = await supabase
     .from("orders")
-    .update({ status: "cancelled" })
+    .update({ status: "cancelled", cancel_reason: "unpaid" })
     .eq("payment_status", "pending")
     .eq("source", "qr")
     .eq("status", "pending")
@@ -96,6 +96,55 @@ export async function sweepAbandonedPayments(): Promise<void> {
   // order_status_events row per order — no admin_audit entry here (this is
   // an automatic sweep, not a deliberate vendor decision, matching the
   // no-toast/logged-only failure handling this function already uses).
+  for (const { id } of swept ?? []) {
+    await recordOrderStatusEvent({
+      order_id: id,
+      from_status: "pending",
+      to_status: "cancelled",
+      actor: user.id,
+    });
+  }
+}
+
+/**
+ * Pending-expiry sweep: cancels pay-at-counter QR orders nobody accepted
+ * within the vendor's board_settings.pending_expire_min, recording
+ * cancel_reason 'expired'. Walk-up orders are never touched (the vendor
+ * entered them at the counter), and null turns the sweep off. Mirrors the
+ * expiry branch of qkit.sweep_stale_orders (migration 0142) for an open
+ * board; RLS-scoped to the caller's own booths. Returns void: a failure is
+ * logged and the next poll retries.
+ */
+export async function sweepExpiredPendingOrders(): Promise<void> {
+  const user = await getUser();
+  if (!user) return;
+
+  const supabase = await createServerClient();
+  const { data: vendor } = await supabase
+    .from("vendors")
+    .select("board_settings")
+    .eq("id", user.id)
+    .maybeSingle();
+  const settings = boardSettingsSchema.safeParse(vendor?.board_settings);
+  const minutes = settings.success
+    ? (settings.data.pending_expire_min ?? null)
+    : null;
+  if (minutes === null) return;
+
+  const cutoff = new Date(Date.now() - minutes * 60_000).toISOString();
+  const { data: swept, error } = await supabase
+    .from("orders")
+    .update({ status: "cancelled", cancel_reason: "expired" })
+    .eq("status", "pending")
+    .eq("payment_status", "not_required")
+    .eq("source", "qr")
+    .lt("created_at", cutoff)
+    .select("id");
+  if (error) {
+    console.error("sweepExpiredPendingOrders failed", error.message);
+    return;
+  }
+
   for (const { id } of swept ?? []) {
     await recordOrderStatusEvent({
       order_id: id,

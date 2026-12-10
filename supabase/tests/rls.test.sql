@@ -10,7 +10,7 @@
 -- app/browser boot. (Supabase's official RLS-testing path.)
 
 begin;
-select plan(153);
+select plan(159);
 
 -- ── Fixtures (created as the superuser test role → RLS bypassed here) ─────────
 -- Two vendors, each with one INACTIVE booth (inactive so the public-read policy
@@ -1344,6 +1344,20 @@ values
   ('00000000-0000-0000-0000-0000000b0012', 'S-002', 'Cust', '[{"menuItemId":"teh","name":"Teh","quantity":1}]'::jsonb,
    100, 'pending', 'pending', now() - interval '5 minutes');
 
+-- Migration 0142 expiry branch: only pending + not_required + qr orders past
+-- the vendor's pending_expire_min (default 30 when the key is absent).
+insert into qkit.orders (booth_id, order_number, customer_name, items, total_cents,
+                         status, payment_status, source, created_at)
+values
+  ('00000000-0000-0000-0000-0000000b0012', 'E-001', 'Cust', '[{"menuItemId":"teh","name":"Teh","quantity":1}]'::jsonb,
+   100, 'pending', 'not_required', 'qr', now() - interval '2 hours'),
+  ('00000000-0000-0000-0000-0000000b0012', 'E-002', 'Cust', '[{"menuItemId":"teh","name":"Teh","quantity":1}]'::jsonb,
+   100, 'pending', 'not_required', 'qr', now() - interval '5 minutes'),
+  ('00000000-0000-0000-0000-0000000b0012', 'E-003', 'Cust', '[{"menuItemId":"teh","name":"Teh","quantity":1}]'::jsonb,
+   100, 'pending', 'not_required', 'walkup', now() - interval '2 hours'),
+  ('00000000-0000-0000-0000-0000000b0012', 'E-004', 'Cust', '[{"menuItemId":"teh","name":"Teh","quantity":1}]'::jsonb,
+   100, 'preparing', 'not_required', 'qr', now() - interval '2 hours');
+
 update qkit.vendors
 set board_settings = coalesce(board_settings, '{}'::jsonb)
                      || '{"ready_auto_clear_min": 5}'::jsonb
@@ -1379,9 +1393,57 @@ select is(
 select is(
   (select count(*)::int from qkit.order_status_events e
    join qkit.orders o on o.id = e.order_id
-   where o.booth_id = '00000000-0000-0000-0000-0000000b0012' and o.order_number in ('S-001', 'S-003')),
-  2,
+   where o.booth_id = '00000000-0000-0000-0000-0000000b0012' and o.order_number in ('S-001', 'S-003', 'E-001')),
+  3,
   'each swept order gets a status event'
+);
+
+select is(
+  (select cancel_reason from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'S-001'),
+  'unpaid',
+  'the unpaid branch records cancel_reason unpaid'
+);
+
+select is(
+  (select status::text || ':' || cancel_reason from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'E-001'),
+  'cancelled:expired',
+  'the sweep expires a pending pay-at-counter QR order past 30 minutes'
+);
+
+select is(
+  (select status::text from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'E-002'),
+  'pending',
+  'expiry leaves a counter order still inside its window'
+);
+
+select is(
+  (select status::text from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'E-003'),
+  'pending',
+  'expiry never touches a walk-up order'
+);
+
+select is(
+  (select status::text from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'E-004'),
+  'preparing',
+  'expiry never touches an accepted order'
+);
+
+update qkit.vendors
+set board_settings = board_settings || '{"pending_expire_min": null}'::jsonb
+where id = '00000000-0000-0000-0000-00000000000a';
+
+insert into qkit.orders (booth_id, order_number, customer_name, items, total_cents,
+                         status, payment_status, source, created_at)
+values
+  ('00000000-0000-0000-0000-0000000b0012', 'E-005', 'Cust', '[{"menuItemId":"teh","name":"Teh","quantity":1}]'::jsonb,
+   100, 'pending', 'not_required', 'qr', now() - interval '2 hours');
+
+select qkit.sweep_stale_orders();
+
+select is(
+  (select status::text from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'E-005'),
+  'pending',
+  'a vendor with pending_expire_min null never has orders expired'
 );
 
 select * from finish();

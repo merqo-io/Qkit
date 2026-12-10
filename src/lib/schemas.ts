@@ -538,6 +538,10 @@ const boardSettingsFields = z.object({
   // null = the auto-clear sweep is off. 1-60min mirrors default_prep_minutes'
   // bound rationale — generous headroom against a fat-fingered value.
   ready_auto_clear_min: z.number().int().min(1).max(60).nullable(),
+  // null = pending orders never expire. A missing key reads as the default 30
+  // so existing vendor rows get expiry without a backfill, matching the SQL
+  // sweep. 5-240min keeps a typo from expiring orders instantly.
+  pending_expire_min: z.number().int().min(5).max(240).nullable().default(30),
   // Opt-out, not opt-in: the customer already consented to the Telegram
   // "order ready" ping by connecting (merqo's own consent model, untouched
   // by this flag). Default true so every pre-existing vendor row (this key
