@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "check": "prettier --check . && eslint . && tsc --noEmit",
     "format": "prettier --write .",
+    "db:types:gen": "supabase gen types typescript --local --schema qkit > src/lib/db-types/generated.ts",
     "demo:paykit": "node scripts/demo/paykit-mock.mjs",
     "demo:merqo": "node scripts/demo/merqo-mock.mjs",
     "demo:record": "node scripts/demo/record.mjs",

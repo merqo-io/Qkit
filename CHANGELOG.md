@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Admin booth inspector at `/admin/booths/[id]`: every booth setting in one read-only page with automatic config warnings (printing without counter ops, empty or sold-out menu, weekly hours that are never open, capped-plan booths customers cannot open, pickup conflicts). The vendor page links each booth with a warning badge and its recent orders.
+- Admin order inspector (`/admin/orders`, `/admin/orders/[id]`) and ops events feed (`/admin/events`): read-only troubleshooting without the SQL editor.
+- `/admin/schema` shows which repo migrations look unapplied in the current environment and which qkit functions anon or authenticated can execute unexpectedly. Migration 0145 (`qkit.admin_schema_probe`) must be applied by hand.
+- CI now fails when the hand-written database types drift from the migrated schema. The `db` job regenerates `src/lib/db-types/generated.ts`, and `schema-compat.ts` compares it with the hand types at typecheck time. The hand types gained `orders.cancel_reason`, `orders.discount_code_id` and four missing RPCs.
 - Cancelled orders now record why (`orders.cancel_reason`: vendor, no_show, expired, unpaid), so no-shows and expiries can be counted. Migration 0143 must be applied by hand.
 - `markOrderNoShow` lets a vendor mark a Ready order as not collected.
 - Ready cards show a "Not collected" button (with a confirm step) for orders with no payment expected. It is refused while a payment is claimed or pending as well as confirmed.

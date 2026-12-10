@@ -167,6 +167,24 @@ jobs:
       # inline fixtures, so no seed or API keys are needed.
       - run: supabase start
       - run: supabase test db
+      # Generated types are committed so hand-written types can be checked
+      # against the real schema at typecheck time. Output is committed raw
+      # (prettier/eslint ignore it) so this diff is byte-exact.
+      - name: Generate DB types
+        run: supabase gen types typescript --local --schema qkit > src/lib/db-types/generated.ts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: db-types-generated
+          path: src/lib/db-types/generated.ts
+          retention-days: 7
+      - name: Check generated DB types are committed
+        run: |
+          git add -N src/lib/db-types/generated.ts
+          if ! git diff --exit-code src/lib/db-types/generated.ts; then
+            echo "::error::src/lib/db-types/generated.ts is out of date with supabase/migrations. Download the db-types-generated artifact from this run and commit it as src/lib/db-types/generated.ts, or run 'pnpm db:types:gen' in Linux/WSL. Then update the hand-written types in src/lib/db-types/ to match."
+            exit 1
+          fi
       - if: always()
         run: supabase stop
 
