@@ -560,7 +560,6 @@ describe("BoothForm layout", () => {
 
 describe("BoothForm short create form", () => {
   const HIDDEN_HEADINGS = [
-    "Order flow",
     "Limits",
     "Menu",
     "Payment",
@@ -569,7 +568,7 @@ describe("BoothForm short create form", () => {
     "Social links",
   ];
 
-  it("renders only Name & photo and Hours & availability, with one Save", () => {
+  it("renders Name & photo, Hours & availability and Order flow, with one Save", () => {
     renderNewBooth({ ...ENTITLEMENT, stockCaps: true });
     expect(
       screen.getByRole("heading", { name: "Name & photo" }),
@@ -604,7 +603,7 @@ describe("BoothForm short create form", () => {
         hours: null,
         takes_payment: false,
         social_links: null,
-        requires_arrival_confirm: false,
+        requires_arrival_confirm: true,
         walkup_default: false,
         print_enabled: false,
         pickup_scan_enabled: false,
