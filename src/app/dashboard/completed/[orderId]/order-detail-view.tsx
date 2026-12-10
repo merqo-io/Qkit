@@ -40,6 +40,13 @@ const PAYMENT_KIND_LABELS = {
   paynow: "PayNow",
 } as const;
 
+const CANCEL_REASON_LABELS = {
+  vendor: "Cancelled by the vendor",
+  no_show: "Customer did not collect",
+  expired: "Expired before it was accepted",
+  unpaid: "Cancelled for non-payment",
+} as const;
+
 const SOURCE_LABELS = { qr: "QR order", walkup: "Walk-up order" } as const;
 
 function Row({
@@ -72,6 +79,43 @@ function Section({
   );
 }
 
+function TimelineSection({
+  timeline,
+  eventsFailed,
+}: {
+  timeline: OrderDetail["timeline"];
+  eventsFailed: boolean;
+}) {
+  return (
+    <Section title="Status timeline">
+      <ol className="space-y-3">
+        {timeline.map((step) => (
+          <li key={step.key} className="flex flex-wrap justify-between gap-2">
+            <span className="text-sm font-medium">
+              {STEP_LABELS[step.status] ?? step.status}
+            </span>
+            <time dateTime={step.at} className="text-sm text-muted-foreground">
+              {sgtDateTime(step.at)} SGT
+            </time>
+          </li>
+        ))}
+      </ol>
+      {eventsFailed && (
+        <p role="alert" className="mt-3 text-xs text-destructive">
+          Could not load the status history. Refresh to try again.
+        </p>
+      )}
+      {!eventsFailed &&
+        timeline.length === 1 &&
+        timeline[0].status === "placed" && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            No status changes were recorded for this order.
+          </p>
+        )}
+    </Section>
+  );
+}
+
 export function OrderDetailView({
   detail,
   numberLabel,
@@ -83,9 +127,8 @@ export function OrderDetailView({
   printkitUrl: string | null;
   backHref?: string;
 }) {
-  const { order, boothName, items, timeline } = detail;
-  const showPrint =
-    printkitUrl !== null && hasPrintActivity(order.print_status);
+  const { order, boothName, items, timeline, eventsFailed } = detail;
+  const showPrint = hasPrintActivity(order.print_status);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -108,6 +151,11 @@ export function OrderDetailView({
           <Row label="Booth">{boothName}</Row>
           <Row label="Placed">{sgtDateTime(order.created_at)} SGT</Row>
           <Row label="Source">{SOURCE_LABELS[order.source]}</Row>
+          {order.status === "cancelled" && order.cancel_reason && (
+            <Row label="Cancel reason">
+              {CANCEL_REASON_LABELS[order.cancel_reason]}
+            </Row>
+          )}
           <Row label="Customer">{order.customer_name || "No name given"}</Row>
         </dl>
       </Section>
@@ -178,28 +226,7 @@ export function OrderDetailView({
         </dl>
       </Section>
 
-      <Section title="Status timeline">
-        <ol className="space-y-3">
-          {timeline.map((step) => (
-            <li key={step.key} className="flex flex-wrap justify-between gap-2">
-              <span className="text-sm font-medium">
-                {STEP_LABELS[step.status] ?? step.status}
-              </span>
-              <time
-                dateTime={step.at}
-                className="text-sm text-muted-foreground"
-              >
-                {sgtDateTime(step.at)} SGT
-              </time>
-            </li>
-          ))}
-        </ol>
-        {timeline.length === 1 && timeline[0].status === "placed" && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            No status changes were recorded for this order.
-          </p>
-        )}
-      </Section>
+      <TimelineSection timeline={timeline} eventsFailed={eventsFailed} />
 
       {showPrint && (
         <Section title="Printing">
@@ -213,14 +240,16 @@ export function OrderDetailView({
               </Row>
             )}
           </dl>
-          <a
-            href={printkitUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
-          >
-            Open in printkit
-          </a>
+          {printkitUrl && (
+            <a
+              href={printkitUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
+            >
+              Open in printkit
+            </a>
+          )}
         </Section>
       )}
     </div>

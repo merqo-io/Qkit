@@ -146,12 +146,17 @@ function fakeClient(opts: {
   order: unknown;
   orderError?: { message: string } | null;
   events?: unknown[];
+  eventsError?: { message: string } | null;
 }) {
   const from = vi.fn((table: string) => {
     const chain = {
       select: () => chain,
       eq: () => chain,
-      order: () => Promise.resolve({ data: opts.events ?? [], error: null }),
+      order: () =>
+        Promise.resolve({
+          data: opts.events ?? [],
+          error: opts.eventsError ?? null,
+        }),
       maybeSingle: () =>
         Promise.resolve(
           table === "orders"
@@ -208,5 +213,16 @@ describe("fetchOrderDetail", () => {
     expect(res.detail.boothName).toBe("Coffee");
     expect(res.detail.items).toHaveLength(1);
     expect(res.detail.timeline[0].status).toBe("placed");
+  });
+
+  it("flags a failed events read", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await fetchOrderDetail(
+      fakeClient({ order: baseOrder, eventsError: { message: "boom" } }),
+      "o1",
+      null,
+    );
+    spy.mockRestore();
+    expect(res.kind === "ok" && res.detail.eventsFailed).toBe(true);
   });
 });

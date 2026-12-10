@@ -1,13 +1,6 @@
 import { z } from "zod";
 import type { createServerClient } from "@/lib/supabase/server";
-import type {
-  OrderItem,
-  OrderSource,
-  OrderStatus,
-  PaymentKind,
-  PaymentStatus,
-  PrintStatus,
-} from "@/lib/types";
+import type { Database, OrderItem, PrintStatus } from "@/lib/types";
 
 type Supabase = Awaited<ReturnType<typeof createServerClient>>;
 
@@ -16,31 +9,33 @@ export const orderIdSchema = z.string().uuid();
 // Explicit list so access_token (the customer's status-page secret) and
 // idempotency_key never leave the database for this page.
 export const ORDER_DETAIL_COLUMNS =
-  "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_label, discount_cents, payment_status, payment_method_kind, paid_at, print_status, print_status_updated_at, created_at, ready_at, completed_at, source, auto_completed, cancel_reason" as const;
+  "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_label, discount_cents, payment_status, payment_method_kind, paid_at, print_status, print_status_updated_at, created_at, ready_at, completed_at, source, cancel_reason" as const;
 
-export type OrderDetailRow = {
-  id: string;
-  booth_id: string;
-  order_number: string | null;
-  customer_name: string;
-  items: unknown;
-  status: OrderStatus;
-  total_cents: number;
-  discount_code: string | null;
-  discount_label: string | null;
-  discount_cents: number;
-  payment_status: PaymentStatus;
-  payment_method_kind: PaymentKind | null;
-  paid_at: string | null;
-  print_status: PrintStatus;
-  print_status_updated_at: string | null;
-  created_at: string;
-  ready_at: string | null;
-  completed_at: string | null;
-  source: OrderSource;
-  auto_completed: boolean;
-  cancel_reason: string | null;
-};
+type OrdersRow = Database["qkit"]["Tables"]["orders"]["Row"];
+
+export type OrderDetailRow = Pick<
+  OrdersRow,
+  | "id"
+  | "booth_id"
+  | "order_number"
+  | "customer_name"
+  | "items"
+  | "status"
+  | "total_cents"
+  | "discount_code"
+  | "discount_label"
+  | "discount_cents"
+  | "payment_status"
+  | "payment_method_kind"
+  | "paid_at"
+  | "print_status"
+  | "print_status_updated_at"
+  | "created_at"
+  | "ready_at"
+  | "completed_at"
+  | "source"
+  | "cancel_reason"
+>;
 
 export type StatusEvent = {
   from_status: string | null;
@@ -59,6 +54,7 @@ export type OrderDetail = {
   boothName: string;
   items: OrderItem[];
   timeline: TimelineStep[];
+  eventsFailed: boolean;
 };
 
 export type OrderDetailResult =
@@ -185,7 +181,7 @@ export async function fetchOrderDetail(
     return { kind: "error" };
   }
   if (!data) return { kind: "not_found" };
-  const order = data as unknown as OrderDetailRow;
+  const order: OrderDetailRow = data;
   if (!withinHistoryWindow(order.created_at, windowStartIso)) {
     return { kind: "not_found" };
   }
@@ -213,6 +209,7 @@ export async function fetchOrderDetail(
       boothName: booth.data?.name ?? "Booth",
       items: parseOrderItems(order.items),
       timeline: buildTimeline(order.created_at, events.data ?? []),
+      eventsFailed: Boolean(events.error),
     },
   };
 }

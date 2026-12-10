@@ -28,7 +28,6 @@ function detail(overrides: Partial<OrderDetailRow> = {}): OrderDetail {
     ready_at: null,
     completed_at: null,
     source: "qr",
-    auto_completed: false,
     cancel_reason: null,
     ...overrides,
   };
@@ -44,6 +43,7 @@ function detail(overrides: Partial<OrderDetailRow> = {}): OrderDetail {
         options: [{ group: "Size", choice: "Large" }],
       },
     ],
+    eventsFailed: false,
     timeline: [
       { key: "placed", status: "placed", at: "2026-07-01T02:00:00.000Z" },
       { key: "1", status: "completed", at: "2026-07-01T02:10:00.000Z" },
@@ -80,7 +80,7 @@ describe("OrderDetailView", () => {
     ).toBe("https://print.example.com/dashboard/history");
   });
 
-  it("hides the print section without a printkit url", () => {
+  it("shows print status but no link without a printkit url", () => {
     render(
       <OrderDetailView
         detail={detail()}
@@ -88,7 +88,8 @@ describe("OrderDetailView", () => {
         printkitUrl={null}
       />,
     );
-    expect(screen.queryByText("Printing")).toBeNull();
+    expect(screen.getByText("Printing")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open in printkit" })).toBeNull();
   });
 
   it("hides the print section when the order has no print activity", () => {
@@ -110,5 +111,27 @@ describe("OrderDetailView", () => {
     expect(
       screen.getByText("No status changes were recorded for this order."),
     ).toBeTruthy();
+  });
+
+  it("surfaces a status history load failure instead of the empty note", () => {
+    const d = detail();
+    d.timeline = [d.timeline[0]];
+    d.eventsFailed = true;
+    render(<OrderDetailView detail={d} numberLabel="1" printkitUrl={null} />);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Could not load the status history",
+    );
+    expect(screen.queryByText(/No status changes/)).toBeNull();
+  });
+
+  it("shows the cancel reason for cancelled orders", () => {
+    render(
+      <OrderDetailView
+        detail={detail({ status: "cancelled", cancel_reason: "no_show" })}
+        numberLabel="1"
+        printkitUrl={null}
+      />,
+    );
+    expect(screen.getByText("Customer did not collect")).toBeTruthy();
   });
 });
