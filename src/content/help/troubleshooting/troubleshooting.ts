@@ -206,7 +206,7 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "The 7, 30 and 90 day ranges are part of the Pro plan and a running Event Pass. Free accounts see today and yesterday, and the Completed orders page follows the same window. Older orders are kept.",
+      text: "The 7, 30 and 90 day ranges are part of the Pro plan and a running Event Pass. Free accounts see today and yesterday, and the History page follows the same window. Older orders are kept.",
     },
   ],
 };

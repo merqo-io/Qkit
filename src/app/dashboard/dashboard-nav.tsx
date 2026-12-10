@@ -15,7 +15,7 @@ import { submitSupportMessage } from "@/app/actions/support";
 
 const LINKS = [
   { href: "/dashboard", label: "Orders" },
-  { href: "/dashboard/completed", label: "Completed" },
+  { href: "/dashboard/completed", label: "History" },
   { href: "/dashboard/booths", label: "Booths" },
   { href: "/dashboard/stats", label: "Stats" },
   { href: "/dashboard/discounts", label: "Codes" },
