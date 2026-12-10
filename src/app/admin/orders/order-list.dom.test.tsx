@@ -17,6 +17,17 @@ describe("OrderList", () => {
     ).toBeVisible();
   });
 
+  it("warns when the booth search hit its cap", () => {
+    const { rerender } = render(
+      <OrderList rows={[]} searched unsearchable={false} boothCapped />,
+    );
+    expect(
+      screen.getByText("More than 100 booths matched, refine your search."),
+    ).toBeVisible();
+    rerender(<OrderList rows={[]} searched unsearchable={false} />);
+    expect(screen.queryByText(/booths matched/)).toBeNull();
+  });
+
   it("links each order to its inspector page", () => {
     render(
       <OrderList

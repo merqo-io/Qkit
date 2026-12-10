@@ -27,7 +27,6 @@ function detail(over: Partial<OrderDetailData["order"]> = {}): OrderDetailData {
       ready_at: null,
       completed_at: null,
       updated_at: "2026-12-01T00:05:00Z",
-      access_token: "tok",
       source: "qr",
       auto_completed: false,
       cancel_reason: null,
@@ -39,7 +38,6 @@ function detail(over: Partial<OrderDetailData["order"]> = {}): OrderDetailData {
       name: "Kopitiam Cart",
       payment: { kind: "paykit" },
       paykit_booking_id: "pk_1",
-      printkit_location_id: null,
       print_enabled: true,
     },
     vendorName: "Kopi Stall",
@@ -94,6 +92,9 @@ describe("OrderDetail", () => {
     const { container } = render(<OrderDetail detail={detail()} nowMs={NOW} />);
     expect(container.textContent).toContain("A***");
     expect(container.textContent).not.toContain("Alice");
+    expect(container.innerHTML).not.toContain("?t=");
+    expect(screen.queryByText("Customer status page")).toBeNull();
+    expect(screen.queryByText("Printkit location id")).toBeNull();
     expect(container.textContent).not.toContain("secret-token");
   });
 

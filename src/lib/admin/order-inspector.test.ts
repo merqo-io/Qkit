@@ -67,7 +67,7 @@ describe("buildOrderSearchPlan", () => {
     ).toBe(UUID);
     const named = buildOrderSearchPlan(parseOrderSearch({ booth: "50%_off," }));
     expect(named.boothId).toBeNull();
-    expect(named.boothNameLike).toBe("50\\%\\_off");
+    expect(named.boothNameLike).toBe("50\\%\\_off,");
   });
 
   it("computes the page range one row past the page size", () => {

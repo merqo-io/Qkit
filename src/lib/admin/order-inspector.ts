@@ -5,6 +5,9 @@ import type { Json } from "@/lib/types";
 
 export const ORDER_PAGE_SIZE = 25;
 
+/** Booth-name matches beyond this are dropped from the order search. */
+export const BOOTH_SEARCH_CAP = 100;
+
 const SGT_OFFSET = "+08:00";
 const MS_PER_DAY = 86_400_000;
 
@@ -48,12 +51,9 @@ export type OrderSearchPlan = {
   rangeTo: number;
 };
 
-/** Escapes LIKE wildcards and drops characters that would break a PostgREST filter. */
+/** Escapes LIKE wildcards; the value only reaches `.ilike()` as a bound parameter. */
 function escapeLike(value: string): string {
-  return value
-    .replace(/[,()]/g, " ")
-    .replace(/[\\%_]/g, (c) => `\\${c}`)
-    .trim();
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`).trim();
 }
 
 /**

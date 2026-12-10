@@ -1,11 +1,34 @@
 import Link from "next/link";
 import { EmptyState, formatMoney } from "@merqo/ui";
 import { OrderStatusBadge } from "@/components/board/order-status-badge";
-import { formatStamp } from "@/lib/admin/order-inspector";
+import { BOOTH_SEARCH_CAP, formatStamp } from "@/lib/admin/order-inspector";
 import type { OrderListRow } from "@/lib/admin/order-inspector-queries";
 import type { OrderStatus } from "@/lib/types";
 
 export function OrderList({
+  rows,
+  searched,
+  unsearchable,
+  boothCapped = false,
+}: {
+  rows: OrderListRow[];
+  searched: boolean;
+  unsearchable: boolean;
+  boothCapped?: boolean;
+}) {
+  return (
+    <>
+      {boothCapped && (
+        <p className="text-sm font-semibold text-status-cancelled">
+          More than {BOOTH_SEARCH_CAP} booths matched, refine your search.
+        </p>
+      )}
+      <OrderRows rows={rows} searched={searched} unsearchable={unsearchable} />
+    </>
+  );
+}
+
+function OrderRows({
   rows,
   searched,
   unsearchable,

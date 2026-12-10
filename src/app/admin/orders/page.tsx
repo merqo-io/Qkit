@@ -35,7 +35,7 @@ export default async function AdminOrdersPage({
   const unsearchable = isUnsearchableQuery(params);
   const supabase = await createServiceClient();
   const result = unsearchable
-    ? { rows: [], hasNext: false }
+    ? { rows: [], hasNext: false, boothCapped: false }
     : await searchOrders(supabase, params);
   const searched = !!(params.q || params.booth || params.from || params.to);
 
@@ -47,6 +47,7 @@ export default async function AdminOrdersPage({
         rows={result.rows}
         searched={searched}
         unsearchable={unsearchable}
+        boothCapped={result.boothCapped}
       />
       <div className="flex gap-3 text-sm font-semibold">
         {params.page > 1 && (

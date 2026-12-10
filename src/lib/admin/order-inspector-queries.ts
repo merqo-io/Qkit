@@ -1,6 +1,7 @@
 import type { ServiceClient } from "@/lib/ops-events";
 import {
   buildOrderSearchPlan,
+  BOOTH_SEARCH_CAP,
   ORDER_PAGE_SIZE,
   type OrderSearchParams,
   type OrderSearchPlan,
@@ -22,21 +23,26 @@ export type OrderListRow = {
 export type OrderSearchResult = {
   rows: OrderListRow[];
   hasNext: boolean;
+  boothCapped: boolean;
 };
 
 async function resolveBoothIds(
   supabase: ServiceClient,
   plan: OrderSearchPlan,
-): Promise<string[] | null> {
-  if (plan.boothId) return [plan.boothId];
-  if (!plan.boothNameLike) return null;
+): Promise<{ ids: string[] | null; capped: boolean }> {
+  if (plan.boothId) return { ids: [plan.boothId], capped: false };
+  if (!plan.boothNameLike) return { ids: null, capped: false };
   const { data, error } = await supabase
     .from("booths")
     .select("id")
     .ilike("name", `%${plan.boothNameLike}%`)
-    .limit(100);
+    .limit(BOOTH_SEARCH_CAP + 1);
   if (error) throw new Error("Could not search booths");
-  return (data ?? []).map((b) => b.id);
+  const rows = data ?? [];
+  return {
+    ids: rows.slice(0, BOOTH_SEARCH_CAP).map((b) => b.id),
+    capped: rows.length > BOOTH_SEARCH_CAP,
+  };
 }
 
 async function boothNames(
@@ -65,11 +71,14 @@ export async function searchOrders(
 ): Promise<OrderSearchResult> {
   const plan = buildOrderSearchPlan(params);
 
-  const boothIds = await resolveBoothIds(supabase, plan);
+  const { ids: boothIds, capped: boothCapped } = await resolveBoothIds(
+    supabase,
+    plan,
+  );
   if (boothIds !== null && boothIds.length === 0)
-    return { rows: [], hasNext: false };
+    return { rows: [], hasNext: false, boothCapped };
   if (!plan.idEq && params.q !== "" && plan.orderNumbers.length === 0)
-    return { rows: [], hasNext: false };
+    return { rows: [], hasNext: false, boothCapped };
 
   let query = supabase
     .from("orders")
@@ -100,6 +109,7 @@ export async function searchOrders(
       boothName: names.get(o.booth_id) ?? "Unknown booth",
     })),
     hasNext: (data ?? []).length > ORDER_PAGE_SIZE,
+    boothCapped,
   };
 }
 
@@ -107,7 +117,7 @@ export async function loadOrderDetail(supabase: ServiceClient, id: string) {
   const { data: order, error } = await supabase
     .from("orders")
     .select(
-      "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_label, discount_cents, payment_status, payment_method_kind, paid_at, print_status, print_status_updated_at, created_at, ready_at, completed_at, updated_at, access_token, source, auto_completed, cancel_reason",
+      "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_label, discount_cents, payment_status, payment_method_kind, paid_at, print_status, print_status_updated_at, created_at, ready_at, completed_at, updated_at, source, auto_completed, cancel_reason",
     )
     .eq("id", id)
     .maybeSingle();
@@ -117,9 +127,7 @@ export async function loadOrderDetail(supabase: ServiceClient, id: string) {
   const [boothRes, events, notification, subs, ops] = await Promise.all([
     supabase
       .from("booths")
-      .select(
-        "id, vendor_id, name, payment, paykit_booking_id, printkit_location_id, print_enabled",
-      )
+      .select("id, vendor_id, name, payment, paykit_booking_id, print_enabled")
       .eq("id", order.booth_id)
       .maybeSingle(),
     supabase

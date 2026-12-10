@@ -55,9 +55,6 @@ type Booth = OrderDetailData["booth"];
 
 function Header({ detail }: { detail: OrderDetailData }) {
   const { order, booth, vendorName } = detail;
-  const statusHref = booth
-    ? `/order/${booth.id}/${order.order_number ?? ""}?t=${order.access_token}`
-    : null;
   return (
     <header className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
@@ -87,18 +84,6 @@ function Header({ detail }: { detail: OrderDetailData }) {
         <Row label="Customer" value={maskCustomerName(order.customer_name)} />
         <Row label="Placed" value={formatStamp(order.created_at)} />
         <Row label="Source" value={order.source} />
-        <Row
-          label="Customer status page"
-          value={
-            statusHref ? (
-              <Link className="underline" href={statusHref}>
-                Open
-              </Link>
-            ) : (
-              "-"
-            )
-          }
-        />
       </div>
     </header>
   );
@@ -173,10 +158,6 @@ function PrintSection({
       <Row
         label="Booth printing"
         value={booth?.print_enabled ? "enabled" : "off"}
-      />
-      <Row
-        label="Printkit location id"
-        value={booth?.printkit_location_id ?? "-"}
       />
       {print.stuck && (
         <p className="mt-2 font-semibold text-status-cancelled">
