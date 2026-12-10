@@ -76,6 +76,16 @@ export function StatTile({
   );
 }
 
+// " (2 not collected, 1 expired)" behind the cancelled total; empty when no
+// cancellation carries a counted reason.
+function cancelReasonSuffix(summary: StatsSummary) {
+  const parts = [
+    summary.noShowCount > 0 ? `${summary.noShowCount} not collected` : null,
+    summary.expiredCount > 0 ? `${summary.expiredCount} expired` : null,
+  ].filter((part) => part !== null);
+  return parts.length > 0 ? ` (${parts.join(", ")})` : "";
+}
+
 /**
  * Range KPI band — the money/orders numbers for the SELECTED window. Revenue
  * leads (top-left, ember-framed) per the F-pattern. Free plans see
@@ -97,10 +107,11 @@ export function KpiRow({
   allTime?: { orders: number; revenue_cents: number };
 }) {
   const rl = rangeLabel ? ` · ${rangeLabel}` : "";
+  const reasonSuffix = cancelReasonSuffix(summary);
   const cancelledHint =
     summary.cancelled === 0
       ? `No cancellations${rl}`
-      : `${summary.cancelled} cancelled${rl}`;
+      : `${summary.cancelled} cancelled${reasonSuffix}${rl}`;
 
   // Per-item breakdowns behind the Revenue and Orders tiles (hover / tap).
   const revenueRows: BreakdownRow[] = [...summary.topItems]
@@ -130,7 +141,7 @@ export function KpiRow({
   const pct = Math.round(summary.fulfilmentRate * 100);
   const fulfilledCaption =
     summary.cancelled > 0
-      ? `${pct}% · ${summary.cancelled} cancelled`
+      ? `${pct}% · ${summary.cancelled} cancelled${reasonSuffix}`
       : `${pct}% fulfilled`;
 
   return (

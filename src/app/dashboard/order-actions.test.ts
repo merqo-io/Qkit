@@ -1274,6 +1274,18 @@ describe("markOrderNoShow", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  it.each(["pending", "claimed"] as const)(
+    "rejects an order whose payment is %s",
+    async (payment_status) => {
+      maybeSingle.mockResolvedValue({
+        data: { id: ID, status: "ready", payment_status },
+      });
+      const res = await markOrderNoShow(ID);
+      expect(res.success).toBe(false);
+      expect(update).not.toHaveBeenCalled();
+    },
+  );
+
   it("rejects an invalid id", async () => {
     const res = await markOrderNoShow("nope");
     expect(res.success).toBe(false);

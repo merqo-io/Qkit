@@ -15,6 +15,8 @@ interface Props {
   onUndoSecondsChange: (value: string) => void;
   readyAutoClearMin: string;
   onReadyAutoClearMinChange: (value: string) => void;
+  pendingExpireMin: string;
+  onPendingExpireMinChange: (value: string) => void;
   error: string | null;
   saving: boolean;
   unchanged: boolean;
@@ -30,6 +32,8 @@ export function BoardTimingSection({
   onUndoSecondsChange,
   readyAutoClearMin,
   onReadyAutoClearMinChange,
+  pendingExpireMin,
+  onPendingExpireMinChange,
   error: thresholdError,
   saving: savingThresholds,
   unchanged: thresholdsUnchanged,
@@ -171,6 +175,38 @@ export function BoardTimingSection({
                   placeholder="Off"
                   value={readyAutoClearMin}
                   onChange={(e) => onReadyAutoClearMinChange(e.target.value)}
+                  className="h-11 rounded-xl"
+                  aria-invalid={!!thresholdError}
+                  aria-describedby={
+                    thresholdError ? "threshold-error" : undefined
+                  }
+                />
+                <span className="text-sm text-muted-foreground">min</span>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5">
+                <Label
+                  htmlFor="pending-expire-min"
+                  className={FORM_LABEL_CLASS}
+                >
+                  Cancel unaccepted orders after
+                </Label>
+                <InfoTooltip
+                  content="Only applies to pay-at-counter orders placed from the QR page that nobody has accepted yet. They are cancelled after this many minutes so abandoned orders do not pile up. Leave blank to turn off."
+                  ariaLabel="About cancelling unaccepted orders"
+                  trigger="tap"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="pending-expire-min"
+                  type="number"
+                  min={5}
+                  max={240}
+                  placeholder="Off"
+                  value={pendingExpireMin}
+                  onChange={(e) => onPendingExpireMinChange(e.target.value)}
                   className="h-11 rounded-xl"
                   aria-invalid={!!thresholdError}
                   aria-describedby={

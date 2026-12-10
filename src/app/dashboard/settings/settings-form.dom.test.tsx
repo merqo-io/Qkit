@@ -39,6 +39,7 @@ const DEFAULTS: BoardSettings = {
   show_wait_estimate: true,
   default_prep_minutes: null,
   ready_auto_clear_min: 3,
+  pending_expire_min: 30,
   customer_telegram_notify_enabled: true,
   show_unpaid_border: true,
   show_ready_column: false,
@@ -80,8 +81,8 @@ describe("SettingsForm hints", () => {
     const names = screen
       .getAllByRole("button", { name: /^About / })
       .map((b) => b.getAttribute("aria-label"));
-    expect(names).toHaveLength(9);
-    expect(new Set(names).size).toBe(9);
+    expect(names).toHaveLength(10);
+    expect(new Set(names).size).toBe(10);
   });
 });
 
@@ -138,6 +139,7 @@ describe("SettingsForm thresholds", () => {
     expect(Object.keys(updateBoardSettings.mock.calls[0][0]).sort()).toEqual([
       "aging_min",
       "overdue_min",
+      "pending_expire_min",
       "ready_auto_clear_min",
       "undo_seconds",
     ]);
@@ -167,6 +169,29 @@ describe("SettingsForm thresholds", () => {
     await user.type(undoSeconds, "30");
     await user.click(screen.getByRole("button", { name: /save timing/i }));
 
+    expect(updateBoardSettings).not.toHaveBeenCalled();
+  });
+
+  it("saves a blank unaccepted-order expiry as null (off)", async () => {
+    updateBoardSettings.mockResolvedValue({ success: true });
+    render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
+    const user = userEvent.setup();
+    const input = screen.getByLabelText(/cancel unaccepted orders after/i);
+    expect(input).toHaveValue(30);
+    await user.clear(input);
+    await user.click(screen.getByRole("button", { name: /save timing/i }));
+    expect(updateBoardSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ pending_expire_min: null }),
+    );
+  });
+
+  it("rejects an unaccepted-order expiry below 5 minutes", async () => {
+    render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
+    const user = userEvent.setup();
+    const input = screen.getByLabelText(/cancel unaccepted orders after/i);
+    await user.clear(input);
+    await user.type(input, "2");
+    await user.click(screen.getByRole("button", { name: /save timing/i }));
     expect(updateBoardSettings).not.toHaveBeenCalled();
   });
 

@@ -114,7 +114,12 @@ subscription)`: saves the customer's web push subscription for the
   payment. Stay close." — so the text never implies payment is settled
   when it isn't, and never asks again for a payment already made (an unpaid
   order is on `../pay`, not here). A `paymentSent` prop makes a cancelled
-  order say how to get a refund when the customer had paid. Once past `pending`, renders the progress bar
+  order say how to get a refund when the customer had paid. A `cancelReason`
+  prop (from `orders.cancel_reason`, refreshed with the page when a poll sees
+  the status flip) swaps the cancelled copy for `expired` (not accepted in
+  time), `no_show` (marked not collected) and `unpaid` (payment not
+  completed); a vendor cancel or a missing reason keeps the generic copy, and
+  a customer who sent payment still sees the refund line. Once past `pending`, renders the progress bar
   (`orderProgressIndex`/`ORDER_PROGRESS_SEGMENTS`), a prominent range-based
   wait estimate (`estimateRangeLabel`, e.g. "6-10 min" — a range rather than
   a precise countdown, since waiting-line research says an unmet precise

@@ -359,7 +359,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
       supabase
         .from("orders")
         .select(
-          "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_cents, discount_label, payment_status, payment_method_kind, paid_at, print_status, created_at, ready_at, completed_at, updated_at, source, auto_completed",
+          "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_cents, discount_label, payment_status, payment_method_kind, paid_at, print_status, created_at, ready_at, completed_at, updated_at, source, auto_completed, cancel_reason",
         )
         .eq("booth_id", boothId)
         .eq("order_number", orderNumber)
@@ -505,6 +505,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
               order.payment_status === "claimed" ||
               order.payment_status === "confirmed"
             }
+            cancelReason={order.cancel_reason}
             requiresArrivalConfirm={booth?.requires_arrival_confirm ?? false}
             telegramRow={telegramRow}
             telegramConnected={telegramConnected === true}

@@ -28,7 +28,9 @@ completed-orders history.
   single `AttentionLine` chosen by `ticketAttention` in place of stacked
   badges (including "Label not printed yet" once a print has sat queued over
   2 minutes, ahead of printkit's 30 minute failure timeout), and one next-step button (`TicketActions`). Bump and cancel sit in
-  a `TicketMenu` dropdown; "Preparing" goes unstated. `showDate`
+  a `TicketMenu` dropdown; a Ready order with no payment expected also shows a
+  "Not collected" button under the next step, which confirms in
+  `NoShowDialog` and calls `markOrderNoShow` (cancel reason `no_show`); "Preparing" goes unstated. `showDate`
   switches on the history view: date and time, per-line prices and the
   total, none of which the live board shows. The notes below predate this
   layout and describe behaviour that is unchanged (undo, payment review,
