@@ -573,6 +573,8 @@ export const boardSettingsPatchSchema = boardSettingsFields
     show_unpaid_border: z.boolean().optional(),
     show_ready_column: z.boolean().optional(),
     show_customer_name_on_display: z.boolean().optional(),
+    // Redeclared without the default so a patch of another key never writes 30.
+    pending_expire_min: z.number().int().min(5).max(240).nullable().optional(),
   })
   .strict()
   .refine(

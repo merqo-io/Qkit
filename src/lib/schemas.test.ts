@@ -318,6 +318,26 @@ describe("boardSettingsSchema", () => {
     expect(patch.success && patch.data).toEqual({ show_unpaid_border: false });
   });
 
+  it("defaults pending_expire_min to 30, keeps null and bounds it, and never adds it to a patch", () => {
+    const absent = boardSettingsSchema.safeParse(valid);
+    expect(absent.success && absent.data.pending_expire_min).toBe(30);
+    const off = boardSettingsSchema.safeParse({
+      ...valid,
+      pending_expire_min: null,
+    });
+    expect(off.success && off.data.pending_expire_min).toBeNull();
+    expect(
+      boardSettingsSchema.safeParse({ ...valid, pending_expire_min: 4 })
+        .success,
+    ).toBe(false);
+    expect(
+      boardSettingsSchema.safeParse({ ...valid, pending_expire_min: 241 })
+        .success,
+    ).toBe(false);
+    const patch = boardSettingsPatchSchema.safeParse({ aging_min: 6 });
+    expect(patch.success && patch.data).toEqual({ aging_min: 6 });
+  });
+
   it("parses customer_telegram_notify_enabled: false", () => {
     const res = boardSettingsSchema.safeParse({
       ...valid,
