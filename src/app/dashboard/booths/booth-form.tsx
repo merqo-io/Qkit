@@ -1,5 +1,6 @@
 "use client";
 
+import { useArrivalHold } from "./use-arrival-hold";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -130,8 +131,10 @@ export function BoothForm({
   const [socialLinks, setSocialLinks] = useState<SocialLinks | null>(
     initial?.social_links ?? null,
   );
-  const [requiresArrivalConfirm, setRequiresArrivalConfirm] = useState(
-    initial?.requires_arrival_confirm ?? false,
+  const [requiresArrivalConfirm, setRequiresArrivalConfirm] = useArrivalHold(
+    initial?.requires_arrival_confirm,
+    Boolean(initial?.boothId),
+    takesPayment,
   );
   const [walkupDefault, setWalkupDefault] = useState(
     initial?.walkup_default ?? eventMode,
@@ -183,6 +186,19 @@ export function BoothForm({
   );
   const { deleting, onDelete } = useBoothDelete(initial?.boothId);
   const isEdit = Boolean(initial?.boothId);
+  const arrivalRow = (
+    <SettingRow
+      label="Hold prep until arrival"
+      hint="For items made fresh per order, like ice cream. The order waits until the customer taps “I'm here” on their status page."
+      hintLabel="About holding prep until arrival"
+    >
+      <Switch
+        checked={requiresArrivalConfirm}
+        onCheckedChange={setRequiresArrivalConfirm}
+        aria-label="Hold prep until arrival"
+      />
+    </SettingRow>
+  );
   const [moreOpen, setMoreOpen] = useState(false);
   const morePanelRef = useRef<HTMLDivElement>(null);
   const paymentRef = usePaymentDeepLink(isEdit, moreOpen, setMoreOpen);
@@ -368,6 +384,17 @@ export function BoothForm({
         </p>
       )}
 
+      {!isEdit && (
+        <Section
+          icon={<ClipboardList className="size-5" />}
+          eyebrow="How orders come in"
+          title="Order flow"
+          description="Arrival timing."
+        >
+          {arrivalRow}
+        </Section>
+      )}
+
       {isEdit ? (
         <div className="space-y-5">
           <MoreSettings
@@ -383,17 +410,7 @@ export function BoothForm({
                   title="Order flow"
                   description="Arrival timing and walk-up entry."
                 >
-                  <SettingRow
-                    label="Hold prep until arrival"
-                    hint="For items made fresh per order, like ice cream. The order waits until the customer taps “I'm here” on their status page."
-                    hintLabel="About holding prep until arrival"
-                  >
-                    <Switch
-                      checked={requiresArrivalConfirm}
-                      onCheckedChange={setRequiresArrivalConfirm}
-                      aria-label="Hold prep until arrival"
-                    />
-                  </SettingRow>
+                  {arrivalRow}
 
                   <SettingRow
                     label="Walk-up entry by default"

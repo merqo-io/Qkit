@@ -32,7 +32,11 @@ describe("seedFirstBooth", () => {
 
     expect(id).toBe("b1");
     expect(saveBooth).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Kopitiam", is_active: false }),
+      expect.objectContaining({
+        name: "Kopitiam",
+        is_active: false,
+        requires_arrival_confirm: true,
+      }),
     );
     const items = saveMenuItems.mock.calls[0][1];
     expect(saveMenuItems.mock.calls[0][0]).toBe("b1");
