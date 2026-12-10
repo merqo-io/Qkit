@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Admin order inspector (`/admin/orders`, `/admin/orders/[id]`) and ops events feed (`/admin/events`): read-only troubleshooting without the SQL editor.
 - Cancelled orders now record why (`orders.cancel_reason`: vendor, no_show, expired, unpaid), so no-shows and expiries can be counted. Migration 0143 must be applied by hand.
 - `markOrderNoShow` lets a vendor mark a Ready order as not collected.
 - Ready cards show a "Not collected" button (with a confirm step) for orders with no payment expected. It is refused while a payment is claimed or pending as well as confirmed.
