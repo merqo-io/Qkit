@@ -57,6 +57,15 @@ describe("groupVisibleOrders", () => {
     expect(g.startableIds).toEqual(["paid"]);
   });
 
+  it("collects the booths with self-checkout pickup", () => {
+    const g = groupVisibleOrders(
+      visible,
+      [{ id: "b1", pickup_scan_enabled: true }, { id: "b2" }] as never,
+      new Set(),
+    );
+    expect([...g.pickupScan]).toEqual(["b1"]);
+  });
+
   it("counts ticked orders against the column they sit in", () => {
     const ticked = groupVisibleOrders(visible, [], new Set(["m", "r", "gone"]));
     expect(ticked.tickedPreparing).toEqual(["m"]);

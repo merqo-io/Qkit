@@ -82,7 +82,7 @@ selected, onToggleSelect })`. Item options start expanded, not collapsed behind
   (`board_settings.ready_auto_clear_min * 60_000`, vendor-configurable,
   `null` when the vendor hasn't turned auto-clear on), "Mark Picked Up"
   shows the same left-to-right drain (`.autoclear-bar`, reusing `.undo-bar`'s
-  `undo-drain` keyframe) for the time left before `sweepReadyOrders`
+  `undo-drain` keyframe) for the time left before `sweepReadyOrders` (no bar for booths with self-checkout pickup)
   auto-completes it — set once (in an effect keyed on `ready_at`/`status`/
   `readyAutoClearMs`, not recomputed every poll tick) so it drains smoothly
   from a fixed duration instead of restarting on every re-render; purely

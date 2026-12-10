@@ -22,6 +22,9 @@ export type BoothView = {
   // Optional for the same reason; without it the booth is treated as not
   // waiting.
   requires_arrival_confirm?: boolean;
+  // Self-checkout pickup: the customer completes the order by scanning, so
+  // the board's auto-clear skips it. Optional like the flag above.
+  pickup_scan_enabled?: boolean;
   // Daily cup cap (booths.daily_cup_cap, migration 0094) and the cups already
   // committed today, both optional: a booth with no cap, and every existing
   // test fixture and call site, simply shows no cup counter.

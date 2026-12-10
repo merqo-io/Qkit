@@ -18,8 +18,8 @@ in its own `qkit` schema.
   three in Vercel env before relying on the "Print failed" dashboard badge.
   See `.env.example` for what each one guards.
 - **cron**: no Vercel crons remain (the proof-storage drain was removed with the
-  legacy payment-proof storage), so `CRON_SECRET` is unused and can be deleted
-  from Vercel env.
+  legacy payment-proof storage), and `CRON_SECRET` has been removed from the
+  Vercel project in Production and Preview.
 - **paykit callback**: `PAYKIT_CALLBACK_SECRET` (inbound,
   `src/app/api/paykit/payment-status/route.ts`) is the secret paykit presents
   when it reports a payment change. It must equal `callback_secret` on qkit's

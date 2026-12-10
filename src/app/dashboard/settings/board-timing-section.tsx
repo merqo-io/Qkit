@@ -80,6 +80,9 @@ export function BoardTimingSection({
                 />
                 <span className="text-sm text-muted-foreground">min</span>
               </div>
+              <p className="text-xs text-muted-foreground">
+                Booths with self-checkout pickup on are never auto-cleared.
+              </p>
             </div>
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">

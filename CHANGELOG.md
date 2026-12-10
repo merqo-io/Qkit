@@ -6,9 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- New pay-at-counter booths, including the onboarding starter booth, start with "Hold prep until arrival" on, so a remote order is not prepped until the customer taps "I'm here". The toggle now also shows when creating a booth; existing booths keep their setting.
+
 ### Fixed
 
 - The vendor board's Booth status dialog no longer overflows: booth rows and the description stay inside the dialog and long booth names truncate.
+- Ready auto-clear no longer completes orders from booths with self-checkout pickup on, so the customer's pickup QR stays available until scanned or marked Picked Up. Migration 0142 updates the scheduled sweep; the board countdown is hidden for those booths and Settings says so.
 
 ### Changed
 
