@@ -10,7 +10,7 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
-// Why an order was cancelled (orders.cancel_reason, migration 0142). null on
+// Why an order was cancelled (orders.cancel_reason, migration 0143). null on
 // rows cancelled before the column existed and on every non-cancelled order.
 export type CancelReason = "vendor" | "no_show" | "expired" | "unpaid";
 
@@ -75,7 +75,7 @@ export type BoardSettings = {
   // sweep. Default 3 — see migration 0065.
   ready_auto_clear_min: number | null;
   // Minutes a pending pay-at-counter QR order can wait unaccepted before the
-  // sweep cancels it as 'expired' (migration 0142). null disables expiry.
+  // sweep cancels it as 'expired' (migration 0143). null disables expiry.
   // Default 30; valid range 5-240. Optional so rows and fixtures that predate
   // the key read as the default instead of failing to typecheck.
   pending_expire_min?: number | null;

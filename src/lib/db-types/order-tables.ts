@@ -125,7 +125,7 @@ export type OrderTables = {
       source: OrderSource;
       auto_completed: boolean;
       // Optional on Row so the many order fixtures and realtime payload
-      // builders that predate migration 0142 stay valid; the DB always has it.
+      // builders that predate migration 0143 stay valid; the DB always has it.
       cancel_reason?: CancelReason | null;
     };
     Insert: {

@@ -19,6 +19,7 @@ CREATE INDEX IF NOT EXISTS orders_counter_pending_created_idx
   ON qkit.orders (created_at)
   WHERE status = 'pending' AND payment_status = 'not_required' AND source = 'qr';
 
+-- Redefines the 0142 sweep: adds the cancel reasons and the expiry branch.
 CREATE OR REPLACE FUNCTION qkit.sweep_stale_orders()
 RETURNS void
 LANGUAGE plpgsql
@@ -73,6 +74,8 @@ BEGIN
   -- vendor's board_settings.ready_auto_clear_min. A vendor with the setting
   -- off (null) or absent is skipped. The CASE keeps the cast from ever seeing
   -- a non-number, whatever order the planner evaluates the conditions in.
+  -- Booths with self-checkout pickup are skipped (0142): the customer completes
+  -- the order by scanning the QR their order page shows only while 'ready'.
   WITH swept AS (
     UPDATE qkit.orders o
     SET status = 'completed',
@@ -82,6 +85,7 @@ BEGIN
     JOIN qkit.vendors v ON v.id = b.vendor_id
     WHERE b.id = o.booth_id
       AND o.status = 'ready'
+      AND NOT b.pickup_scan_enabled
       AND o.ready_at < now() - make_interval(mins =>
         CASE
           WHEN jsonb_typeof(v.board_settings->'ready_auto_clear_min') = 'number'
@@ -94,5 +98,6 @@ BEGIN
 END;
 $$;
 
+-- Not callable through the Data API: it acts on every vendor's orders.
 REVOKE EXECUTE ON FUNCTION qkit.sweep_stale_orders() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION qkit.sweep_stale_orders() TO service_role;

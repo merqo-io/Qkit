@@ -54,6 +54,8 @@ const {
   sweepLt,
   sweepSelect,
   sweepEqMock,
+  sweepInMock,
+  sweepBoothsMock,
 } = vi.hoisted(() => {
   const updateSelect = vi.fn();
   const sweepSelect = vi.fn();
@@ -66,13 +68,21 @@ const {
   // full filter chain.
   type QueryChain = {
     eq: (...args: unknown[]) => QueryChain;
+    in: typeof sweepInMock;
     lt: typeof sweepLt;
     select: typeof updateSelect;
   };
   function createChain(): QueryChain {
-    return { eq: sweepEqMock, lt: sweepLt, select: updateSelect };
+    return {
+      eq: sweepEqMock,
+      in: sweepInMock,
+      lt: sweepLt,
+      select: updateSelect,
+    };
   }
   const sweepEqMock = vi.fn(() => createChain());
+  const sweepInMock = vi.fn(() => createChain());
+  const sweepBoothsMock = vi.fn();
 
   return {
     getUserMock: vi.fn(),
@@ -84,6 +94,8 @@ const {
     sweepLt,
     sweepSelect,
     sweepEqMock,
+    sweepInMock,
+    sweepBoothsMock,
   };
 });
 
@@ -99,7 +111,12 @@ vi.mock("@/lib/supabase/server", () => ({
           };
         if (table === "booths")
           return {
-            select: () => ({ eq: () => ({ maybeSingle: boothSingle }) }),
+            select: () => ({
+              eq: () =>
+                Object.assign(sweepBoothsMock(), {
+                  maybeSingle: boothSingle,
+                }),
+            }),
           };
         return {
           select: () => ({ eq: () => ({ maybeSingle }) }),
@@ -196,6 +213,10 @@ beforeEach(() => {
     },
   });
   sweepEqMock.mockClear();
+  sweepInMock.mockClear();
+  sweepBoothsMock
+    .mockReset()
+    .mockResolvedValue({ data: [{ id: "b1" }, { id: "b2" }] });
   sweepLt.mockClear();
   sweepSelect.mockReset().mockResolvedValue({ data: [], error: null });
   recordAuditMock.mockReset().mockResolvedValue(undefined);
@@ -931,6 +952,27 @@ describe("sweepReadyOrders", () => {
     expect(sweepLt).toHaveBeenCalledWith("ready_at", expect.any(String));
   });
 
+  it("only sweeps booths without self-checkout pickup", async () => {
+    sweepSelect.mockResolvedValue({ data: [], error: null });
+    await sweepReadyOrders();
+    expect(sweepInMock).toHaveBeenCalledWith("booth_id", ["b1", "b2"]);
+  });
+
+  it("makes no update when every booth has self-checkout pickup on", async () => {
+    sweepBoothsMock.mockResolvedValue({ data: [] });
+    await sweepReadyOrders();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("makes no update when the booth lookup fails", async () => {
+    sweepBoothsMock.mockResolvedValue({
+      data: null,
+      error: { message: "boom" },
+    });
+    await sweepReadyOrders();
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("records an order_status_events row for each swept order, but no admin_audit entry", async () => {
     const OTHER = "00000000-0000-4000-8000-000000000002";
     sweepSelect.mockResolvedValue({
@@ -1289,6 +1331,17 @@ describe("sweepExpiredPendingOrders", () => {
     ).getTime();
     expect(before - cutoff).toBeGreaterThanOrEqual(30 * 60_000 - 1000);
     expect(before - cutoff).toBeLessThan(31 * 60_000);
+  });
+
+  it("still expires when an unrelated board setting is malformed", async () => {
+    vendorSingle.mockResolvedValue({
+      data: { board_settings: { ready_auto_clear_min: "soon" } },
+    });
+    await sweepExpiredPendingOrders();
+    expect(update).toHaveBeenCalledWith({
+      status: "cancelled",
+      cancel_reason: "expired",
+    });
   });
 
   it("logs and records nothing when the update errors", async () => {

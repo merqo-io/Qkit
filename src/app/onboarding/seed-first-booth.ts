@@ -30,7 +30,7 @@ export async function seedFirstBooth(
       menu_categories: [],
       takes_payment: false,
       social_links: null,
-      requires_arrival_confirm: false,
+      requires_arrival_confirm: true,
       walkup_default: false,
       print_enabled: false,
       pickup_scan_enabled: false,
