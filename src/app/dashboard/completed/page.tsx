@@ -102,16 +102,21 @@ function EmptyState({
   filtered: boolean;
   olderHidden: boolean;
 }) {
+  const planLimited = !filtered && olderHidden;
+  let title = "No orders yet today";
+  let hint =
+    "Orders show up here as they come in. Widen the date range to look back.";
+  if (filtered) {
+    title = "No matching orders";
+    hint = "Try a different order number, name, booth, status, or date range.";
+  } else if (planLimited) {
+    title = "No orders in your history window";
+    hint = "Your plan shows today and yesterday.";
+  }
   return (
     <Ticket shadow="none" dashed className="mt-4 py-16 text-center">
-      <p className="font-display text-xl font-semibold">
-        {filtered ? "No matching orders" : "No orders yet today"}
-      </p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {filtered
-          ? "Try a different order number, name, booth, status, or date range."
-          : "Orders show up here as they come in. Widen the date range to look back."}
-      </p>
+      <p className="font-display text-xl font-semibold">{title}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
       {olderHidden && <OlderHiddenNote />}
     </Ticket>
   );
@@ -190,7 +195,11 @@ export default async function OrderHistoryPage({
     <div>
       <PageHeader eyebrow="All orders" title="Order history" />
       {numbersDegraded && <NumbersDegradedBanner />}
-      <HistoryFilterForm filters={filters} booths={boothList} />
+      <HistoryFilterForm
+        filters={filters}
+        booths={boothList}
+        dailyNumbers={vendor.board_settings.daily_order_number_reset}
+      />
       {body}
     </div>
   );

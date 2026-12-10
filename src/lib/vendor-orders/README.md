@@ -30,6 +30,9 @@ presenting rows.
 Search matches `customer_name` and the stored `order_number` (for example
 `0042`). The daily display number ("003") is computed from baselines and is not
 a column, so searching it finds nothing unless it equals the stored number.
+When the vendor has daily numbering on, the search box asks for a customer
+name only. `*` is turned into the `_` wildcard because PostgREST has no escape
+for it.
 
 ## Connectivity
 

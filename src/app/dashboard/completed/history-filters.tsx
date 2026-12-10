@@ -35,9 +35,11 @@ const SOURCE_OPTIONS = [
 export function HistoryFilterForm({
   filters,
   booths,
+  dailyNumbers = false,
 }: {
   filters: HistoryFilters;
   booths: { id: string; name: string }[];
+  dailyNumbers?: boolean;
 }) {
   const customDates = Boolean(filters.fromDate || filters.toDate);
   return (
@@ -54,7 +56,9 @@ export function HistoryFilterForm({
           name="q"
           defaultValue={filters.q ?? ""}
           maxLength={SEARCH_MAX_LENGTH}
-          placeholder="Order # or customer name"
+          placeholder={
+            dailyNumbers ? "Customer name" : "Order # or customer name"
+          }
           className={FIELD}
         />
       </label>

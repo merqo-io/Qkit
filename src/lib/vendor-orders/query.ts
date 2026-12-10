@@ -12,10 +12,12 @@ export const HISTORY_ORDER_COLUMNS =
 
 /**
  * Escapes LIKE wildcards so a vendor typing "50%" or "a_b" searches for those
- * characters instead of matching everything.
+ * characters instead of matching everything. PostgREST also treats `*` as an
+ * ilike wildcard and has no escape for it, so it becomes the single-character
+ * wildcard `_`, which still matches a literal asterisk.
  */
 export function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`).replace(/\*/g, "_");
 }
 
 // Commas and parentheses would end a PostgREST or() condition early, so the

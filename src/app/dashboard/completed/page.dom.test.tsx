@@ -233,6 +233,30 @@ describe("OrderHistoryPage", () => {
     expect(screen.getByText("No orders yet today")).toBeTruthy();
   });
 
+  it("explains the plan window when older orders exist and nothing else does", async () => {
+    signIn("free");
+    result.orders = [];
+    result.count = 0;
+    result.older = [{ id: "old" }];
+    await renderPage();
+    expect(screen.getByText("No orders in your history window")).toBeTruthy();
+    expect(
+      screen.getByText("Older orders are kept and show on Pro."),
+    ).toBeTruthy();
+  });
+
+  it("asks for a customer name when daily numbers are on", async () => {
+    gate.mockResolvedValue({
+      vendor: {
+        id: "vendor-a",
+        board_settings: { daily_order_number_reset: true },
+      },
+      entitlement: ENTITLEMENTS.qkit,
+    });
+    await renderPage();
+    expect(screen.getByPlaceholderText("Customer name")).toBeTruthy();
+  });
+
   it("shows the no-match state when filters exclude everything", async () => {
     result.orders = [];
     result.count = 0;

@@ -35,6 +35,10 @@ describe("escapeLike", () => {
   it("escapes %, _ and backslash", () => {
     expect(escapeLike("50%_off\\")).toBe("50\\%\\_off\\\\");
   });
+
+  it("neutralises the PostgREST * wildcard", () => {
+    expect(escapeLike("a*b")).toBe("a_b");
+  });
 });
 
 describe("searchOrFilter", () => {
