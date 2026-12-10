@@ -26,7 +26,6 @@ const booth: InspectedBoothRow = {
   payment: { kind: "paynow" },
   paykit_booking_id: null,
   print_enabled: false,
-  printkit_location_id: null,
   pickup_scan_enabled: false,
   walkup_default: false,
   requires_arrival_confirm: false,

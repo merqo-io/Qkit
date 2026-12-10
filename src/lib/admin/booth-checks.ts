@@ -17,7 +17,6 @@ export type BoothSnapshot = {
   hours: BoothHours;
   payment: unknown;
   printEnabled: boolean;
-  printkitLocationId: string | null;
   /** Whether the vendor's plan includes the customer TV display and printkit labels. */
   counterOps: boolean;
   /** Entitlement.maxBooths: null means unlimited live booths. */
@@ -48,21 +47,6 @@ const paymentMarkerUnreadable: Rule = (s) =>
         severity: "warn",
         message:
           "Payment is set but its kind is not readable, so orders will not owe payment. Re-save the booth to rewrite the marker.",
-      }
-    : null;
-
-/**
- * saveBooth calls syncPrintLocation when print_enabled is on, which registers
- * the booth with printkit and stores printkit's id in printkit_location_id
- * (migration 0090). Without it the booth never reached printkit print_locations.
- */
-const printNoLocation: Rule = (s) =>
-  s.printEnabled && !s.printkitLocationId
-    ? {
-        id: "print-no-location",
-        severity: "error",
-        message:
-          "Printing is on but the booth has no printkit location id, so tickets cannot reach a printer. Re-save the booth to register it.",
       }
     : null;
 
@@ -156,7 +140,6 @@ const pickupWithWalkup: Rule = (s) =>
 
 const RULES: Rule[] = [
   paymentMarkerUnreadable,
-  printNoLocation,
   printNotEntitled,
   menuEmpty,
   menuAllSoldOut,

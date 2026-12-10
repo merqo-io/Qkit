@@ -8,7 +8,6 @@ const HEALTHY: BoothSnapshot = {
   hours: null,
   payment: { kind: "paynow" },
   printEnabled: false,
-  printkitLocationId: null,
   counterOps: true,
   maxBooths: null,
   isOldestActiveBooth: true,
@@ -38,27 +37,10 @@ describe("checkBooth", () => {
     expect(ids({ payment: { kind: "pointer" } })).toEqual([]);
   });
 
-  it("printing (migration 0090): print_enabled without a printkit location id is an error", () => {
-    const found = checkBooth({ ...HEALTHY, printEnabled: true });
-    expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({
-      id: "print-no-location",
-      severity: "error",
-    });
-  });
-
-  it("printing (migration 0090): quiet when a location id exists or printing is off", () => {
-    expect(ids({ printEnabled: true, printkitLocationId: "loc_1" })).toEqual(
-      [],
-    );
-    expect(ids({ printEnabled: false, printkitLocationId: null })).toEqual([]);
-  });
-
   it("printing (counter-ops.ts): warns when the plan lacks counter ops", () => {
     expect(
       ids({
         printEnabled: true,
-        printkitLocationId: "loc_1",
         counterOps: false,
       }),
     ).toEqual(["print-not-entitled"]);
@@ -68,7 +50,6 @@ describe("checkBooth", () => {
     expect(
       ids({
         printEnabled: true,
-        printkitLocationId: "loc_1",
         counterOps: true,
       }),
     ).toEqual([]);

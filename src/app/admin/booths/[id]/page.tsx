@@ -17,7 +17,7 @@ import { sgtStartOfDayIso } from "@/lib/tz";
 export const revalidate = 0;
 
 const BOOTH_COLUMNS =
-  "id, vendor_id, name, short_code, is_active, created_at, hours, menu_items, payment, paykit_booking_id, print_enabled, printkit_location_id, pickup_scan_enabled, walkup_default, requires_arrival_confirm, daily_cup_cap, max_items_per_order";
+  "id, vendor_id, name, short_code, is_active, created_at, hours, menu_items, payment, paykit_booking_id, print_enabled, pickup_scan_enabled, walkup_default, requires_arrival_confirm, daily_cup_cap, max_items_per_order";
 
 async function loadInspection(id: string) {
   const supabase = await createServerClient();

@@ -25,7 +25,6 @@ export type InspectedBoothRow = {
   payment: unknown;
   paykit_booking_id: string | null;
   print_enabled: boolean;
-  printkit_location_id: string | null;
   pickup_scan_enabled: boolean;
   walkup_default: boolean;
   requires_arrival_confirm: boolean;
@@ -121,7 +120,6 @@ export function buildBoothSnapshot(input: InspectInput): BoothSnapshot {
     hours: parseBoothHours(booth.hours),
     payment: booth.payment,
     printEnabled: booth.print_enabled,
-    printkitLocationId: booth.printkit_location_id,
     counterOps: entitlement.counterOps,
     maxBooths: entitlement.maxBooths,
     isOldestActiveBooth: oldestActiveBoothId(siblings) === booth.id,
@@ -265,13 +263,7 @@ function boardPrintTelegram({ booth, board }: Ctx): InspectorSection[] {
     },
     {
       title: "Printing",
-      rows: [
-        { label: "Print enabled", value: onOff(booth.print_enabled) },
-        {
-          label: "Printkit location id",
-          value: booth.printkit_location_id ?? "None",
-        },
-      ],
+      rows: [{ label: "Print enabled", value: onOff(booth.print_enabled) }],
     },
     {
       title: "Telegram",

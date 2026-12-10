@@ -212,7 +212,6 @@ describe("admin vendor detail", () => {
         created_at,
         menu_items: [],
         print_enabled: true,
-        printkit_location_id: null,
       },
     ];
     fixtures.orders = [
@@ -230,7 +229,7 @@ describe("admin vendor detail", () => {
       "href",
       "/admin/booths/b1",
     );
-    expect(screen.getByLabelText("2 config errors")).toBeInTheDocument();
+    expect(screen.getByLabelText("1 config errors")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /#12/ })).toHaveAttribute(
       "href",
       "/admin/orders/o1",

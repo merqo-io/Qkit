@@ -38,7 +38,6 @@ const baseBooth = {
   payment: null,
   paykit_booking_id: null,
   print_enabled: false,
-  printkit_location_id: null,
   pickup_scan_enabled: false,
   walkup_default: false,
   requires_arrival_confirm: false,
@@ -139,7 +138,7 @@ describe("admin booth inspector", () => {
     };
     render(await renderPage());
     expect(
-      screen.getByText(/no printkit location id/, { exact: false }),
+      screen.getByText(/does not include counter ops/, { exact: false }),
     ).toBeInTheDocument();
     expect(screen.getByText(/menu has no items/)).toBeInTheDocument();
     expect(
