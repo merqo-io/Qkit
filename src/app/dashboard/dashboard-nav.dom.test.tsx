@@ -43,13 +43,13 @@ describe("DashboardNav", () => {
     tier: "free" as const,
   };
 
-  it("renders Orders, Completed, Booths, and Stats as inline nav links, with no Plan link", () => {
+  it("renders Orders, History, Booths, and Stats as inline nav links, with no Plan link", () => {
     render(<DashboardNav {...baseProps} />);
     expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
       "href",
       "/dashboard",
     );
-    expect(screen.getByRole("link", { name: "Completed" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
       "href",
       "/dashboard/completed",
     );
