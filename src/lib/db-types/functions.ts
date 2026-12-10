@@ -222,4 +222,9 @@ export type DbFunctions = {
     Args: { p_vendor: string };
     Returns: boolean;
   };
+  // Service-role only catalog snapshot read by /admin/schema (0145).
+  admin_schema_probe: {
+    Args: Record<string, never>;
+    Returns: Json;
+  };
 };

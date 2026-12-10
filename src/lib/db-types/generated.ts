@@ -784,6 +784,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_schema_probe: { Args: never; Returns: Json }
       apply_order_stock_delta: {
         Args: { p_booth_id: string; p_items: Json; p_sign: number }
         Returns: undefined
