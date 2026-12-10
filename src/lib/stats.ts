@@ -1,4 +1,9 @@
-import type { OrderItem, OrderStatus, PaymentStatus } from "@/lib/types";
+import type {
+  CancelReason,
+  OrderItem,
+  OrderStatus,
+  PaymentStatus,
+} from "@/lib/types";
 import { formatOptions, MS_PER_DAY, MS_PER_HOUR, isNil } from "@/lib/utils";
 import {
   sgtHour,
@@ -52,6 +57,8 @@ export type StatsOrder = {
   // Needed to distinguish a refund (a confirmed-paid order later cancelled) from
   // an ordinary cancellation. Optional so older callers/tests still typecheck.
   payment_status?: PaymentStatus | null;
+  // Why a cancelled order was cancelled; null for vendor cancels and older rows.
+  cancel_reason?: CancelReason | null;
 };
 
 export type TopItem = {
@@ -90,6 +97,9 @@ export type StatsSummary = {
   orderCount: number;
   aov_cents: number;
   cancelled: number;
+  // Subsets of `cancelled`: never collected, and never accepted in time.
+  noShowCount: number;
+  expiredCount: number;
   // orders that reached the completed state
   completed: number;
   // Refunds = orders that were confirmed-paid then cancelled (money collected,
@@ -538,6 +548,9 @@ function findBusiestHour(hourly: HourBucket[]): number | null {
 export function computeStats(orders: StatsOrder[], topN = 10): StatsSummary {
   const counted = orders.filter((o) => o.status !== "cancelled");
   const cancelled = orders.length - counted.length;
+  const cancelledWith = (reason: CancelReason) =>
+    orders.filter((o) => o.status === "cancelled" && o.cancel_reason === reason)
+      .length;
   const completed = counted.filter((o) => o.status === "completed").length;
   const fulfilmentDenom = completed + cancelled;
   const fulfilmentRate = fulfilmentDenom ? completed / fulfilmentDenom : 0;
@@ -602,6 +615,8 @@ export function computeStats(orders: StatsOrder[], topN = 10): StatsSummary {
     orderCount,
     aov_cents,
     cancelled,
+    noShowCount: cancelledWith("no_show"),
+    expiredCount: cancelledWith("expired"),
     completed,
     refunds_cents,
     refundCount,

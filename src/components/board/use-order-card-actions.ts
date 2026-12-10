@@ -9,6 +9,7 @@ import {
 import {
   bumpOrder,
   cancelOrder as cancelOrderAction,
+  markOrderNoShow,
 } from "@/app/dashboard/order-cancel-actions";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import type { BoardOrder, OrderStatus } from "@/lib/types";
@@ -37,10 +38,11 @@ async function cancelOrderOrThrow(
   run: ReturnType<typeof useAsyncAction>["run"],
   orderId: string,
   onCancelled: () => void,
+  action: (id: string) => Promise<ActionResult<object>> = cancelOrderAction,
 ) {
   let failure: Error | null = null;
   await run(async () => {
-    const res = await cancelOrderAction(orderId).catch(() => null);
+    const res = await action(orderId).catch(() => null);
     if (!res?.success) {
       failure = new Error(res?.error ?? "");
       return;
@@ -196,6 +198,21 @@ export function useOrderCardActions({
   const cancel = () =>
     cancelOrderOrThrow(run, order.id, () => setStatus("cancelled"));
 
+  const noShow = () =>
+    cancelOrderOrThrow(
+      run,
+      order.id,
+      () => {
+        setStatus("cancelled");
+        toast.success("Marked as not collected");
+      },
+      async (id) => {
+        const res = await markOrderNoShow(id);
+        if (!res.success) toast.error(res.error);
+        return res;
+      },
+    );
+
   return {
     status,
     payStatus,
@@ -207,5 +224,6 @@ export function useOrderCardActions({
     bump,
     restoreToReady,
     cancel,
+    noShow,
   };
 }

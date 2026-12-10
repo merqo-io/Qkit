@@ -120,6 +120,7 @@ describe("stats database row limits", () => {
         created_at: "2026-10-07T00:00:00Z",
         ready_at: null,
         payment_status: "confirmed",
+        cancel_reason: null,
       })),
     );
     expect(

@@ -310,6 +310,26 @@ describe("computeStats — fulfilment + cancelled", () => {
     expect(s.fulfilmentRate).toBeCloseTo(2 / 3);
   });
 
+  it("breaks cancelled orders down by reason without counting them as sales", () => {
+    const reasoned = (reason: StatsOrder["cancel_reason"]): StatsOrder => ({
+      ...order("cancelled", 500),
+      cancel_reason: reason,
+    });
+    const s = computeStats([
+      order("completed", 100),
+      reasoned("no_show"),
+      reasoned("no_show"),
+      reasoned("expired"),
+      reasoned("vendor"),
+      reasoned(null),
+    ]);
+    expect(s.cancelled).toBe(5);
+    expect(s.noShowCount).toBe(2);
+    expect(s.expiredCount).toBe(1);
+    expect(s.revenue_cents).toBe(100);
+    expect(s.orderCount).toBe(1);
+  });
+
   it("fulfilment rate is 0 when nothing completed or cancelled", () => {
     const s = computeStats([order("preparing", 100), order("ready", 100)]);
     expect(s.fulfilmentRate).toBe(0);

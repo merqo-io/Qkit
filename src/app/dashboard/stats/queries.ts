@@ -32,7 +32,7 @@ export async function fetchOrders(
       let query = supabase
         .from("orders")
         .select(
-          "status, total_cents, items, created_at, ready_at, payment_status",
+          "status, total_cents, items, created_at, ready_at, payment_status, cancel_reason",
         )
         .in("booth_id", ids)
         .gte("created_at", gte);
@@ -47,6 +47,7 @@ export async function fetchOrders(
     created_at: row.created_at,
     ready_at: row.ready_at,
     payment_status: row.payment_status,
+    cancel_reason: row.cancel_reason,
   }));
 }
 

@@ -24,6 +24,8 @@ function summary(over: Partial<StatsSummary> = {}): StatsSummary {
     orderCount: 20,
     aov_cents: 500,
     cancelled: 2,
+    noShowCount: 0,
+    expiredCount: 0,
     completed: 18,
     refunds_cents: 0,
     refundCount: 0,
@@ -42,6 +44,19 @@ function summary(over: Partial<StatsSummary> = {}): StatsSummary {
 }
 
 describe("KpiRow", () => {
+  it("names the no-show and expired counts behind the cancelled total", () => {
+    render(
+      <KpiRow
+        summary={summary({ cancelled: 3, noShowCount: 2, expiredCount: 1 })}
+        deltas={{ revenue: null, orders: null, aov: null }}
+        trends
+      />,
+    );
+    expect(
+      screen.getByText("90% · 3 cancelled (2 not collected, 1 expired)"),
+    ).toBeInTheDocument();
+  });
+
   it("shows trend cards + period deltas", () => {
     render(
       <KpiRow

@@ -67,8 +67,10 @@ md:grid-cols-2` over all four: a CSS grid's row tracks size to the tallest
   window" (`undo_seconds`, 2-15s, validated live via `boardSettingsSchema`),
   "Auto-clear after" (`ready_auto_clear_min`, 1-60min, blank/empty =
   `null` = the auto-clear sweep is off for that vendor entirely — see
-  `sweepReadyOrders` in `src/app/dashboard/order-sweep-actions.ts`); "Save timing"
-  covers only those four fields. "New-order
+  `sweepReadyOrders` in `src/app/dashboard/order-sweep-actions.ts`); "Cancel unaccepted orders after"
+  (`pending_expire_min`, 5-240min, blank = `null` = off, a missing key reads as the
+  default 30; only pending pay-at-counter QR orders expire, with cancel reason
+  `expired`, via the SQL sweep); "Save timing" covers only those five fields. "New-order
   sound" is a `ToggleGroup` of `SOUND_OPTIONS` —
   chime/bell/ding/horn/triple/off — that previews via `playSound` on pick and
   saves immediately; "Notifications" is a `Switch` (its extra iOS/Android

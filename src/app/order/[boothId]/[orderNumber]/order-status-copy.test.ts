@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { staleNotice } from "./order-status-copy";
+import { staleNotice, statusCopy } from "./order-status-copy";
 
 describe("staleNotice", () => {
   it("says nothing was ever read when there is no last-checked time", () => {
@@ -11,5 +11,50 @@ describe("staleNotice", () => {
     expect(staleNotice(Date.parse("2026-06-12T05:30:00Z"))).toBe(
       "No connection. Last checked 1:30 pm.",
     );
+  });
+});
+
+describe("statusCopy for cancelled orders", () => {
+  const base = {
+    needsArrival: false,
+    awaitingPayment: false,
+    paymentSent: false,
+  };
+
+  it("says an expired order was not accepted in time", () => {
+    const copy = statusCopy("cancelled", { ...base, cancelReason: "expired" });
+    expect(copy.headline).toBe("This order was not accepted in time");
+    expect(copy.detail).toMatch(/order again/);
+  });
+
+  it("says a no-show order was marked not collected", () => {
+    expect(
+      statusCopy("cancelled", { ...base, cancelReason: "no_show" }).headline,
+    ).toBe("This order was marked not collected");
+  });
+
+  it("says an unpaid order's payment was not completed", () => {
+    expect(
+      statusCopy("cancelled", { ...base, cancelReason: "unpaid" }).headline,
+    ).toBe("Payment was not completed");
+  });
+
+  it.each([undefined, null, "vendor"] as const)(
+    "keeps the generic copy for reason %s",
+    (cancelReason) => {
+      expect(statusCopy("cancelled", { ...base, cancelReason }).headline).toBe(
+        "This order was cancelled",
+      );
+    },
+  );
+
+  it("keeps the refund line when the customer already sent payment", () => {
+    expect(
+      statusCopy("cancelled", {
+        ...base,
+        paymentSent: true,
+        cancelReason: "no_show",
+      }).detail,
+    ).toMatch(/refund/);
   });
 });
