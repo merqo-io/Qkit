@@ -33,3 +33,30 @@ Components/actions/supabase clients are excluded (I/O- or DOM-bound, low signal)
 `src/lib` and treat survivors as a review prompt (many remaining are equivalent
 mutants). Component behavior is covered by RTL+jsdom tests (`*.dom.test.tsx`),
 unit logic by node tests (`*.test.ts`).
+
+## DB types drift check
+
+`src/lib/db-types/generated.ts` is the raw output of
+`supabase gen types typescript --local --schema qkit` against the schema that
+`supabase/migrations` builds. It is never hand-edited and is excluded from
+prettier and eslint so CI output and the committed file match byte for byte.
+`src/lib/db-types/schema-compat.ts` compares it with the hand-written
+`Database["qkit"]` types at typecheck time (`pnpm check`): table and column
+sets, optionality, nullability, non-JSONB types, enums and RPC Args/Returns
+must agree. JSONB columns may be narrower by hand. A mismatch names the table,
+column or function in the tsc error.
+Views and composite types must stay empty on both sides. Deliberate deviations
+(optional Row columns kept for fixtures, a nullable set-returning column the
+generator cannot see) live in the `Allowed` list in `schema-compat.ts`, each
+with the reason.
+
+After a migration that changes tables, columns, enums or functions:
+
+1. Push. The `db` CI job regenerates the types and fails its "Check generated
+   DB types" step when `generated.ts` is stale.
+2. Download the `db-types-generated` artifact from that run and commit it as
+   `src/lib/db-types/generated.ts`. Or run `pnpm db:types:gen` after
+   `supabase start` in Linux/WSL; the Supabase CLI does not run on the Windows
+   dev box.
+3. Run `pnpm check`; fix the hand-written types in `src/lib/db-types/` and
+   `src/lib/types.ts` until `schema-compat.ts` is clean.

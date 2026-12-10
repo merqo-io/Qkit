@@ -168,6 +168,28 @@ export type DbFunctions = {
     Args: { p_hours: Json; p_now: string };
     Returns: boolean;
   };
+  backfill_modifier_groups: {
+    Args: Record<string, never>;
+    Returns: undefined;
+  };
+  booth_pro_gates_active: {
+    Args: { p_booth_id: string };
+    Returns: boolean;
+  };
+  can_create_discount_codes: {
+    Args: Record<string, never>;
+    Returns: boolean;
+  };
+  resolve_discount: {
+    Args: {
+      p_vendor: string;
+      p_booth: string;
+      p_code: string;
+      p_lines: Json;
+      p_subtotal_cents: number;
+    };
+    Returns: Json;
+  };
   can_create_booth: {
     Args: { p_vendor: string };
     Returns: boolean;
@@ -199,5 +221,10 @@ export type DbFunctions = {
   vendor_pass_running: {
     Args: { p_vendor: string };
     Returns: boolean;
+  };
+  // Service-role only catalog snapshot read by /admin/schema (0145).
+  admin_schema_probe: {
+    Args: Record<string, never>;
+    Returns: Json;
   };
 };

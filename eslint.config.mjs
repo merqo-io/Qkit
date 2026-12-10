@@ -17,6 +17,7 @@ const eslintConfig = [
       ".pnpm-store/**",
       ".next/**",
       "supabase/**",
+      "src/lib/db-types/generated.ts",
       "coverage/**",
       ".stryker-tmp/**",
       "reports/**",
