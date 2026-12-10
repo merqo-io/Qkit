@@ -36,10 +36,14 @@ export async function sweepReadyOrders(): Promise<void> {
 
   // PostgREST cannot filter an update on a joined table, so the booths to
   // sweep are resolved first.
-  const { data: boothRows } = await supabase
+  const { data: boothRows, error: boothError } = await supabase
     .from("booths")
     .select("id")
     .eq("pickup_scan_enabled", false);
+  if (boothError) {
+    console.error("sweepReadyOrders failed", boothError.message);
+    return;
+  }
   const boothIds = (boothRows ?? []).map((b) => b.id);
   if (boothIds.length === 0) return;
 

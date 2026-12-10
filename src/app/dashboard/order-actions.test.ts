@@ -941,6 +941,15 @@ describe("sweepReadyOrders", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  it("makes no update when the booth lookup fails", async () => {
+    sweepBoothsMock.mockResolvedValue({
+      data: null,
+      error: { message: "boom" },
+    });
+    await sweepReadyOrders();
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("records an order_status_events row for each swept order, but no admin_audit entry", async () => {
     const OTHER = "00000000-0000-4000-8000-000000000002";
     sweepSelect.mockResolvedValue({
