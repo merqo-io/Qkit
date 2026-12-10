@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { OrderDetailView } from "./order-detail-view";
+import type {
+  OrderDetail,
+  OrderDetailRow,
+} from "@/lib/vendor-orders/order-detail";
+
+function detail(overrides: Partial<OrderDetailRow> = {}): OrderDetail {
+  const order: OrderDetailRow = {
+    id: "o1",
+    booth_id: "b1",
+    order_number: "0042",
+    customer_name: "Mei",
+    items: [],
+    status: "completed",
+    total_cents: 900,
+    discount_code: null,
+    discount_label: "Opening promo",
+    discount_cents: 100,
+    payment_status: "confirmed",
+    payment_method_kind: "paynow",
+    paid_at: "2026-07-01T02:03:00.000Z",
+    print_status: "printed",
+    print_status_updated_at: "2026-07-01T02:01:00.000Z",
+    created_at: "2026-07-01T02:00:00.000Z",
+    ready_at: null,
+    completed_at: null,
+    source: "qr",
+    cancel_reason: null,
+    ...overrides,
+  };
+  return {
+    order,
+    boothName: "Coffee Cart",
+    items: [
+      {
+        menuItemId: "m1",
+        name: "Latte",
+        price_cents: 500,
+        quantity: 2,
+        options: [{ group: "Size", choice: "Large" }],
+      },
+    ],
+    eventsFailed: false,
+    timeline: [
+      { key: "placed", status: "placed", at: "2026-07-01T02:00:00.000Z" },
+      { key: "1", status: "completed", at: "2026-07-01T02:10:00.000Z" },
+    ],
+  };
+}
+
+describe("OrderDetailView", () => {
+  it("renders items, payment mirror, timeline and the back link", () => {
+    render(
+      <OrderDetailView
+        detail={detail()}
+        numberLabel="007"
+        printkitUrl="https://print.example.com/dashboard/history"
+      />,
+    );
+    expect(screen.getByText("Order #007")).toBeTruthy();
+    expect(screen.getByText("Coffee Cart")).toBeTruthy();
+    expect(screen.getByText("2 x Latte")).toBeTruthy();
+    expect(screen.getByText("Size: Large")).toBeTruthy();
+    expect(screen.getByText("Opening promo")).toBeTruthy();
+    expect(screen.getByText("PayNow")).toBeTruthy();
+    expect(screen.getByText("Payment confirmed")).toBeTruthy();
+    expect(screen.getByText("Order placed")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "Back to History" })
+        .getAttribute("href"),
+    ).toBe("/dashboard/completed");
+    expect(
+      screen
+        .getByRole("link", { name: "Open in printkit" })
+        .getAttribute("href"),
+    ).toBe("https://print.example.com/dashboard/history");
+  });
+
+  it("shows print status but no link without a printkit url", () => {
+    render(
+      <OrderDetailView
+        detail={detail()}
+        numberLabel="007"
+        printkitUrl={null}
+      />,
+    );
+    expect(screen.getByText("Printing")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open in printkit" })).toBeNull();
+  });
+
+  it("hides the print section when the order has no print activity", () => {
+    render(
+      <OrderDetailView
+        detail={detail({ print_status: "not_required" })}
+        numberLabel={null}
+        printkitUrl="https://print.example.com/dashboard/history"
+      />,
+    );
+    expect(screen.queryByText("Printing")).toBeNull();
+    expect(screen.getByText("Order")).toBeTruthy();
+  });
+
+  it("explains a timeline with no recorded changes", () => {
+    const d = detail();
+    d.timeline = [d.timeline[0]];
+    render(<OrderDetailView detail={d} numberLabel="1" printkitUrl={null} />);
+    expect(
+      screen.getByText("No status changes were recorded for this order."),
+    ).toBeTruthy();
+  });
+
+  it("surfaces a status history load failure instead of the empty note", () => {
+    const d = detail();
+    d.timeline = [d.timeline[0]];
+    d.eventsFailed = true;
+    render(<OrderDetailView detail={d} numberLabel="1" printkitUrl={null} />);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Could not load the status history",
+    );
+    expect(screen.queryByText(/No status changes/)).toBeNull();
+  });
+
+  it("shows the cancel reason for cancelled orders", () => {
+    render(
+      <OrderDetailView
+        detail={detail({ status: "cancelled", cancel_reason: "no_show" })}
+        numberLabel="1"
+        printkitUrl={null}
+      />,
+    );
+    expect(screen.getByText("Customer did not collect")).toBeTruthy();
+  });
+});
