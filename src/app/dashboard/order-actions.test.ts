@@ -11,10 +11,15 @@ import {
   revertOrderAdvance,
   restoreAutoCompleted,
 } from "./order-advance-actions";
-import { cancelOrder, bumpOrder } from "./order-cancel-actions";
+import {
+  cancelOrder,
+  bumpOrder,
+  markOrderNoShow,
+} from "./order-cancel-actions";
 import {
   sweepReadyOrders,
   sweepAbandonedPayments,
+  sweepExpiredPendingOrders,
 } from "./order-sweep-actions";
 
 it("rejects omitted runtime undo states before reading or writing", async () => {
@@ -165,6 +170,18 @@ vi.mock("@/lib/ops-events", () => ({
 }));
 
 const ID = "00000000-0000-4000-8000-000000000001";
+
+const fullSettings = {
+  aging_min: 5,
+  overdue_min: 10,
+  sound_id: "chime",
+  desktop_notify: false,
+  undo_seconds: 4,
+  daily_order_number_reset: false,
+  show_wait_estimate: true,
+  default_prep_minutes: null,
+  ready_auto_clear_min: 3,
+};
 
 beforeEach(() => {
   notifyPrintkitMock.mockReset().mockResolvedValue(undefined);
@@ -711,7 +728,9 @@ describe("fulfillment leaves payment state alone", () => {
     });
     const res = await cancelOrder(ID);
     expect(res.success).toBe(true);
-    expect(writtenPatches()).toEqual([{ status: "cancelled" }]);
+    expect(writtenPatches()).toEqual([
+      { status: "cancelled", cancel_reason: "vendor" },
+    ]);
   });
 });
 
@@ -722,7 +741,10 @@ describe("cancelOrder", () => {
     });
     const res = await cancelOrder(ID);
     expect(res).toEqual({ success: true });
-    expect(update).toHaveBeenCalledWith({ status: "cancelled" });
+    expect(update).toHaveBeenCalledWith({
+      status: "cancelled",
+      cancel_reason: "vendor",
+    });
   });
 
   it("rejects a terminal order", async () => {
@@ -776,6 +798,7 @@ describe("cancelOrder", () => {
     expect(res).toEqual({ success: true });
     expect(update).toHaveBeenCalledWith({
       status: "cancelled",
+      cancel_reason: "vendor",
       auto_completed: false,
       completed_at: null,
     });
@@ -1016,7 +1039,10 @@ describe("sweepAbandonedPayments", () => {
   it("cancels a pending-payment qr order older than 30 minutes", async () => {
     sweepSelect.mockResolvedValue({ data: [{ id: ID }], error: null });
     await sweepAbandonedPayments();
-    expect(update).toHaveBeenCalledWith({ status: "cancelled" });
+    expect(update).toHaveBeenCalledWith({
+      status: "cancelled",
+      cancel_reason: "unpaid",
+    });
     expect(sweepLt).toHaveBeenCalledWith("created_at", expect.any(String));
   });
 
@@ -1024,7 +1050,10 @@ describe("sweepAbandonedPayments", () => {
     sweepSelect.mockResolvedValue({ data: [], error: null });
     await sweepAbandonedPayments();
     // Verify the filter chain: .eq("payment_status", "pending").eq("source", "qr").eq("status", "pending").lt("created_at", cutoff)
-    expect(update).toHaveBeenCalledWith({ status: "cancelled" });
+    expect(update).toHaveBeenCalledWith({
+      status: "cancelled",
+      cancel_reason: "unpaid",
+    });
     expect(sweepEqMock).toHaveBeenCalledWith("payment_status", "pending");
     expect(sweepEqMock).toHaveBeenCalledWith("source", "qr");
     expect(sweepEqMock).toHaveBeenCalledWith("status", "pending");
@@ -1169,5 +1198,155 @@ describe("action_error incidents", () => {
       error: "Order changed. Please refresh.",
     });
     expect(recordOrderIncidentMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("markOrderNoShow", () => {
+  it("cancels a ready order as no_show and logs event and audit", async () => {
+    maybeSingle.mockResolvedValue({
+      data: { id: ID, status: "ready", payment_status: "not_required" },
+    });
+    const res = await markOrderNoShow(ID);
+    expect(res).toEqual({ success: true });
+    expect(update).toHaveBeenCalledWith({
+      status: "cancelled",
+      cancel_reason: "no_show",
+      auto_completed: false,
+      completed_at: null,
+    });
+    expect(recordOrderStatusEventMock).toHaveBeenCalledWith({
+      order_id: ID,
+      from_status: "ready",
+      to_status: "cancelled",
+      actor: "v1",
+    });
+    expect(recordAuditMock).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "no_show_order", target_id: ID }),
+    );
+  });
+
+  it("allows an order the ready auto-clear just completed", async () => {
+    maybeSingle.mockResolvedValue({
+      data: {
+        id: ID,
+        status: "completed",
+        payment_status: "not_required",
+        auto_completed: true,
+      },
+    });
+    const res = await markOrderNoShow(ID);
+    expect(res).toEqual({ success: true });
+    expect(sweepEqMock).toHaveBeenCalledWith("status", "completed");
+  });
+
+  it.each(["pending", "preparing", "cancelled"] as const)(
+    "rejects a %s order",
+    async (status) => {
+      maybeSingle.mockResolvedValue({
+        data: { id: ID, status, payment_status: "not_required" },
+      });
+      const res = await markOrderNoShow(ID);
+      expect(res.success).toBe(false);
+      expect(update).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects a vendor-completed order", async () => {
+    maybeSingle.mockResolvedValue({
+      data: {
+        id: ID,
+        status: "completed",
+        payment_status: "not_required",
+        auto_completed: false,
+      },
+    });
+    const res = await markOrderNoShow(ID);
+    expect(res.success).toBe(false);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("rejects a paid order", async () => {
+    maybeSingle.mockResolvedValue({
+      data: { id: ID, status: "ready", payment_status: "confirmed" },
+    });
+    const res = await markOrderNoShow(ID);
+    expect(res.success).toBe(false);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid id", async () => {
+    const res = await markOrderNoShow("nope");
+    expect(res.success).toBe(false);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("sweepExpiredPendingOrders", () => {
+  it("expires only pending, not_required, qr orders past the window", async () => {
+    sweepSelect.mockResolvedValue({ data: [{ id: ID }], error: null });
+    await sweepExpiredPendingOrders();
+    expect(update).toHaveBeenCalledWith({
+      status: "cancelled",
+      cancel_reason: "expired",
+    });
+    expect(sweepEqMock).toHaveBeenCalledWith("status", "pending");
+    expect(sweepEqMock).toHaveBeenCalledWith("payment_status", "not_required");
+    expect(sweepEqMock).toHaveBeenCalledWith("source", "qr");
+    expect(sweepLt).toHaveBeenCalledWith("created_at", expect.any(String));
+    expect(recordOrderStatusEventMock).toHaveBeenCalledWith({
+      order_id: ID,
+      from_status: "pending",
+      to_status: "cancelled",
+      actor: "v1",
+    });
+  });
+
+  it("uses the vendor's configured window", async () => {
+    vendorSingle.mockResolvedValue({
+      data: { board_settings: { ...fullSettings, pending_expire_min: 10 } },
+    });
+    const before = Date.now();
+    await sweepExpiredPendingOrders();
+    const cutoff = new Date(
+      (sweepLt.mock.calls[0] as unknown as [string, string])[1],
+    ).getTime();
+    expect(before - cutoff).toBeGreaterThanOrEqual(10 * 60_000 - 1000);
+    expect(before - cutoff).toBeLessThan(11 * 60_000);
+  });
+
+  it("does nothing when the vendor turned expiry off (null)", async () => {
+    vendorSingle.mockResolvedValue({
+      data: { board_settings: { ...fullSettings, pending_expire_min: null } },
+    });
+    await sweepExpiredPendingOrders();
+    expect(update).not.toHaveBeenCalled();
+    expect(recordOrderStatusEventMock).not.toHaveBeenCalled();
+  });
+
+  it("defaults to 30 minutes when the key is missing", async () => {
+    const before = Date.now();
+    await sweepExpiredPendingOrders();
+    const cutoff = new Date(
+      (sweepLt.mock.calls[0] as unknown as [string, string])[1],
+    ).getTime();
+    expect(before - cutoff).toBeGreaterThanOrEqual(30 * 60_000 - 1000);
+    expect(before - cutoff).toBeLessThan(31 * 60_000);
+  });
+
+  it("still expires when an unrelated board setting is malformed", async () => {
+    vendorSingle.mockResolvedValue({
+      data: { board_settings: { ready_auto_clear_min: "soon" } },
+    });
+    await sweepExpiredPendingOrders();
+    expect(update).toHaveBeenCalledWith({
+      status: "cancelled",
+      cancel_reason: "expired",
+    });
+  });
+
+  it("logs and records nothing when the update errors", async () => {
+    sweepSelect.mockResolvedValue({ data: null, error: { message: "boom" } });
+    await sweepExpiredPendingOrders();
+    expect(recordOrderStatusEventMock).not.toHaveBeenCalled();
   });
 });

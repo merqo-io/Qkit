@@ -1,5 +1,6 @@
 // Row/Insert/Update shapes for the booth and order tables.
 import type {
+  CancelReason,
   Json,
   OrderSource,
   OrderStatus,
@@ -123,6 +124,9 @@ export type OrderTables = {
       priority_bumped_at: string | null;
       source: OrderSource;
       auto_completed: boolean;
+      // Optional on Row so the many order fixtures and realtime payload
+      // builders that predate migration 0143 stay valid; the DB always has it.
+      cancel_reason?: CancelReason | null;
     };
     Insert: {
       id?: string;
@@ -149,6 +153,7 @@ export type OrderTables = {
       priority_bumped_at?: string | null;
       source?: OrderSource;
       auto_completed?: boolean;
+      cancel_reason?: CancelReason | null;
     };
     Update: {
       id?: string;
@@ -175,6 +180,7 @@ export type OrderTables = {
       priority_bumped_at?: string | null;
       source?: OrderSource;
       auto_completed?: boolean;
+      cancel_reason?: CancelReason | null;
     };
     Relationships: [
       {

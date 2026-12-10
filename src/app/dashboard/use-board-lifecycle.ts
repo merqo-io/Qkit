@@ -6,6 +6,7 @@ import type { BoardSettings } from "@/lib/types";
 import {
   sweepReadyOrders,
   sweepAbandonedPayments,
+  sweepExpiredPendingOrders,
 } from "./order-sweep-actions";
 import type { BoothView } from "./board-booths";
 
@@ -85,5 +86,15 @@ export function useOrderSweeps(boardSettings: BoardSettings): void {
       await sweepAbandonedPayments();
     }, []),
     { intervalMs: 30_000, enabled: true },
+  );
+
+  usePolling(
+    useCallback(async () => {
+      await sweepExpiredPendingOrders();
+    }, []),
+    {
+      intervalMs: 30_000,
+      enabled: boardSettings.pending_expire_min !== null,
+    },
   );
 }
