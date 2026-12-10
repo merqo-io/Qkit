@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - The vendor board's Booth status dialog no longer overflows: booth rows and the description stay inside the dialog and long booth names truncate.
+- Ready auto-clear no longer completes orders from booths with self-checkout pickup on, so the customer's pickup QR stays available until scanned or marked Picked Up. Migration 0142 updates the scheduled sweep; the board countdown is hidden for those booths and Settings says so.
 
 ### Changed
 
