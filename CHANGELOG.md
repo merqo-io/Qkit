@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- CI now fails when the hand-written database types drift from the migrated schema. The `db` job regenerates `src/lib/db-types/generated.ts`, and `schema-compat.ts` compares it with the hand types at typecheck time. The hand types gained `orders.cancel_reason`, `orders.discount_code_id` and four missing RPCs.
+
 ### Changed
 
 - New pay-at-counter booths, including the onboarding starter booth, start with "Hold prep until arrival" on, so a remote order is not prepped until the customer taps "I'm here". The toggle now also shows when creating a booth; existing booths keep their setting.
