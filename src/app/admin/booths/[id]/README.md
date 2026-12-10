@@ -1,0 +1,18 @@
+# [id]
+
+## Purpose
+
+Per-booth admin inspector route, keyed by booth id.
+
+## Contents
+
+- `page.tsx` — async server component; loads the booth, vendor board settings, entitlement and activity, then renders the config checks and the settings sections shaped by `@/lib/admin/booth-inspector`.
+- `page.dom.test.tsx` — 404 paths, admin gate, sections and checks.
+
+## Connectivity
+
+Linked from the booth list on `admin/vendors/[id]`. Rules live in `src/lib/admin/booth-checks.ts`; see the parent README.
+
+## Parent
+
+[booths](../README.md)
