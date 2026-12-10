@@ -53,7 +53,12 @@ describe("parseRealtimeOrderEvent", () => {
   });
 
   it("parses a valid INSERT into a typed event, stripping access_token", () => {
-    const { access_token: _accessToken, ...expected } = row();
+    const {
+      access_token: _accessToken,
+      cancel_reason: _cancelReason,
+      discount_code_id: _discountCodeId,
+      ...expected
+    } = row();
     const event = parseRealtimeOrderEvent({
       eventType: "INSERT",
       new: row(),
@@ -64,7 +69,12 @@ describe("parseRealtimeOrderEvent", () => {
 
   it("parses a valid UPDATE into a typed event, stripping access_token", () => {
     const full = row({ status: "ready", ready_at: "2026-06-12T04:05:00Z" });
-    const { access_token: _accessToken, ...expected } = full;
+    const {
+      access_token: _accessToken,
+      cancel_reason: _cancelReason,
+      discount_code_id: _discountCodeId,
+      ...expected
+    } = full;
     const event = parseRealtimeOrderEvent({
       eventType: "UPDATE",
       new: full,
