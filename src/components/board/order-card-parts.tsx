@@ -216,6 +216,7 @@ export function TicketActions({
   onAdvance,
   onUndo,
   onRestore,
+  onNoShow,
 }: {
   order: BoardOrder;
   status: OrderStatus;
@@ -229,6 +230,7 @@ export function TicketActions({
   onAdvance: () => void;
   onUndo: () => void;
   onRestore: () => void;
+  onNoShow?: () => void;
 }) {
   const closed = isTerminal(status);
   const advance = ADVANCE[status];
@@ -295,6 +297,25 @@ export function TicketActions({
             </div>
           )
         ))}
+
+      {onNoShow &&
+        status === "ready" &&
+        payStatus === "not_required" &&
+        !pendingUndo && (
+          // A quiet outline button under the primary step: it cancels the
+          // order, so it must not compete with "Mark picked up" for a tap.
+          <div className="px-3 pb-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full rounded-lg text-base font-semibold text-muted-foreground"
+              onClick={onNoShow}
+              disabled={updating}
+            >
+              Not collected
+            </Button>
+          </div>
+        )}
 
       {closed && !pendingUndo && order.auto_completed && (
         <div className="px-3 pb-3">

@@ -9,6 +9,7 @@ import {
 import {
   bumpOrder,
   cancelOrder as cancelOrderAction,
+  markOrderNoShow,
 } from "@/app/dashboard/order-cancel-actions";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import type { BoardOrder, OrderStatus } from "@/lib/types";
@@ -196,6 +197,27 @@ export function useOrderCardActions({
   const cancel = () =>
     cancelOrderOrThrow(run, order.id, () => setStatus("cancelled"));
 
+  // A server refusal (e.g. a payment in progress) is toasted with its own
+  // message and the dialog closes; only a transport failure rethrows so the
+  // dialog shows its generic error. Never both.
+  const noShow = async () => {
+    let transportFailed = false;
+    await run(async () => {
+      const res = await markOrderNoShow(order.id).catch(() => null);
+      if (!res) {
+        transportFailed = true;
+        return;
+      }
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      setStatus("cancelled");
+      toast.success("Marked as not collected");
+    });
+    if (transportFailed) throw new Error("");
+  };
+
   return {
     status,
     payStatus,
@@ -207,5 +229,6 @@ export function useOrderCardActions({
     bump,
     restoreToReady,
     cancel,
+    noShow,
   };
 }

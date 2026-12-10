@@ -14,6 +14,7 @@ import type { BoardOrder, OrderStatus } from "@/lib/types";
 import { TicketActions, TicketItems } from "./order-card-parts";
 import { AttentionLine, TicketFooter, ticketAge } from "./order-card-footer";
 import { CancelOrderDialog } from "./order-card-cancel-dialog";
+import { NoShowDialog } from "./order-card-no-show-dialog";
 import { TicketHeading } from "./order-card-heading";
 import { useAutoClearCountdown } from "./use-auto-clear-countdown";
 import { useOrderCardActions } from "./use-order-card-actions";
@@ -181,8 +182,10 @@ function OrderCardInner({
     bump,
     restoreToReady,
     cancel,
+    noShow,
   } = useOrderCardActions({ order, undoMs, onUndoWindowChange });
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [noShowOpen, setNoShowOpen] = useState(false);
 
   // Ticket aging: tick the clock each 30s (only while live) so the vendor sees
   // at a glance how long an order has waited against a ~10-min prep target.
@@ -277,6 +280,7 @@ function OrderCardInner({
         onAdvance={advanceStatus}
         onUndo={undoAdvance}
         onRestore={restoreToReady}
+        onNoShow={() => setNoShowOpen(true)}
       />
 
       {!closed && (
@@ -294,6 +298,12 @@ function OrderCardInner({
         number={number}
         closed={closed}
         onConfirm={cancel}
+      />
+      <NoShowDialog
+        open={noShowOpen}
+        onOpenChange={setNoShowOpen}
+        number={number}
+        onConfirm={noShow}
       />
     </Ticket>
   );

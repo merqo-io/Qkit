@@ -16,12 +16,14 @@ import type { BoardOrder } from "@/lib/types";
 const {
   advanceOrder,
   cancelOrder,
+  markOrderNoShow,
   bumpOrder,
   revertOrderAdvance,
   restoreAutoCompleted,
 } = vi.hoisted(() => ({
   advanceOrder: vi.fn(),
   cancelOrder: vi.fn(),
+  markOrderNoShow: vi.fn(),
   bumpOrder: vi.fn(),
   revertOrderAdvance: vi.fn(),
   restoreAutoCompleted: vi.fn(),
@@ -34,6 +36,7 @@ vi.mock("@/app/dashboard/order-advance-actions", () => ({
 }));
 vi.mock("@/app/dashboard/order-cancel-actions", () => ({
   cancelOrder,
+  markOrderNoShow,
   bumpOrder,
 }));
 
@@ -73,11 +76,13 @@ beforeEach(() => {
   vi.mocked(toast.success).mockReset();
   advanceOrder.mockReset();
   cancelOrder.mockReset();
+  markOrderNoShow.mockReset();
   bumpOrder.mockReset();
   revertOrderAdvance.mockReset();
   restoreAutoCompleted.mockReset();
   advanceOrder.mockResolvedValue({ success: true, status: "ready" });
   cancelOrder.mockResolvedValue({ success: true });
+  markOrderNoShow.mockResolvedValue({ success: true });
   bumpOrder.mockResolvedValue({ success: true });
   revertOrderAdvance.mockResolvedValue({ success: true, status: "preparing" });
   restoreAutoCompleted.mockResolvedValue({ success: true, status: "ready" });
@@ -515,6 +520,77 @@ describe("OrderCard", () => {
     await user.click(screen.getByRole("button", { name: "Mark Picked Up" }));
 
     expect(screen.queryByText(/^Paid$/i)).not.toBeInTheDocument();
+  });
+
+  it("marks a ready order not collected after a confirm step", async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        order={makeOrder({ status: "ready", payment_status: "not_required" })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Not collected" }));
+    expect(markOrderNoShow).not.toHaveBeenCalled();
+    await user.click(
+      screen.getByRole("button", { name: "Mark not collected" }),
+    );
+
+    expect(markOrderNoShow).toHaveBeenCalledWith("o1");
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Marked as not collected"),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("toasts the server error when not collected is refused", async () => {
+    const user = userEvent.setup();
+    markOrderNoShow.mockResolvedValue({ success: false, error: "Nope" });
+    render(
+      <OrderCard
+        order={makeOrder({ status: "ready", payment_status: "not_required" })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Not collected" }));
+    await user.click(
+      screen.getByRole("button", { name: "Mark not collected" }),
+    );
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nope"));
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each(["confirmed", "claimed", "pending"] as const)(
+    "hides Not collected when payment is %s",
+    (payment_status) => {
+      render(
+        <OrderCard order={makeOrder({ status: "ready", payment_status })} />,
+        {
+          wrapper: TooltipProvider,
+        },
+      );
+      expect(
+        screen.queryByRole("button", { name: "Not collected" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("hides Not collected on a preparing order", () => {
+    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
+      wrapper: TooltipProvider,
+    });
+    expect(
+      screen.queryByRole("button", { name: "Not collected" }),
+    ).not.toBeInTheDocument();
   });
 
   it("cancels via the confirm dialog", async () => {

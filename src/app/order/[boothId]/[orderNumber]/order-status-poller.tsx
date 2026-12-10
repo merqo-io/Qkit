@@ -23,7 +23,7 @@ import {
   confirmArrival,
 } from "./status-actions";
 import { elapsedLabel, isTerminal } from "@/lib/orders";
-import type { OrderStatus } from "@/lib/types";
+import type { CancelReason, OrderStatus } from "@/lib/types";
 import { AlertSheet } from "./alert-sheet";
 import { ALERT_COPY, statusCopy } from "./order-status-copy";
 import { StageTrack, StatusHeadline, WaitEstimate } from "./order-status-parts";
@@ -57,6 +57,9 @@ interface Props {
   // The customer has told the stall they paid (confirmed by the stall or
   // not). Changes what a cancelled order says about their money.
   paymentSent: boolean;
+  // Why a cancelled order was cancelled; the page re-renders with it when a
+  // poll sees the status flip to cancelled.
+  cancelReason?: CancelReason | null;
   // Whether this booth waits for the customer's own "I'm here" tap. A
   // 'pending' order can also mean the vendor hasn't accepted it yet (no
   // printer connected, 0086) — that case shows no self-start button.
@@ -107,6 +110,7 @@ export function OrderStatusPoller({
   placedAt,
   awaitingPayment,
   paymentSent,
+  cancelReason,
   requiresArrivalConfirm,
   telegramRow,
   telegramConnected,
@@ -275,6 +279,7 @@ export function OrderStatusPoller({
     needsArrival,
     awaitingPayment,
     paymentSent,
+    cancelReason,
   });
 
   return (

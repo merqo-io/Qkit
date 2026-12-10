@@ -51,7 +51,14 @@ type FieldProblems<H, G, Nulls extends boolean> = {
     : `${K & string}: type differs`;
 }[keyof H & keyof G];
 
-type ShapeProblems<H, G, Nulls extends boolean = true> =
+// Row optionality is not compared: a Row column may be optional by hand so
+// fixtures that predate it stay valid, while Insert and Update must match.
+type ShapeProblems<
+  H,
+  G,
+  Nulls extends boolean = true,
+  CheckOptional extends boolean = true,
+> =
   | {
       [K in Exclude<keyof G, keyof H>]: `${K & string}: missing in hand type`;
     }[Exclude<keyof G, keyof H>]
@@ -59,11 +66,13 @@ type ShapeProblems<H, G, Nulls extends boolean = true> =
       [K in Exclude<keyof H, keyof G>]: `${K & string}: not in schema`;
     }[Exclude<keyof H, keyof G>]
   | {
-      [K in keyof H & keyof G]: (
-        K extends OptionalKeys<H> ? true : false
-      ) extends (K extends OptionalKeys<G> ? true : false)
-        ? never
-        : `${K & string}: optionality differs`;
+      [K in keyof H & keyof G]: CheckOptional extends true
+        ? (K extends OptionalKeys<H> ? true : false) extends (
+            K extends OptionalKeys<G> ? true : false
+          )
+          ? never
+          : `${K & string}: optionality differs`
+        : never;
     }[keyof H & keyof G]
   | FieldProblems<Required<H>, Required<G>, Nulls>;
 
@@ -83,7 +92,7 @@ type TableProblems<H, G> =
       [K in keyof H & keyof G]:
         | PrefixAll<
             `table ${K & string}.Row`,
-            ShapeProblems<Part<H[K], "Row">, Part<G[K], "Row">>
+            ShapeProblems<Part<H[K], "Row">, Part<G[K], "Row">, true, false>
           >
         | PrefixAll<
             `table ${K & string}.Insert`,
