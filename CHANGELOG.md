@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The vendor board's Booth status dialog no longer overflows: booth rows and the description stay inside the dialog and long booth names truncate.
+
 ### Changed
 
 - `@merqo/ui` bumped to v0.74.1 (f8fe4f8): dialogs default to a single `minmax(0,1fr)` column so wide children can no longer push a dialog past its max width on phones, and the shared footer reserves BackToTop space only when asked. The landing page passes `reserveBackToTop` to `SiteFooter` because it renders `BackToTop`.

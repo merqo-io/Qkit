@@ -57,3 +57,15 @@ describe("SiteFooter", () => {
     expect(screen.getByRole("link", { name: "FAQ" })).toBeInTheDocument();
   });
 });
+
+describe("SiteFooter reserveBackToTop", () => {
+  it("reserves no BackToTop space by default", () => {
+    const { container } = render(<SiteFooter />);
+    expect(container.innerHTML).not.toContain("sm:pr-20");
+  });
+
+  it("reserves the BackToTop column when asked", () => {
+    const { container } = render(<SiteFooter reserveBackToTop />);
+    expect(container.innerHTML).toContain("sm:pr-20");
+  });
+});

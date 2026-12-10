@@ -35,8 +35,8 @@ export function BoothStatusDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
+      <DialogContent>
+        <DialogHeader className="min-w-0">
           <DialogTitle>Booth status</DialogTitle>
           <DialogDescription>
             Pause a booth to stop new orders landing without closing it for the
@@ -51,7 +51,7 @@ export function BoothStatusDialog({
             back on. Instant toggle + an undo toast, same pattern as
             OrderCard's advance buttons: this needs to be fast and
             reversible, not gated behind a confirm step of its own. */}
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           {booths.map((b) => (
             <BoothRow
               key={b.id}
