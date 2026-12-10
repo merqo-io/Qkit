@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Admin booth inspector at `/admin/booths/[id]`: every booth setting in one read-only page with automatic config warnings (printing without a printkit location, empty or sold-out menu, weekly hours that are never open, capped-plan booths customers cannot open, pickup conflicts). The vendor page links each booth with a warning badge and its recent orders.
 - Cancelled orders now record why (`orders.cancel_reason`: vendor, no_show, expired, unpaid), so no-shows and expiries can be counted. Migration 0143 must be applied by hand.
 - `markOrderNoShow` lets a vendor mark a Ready order as not collected.
 - Ready cards show a "Not collected" button (with a confirm step) for orders with no payment expected. It is refused while a payment is claimed or pending as well as confirmed.
