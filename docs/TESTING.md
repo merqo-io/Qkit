@@ -45,6 +45,10 @@ prettier and eslint so CI output and the committed file match byte for byte.
 sets, optionality, nullability, non-JSONB types, enums and RPC Args/Returns
 must agree. JSONB columns may be narrower by hand. A mismatch names the table,
 column or function in the tsc error.
+Views and composite types must stay empty on both sides. Deliberate deviations
+(optional Row columns kept for fixtures, a nullable set-returning column the
+generator cannot see) live in the `Allowed` list in `schema-compat.ts`, each
+with the reason.
 
 After a migration that changes tables, columns, enums or functions:
 
