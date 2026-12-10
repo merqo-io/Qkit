@@ -36,6 +36,7 @@ BEGIN
     'functions', (
       SELECT coalesce(jsonb_agg(jsonb_build_object(
         'name', p.proname,
+        'is_trigger', p.prorettype = 'pg_catalog.trigger'::regtype,
         'args', pg_get_function_identity_arguments(p.oid),
         'anon_execute', has_function_privilege('anon', p.oid, 'EXECUTE'),
         'authenticated_execute', has_function_privilege('authenticated', p.oid, 'EXECUTE')

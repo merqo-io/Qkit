@@ -19,6 +19,7 @@ const PROBE = {
   functions: [
     {
       name: "check_rate_limit",
+      is_trigger: false,
       args: "p_key text",
       anon_execute: true,
       authenticated_execute: false,
@@ -48,10 +49,27 @@ describe("admin schema page", () => {
     render(await AdminSchemaPage());
     expect(rpc).toHaveBeenCalledWith("admin_schema_probe");
     expect(screen.getByText(/migrations look unapplied/)).toBeTruthy();
+    expect(screen.getByText(/cannot be verified/)).toBeTruthy();
     expect(screen.getByText("Missing migrations")).toBeTruthy();
     expect(screen.getByText(/check_rate_limit/)).toBeTruthy();
     expect(screen.getByText(/anon can execute it but should not/)).toBeTruthy();
     expect(screen.getByText(/Environment:/)).toBeTruthy();
+  });
+
+  it("hides the raw database error and logs it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    rpc.mockResolvedValue({
+      data: null,
+      error: { code: "XX000", message: "secret db detail" },
+    });
+    render(await AdminSchemaPage());
+    expect(screen.queryByText(/secret db detail/)).toBeNull();
+    expect(screen.getByText(/schema probe failed/)).toBeTruthy();
+    expect(log).toHaveBeenCalledWith(
+      "admin schema probe failed:",
+      "secret db detail",
+    );
+    log.mockRestore();
   });
 
   it("explains how to install the probe when it is missing", async () => {

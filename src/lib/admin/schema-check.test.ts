@@ -33,6 +33,7 @@ function fn(name: string, anon: boolean, authenticated: boolean, args = "") {
   return {
     name,
     args,
+    is_trigger: false,
     anon_execute: anon,
     authenticated_execute: authenticated,
   };
@@ -193,6 +194,13 @@ describe("checkGrants", () => {
   it("flags the probe itself if it is ever exposed (0091 style lockdown)", () => {
     const p = probe({ functions: [fn("admin_schema_probe", false, true)] });
     expect(checkGrants(p)).toHaveLength(1);
+  });
+
+  it("skips trigger functions, which Postgres grants to PUBLIC by default", () => {
+    const p = probe({
+      functions: [{ ...fn("some_trigger_fn", true, true), is_trigger: true }],
+    });
+    expect(checkGrants(p)).toEqual([]);
   });
 
   it("ignores expected functions that are not installed", () => {

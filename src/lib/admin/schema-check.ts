@@ -12,6 +12,7 @@ export const schemaProbeSchema = z.object({
   functions: z.array(
     z.object({
       name: z.string(),
+      is_trigger: z.boolean(),
       args: z.string(),
       anon_execute: z.boolean(),
       authenticated_execute: z.boolean(),
@@ -166,6 +167,7 @@ export function checkGrants(probe: SchemaProbe): GrantFinding[] {
   const authenticatedOnly = new Set(AUTHENTICATED_ONLY_RPCS);
 
   for (const fn of probe.functions) {
+    if (fn.is_trigger) continue;
     const base = { name: fn.name, args: fn.args };
     if (fn.anon_execute && !everyone.has(fn.name)) {
       findings.push({ kind: "unexpected_execute", role: "anon", ...base });

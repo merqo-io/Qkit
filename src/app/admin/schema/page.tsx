@@ -11,6 +11,9 @@ export default async function AdminSchemaPage() {
   await requireAdmin();
   const supabase = await createServiceClient();
   const result = await runSchemaProbe(() => supabase.rpc("admin_schema_probe"));
+  if (result.state === "error") {
+    console.error("admin schema probe failed:", result.message);
+  }
   const environment = environmentLabel(process.env.VERCEL_ENV);
 
   return (

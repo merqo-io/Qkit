@@ -14,7 +14,7 @@ export function SchemaReportView({ result }: { result: SchemaProbeResult }) {
   if (result.state === "error") {
     return (
       <p className="rounded-md border border-destructive p-4 text-sm">
-        The schema probe failed: {result.message}
+        The schema probe failed. Check the server logs.
       </p>
     );
   }
@@ -27,7 +27,11 @@ export function SchemaReportView({ result }: { result: SchemaProbeResult }) {
     <>
       <p className="text-sm">
         {missing.length} migrations look unapplied, {grants.length} grant
-        warnings, {unverifiable.length} not verifiable.
+        warnings.
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {unverifiable.length} migrations cannot be verified, so nothing missing
+        does not mean everything is applied.
       </p>
 
       <section className="space-y-3">

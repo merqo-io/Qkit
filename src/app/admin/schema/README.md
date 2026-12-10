@@ -16,6 +16,12 @@ Admin page `/admin/schema`: shows, for the environment it runs in, which repo mi
 - `schema-check.ts`: Zod schema for the probe JSON and the pure comparison (`checkMigrations`, `checkGrants`, `buildSchemaReport`).
 - `schema-probe.ts`: `runSchemaProbe` folds RPC errors into `ok | not_installed | error`; `environmentLabel`.
 
+## Limits
+
+- Migrations marked `unverifiable` (function body edits, data backfills, privilege changes) cannot be checked from the catalog; the page shows how many, so "nothing missing" does not mean "all applied".
+- A migration whose only markers are `noTable`/`noColumn` (0116, 0137, 0141) shows as present on a database that never had the table.
+- Trigger functions are skipped by the grant check, since Postgres grants EXECUTE to PUBLIC by default.
+
 ## Connectivity
 
 Reads `qkit.admin_schema_probe()` from `supabase/migrations/0145_admin_schema_probe.sql`; its type is `admin_schema_probe` in `src/lib/db-types/functions.ts`. Linked from the overview card on `admin/page.tsx`.
