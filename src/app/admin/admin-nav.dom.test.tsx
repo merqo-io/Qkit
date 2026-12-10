@@ -21,4 +21,21 @@ describe("AdminNav", () => {
       "min-h-11",
     );
   });
+
+  it("links the order inspector and ops events tabs", () => {
+    pathname.mockReturnValue("/admin/orders/abc");
+    render(<AdminNav />);
+    expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
+      "href",
+      "/admin/orders",
+    );
+    expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Events" })).toHaveAttribute(
+      "href",
+      "/admin/events",
+    );
+  });
 });

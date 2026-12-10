@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Admin order inspector (`/admin/orders`, `/admin/orders/[id]`) and ops events feed (`/admin/events`): read-only troubleshooting without the SQL editor.
 - `/admin/schema` shows which repo migrations look unapplied in the current environment and which qkit functions anon or authenticated can execute unexpectedly. Migration 0145 (`qkit.admin_schema_probe`) must be applied by hand.
 - Orders: the Completed tab is now History, a table of every order (all statuses) with server-side filters for booth, date, status, payment, source and search, 25 per page. Free and Starter still see today and yesterday.
 - CI now fails when the hand-written database types drift from the migrated schema. The `db` job regenerates `src/lib/db-types/generated.ts`, and `schema-compat.ts` compares it with the hand types at typecheck time. The hand types gained `orders.cancel_reason`, `orders.discount_code_id` and four missing RPCs.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { OrderStatusBadge } from "@/components/board/order-status-badge";
 import { Paginated } from "@/components/widgets/paginated";
 import { elapsedLabel } from "@/lib/orders";
@@ -31,9 +32,12 @@ export function StuckOrdersSection({
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-status-cancelled/30 bg-status-cancelled/[0.04] px-4 py-3 text-sm"
           >
             <div className="min-w-0">
-              <p className="truncate font-medium">
+              <Link
+                href={`/admin/orders/${o.id}`}
+                className="block truncate font-medium underline-offset-2 hover:underline"
+              >
                 {boothNameById.get(o.booth_id) ?? "Unknown booth"}
-              </p>
+              </Link>
               <p className="font-mono text-xs text-muted-foreground">
                 Stuck since {elapsedLabel(o.stuckForMs)}
               </p>

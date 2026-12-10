@@ -21,6 +21,19 @@ describe("StuckOrdersSection", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("links each stuck order to its inspector page", () => {
+    render(
+      <StuckOrdersSection
+        stuckOrders={[order({ id: "o9" })]}
+        boothNameById={new Map([["b1", "Kopitiam Cart"]])}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Kopitiam Cart" })).toHaveAttribute(
+      "href",
+      "/admin/orders/o9",
+    );
+  });
+
   it("renders the count, booth name, status, and elapsed time for each stuck order", () => {
     render(
       <StuckOrdersSection
