@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `/admin/schema` shows which repo migrations look unapplied in the current environment and which qkit functions anon or authenticated can execute unexpectedly. Migration 0145 (`qkit.admin_schema_probe`) must be applied by hand.
 - Cancelled orders now record why (`orders.cancel_reason`: vendor, no_show, expired, unpaid), so no-shows and expiries can be counted. Migration 0143 must be applied by hand.
 - `markOrderNoShow` lets a vendor mark a Ready order as not collected.
 - Ready cards show a "Not collected" button (with a confirm step) for orders with no payment expected. It is refused while a payment is claimed or pending as well as confirmed.

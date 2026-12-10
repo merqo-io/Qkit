@@ -361,6 +361,19 @@ export default async function AdminPage() {
         </h2>
         <AdminAuditLog entries={auditEntries} />
       </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Schema check
+        </h2>
+        <p className="text-sm">
+          See which repo migrations look unapplied here and which functions anon
+          or authenticated can execute.{" "}
+          <Link href="/admin/schema" className="underline">
+            Open schema check
+          </Link>
+        </p>
+      </section>
     </div>
   );
 }
