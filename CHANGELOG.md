@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Admin order inspector: the Print section links to printkit's history page (`NEXT_PUBLIC_PRINTKIT_URL`) for print troubleshooting. Hidden when the variable is unset.
 - Admin booth inspector at `/admin/booths/[id]`: every booth setting in one read-only page with automatic config warnings (printing without counter ops, empty or sold-out menu, weekly hours that are never open, capped-plan booths customers cannot open, pickup conflicts). The vendor page links each booth with a warning badge and its recent orders.
 - Admin order inspector (`/admin/orders`, `/admin/orders/[id]`) and ops events feed (`/admin/events`): read-only troubleshooting without the SQL editor.
 - `/admin/schema` shows which repo migrations look unapplied in the current environment and which qkit functions anon or authenticated can execute unexpectedly. Migration 0145 (`qkit.admin_schema_probe`) must be applied by hand.

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { OrderDetail, type OrderDetailData } from "./order-detail";
 
@@ -56,6 +56,39 @@ function detail(over: Partial<OrderDetailData["order"]> = {}): OrderDetailData {
 }
 
 describe("OrderDetail", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("links to printkit history when the booth prints", () => {
+    vi.stubEnv("NEXT_PUBLIC_PRINTKIT_URL", "https://printkit.example.com");
+    render(<OrderDetail detail={detail()} nowMs={NOW} />);
+    const link = screen.getByRole("link", { name: "Open in printkit" });
+    expect(link).toHaveAttribute(
+      "href",
+      "https://printkit.example.com/dashboard/history",
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("hides the printkit link when the env var is missing or invalid", () => {
+    vi.stubEnv("NEXT_PUBLIC_PRINTKIT_URL", "");
+    const { unmount } = render(<OrderDetail detail={detail()} nowMs={NOW} />);
+    expect(screen.queryByRole("link", { name: "Open in printkit" })).toBeNull();
+    expect(screen.getByText("Print status")).toBeVisible();
+    unmount();
+    vi.stubEnv("NEXT_PUBLIC_PRINTKIT_URL", "not a url");
+    render(<OrderDetail detail={detail()} nowMs={NOW} />);
+    expect(screen.queryByRole("link", { name: "Open in printkit" })).toBeNull();
+  });
+
+  it("hides the printkit link when there is no print activity", () => {
+    vi.stubEnv("NEXT_PUBLIC_PRINTKIT_URL", "https://printkit.example.com");
+    const d = detail({ print_status: "not_required" });
+    d.booth = { ...d.booth!, print_enabled: false };
+    render(<OrderDetail detail={d} nowMs={NOW} />);
+    expect(screen.queryByRole("link", { name: "Open in printkit" })).toBeNull();
+  });
+
   it("renders every section with explicit empty states", () => {
     render(<OrderDetail detail={detail()} nowMs={NOW} />);
     for (const title of [

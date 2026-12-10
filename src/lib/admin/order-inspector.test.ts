@@ -10,6 +10,7 @@ import {
   ORDER_PAGE_SIZE,
   parseOrderSearch,
   printState,
+  printkitHistoryUrl,
   summarizeAlerts,
   summarizeItems,
 } from "./order-inspector";
@@ -220,5 +221,22 @@ describe("boothPaymentKind and formatStamp", () => {
     expect(formatStamp("2026-12-01T00:00:00Z")).toContain("08:00:00");
     expect(formatStamp(null)).toBe("-");
     expect(formatStamp("garbage")).toBe("-");
+  });
+});
+
+describe("printkitHistoryUrl", () => {
+  it("points at the history page of the printkit base", () => {
+    expect(printkitHistoryUrl("https://printkit.example.com")).toBe(
+      "https://printkit.example.com/dashboard/history",
+    );
+    expect(printkitHistoryUrl("https://printkit.example.com/app/")).toBe(
+      "https://printkit.example.com/dashboard/history",
+    );
+  });
+
+  it("returns null when the base is missing or invalid", () => {
+    expect(printkitHistoryUrl(undefined)).toBeNull();
+    expect(printkitHistoryUrl("")).toBeNull();
+    expect(printkitHistoryUrl("not a url")).toBeNull();
   });
 });
