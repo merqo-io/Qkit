@@ -170,6 +170,7 @@ export function RealtimeOrderBoard({
     selectedIds: batch.selectedIds,
     onToggleSelect: batch.toggleSelect,
     waitsForArrival: groups.waitsForArrival,
+    pickupScan: groups.pickupScan,
   });
 
   return (

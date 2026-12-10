@@ -8,7 +8,10 @@ import { recordOrderStatusEvent } from "@/lib/audit";
 
 /**
  * Auto-clear sweep: flips every 'ready' order older than the vendor's
- * configured ready_auto_clear_min (board_settings) to 'completed'. No id
+ * configured ready_auto_clear_min (board_settings) to 'completed', except
+ * orders of booths with self-checkout pickup (pickup_scan_enabled): those
+ * are completed by the customer's scan of the QR their order page shows only
+ * while 'ready', so clearing first would hide it. No id
  * param — bulk, RLS-scoped to the caller's own booths (orders_vendor_update)
  * exactly like every other mutation here. Called on a client poll (see
  * realtime-order-board.tsx), so an open board clears them promptly;
@@ -31,6 +34,19 @@ export async function sweepReadyOrders(): Promise<void> {
   const minutes = settings.success ? settings.data.ready_auto_clear_min : null;
   if (minutes === null) return;
 
+  // PostgREST cannot filter an update on a joined table, so the booths to
+  // sweep are resolved first.
+  const { data: boothRows, error: boothError } = await supabase
+    .from("booths")
+    .select("id")
+    .eq("pickup_scan_enabled", false);
+  if (boothError) {
+    console.error("sweepReadyOrders failed", boothError.message);
+    return;
+  }
+  const boothIds = (boothRows ?? []).map((b) => b.id);
+  if (boothIds.length === 0) return;
+
   const cutoff = new Date(Date.now() - minutes * 60_000).toISOString();
   const { data: swept, error } = await supabase
     .from("orders")
@@ -40,6 +56,7 @@ export async function sweepReadyOrders(): Promise<void> {
       auto_completed: true,
     })
     .eq("status", "ready")
+    .in("booth_id", boothIds)
     .lt("ready_at", cutoff)
     .select("id");
   if (error) {

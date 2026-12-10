@@ -169,7 +169,7 @@ sound / fires notifications, `daily_order_number_reset` feeds
 (`src/app/order/[boothId]/[orderNumber]/status-actions.ts`), and
 `ready_auto_clear_min` gates the board's 30s `sweepReadyOrders` poll
 (`realtime-order-board.tsx` in `src/app/dashboard`) — `null` (the field left
-blank here) disables the sweep entirely for that vendor.
+blank here) disables the sweep entirely for that vendor. Booths with self-checkout pickup (`pickup_scan_enabled`) are skipped by both the sweep and its countdown, since the customer's scan completes those orders.
 
 `settings-form.tsx` and `board-timing-section.tsx` take `FORM_LABEL_CLASS` and `FORM_ERROR_CLASS` from `@merqo/ui`, and the sound picker uses the shared `ToggleGroup` from `@merqo/ui/primitives`.
 

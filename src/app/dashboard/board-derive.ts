@@ -60,6 +60,9 @@ export function groupVisibleOrders(
   const waitsForArrival = new Set(
     booths.filter((b) => b.requires_arrival_confirm).map((b) => b.id),
   );
+  const pickupScan = new Set(
+    booths.filter((b) => b.pickup_scan_enabled).map((b) => b.id),
+  );
   const startableIds = incoming
     .filter(
       (o) =>
@@ -84,6 +87,7 @@ export function groupVisibleOrders(
     preparing,
     ready,
     waitsForArrival,
+    pickupScan,
     startableIds,
   };
 }

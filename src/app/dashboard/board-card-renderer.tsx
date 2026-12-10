@@ -23,9 +23,15 @@ export interface CardRenderContext {
   selectedIds: ReadonlySet<string>;
   onToggleSelect: (id: string) => void;
   waitsForArrival: ReadonlySet<string>;
+  pickupScan: ReadonlySet<string>;
 }
 
-function readyAutoClearMs(boardSettings: BoardSettings) {
+export function readyAutoClearMs(
+  boardSettings: BoardSettings,
+  boothId: string,
+  pickupScan: ReadonlySet<string>,
+) {
+  if (pickupScan.has(boothId)) return null;
   const min = boardSettings.ready_auto_clear_min;
   return min !== null && min !== undefined ? min * 60_000 : null;
 }
@@ -53,7 +59,11 @@ export function renderBoardCard(ctx: CardRenderContext, order: BoardOrder) {
       overdueMin={boardSettings.overdue_min}
       showUnpaidBorder={boardSettings.show_unpaid_border ?? true}
       undoMs={boardSettings.undo_seconds * 1000}
-      readyAutoClearMs={readyAutoClearMs(boardSettings)}
+      readyAutoClearMs={readyAutoClearMs(
+        boardSettings,
+        order.booth_id,
+        ctx.pickupScan,
+      )}
       onUndoWindowChange={ctx.onUndoWindowChange}
       selectable={ctx.selectMode && isBatchable(order)}
       selected={ctx.selectedIds.has(order.id)}
