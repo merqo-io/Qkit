@@ -1,6 +1,7 @@
 import { cn } from "@merqo/ui/primitives";
 import { readAllRows } from "@/lib/supabase/read-all";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { Check, Circle } from "lucide-react";
 import { BackButton, EmptyState, formatMoney } from "@merqo/ui";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -11,6 +12,7 @@ import { getOrCreateVendorProfile } from "@/lib/merqo/vendor-profile";
 import type { MerqoSupportMessagesSchema } from "@/lib/merqo/support";
 import { TIER_LABEL, resolveEntitlement, storedFromRow } from "@/lib/plan";
 import { buildVendorHealth, passHoursLeft } from "@/lib/admin/vendor-health";
+import { checksForBooth } from "@/lib/admin/booth-inspector";
 import { uuidSchema } from "@/lib/schemas";
 import { MS_PER_DAY } from "@/lib/utils";
 
@@ -20,6 +22,8 @@ import { ResolveMessageButton } from "../../resolve-message-button";
 import { ShowcaseToggle } from "./showcase-toggle";
 
 export const revalidate = 0;
+
+const RECENT_ORDER_LIMIT = 10;
 
 const CATEGORY_LABEL: Record<string, string> = {
   pass: "Event pass",
@@ -71,13 +75,15 @@ export default async function AdminVendorDetailPage({
   const [vendorRes, booths, entitlementRes, messages] = await Promise.all([
     supabase
       .from("vendors")
-      .select("id, created_at, showcase_on_landing")
+      .select("id, created_at, showcase_on_landing, board_settings")
       .eq("id", id)
       .maybeSingle(),
     readAllRows((from, to) =>
       supabase
         .from("booths")
-        .select("id, name, is_active, created_at")
+        .select(
+          "id, vendor_id, name, short_code, is_active, created_at, hours, menu_items, payment, paykit_booking_id, print_enabled, pickup_scan_enabled, walkup_default, requires_arrival_confirm, daily_cup_cap, max_items_per_order",
+        )
         .eq("vendor_id", id)
         .order("id")
         .range(from, to),
@@ -117,7 +123,7 @@ export default async function AdminVendorDetailPage({
       ...(await readAllRows((from, to) =>
         supabase
           .from("orders")
-          .select("booth_id, status, total_cents, created_at")
+          .select("id, order_number, booth_id, status, total_cents, created_at")
           .in("booth_id", boothIds.slice(offset, offset + 100))
           .order("id")
           .range(from, to),
@@ -166,6 +172,24 @@ export default async function AdminVendorDetailPage({
     ? Math.round((now - Date.parse(health.lastOrderAt)) / MS_PER_DAY)
     : null;
 
+  const boothChecks = boothRows.map((b) => {
+    const found = checksForBooth({
+      booth: b,
+      siblings: boothRows,
+      boardSettings: vendor.board_settings,
+      entitlement,
+    });
+    return {
+      booth: b,
+      errors: found.filter((c) => c.severity === "error").length,
+      warnings: found.filter((c) => c.severity === "warn").length,
+    };
+  });
+  const boothNames = new Map(boothRows.map((b) => [b.id, b.name]));
+  const recentOrders = [...orderRows]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, RECENT_ORDER_LIMIT);
+
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-5 py-7">
       <div className="space-y-3">
@@ -207,6 +231,85 @@ export default async function AdminVendorDetailPage({
           <Milestone label="Took first order" at={firstOrderAt} />
           <Milestone label="Subscribed" at={paid ? vendor.created_at : null} />
         </ul>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Booths
+        </h2>
+        {boothChecks.length === 0 ? (
+          <EmptyState size="compact" title="No booths yet." />
+        ) : (
+          <ul className="space-y-2">
+            {boothChecks.map(({ booth, errors, warnings }) => (
+              <li
+                key={booth.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm"
+              >
+                <Link
+                  href={`/admin/booths/${booth.id}`}
+                  className="font-medium underline-offset-2 hover:underline"
+                >
+                  {booth.name}
+                </Link>
+                <span className="flex items-center gap-2 text-xs">
+                  {!booth.is_active && (
+                    <span className="text-muted-foreground">Paused</span>
+                  )}
+                  {errors > 0 && (
+                    <span
+                      className="rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 font-semibold text-destructive"
+                      aria-label={`${errors} config errors`}
+                    >
+                      {errors} {errors === 1 ? "error" : "errors"}
+                    </span>
+                  )}
+                  {warnings > 0 && (
+                    <span
+                      className="rounded-full border border-warning/35 bg-warning/12 px-2 py-0.5 font-semibold text-warning"
+                      aria-label={`${warnings} config warnings`}
+                    >
+                      {warnings} {warnings === 1 ? "warning" : "warnings"}
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Recent orders
+        </h2>
+        {recentOrders.length === 0 ? (
+          <EmptyState size="compact" title="No orders yet." />
+        ) : (
+          <ul className="space-y-2">
+            {recentOrders.map((o) => (
+              <li key={o.id}>
+                <Link
+                  href={`/admin/orders/${o.id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm hover:bg-muted/40"
+                >
+                  <span>
+                    <span className="font-mono font-semibold">
+                      #{o.order_number ?? "-"}
+                    </span>{" "}
+                    <span className="text-muted-foreground">
+                      {boothNames.get(o.booth_id) ?? "Booth"} · {o.status}
+                    </span>
+                  </span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {formatMoney(o.total_cents)} ·{" "}
+                    {o.created_at.slice(0, 16).replace("T", " ")}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="space-y-3">
