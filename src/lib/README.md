@@ -83,6 +83,7 @@ baselines)`: the one place that picks which baseline an order's display number
   number of restarts, given the log in migration 0110. Client-safe, so the
   vendor board uses it (with `accumulateBaseline` and `emptyServices`) for
   realtime orders.
+- `vendor-orders/` — filters, query builder and display helpers for the vendor Order History page (own README).
 - `own-booth-numbering.ts` — `numberingStateForOwnBooths(ownBoothIds)`:
   `numberingStateByBooth` through the service client, for the dashboard pages
   (ids already read under RLS), because the user-session read of the restart

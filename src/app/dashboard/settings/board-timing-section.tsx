@@ -161,7 +161,7 @@ export function BoardTimingSection({
                   Auto-clear after
                 </Label>
                 <InfoTooltip
-                  content="A ready order nobody marks Picked Up clears itself after this many minutes. Leave blank to turn off. Restore a wrongly-cleared order from Completed orders."
+                  content="A ready order nobody marks Picked Up clears itself after this many minutes. Leave blank to turn off. Restore a wrongly-cleared order from History."
                   ariaLabel="About clearing ready orders"
                   trigger="tap"
                 />

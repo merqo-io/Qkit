@@ -1,0 +1,199 @@
+import type { ServiceClient } from "@/lib/ops-events";
+import {
+  buildOrderSearchPlan,
+  BOOTH_SEARCH_CAP,
+  ORDER_PAGE_SIZE,
+  type OrderSearchParams,
+  type OrderSearchPlan,
+} from "@/lib/admin/order-inspector";
+import { vendorStallNames } from "@/lib/admin/vendor-names";
+
+export type OrderListRow = {
+  id: string;
+  booth_id: string;
+  boothName: string;
+  order_number: string | null;
+  status: string;
+  total_cents: number;
+  payment_status: string;
+  print_status: string;
+  created_at: string;
+};
+
+export type OrderSearchResult = {
+  rows: OrderListRow[];
+  hasNext: boolean;
+  boothCapped: boolean;
+};
+
+async function resolveBoothIds(
+  supabase: ServiceClient,
+  plan: OrderSearchPlan,
+): Promise<{ ids: string[] | null; capped: boolean }> {
+  if (plan.boothId) return { ids: [plan.boothId], capped: false };
+  if (!plan.boothNameLike) return { ids: null, capped: false };
+  const { data, error } = await supabase
+    .from("booths")
+    .select("id")
+    .ilike("name", `%${plan.boothNameLike}%`)
+    .limit(BOOTH_SEARCH_CAP + 1);
+  if (error) throw new Error("Could not search booths");
+  const rows = data ?? [];
+  return {
+    ids: rows.slice(0, BOOTH_SEARCH_CAP).map((b) => b.id),
+    capped: rows.length > BOOTH_SEARCH_CAP,
+  };
+}
+
+async function boothNames(
+  supabase: ServiceClient,
+  boothIds: string[],
+): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  const ids = [...new Set(boothIds)];
+  if (ids.length === 0) return names;
+  const { data } = await supabase
+    .from("booths")
+    .select("id, name")
+    .in("id", ids);
+  for (const b of data ?? []) names.set(b.id, b.name);
+  return names;
+}
+
+/**
+ * Newest-first order search. Caller must have passed `requireAdmin`; the
+ * service client is needed because the filters span every vendor's booths.
+ * Fetches one extra row to learn whether a next page exists.
+ */
+export async function searchOrders(
+  supabase: ServiceClient,
+  params: OrderSearchParams,
+): Promise<OrderSearchResult> {
+  const plan = buildOrderSearchPlan(params);
+
+  const { ids: boothIds, capped: boothCapped } = await resolveBoothIds(
+    supabase,
+    plan,
+  );
+  if (boothIds !== null && boothIds.length === 0)
+    return { rows: [], hasNext: false, boothCapped };
+  if (!plan.idEq && params.q !== "" && plan.orderNumbers.length === 0)
+    return { rows: [], hasNext: false, boothCapped };
+
+  let query = supabase
+    .from("orders")
+    .select(
+      "id, booth_id, order_number, status, total_cents, payment_status, print_status, created_at",
+    )
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(plan.rangeFrom, plan.rangeTo);
+  if (plan.idEq) query = query.eq("id", plan.idEq);
+  else if (plan.orderNumbers.length > 0)
+    query = query.in("order_number", plan.orderNumbers);
+  if (boothIds) query = query.in("booth_id", boothIds);
+  if (plan.createdFrom) query = query.gte("created_at", plan.createdFrom);
+  if (plan.createdBefore) query = query.lt("created_at", plan.createdBefore);
+
+  const { data, error } = await query;
+  if (error) throw new Error("Could not search orders");
+  const page = (data ?? []).slice(0, ORDER_PAGE_SIZE);
+
+  const names = await boothNames(
+    supabase,
+    page.map((o) => o.booth_id),
+  );
+  return {
+    rows: page.map((o) => ({
+      ...o,
+      boothName: names.get(o.booth_id) ?? "Unknown booth",
+    })),
+    hasNext: (data ?? []).length > ORDER_PAGE_SIZE,
+    boothCapped,
+  };
+}
+
+export async function loadOrderDetail(supabase: ServiceClient, id: string) {
+  const { data: order, error } = await supabase
+    .from("orders")
+    .select(
+      "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_label, discount_cents, payment_status, payment_method_kind, paid_at, print_status, print_status_updated_at, created_at, ready_at, completed_at, updated_at, source, auto_completed, cancel_reason",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error("Could not load order");
+  if (!order) return null;
+
+  const [boothRes, events, notification, subs, ops] = await Promise.all([
+    supabase
+      .from("booths")
+      .select("id, vendor_id, name, payment, paykit_booking_id, print_enabled")
+      .eq("id", order.booth_id)
+      .maybeSingle(),
+    supabase
+      .from("order_status_events")
+      .select("id, from_status, to_status, actor, created_at")
+      .eq("order_id", id)
+      .order("created_at")
+      .limit(200),
+    supabase
+      .from("order_ready_notifications")
+      .select("sent_at, delivered_at, first_tapped_at, tap_count")
+      .eq("order_id", id)
+      .maybeSingle(),
+    supabase
+      .from("order_push_subscriptions")
+      .select("endpoint, tag, created_at")
+      .eq("order_id", id)
+      .limit(50),
+    supabase
+      .from("ops_events")
+      .select("id, vendor_id, kind, ref, code, created_at")
+      .eq("ref", id)
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+  for (const r of [boothRes, events, notification, subs, ops])
+    if (r.error) throw new Error("Could not load order details");
+
+  const booth = boothRes.data;
+  const vendorNames = booth
+    ? await vendorStallNames(supabase, [booth.vendor_id])
+    : new Map<string, string>();
+
+  return {
+    order,
+    booth,
+    vendorName: booth ? (vendorNames.get(booth.vendor_id) ?? null) : null,
+    events: events.data ?? [],
+    notification: notification.data,
+    subs: subs.data ?? [],
+    opsEvents: ops.data ?? [],
+    vendorNames,
+  };
+}
+
+export async function loadOpsEvents(
+  supabase: ServiceClient,
+  filter: { kind?: string; vendor?: string },
+  sinceIso: string,
+  limit: number,
+) {
+  let query = supabase
+    .from("ops_events")
+    .select("id, vendor_id, kind, ref, code, created_at")
+    .gte("created_at", sinceIso)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (filter.kind === "webhook_rejected" || filter.kind === "action_error")
+    query = query.eq("kind", filter.kind);
+  if (filter.vendor) query = query.eq("vendor_id", filter.vendor);
+  const { data, error } = await query;
+  if (error) throw new Error("Could not load ops events");
+  const rows = data ?? [];
+  const vendorNames = await vendorStallNames(
+    supabase,
+    rows.map((r) => r.vendor_id),
+  );
+  return { rows, vendorNames };
+}

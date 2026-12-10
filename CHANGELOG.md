@@ -8,8 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Admin order inspector (`/admin/orders`, `/admin/orders/[id]`) and ops events feed (`/admin/events`): read-only troubleshooting without the SQL editor.
 - `/admin/schema` shows which repo migrations look unapplied in the current environment and which qkit functions anon or authenticated can execute unexpectedly. Migration 0145 (`qkit.admin_schema_probe`) must be applied by hand.
 - History: each order now has a detail page at `/dashboard/completed/<id>` with items, discount, qkit's payment record, a status timeline and a link to printkit's job history. Other vendors' orders and orders outside your plan's history window return 404.
+- Orders: the Completed tab is now History, a table of every order (all statuses) with server-side filters for booth, date, status, payment, source and search, 25 per page. Free and Starter still see today and yesterday.
 - CI now fails when the hand-written database types drift from the migrated schema. The `db` job regenerates `src/lib/db-types/generated.ts`, and `schema-compat.ts` compares it with the hand types at typecheck time. The hand types gained `orders.cancel_reason`, `orders.discount_code_id` and four missing RPCs.
 - Cancelled orders now record why (`orders.cancel_reason`: vendor, no_show, expired, unpaid), so no-shows and expiries can be counted. Migration 0143 must be applied by hand.
 - `markOrderNoShow` lets a vendor mark a Ready order as not collected.
