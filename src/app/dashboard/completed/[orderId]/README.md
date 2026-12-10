@@ -1,0 +1,29 @@
+# completed/[orderId]
+
+## Purpose
+
+Read-only detail page for one of the vendor's own orders, of any status, linked
+from the History tab. Lets a vendor troubleshoot: what was ordered, what qkit
+recorded for payment and printing, and every status change with its SGT time.
+
+## Contents
+
+- `page.tsx`: validates `orderId` (Zod uuid) then reads through the user-session
+  client only. An invalid id, a missing order, another vendor's order (RLS hides
+  it) and an order older than the plan's history window all return `notFound()`.
+  Free plans see orders created since `sgtYesterdayStartIso()`; plans with more
+  than one stats range see full history. Outside the window is a plain 404, not
+  an upgrade note, so the page never reveals that an older order exists.
+- `order-detail-view.tsx`: presentational server component. Shows summary, items
+  with options, discount and total, the payment mirror (`payment_method_kind`,
+  `payment_status`, `paid_at`; qkit's local copy, paykit is not called), the
+  status timeline, and a Printing section. The Printing section is hidden when
+  `NEXT_PUBLIC_PRINTKIT_URL` is unset or `print_status` is `not_required`; its
+  "Open in printkit" link goes to printkit's vendor job history. No printkit
+  data is fetched.
+- `loading.tsx`: skeleton from `src/components/skeletons/`.
+- `*.dom.test.tsx`: view and page tests.
+
+Data fetching and shaping live in `src/lib/vendor-orders/order-detail.ts`
+(column list without `access_token`/`idempotency_key`, item parsing, timeline
+building, SGT formatting, print link, history window).
