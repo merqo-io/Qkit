@@ -221,10 +221,11 @@ describe("admin vendor detail", () => {
         booth_id: "b1",
         status: "ready",
         total_cents: 450,
-        created_at,
+        created_at: "2026-01-01T12:55:00Z",
       },
     ];
     render(await renderPage());
+    expect(screen.getByText(/01 Jan, 20:55:00 SGT/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Kopi Cart" })).toHaveAttribute(
       "href",
       "/admin/booths/b1",

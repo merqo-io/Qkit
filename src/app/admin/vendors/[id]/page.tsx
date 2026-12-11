@@ -12,6 +12,7 @@ import { getOrCreateVendorProfile } from "@/lib/merqo/vendor-profile";
 import type { MerqoSupportMessagesSchema } from "@/lib/merqo/support";
 import { TIER_LABEL, resolveEntitlement, storedFromRow } from "@/lib/plan";
 import { buildVendorHealth, passHoursLeft } from "@/lib/admin/vendor-health";
+import { formatStamp } from "@/lib/admin/order-inspector";
 import { checksForBooth } from "@/lib/admin/booth-inspector";
 import { uuidSchema } from "@/lib/schemas";
 import { MS_PER_DAY } from "@/lib/utils";
@@ -302,8 +303,7 @@ export default async function AdminVendorDetailPage({
                     </span>
                   </span>
                   <span className="font-mono text-xs text-muted-foreground">
-                    {formatMoney(o.total_cents)} ·{" "}
-                    {o.created_at.slice(0, 16).replace("T", " ")}
+                    {formatMoney(o.total_cents)} · {formatStamp(o.created_at)}
                   </span>
                 </Link>
               </li>

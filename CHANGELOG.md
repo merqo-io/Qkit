@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Admin pages: the booth inspector "Last order" and the vendor page order rows now show Singapore time with an SGT label, and the order timeline gap reads "(+7 min)" instead of "(+7 min ago)".
+- Migration 0146 revokes anon and authenticated EXECUTE on five internal helper functions flagged by `/admin/schema` (`booth_open`, `order_item_quantities`; `can_create_booth`, `gen_short_code` and `booth_remaining_stock` stay authenticated-only).
+
 ### Added
 
 - Admin order inspector: the Print section links to printkit's history page (`NEXT_PUBLIC_PRINTKIT_URL`) for print troubleshooting. Hidden when the variable is unset.

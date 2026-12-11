@@ -293,6 +293,16 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
     file: "0145_admin_schema_probe",
     markers: [{ kind: "function", name: "admin_schema_probe" }],
   },
+  "0146": {
+    file: "0146_revoke_helper_function_execute",
+    markers: [
+      {
+        kind: "unverifiable",
+        reason:
+          "Only changes function grants; the Grants section checks those.",
+      },
+    ],
+  },
 };
 
 /**
@@ -322,4 +332,10 @@ export const AUTHENTICATED_ONLY_RPCS: readonly string[] = [
   "is_admin",
   "help_feedback_counts",
   "can_create_discount_codes",
+  // Evaluated as the caller by the booths INSERT policy (0039).
+  "can_create_booth",
+  // Column default of booths.short_code, evaluated as the inserting vendor.
+  "gen_short_code",
+  // Called by the dashboard walk-up menu action with the vendor session.
+  "booth_remaining_stock",
 ];
