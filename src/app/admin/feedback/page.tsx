@@ -2,6 +2,7 @@ import { cn } from "@merqo/ui/primitives";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Star } from "lucide-react";
 import { requireAdmin } from "@/lib/admin/access";
+import { formatStamp } from "@/lib/admin/order-inspector";
 // eslint-disable-next-line no-restricted-imports -- admin reads rows across vendors that RLS hides; gated by requireAdmin
 import { createServerClient, createServiceClient } from "@/lib/supabase/server";
 import { vendorStallNames } from "@/lib/admin/vendor-names";
@@ -43,10 +44,6 @@ type MerqoVendorFeedbackSchema = {
     CompositeTypes: Record<string, never>;
   };
 };
-
-function when(iso: string): string {
-  return iso.slice(0, 16).replace("T", " ");
-}
 
 /** A segment of the NPS bar; flex-grows by its share. */
 function Seg({
@@ -227,7 +224,7 @@ export default async function AdminFeedbackPage() {
                       </span>
                     )}
                     <span className="font-mono text-xs text-muted-foreground">
-                      {when(f.created_at)}
+                      {formatStamp(f.created_at)}
                     </span>
                   </div>
                   <p className="text-sm">{f.message}</p>

@@ -11,7 +11,7 @@ Admin view of submitted vendor/customer feedback — QKit's own vendor loyalty m
   - the merqo-sourced vendor NPS rows feed `npsBreakdown()` (from `@/lib/nps`) for the headline NPS score, detractor/passive/promoter bar, and any written NPS comments (paginated via `Paginated`) — vendor feedback converged to the shared cross-kit table (`merqo.submit_vendor_feedback`, called from `qkit.submit_feedback`'s vendor branch); QKit no longer writes new vendor rows to its own local `feedback` table, see `docs/superpowers/specs/2026-07-23-qkit-vendor-feedback-convergence-design.md` in the merqo repo.
   - local `customer`-source rows (unchanged, still QKit's own) feed `summarizeReviews()` (from `@/lib/reviews`) for a platform-wide CSAT average, star distribution, and rating-count histogram.
   - joins customer ratings → `booths.vendor_id` → each vendor's stall name (resolved via `vendorStallNames`, `@/lib/admin/vendor-names`) to build a per-vendor CSAT table (`vendorCsat`), sorted worst-rated first so problem vendors surface; only aggregate scores are shown, never the raw review text (that stays with the vendor's own stats).
-  - Local helpers: `when(iso)` formats a timestamp; `Seg` renders one flex-grow segment of the NPS bar; `StarRow` renders a 5-star rating row.
+  - Row times render through `formatStamp` from `@/lib/admin/order-inspector` (Singapore time, SGT label). Local helpers: `Seg` renders one flex-grow segment of the NPS bar; `StarRow` renders a 5-star rating row.
 
 ## Connectivity
 

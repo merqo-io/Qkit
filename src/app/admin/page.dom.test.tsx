@@ -214,7 +214,7 @@ describe("admin overview", () => {
     expect(from).not.toHaveBeenCalledWith("order_status_events");
   });
   it("scopes the shared support inbox to QKit and lists open help requests", async () => {
-    const created_at = new Date().toISOString();
+    const created_at = "2026-01-01T12:55:00Z";
     fixtures.support_messages = [
       {
         id: "message-a",
@@ -244,6 +244,9 @@ describe("admin overview", () => {
     );
     expect(screen.getByText("Please help with checkout")).toBeInTheDocument();
     expect(screen.getByText("unlisted-category")).toBeInTheDocument();
+    expect(screen.getAllByText(/01 Jan, 20:55:00 SGT/).length).toBeGreaterThan(
+      0,
+    );
     expect(screen.getByRole("link", { name: "Coffee stall" })).toHaveAttribute(
       "href",
       "/admin/vendors/vendor-a",

@@ -341,7 +341,7 @@ export default async function AdminVendorDetailPage({
                       </span>
                     )}
                     <span className="font-mono text-xs text-muted-foreground">
-                      {m.created_at.slice(0, 16).replace("T", " ")}
+                      {formatStamp(m.created_at)}
                     </span>
                   </span>
                   {m.status === "open" && <ResolveMessageButton id={m.id} />}

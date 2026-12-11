@@ -44,6 +44,7 @@ beforeEach(() => {
   });
 });
 const created_at = "2026-10-01T12:00:00Z";
+const stamp = /01 Oct, 20:00:00 SGT/;
 const customer = (
   rating: number | null,
   booth_id: string | null = "booth-a",
@@ -94,6 +95,7 @@ describe("admin feedback privacy and summaries", () => {
     render(await FeedbackPage());
     expect(screen.getByText("Useful vendor tools")).toBeInTheDocument();
     expect(screen.getByText("Comment only")).toBeInTheDocument();
+    expect(screen.getAllByText(stamp).length).toBeGreaterThan(0);
     expect(
       screen.queryByText("Private customer review"),
     ).not.toBeInTheDocument();
