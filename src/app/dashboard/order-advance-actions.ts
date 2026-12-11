@@ -10,6 +10,7 @@ import { ADVANCE, buildAdvancePatch } from "@/lib/orders";
 import { notifyPrintkit } from "@/app/o/[code]/notify";
 import { recordAudit, recordOrderStatusEvent } from "@/lib/audit";
 import type { OrderStatus, PaymentStatus } from "@/lib/types";
+import type { ActionResult } from "@/lib/action-result";
 import {
   failWithIncident,
   loadOwnOrder,
@@ -208,4 +209,38 @@ export async function restoreAutoCompleted(
   }
 
   return ok({ status: "ready" });
+}
+
+/**
+ * Send a label to the printer again. printkit dedupes on the order, so a label
+ * it already holds (queued, sent or printed) is refused here with a plain
+ * message instead of silently doing nothing; only a label that never reached
+ * the printer is retried.
+ */
+export async function reprintLabel(orderId: string): Promise<ActionResult> {
+  if (!uuidSchema.safeParse(orderId).success) return fail("Invalid order");
+
+  const { supabase, order } = await loadOwnOrder(orderId);
+  if (!supabase || !order) return fail("Order not found");
+  if (!order.order_number) return fail("Order not found");
+
+  const readPrintStatus = async () => {
+    const { data } = await supabase
+      .from("orders")
+      .select("print_status")
+      .eq("id", orderId)
+      .maybeSingle();
+    return data?.print_status ?? null;
+  };
+
+  const before = await readPrintStatus();
+  if (before === "queued" || before === "sent" || before === "printed")
+    return fail("This label was already sent to the printer.");
+
+  await notifyPrintkit(order.booth_id, order.order_number);
+
+  const after = await readPrintStatus();
+  if (after === "queued" || after === "sent" || after === "printed")
+    return ok();
+  return fail("Could not send the label. Check the printer and try again.");
 }

@@ -159,7 +159,7 @@ export function RealtimeOrderBoard({
     // over the whole realtime list, not just `active`, so a ready order that
     // has since been cleared off the board still counts as having overtaken
     // the ones before it.
-    overtaken: overtakenOrderIds(orders),
+    overtaken: overtakenOrderIds(orders, groups.waitsForArrival),
     optionCodes,
     multiBooth,
     boothName,

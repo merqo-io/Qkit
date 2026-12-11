@@ -11,8 +11,8 @@ export const article: HelpArticle = {
     "Check your email",
     "Create account",
     "Live updates interrupted, reconnecting",
-    "Says paid. Check the payment",
-    "Review payment",
+    "Says paid",
+    "Check payment",
     "Over plan limit",
     "This booth isn't taking orders right now",
     "This code expired. Please rescan.",
@@ -91,12 +91,12 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "Customers pay on a payment page run by PayKit, not inside QKit. When a customer marks an order as paid, its ticket on your board shows Says paid. Check the payment. Nothing marks the order as paid until you confirm it in PayKit.",
+      text: "Customers pay on a payment page run by PayKit, not inside QKit. When a customer marks an order as paid, its ticket on your board shows a Says paid band. Nothing marks the order as paid until you confirm it in PayKit.",
     },
     {
       type: "steps",
       items: [
-        "Tap Review payment on the ticket. It opens PayKit in a new tab.",
+        "Tap Check payment on the ticket. It opens PayKit in a new tab.",
         "Check that the money landed in your account for the right amount.",
         "Confirm the payment in PayKit, which starts the order, or decline it to send it back to unpaid so the customer can try again.",
         "Come back to the board. The ticket updates on its own.",

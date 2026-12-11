@@ -382,3 +382,5 @@ Push subscription actions are gated on the booth vendor's counter ops and fail q
 ## Parent
 
 [[boothId]](../README.md)
+
+`confirmArrival` also stamps `orders.arrived_at` when it moves the order on, so the vendor board times the order from check-in.

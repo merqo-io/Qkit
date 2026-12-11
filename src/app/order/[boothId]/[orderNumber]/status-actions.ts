@@ -97,7 +97,10 @@ export async function confirmArrival(
 
   const { data: rows, error } = await supabase
     .from("orders")
-    .update({ status: booth.print_enabled ? "confirmed" : "preparing" })
+    .update({
+      status: booth.print_enabled ? "confirmed" : "preparing",
+      arrived_at: new Date().toISOString(),
+    })
     .eq("booth_id", boothId)
     .eq("order_number", orderNumber)
     .eq("access_token", token)

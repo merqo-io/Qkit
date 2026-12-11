@@ -1,8 +1,8 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { cn } from "@merqo/ui/primitives";
-import { AlertTriangle, Banknote, Clock, Printer } from "lucide-react";
-import { OrderStatusBadge } from "@/components/board/order-status-badge";
+import { AlertTriangle, Banknote, Bell, Clock, Printer } from "lucide-react";
 import { isNil } from "@/lib/utils";
 
 import {
@@ -18,26 +18,33 @@ const ATTENTION_ICON: Record<TicketAttention["kind"], typeof AlertTriangle> = {
   payment_claimed: Banknote,
   print_failed: Printer,
   print_stuck: Printer,
+  ready_too_long: Bell,
   overtaken: AlertTriangle,
   unpaid: Banknote,
 };
 
 /**
- * Ticket-aging tone + elapsed minutes. `nowMs` is null before mount (see
- * useNow), which yields no label and a "fresh" tone. Pending is pre-arrival
- * (arrival-confirmation booth, customer hasn't tapped "I'm here" yet), so it
- * is forced "fresh" too: nothing is cooking or waiting yet, and a pending
- * order must never get the amber/red wash meant for food getting cold.
+ * Ticket-aging tone + elapsed minutes, counted from the customer's check-in
+ * when there is one, else from creation. `nowMs` is null before mount (see
+ * useNow), which yields no label and a "fresh" tone. An order still waiting
+ * for its customer to check in has no timer at all: nothing is cooking or
+ * waiting on staff yet. Pending is forced "fresh" too, so a pending order never
+ * gets the amber/red wash meant for food getting cold.
  */
 export function ticketAge(
   nowMs: number | null,
-  order: { createdAt: string; status: OrderStatus },
+  order: {
+    createdAt: string;
+    arrivedAt?: string | null;
+    status: OrderStatus;
+    awaitingArrival?: boolean;
+  },
   thresholds: { agingMin: number | undefined; overdueMin: number | undefined },
 ): { tone: AgeTone; ageMins: number | null } {
-  const { createdAt, status } = order;
+  const { createdAt, arrivedAt, status, awaitingArrival } = order;
   const { agingMin, overdueMin } = thresholds;
-  if (isNil(nowMs)) return { tone: "fresh", ageMins: null };
-  const elapsedMs = nowMs - Date.parse(createdAt);
+  if (isNil(nowMs) || awaitingArrival) return { tone: "fresh", ageMins: null };
+  const elapsedMs = nowMs - Date.parse(arrivedAt ?? createdAt);
   return {
     tone:
       status === "pending"
@@ -47,90 +54,143 @@ export function ticketAge(
   };
 }
 
-function ageToneClass(tone: AgeTone): string {
-  if (tone === "overdue") return "text-status-cancelled";
-  if (tone === "aging") return "text-status-aging";
-  return "text-muted-foreground";
+const STAGE_LABEL: Record<OrderStatus, string> = {
+  pending: "Waiting",
+  confirmed: "Waiting",
+  preparing: "Preparing",
+  ready: "Ready",
+  completed: "Completed",
+  cancelled: "Cancelled",
+};
+
+const STAGE_COLOR: Record<OrderStatus, string> = {
+  pending: "var(--status-pending)",
+  confirmed: "var(--status-pending)",
+  preparing: "var(--status-preparing)",
+  ready: "var(--status-ready)",
+  completed: "var(--status-completed)",
+  cancelled: "var(--status-cancelled)",
+};
+
+/** The current stage, as the word a vendor would say it. */
+export function stageLabel(
+  status: OrderStatus,
+  awaitingArrival: boolean,
+): string {
+  return awaitingArrival && status === "pending"
+    ? "Not here yet"
+    : STAGE_LABEL[status];
 }
 
-function ageToneAriaSuffix(tone: AgeTone): string {
-  if (tone === "overdue") return ", overdue";
-  if (tone === "aging") return ", getting old";
-  return "";
+function StagePill({
+  status,
+  awaitingArrival,
+}: {
+  status: OrderStatus;
+  awaitingArrival: boolean;
+}) {
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color-mix(in_oklch,var(--pc)_var(--card-band-tint),var(--card))] px-2.5 py-1 text-xs whitespace-nowrap text-foreground before:size-[7px] before:rounded-full before:bg-(--pc) before:content-['']"
+      style={{ "--pc": STAGE_COLOR[status] } as CSSProperties}
+    >
+      {stageLabel(status, awaitingArrival)}
+    </span>
+  );
 }
 
-// The ticket's bottom strip, under the action button and away from the number
-// and name, so the top of the ticket carries only what gets read out and the
-// "more" menu. Bottom-left is how long the order has waited; bottom-right is
-// its status, when it is anything other than the unsaid "Preparing". The time
-// is absent before mount (ageMins is null until then, see useNow).
+// Timer bottom-left, current stage bottom-right. Late is a word and an icon as
+// well as a colour, so it does not rest on telling amber from grey. The timer is
+// absent before mount (ageMins is null until then, see useNow) and for a card
+// still waiting on its customer or already closed.
 export function TicketFooter({
   ageMins,
-  tone,
+  late,
   status,
   awaitingArrival,
 }: {
   ageMins: number | null;
-  tone: AgeTone;
+  late: boolean;
   status: OrderStatus;
   awaitingArrival: boolean;
 }) {
-  const showStatus = status !== "preparing";
-  if (isNil(ageMins) && !showStatus) return null;
-  // A fixed h-10 with no vertical padding: the "Waiting for you" pill is taller
-  // than the timer, so min-h-10 plus py-2 grew an Incoming footer to 44px
-  // against an Accepted one's 40px.
   return (
-    <div className="flex h-10 items-center justify-between gap-3 border-t border-border/60 px-3">
+    <div className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-3.5 text-[13px] text-muted-foreground">
       {ageMins !== null && ageMins !== undefined ? (
         <span
           className={cn(
-            "inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums",
-            ageToneClass(tone),
+            "inline-flex items-center gap-1.5 tabular-nums",
+            late && "font-medium text-card-amber-text",
           )}
           title="Time since the order arrived"
-          aria-label={`${ageMins} minutes since arrival${ageToneAriaSuffix(tone)}`}
+          aria-label={`${ageMins} minutes since arrival${late ? ", late" : ""}`}
         >
-          {tone === "overdue" ? (
+          {late ? (
             <AlertTriangle className="size-3.5" aria-hidden="true" />
           ) : (
             <Clock className="size-3.5" aria-hidden="true" />
           )}
           {ageLabel(ageMins)}
-          {/* A word and its own icon, so a late ticket does not rest on the
-              difference between amber and red. */}
-          {tone === "overdue" && <span aria-hidden="true">· Late</span>}
+          {late && <span aria-hidden="true">· Late</span>}
         </span>
       ) : (
         <span />
       )}
-      {/* One line whatever the column width: a wrapped "Waiting for you"
-          would make an Incoming ticket taller than its neighbours. */}
-      {showStatus && (
-        <span className="shrink-0 whitespace-nowrap">
-          <OrderStatusBadge status={status} awaitingArrival={awaitingArrival} />
-        </span>
-      )}
+      <StagePill status={status} awaitingArrival={awaitingArrival} />
     </div>
   );
 }
 
-// The ticket's single attention line (see ticketAttention): one message, never
-// a stack of pills. Filled only for the case that needs the vendor to act; the
-// rest sit on a quiet tint so an ordinary rush is not a wall of alarms.
-export function AttentionLine({ attention }: { attention: TicketAttention }) {
+const BAND_COLOR: Record<TicketAttention["tone"], string> = {
+  money: "blue",
+  heads_up: "amber",
+  problem: "red",
+};
+
+// The card's single attention band (see ticketAttention): one message, full
+// width, 40px. Blue is money, amber a heads-up, red a problem. When `onTap` is
+// given the whole band is the button, as for a failed label that reprints.
+export function AttentionBand({
+  attention,
+  onTap,
+  disabled,
+}: {
+  attention: TicketAttention;
+  onTap?: () => void;
+  disabled?: boolean;
+}) {
   const Icon = ATTENTION_ICON[attention.kind];
-  return (
-    <p
-      className={cn(
-        "mx-3 mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm leading-tight font-semibold",
-        attention.tone === "action"
-          ? "bg-primary text-primary-foreground"
-          : "bg-foreground/[0.06] text-foreground",
+  const color = BAND_COLOR[attention.tone];
+  const className =
+    "flex h-10 w-full items-center gap-2 overflow-hidden border-l-4 px-3 text-left text-sm whitespace-nowrap";
+  const style = {
+    borderColor: `var(--card-${color})`,
+    color: `var(--card-${color}-text)`,
+    background: `color-mix(in oklch, var(--card-${color}) var(--card-band-tint), var(--card))`,
+  } as CSSProperties;
+  const content = (
+    <>
+      <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+      <span className="font-medium">{attention.label}</span>
+      {attention.detail && (
+        <span className="truncate opacity-85">{attention.detail}</span>
       )}
+    </>
+  );
+  return onTap ? (
+    <button
+      type="button"
+      className={className}
+      style={style}
+      onClick={onTap}
+      disabled={disabled}
+      data-band={color}
     >
-      <Icon className="size-4 shrink-0" aria-hidden="true" />
-      {attention.label}
-    </p>
+      {content}
+    </button>
+  ) : (
+    <div className={className} style={style} data-band={color}>
+      {content}
+    </div>
   );
 }

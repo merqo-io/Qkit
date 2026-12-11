@@ -303,6 +303,10 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
       },
     ],
   },
+  "0147": {
+    file: "0147_order_arrived_at",
+    markers: [{ kind: "column", table: "orders", column: "arrived_at" }],
+  },
 };
 
 /**

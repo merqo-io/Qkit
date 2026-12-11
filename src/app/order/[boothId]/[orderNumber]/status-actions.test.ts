@@ -472,13 +472,19 @@ describe("confirmArrival", () => {
     expect(await confirmArrival(BOOTH, ORDER, TOKEN)).toEqual({
       success: true,
     });
-    expect(update2).toHaveBeenCalledWith({ status: "confirmed" });
+    expect(update2).toHaveBeenCalledWith({
+      status: "confirmed",
+      arrived_at: expect.any(String),
+    });
   });
 
   it("starts a pending order (update runs, returns success)", async () => {
     const res = await confirmArrival(BOOTH, ORDER, TOKEN);
     expect(res).toEqual({ success: true });
-    expect(update2).toHaveBeenCalledWith({ status: "preparing" });
+    expect(update2).toHaveBeenCalledWith({
+      status: "preparing",
+      arrived_at: expect.any(String),
+    });
     expect(writeEqMock.mock.calls).toEqual([
       ["booth_id", BOOTH],
       ["order_number", ORDER],

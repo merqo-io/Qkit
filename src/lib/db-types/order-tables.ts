@@ -130,6 +130,7 @@ export type OrderTables = {
       // Optional on Row so the many order fixtures and realtime payload
       // builders that predate migration 0143 stay valid; the DB always has it.
       cancel_reason?: CancelReason | null;
+      arrived_at?: string | null;
     };
     Insert: {
       id?: string;
@@ -158,6 +159,7 @@ export type OrderTables = {
       source?: OrderSource;
       auto_completed?: boolean;
       cancel_reason?: CancelReason | null;
+      arrived_at?: string | null;
     };
     Update: {
       id?: string;
@@ -186,6 +188,7 @@ export type OrderTables = {
       source?: OrderSource;
       auto_completed?: boolean;
       cancel_reason?: CancelReason | null;
+      arrived_at?: string | null;
     };
     Relationships: [
       {

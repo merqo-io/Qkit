@@ -557,6 +557,51 @@ describe("overtakenOrderIds", () => {
     expect(ids.size).toBe(0);
   });
 
+  it("ignores a bumped order that is done when looking for the later order", () => {
+    const ids = overtakenOrderIds([
+      o("ten", "preparing", 10),
+      order({
+        id: "bumped",
+        booth_id: "b1",
+        status: "ready",
+        created_at: "2026-10-06T04:15:00Z",
+        priority_bumped_at: "2026-10-06T04:16:00Z",
+      }),
+    ]);
+    expect(ids.size).toBe(0);
+  });
+
+  it("still counts an unbumped later order when a bumped one is also done", () => {
+    const ids = overtakenOrderIds([
+      o("ten", "preparing", 10),
+      o("twelve", "ready", 12),
+      order({
+        id: "bumped",
+        booth_id: "b1",
+        status: "completed",
+        created_at: "2026-10-06T04:20:00Z",
+        priority_bumped_at: "2026-10-06T04:21:00Z",
+      }),
+    ]);
+    expect([...ids]).toEqual(["ten"]);
+  });
+
+  it("never flags an order still waiting for the customer to arrive", () => {
+    const ids = overtakenOrderIds(
+      [o("ten", "pending", 10), o("fifteen", "ready", 15)],
+      new Set(["b1"]),
+    );
+    expect(ids.size).toBe(0);
+  });
+
+  it("flags a pending order at a booth that does not wait for arrival", () => {
+    const ids = overtakenOrderIds([
+      o("ten", "pending", 10),
+      o("fifteen", "ready", 15),
+    ]);
+    expect(ids.has("ten")).toBe(true);
+  });
+
   it("never flags an order that is itself ready, cancelled or collected", () => {
     const ids = overtakenOrderIds([
       o("five", "ready", 5),
