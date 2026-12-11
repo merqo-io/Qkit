@@ -71,8 +71,13 @@ export async function cancelOrder(orderId: string): Promise<ActionResult> {
     .from("orders")
     .update(
       autoCompletedRace
-        ? { status: "cancelled", auto_completed: false, completed_at: null }
-        : { status: "cancelled" },
+        ? {
+            status: "cancelled",
+            cancel_reason: "vendor",
+            auto_completed: false,
+            completed_at: null,
+          }
+        : { status: "cancelled", cancel_reason: "vendor" },
     )
     .eq("id", orderId)
     .eq("status", order.status)
@@ -93,6 +98,70 @@ export async function cancelOrder(orderId: string): Promise<ActionResult> {
     await recordAudit({
       admin_id: userId,
       action: "cancel_order",
+      target_id: orderId,
+      detail: { from: order.status },
+    });
+  }
+
+  return ok();
+}
+
+/**
+ * Mark a Ready order as not collected: the customer never came for it. Same
+ * shape as cancelOrder (including the auto-completed exception, since the
+ * ready-clear sweep can finish an order the vendor was about to flag) but
+ * records cancel_reason 'no_show' so no-shows are countable. Refuses a paid
+ * order (there is no refund rail, so money already taken is not a no-show) and
+ * one whose payment is claimed or pending (the customer may have paid).
+ * Clearing auto_completed keeps a cancelled order free of stale completion
+ * bookkeeping. The sweep's own auto-clear of an uncollected order is not a
+ * no-show and is left alone.
+ */
+export async function markOrderNoShow(orderId: string): Promise<ActionResult> {
+  if (!uuidSchema.safeParse(orderId).success) return fail("Invalid order");
+
+  const { supabase, order, userId } = await loadOwnOrder(orderId);
+  if (!supabase || !order) return fail("Order not found");
+  const autoCompletedRace =
+    order.status === "completed" && order.auto_completed;
+  if (order.status !== "ready" && !autoCompletedRace)
+    return fail("Only a ready order can be marked as not collected");
+  if (order.payment_status === "confirmed")
+    return fail("Paid orders can't be marked as no-show.");
+  if (order.payment_status === "claimed" || order.payment_status === "pending")
+    return fail("A payment is in progress. Check it before marking no-show.");
+
+  const { data: rows, error } = await supabase
+    .from("orders")
+    .update({
+      status: "cancelled",
+      cancel_reason: "no_show",
+      auto_completed: false,
+      completed_at: null,
+    })
+    .eq("id", orderId)
+    .eq("status", order.status)
+    .select("id");
+  if (error) {
+    console.error("markOrderNoShow failed", error.message);
+    return failWithIncident(
+      "markOrderNoShow",
+      orderId,
+      "Failed to mark order as not collected",
+    );
+  }
+  if (!rows || rows.length === 0) return fail("Order changed. Please refresh.");
+
+  if (userId) {
+    await recordOrderStatusEvent({
+      order_id: orderId,
+      from_status: order.status,
+      to_status: "cancelled",
+      actor: userId,
+    });
+    await recordAudit({
+      admin_id: userId,
+      action: "no_show_order",
       target_id: orderId,
       detail: { from: order.status },
     });

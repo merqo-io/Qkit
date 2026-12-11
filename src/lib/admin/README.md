@@ -29,6 +29,11 @@ names.
   `getOrCreateVendorProfile`), one RPC per unique id run in parallel —
   admin-only, low-traffic call sites, no batch-read RPC exists on the merqo
   side.
+- `order-inspector.ts` and `.test.ts` — pure helpers for `/admin/orders`: Zod `parseOrderSearch`, `buildOrderSearchPlan` (uuid = order id, digits = order number, Singapore-day date range, page range), timeline/print/items/alerts shapers, and PII masking (`maskCustomerName`, `maskEndpoint`). Print stuck rule reuses `PRINT_STUCK_MS`.
+- `order-inspector-queries.ts` — service-client loaders `searchOrders`, `loadOrderDetail` (also resolves the customer-facing daily-reset number via `resolveOrderDisplay`), `loadOpsEvents`; callers must pass `requireAdmin` first.
+- `ops-events-feed.ts` and `.test.ts` — `parseOpsEventsFilter` (kind, vendor, 24h/7d/30d window), `windowStart`, `shapeOpsEvents` (vendor name, order link for uuid refs).
+- `booth-checks.ts` and `booth-inspector.ts` — booth inspector checks and loader for the admin booth pages (added by the booth inspector slice, PR #614).
+- `schema-check.ts`, `schema-probe.ts` and `schema-expectations.ts` — the admin schema check: expected schema, the probe that reads the live one, and the comparison (added by the schema check slice, PR #613).
 
 Aggregations take a `paid` flag derived from the cached tier (any tier above free) instead of the retired `vendors.plan` column.
 
@@ -37,3 +42,5 @@ Aggregations take a `paid` flag derived from the cached tier (any tier above fre
 [lib](../README.md)
 
 `access.ts`: `requireAdmin()` also requires a verified second factor (`aal2`) and redirects to `/mfa`; `requireAdminMember()` is the membership-only check the MFA page uses.
+
+`booth-inspector.ts` formats the booth "Last order" value with `formatStamp` from `order-inspector.ts` (Singapore time, SGT label).

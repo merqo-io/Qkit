@@ -203,6 +203,39 @@ describe("admin vendor detail", () => {
     expect(screen.getByText("Resolved")).toBeInTheDocument();
     expect(resolve).toHaveBeenCalledExactlyOnceWith({ id: "open" });
   });
+  it("links booths to the inspector with check badges and recent orders to the order page", async () => {
+    fixtures.booths = [
+      {
+        id: "b1",
+        name: "Kopi Cart",
+        is_active: true,
+        created_at,
+        menu_items: [],
+        print_enabled: true,
+      },
+    ];
+    fixtures.orders = [
+      {
+        id: "o1",
+        order_number: "12",
+        booth_id: "b1",
+        status: "ready",
+        total_cents: 450,
+        created_at: "2026-01-01T12:55:00Z",
+      },
+    ];
+    render(await renderPage());
+    expect(screen.getByText(/01 Jan, 20:55:00 SGT/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Kopi Cart" })).toHaveAttribute(
+      "href",
+      "/admin/booths/b1",
+    );
+    expect(screen.getByLabelText("1 config errors")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /#12/ })).toHaveAttribute(
+      "href",
+      "/admin/orders/o1",
+    );
+  });
   it("handles a booth with no available orders and resolved-only support", async () => {
     fixtures.booths = [{ id: "a", is_active: false, created_at }];
     fixtures.support_messages = [

@@ -1,5 +1,5 @@
 import { formatTime } from "@merqo/ui";
-import type { OrderStatus } from "@/lib/types";
+import type { CancelReason, OrderStatus } from "@/lib/types";
 
 // What the page says at each status: a headline naming where things stand, and
 // one line of what to do about it. Written as the stall talking ("we're making
@@ -30,6 +30,25 @@ const STATUS_COPY: Record<OrderStatus, { headline: string; detail: string }> = {
   cancelled: {
     headline: "This order was cancelled",
     detail: "The stall will not be making it.",
+  },
+};
+
+// Why the order was cancelled, when the stall's board recorded one. A plain
+// vendor cancel (or an older row with no reason) keeps the generic copy.
+const CANCEL_REASON_COPY: Partial<
+  Record<CancelReason, { headline: string; detail: string }>
+> = {
+  expired: {
+    headline: "This order was not accepted in time",
+    detail: "Please order again, or ask at the counter.",
+  },
+  no_show: {
+    headline: "This order was marked not collected",
+    detail: "Ask at the counter if you still want it.",
+  },
+  unpaid: {
+    headline: "Payment was not completed",
+    detail: "Please order again, or ask at the counter.",
   },
 };
 
@@ -125,10 +144,12 @@ export function statusCopy(
     needsArrival,
     awaitingPayment,
     paymentSent,
+    cancelReason = null,
   }: {
     needsArrival: boolean;
     awaitingPayment: boolean;
     paymentSent: boolean;
+    cancelReason?: CancelReason | null;
   },
 ): StatusCopy {
   if (needsArrival)
@@ -141,6 +162,12 @@ export function statusCopy(
       headline: STATUS_COPY.cancelled.headline,
       detail: CANCELLED_AFTER_PAYMENT_DETAIL,
     };
+  if (
+    status === "cancelled" &&
+    cancelReason &&
+    CANCEL_REASON_COPY[cancelReason]
+  )
+    return CANCEL_REASON_COPY[cancelReason];
   if (awaitingPayment) return PAYMENT_CHECK_COPY[status] ?? STATUS_COPY[status];
   return STATUS_COPY[status];
 }

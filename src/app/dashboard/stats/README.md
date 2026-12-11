@@ -40,7 +40,9 @@ The live review list keeps its explicit 500-row recent limit.
   - caption) and `KpiRow({ summary, deltas, pro, rangeLabel,
 allTime })`: renders Revenue/Orders (as `StatBreakdownTile`s with a
     per-item hover/tap breakdown) + Avg order, and (trends only) Fulfilled
-    (completed/decided with a cancelled-count tooltip) and Refunds.
+    (completed/decided with a cancelled-count tooltip; the caption and tooltip
+    also name how many cancellations were not collected or expired, from
+    `orders.cancel_reason` via `fetchOrders` and `computeStats`'s `noShowCount`/`expiredCount`) and Refunds.
 - `margin-table.tsx`, `MarginTable({ summary })` (trends; the Item column wraps,
   so a long name no longer pushes Profit and Margin off a phone screen
   behind a sideways scroll): ranks

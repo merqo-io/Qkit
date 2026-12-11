@@ -50,7 +50,7 @@ export const article: HelpArticle = {
         "Option groups: on Free, an item can carry 3 groups of choices such as size or toppings.",
         "Opening hours: Free shows a locked card instead of the hours editor. You open and pause by hand. Pro and an Event Pass can set hours so ordering stops automatically.",
         "Sold-out limit and Daily item limit: locked on Free, with a lock that links to the Plan page in place of the field.",
-        "Stats: Free shows today and yesterday (Singapore time), and the Completed orders page follows the same window. Older orders are kept, not deleted, and show on Pro. Pro adds 7, 30 and 90 day views.",
+        "Stats: Free shows today and yesterday (Singapore time), and the History page follows the same window. Older orders are kept, not deleted, and show on Pro. Pro adds 7, 30 and 90 day views.",
         "Powered by merqo: on Free, the customer order and status pages show a small Powered by merqo line. It is not shown on Pro or a running Event Pass.",
       ],
     },

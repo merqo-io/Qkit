@@ -6,6 +6,31 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Admin pages: support-message and vendor-feedback times now show Singapore time with an SGT label instead of unlabelled UTC.
+- Admin pages: the booth inspector "Last order" and the vendor page order rows now show Singapore time with an SGT label, and the order timeline gap reads "(+7 min)" instead of "(+7 min ago)".
+- Migration 0146 revokes anon and authenticated EXECUTE on five internal helper functions flagged by `/admin/schema` (`booth_open`, `order_item_quantities`; `can_create_booth`, `gen_short_code` and `booth_remaining_stock` stay authenticated-only).
+
+### Added
+
+- Admin order list: rows add "(customer sees #001)" when the booth resets order numbers daily, matching the order detail heading.
+- Admin order detail: the heading adds "(customer sees #001)" when the booth resets order numbers daily, so support can match what a customer says to the order.
+- Admin order inspector: the Print section links to printkit's history page (`NEXT_PUBLIC_PRINTKIT_URL`) for print troubleshooting. Hidden when the variable is unset.
+- Admin booth inspector at `/admin/booths/[id]`: every booth setting in one read-only page with automatic config warnings (printing without counter ops, empty or sold-out menu, weekly hours that are never open, capped-plan booths customers cannot open, pickup conflicts). The vendor page links each booth with a warning badge and its recent orders.
+- Admin order inspector (`/admin/orders`, `/admin/orders/[id]`) and ops events feed (`/admin/events`): read-only troubleshooting without the SQL editor.
+- `/admin/schema` shows which repo migrations look unapplied in the current environment and which qkit functions anon or authenticated can execute unexpectedly. Migration 0145 (`qkit.admin_schema_probe`) must be applied by hand.
+- History: each order now has a detail page at `/dashboard/completed/<id>` with items, discount, qkit's payment record, a status timeline and a link to printkit's job history. Other vendors' orders and orders outside your plan's history window return 404.
+- Orders: the Completed tab is now History, a table of every order (all statuses) with server-side filters for booth, date, status, payment, source and search, 25 per page. Free and Starter still see today and yesterday.
+- CI now fails when the hand-written database types drift from the migrated schema. The `db` job regenerates `src/lib/db-types/generated.ts`, and `schema-compat.ts` compares it with the hand types at typecheck time. The hand types gained `orders.cancel_reason`, `orders.discount_code_id` and four missing RPCs.
+- Cancelled orders now record why (`orders.cancel_reason`: vendor, no_show, expired, unpaid), so no-shows and expiries can be counted. Migration 0143 must be applied by hand.
+- `markOrderNoShow` lets a vendor mark a Ready order as not collected.
+- Ready cards show a "Not collected" button (with a confirm step) for orders with no payment expected. It is refused while a payment is claimed or pending as well as confirmed.
+- Settings: "Cancel unaccepted orders after" (5 to 240 minutes, blank = off) controls the pending-order expiry. Migration 0144 must be applied by hand.
+- Stats show how many cancelled orders were not collected or expired.
+- The customer status page explains expired, not-collected and unpaid cancellations.
+- Pending pay-at-counter QR orders nobody accepted expire after `board_settings.pending_expire_min` (default 30 minutes, null = off), both in the scheduled sweep and the open board's poll. Walk-up orders never expire.
+
 ### Changed
 
 - New pay-at-counter booths, including the onboarding starter booth, start with "Hold prep until arrival" on, so a remote order is not prepped until the customer taps "I'm here". The toggle now also shows when creating a booth; existing booths keep their setting.

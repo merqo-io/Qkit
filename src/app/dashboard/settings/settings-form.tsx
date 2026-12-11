@@ -62,6 +62,11 @@ export function SettingsForm({
       ? String(initial.ready_auto_clear_min)
       : "",
   );
+  const [pendingExpireMin, setPendingExpireMin] = useState(
+    initial.pending_expire_min === null
+      ? ""
+      : String(initial.pending_expire_min ?? 30),
+  );
   // ?? true, not just the type's own default: a legacy vendor row (one that
   // predates this key) reads back with the field genuinely absent at
   // runtime even though BoardSettings says it's required — see
@@ -166,6 +171,8 @@ export function SettingsForm({
         defaultPrepMin.trim() === "" ? null : Number(defaultPrepMin),
       ready_auto_clear_min:
         readyAutoClearMin.trim() === "" ? null : Number(readyAutoClearMin),
+      pending_expire_min:
+        pendingExpireMin.trim() === "" ? null : Number(pendingExpireMin),
       customer_telegram_notify_enabled: customerNotify,
       show_unpaid_border: showUnpaidBorder,
       show_ready_column: showReadyColumn,
@@ -186,6 +193,7 @@ export function SettingsForm({
         "overdue_min",
         "undo_seconds",
         "ready_auto_clear_min",
+        "pending_expire_min",
       ],
     });
   }
@@ -235,7 +243,11 @@ export function SettingsForm({
       (initial.ready_auto_clear_min !== null &&
       initial.ready_auto_clear_min !== undefined
         ? String(initial.ready_auto_clear_min)
-        : "");
+        : "") &&
+    pendingExpireMin ===
+      (initial.pending_expire_min === null
+        ? ""
+        : String(initial.pending_expire_min ?? 30));
 
   const displayUnchanged =
     defaultPrepMin ===
@@ -263,6 +275,8 @@ export function SettingsForm({
             onUndoSecondsChange={setUndoSeconds}
             readyAutoClearMin={readyAutoClearMin}
             onReadyAutoClearMinChange={setReadyAutoClearMin}
+            pendingExpireMin={pendingExpireMin}
+            onPendingExpireMinChange={setPendingExpireMin}
             error={thresholdError}
             saving={savingThresholds}
             unchanged={thresholdsUnchanged}

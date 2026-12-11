@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/admin/access";
 // eslint-disable-next-line no-restricted-imports -- admin reads rows across vendors that RLS hides; gated by requireAdmin
 import { createServerClient, createServiceClient } from "@/lib/supabase/server";
 import { vendorStallNames } from "@/lib/admin/vendor-names";
+import { formatStamp } from "@/lib/admin/order-inspector";
 import { activationFunnel } from "@/lib/admin/stats";
 import { resolveEntitlement, storedFromRow } from "@/lib/plan";
 import { pctChange } from "@/lib/stats";
@@ -284,7 +285,7 @@ export default async function AdminPage() {
                       {SUPPORT_CATEGORY_LABEL[m.category] ?? m.category}
                     </span>
                     <span className="font-mono text-xs text-muted-foreground">
-                      {m.created_at.slice(0, 16).replace("T", " ")}
+                      {formatStamp(m.created_at)}
                     </span>
                   </p>
                   <p className="mt-1 line-clamp-2 text-muted-foreground">
@@ -360,6 +361,19 @@ export default async function AdminPage() {
           Recent admin activity
         </h2>
         <AdminAuditLog entries={auditEntries} />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Schema check
+        </h2>
+        <p className="text-sm">
+          See which repo migrations look unapplied here and which functions anon
+          or authenticated can execute.{" "}
+          <Link href="/admin/schema" className="underline">
+            Open schema check
+          </Link>
+        </p>
       </section>
     </div>
   );

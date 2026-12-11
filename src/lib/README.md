@@ -83,6 +83,7 @@ baselines)`: the one place that picks which baseline an order's display number
   number of restarts, given the log in migration 0110. Client-safe, so the
   vendor board uses it (with `accumulateBaseline` and `emptyServices`) for
   realtime orders.
+- `vendor-orders/` — filters, query builder and display helpers for the vendor Order History page (own README).
 - `own-booth-numbering.ts` — `numberingStateForOwnBooths(ownBoothIds)`:
   `numberingStateByBooth` through the service client, for the dashboard pages
   (ids already read under RLS), because the user-session read of the restart
@@ -523,7 +524,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   across all four non-terminal statuses plus sort order.
 - `supabase/` — the three Supabase client factories (browser/server/service-
   role) plus entitlement/user/vendor read helpers; see its own README.
-- `db-types/` ([README](db-types/README.md)) — the `Database["qkit"]` shape split by table group, composed
+- `db-types/` ([README](db-types/README.md)) — the `Database["qkit"]` shape split by table group (plus the CI-generated `generated.ts` and the `schema-compat.ts` drift check against it), composed
   back into `Database` in `types.ts`: `account-tables.ts` (vendors, admins,
   admin_audit, events, entitlements, platform_settings, legal state,
   feedback), `order-tables.ts` (booths, orders, status events, push
