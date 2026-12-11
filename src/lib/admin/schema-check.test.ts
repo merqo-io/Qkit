@@ -191,6 +191,32 @@ describe("checkGrants", () => {
     ]);
   });
 
+  it("accepts the helpers authenticated still needs and flags anon on them (0146)", () => {
+    const helpers = [
+      "can_create_booth",
+      "gen_short_code",
+      "booth_remaining_stock",
+    ];
+    const ok = probe({ functions: helpers.map((n) => fn(n, false, true)) });
+    expect(checkGrants(ok)).toEqual([]);
+    const open = probe({ functions: helpers.map((n) => fn(n, true, true)) });
+    expect(checkGrants(open).map((f) => f.role)).toEqual([
+      "anon",
+      "anon",
+      "anon",
+    ]);
+  });
+
+  it("flags the definer-only helpers if either role can execute them (0146)", () => {
+    const p = probe({
+      functions: [
+        fn("booth_open", true, true),
+        fn("order_item_quantities", true, true),
+      ],
+    });
+    expect(checkGrants(p)).toHaveLength(4);
+  });
+
   it("flags the probe itself if it is ever exposed (0091 style lockdown)", () => {
     const p = probe({ functions: [fn("admin_schema_probe", false, true)] });
     expect(checkGrants(p)).toHaveLength(1);

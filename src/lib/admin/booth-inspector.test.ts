@@ -151,7 +151,7 @@ describe("inspectBooth", () => {
     expect(value("Payment", "Marker kind")).toBe("paynow");
     expect(value("Menu", "Sold out")).toBe("1");
     expect(value("Activity", "Orders today (SGT)")).toBe("4");
-    expect(value("Activity", "Last order")).toBe("2026-06-01 10:30");
+    expect(value("Activity", "Last order")).toBe("01 Jun, 18:30:00 SGT");
   });
 
   it("notes that pickup booths skip auto-clear", () => {

@@ -16,6 +16,12 @@ import type { loadOrderDetail } from "@/lib/admin/order-inspector-queries";
 import type { OrderStatus } from "@/lib/types";
 import { elapsedLabel } from "@/lib/orders";
 
+/** Gap since the previous event; elapsedLabel's "ago" would misread as "since now". */
+function gapLabel(gapMs: number): string {
+  const label = elapsedLabel(gapMs);
+  return label === "just now" ? "<1 min" : label.replace(/ ago$/, "");
+}
+
 export type OrderDetailData = NonNullable<
   Awaited<ReturnType<typeof loadOrderDetail>>
 >;
@@ -109,7 +115,7 @@ function TimelineSection({ events }: { events: OrderDetailData["events"] }) {
               </span>
               <span className="font-mono text-xs text-muted-foreground">
                 {formatStamp(e.at)}
-                {e.gapMs !== null && ` (+${elapsedLabel(e.gapMs)})`}
+                {e.gapMs !== null && ` (+${gapLabel(e.gapMs)})`}
               </span>
             </li>
           ))}

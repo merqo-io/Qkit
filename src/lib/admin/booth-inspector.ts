@@ -5,6 +5,7 @@ import type { BoothHours } from "@/lib/hours";
 import { paymentKindOf } from "@/lib/payment-marker";
 import { TIER_LABEL, type Entitlement } from "@/lib/plan";
 import { DEFAULT_BOARD_SETTINGS, type BoardSettings } from "@/lib/types";
+import { formatStamp } from "./order-inspector";
 import { WEEKDAY_LABELS, WEEKDAY_ORDER } from "@/lib/tz";
 import {
   checkBooth,
@@ -310,9 +311,7 @@ export function inspectBooth(
     board: readBoardSettings(input.boardSettings),
     menu: summarizeMenu(input.booth.menu_items),
   };
-  const lastOrder = input.lastOrderAt
-    ? input.lastOrderAt.slice(0, 16).replace("T", " ")
-    : "None";
+  const lastOrder = input.lastOrderAt ? formatStamp(input.lastOrderAt) : "None";
   return {
     checks: checksForBooth(input),
     sections: [

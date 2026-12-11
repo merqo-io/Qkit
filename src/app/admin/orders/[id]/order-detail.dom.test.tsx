@@ -107,6 +107,29 @@ describe("OrderDetail", () => {
     expect(screen.getByText("2 x Kopi")).toBeVisible();
   });
 
+  it("labels timeline gaps as elapsed time since the previous event", () => {
+    const data = detail();
+    data.events = [
+      {
+        id: "e1",
+        from_status: null,
+        to_status: "pending",
+        actor: null,
+        created_at: "2026-12-01T00:00:00Z",
+      },
+      {
+        id: "e2",
+        from_status: "pending",
+        to_status: "confirmed",
+        actor: null,
+        created_at: "2026-12-01T00:07:00Z",
+      },
+    ];
+    render(<OrderDetail detail={data} nowMs={NOW} />);
+    expect(screen.getByText(/\(\+7 min\)/)).toBeVisible();
+    expect(screen.queryByText(/min ago\)/)).toBeNull();
+  });
+
   it("labels payment as QKit's copy and links the vendor", () => {
     render(<OrderDetail detail={detail()} nowMs={NOW} />);
     expect(screen.getByText(/QKit's copy of the payment state/)).toBeVisible();

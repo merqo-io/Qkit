@@ -19,3 +19,5 @@ Reuses `Stat` from `../../stat`, `StatusChip` from `../../vendor-status`, `Vendo
 [vendors](../README.md)
 
 Shared profile names are resolved with the service client only after the admin gate and vendor lookup succeed, so an absent profile can be provisioned without permitting ordinary vendors to create another vendor's profile.
+
+Recent order rows show their time through `formatStamp` from `@/lib/admin/order-inspector`, so they read in Singapore time with an SGT label like the orders pages.
