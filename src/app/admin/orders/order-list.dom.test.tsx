@@ -39,6 +39,7 @@ describe("OrderList", () => {
             booth_id: "b1",
             boothName: "Kopitiam Cart",
             order_number: "0042",
+            customerNumber: null,
             status: "ready",
             total_cents: 450,
             payment_status: "paid",
@@ -53,5 +54,29 @@ describe("OrderList", () => {
       "/admin/orders/o1",
     );
     expect(screen.getByText(/Kopitiam Cart/)).toBeVisible();
+  });
+
+  it("shows the customer-facing number only when it differs", () => {
+    const base = {
+      booth_id: "b1",
+      boothName: "Kopitiam Cart",
+      status: "ready",
+      total_cents: 450,
+      payment_status: "paid",
+      print_status: "sent",
+      created_at: "2026-12-01T00:00:00Z",
+    };
+    render(
+      <OrderList
+        searched={false}
+        unsearchable={false}
+        rows={[
+          { ...base, id: "o1", order_number: "0051", customerNumber: "001" },
+          { ...base, id: "o2", order_number: "0052", customerNumber: "0052" },
+        ]}
+      />,
+    );
+    expect(screen.getByText(/customer sees #001/)).toBeVisible();
+    expect(screen.getAllByText(/customer sees/)).toHaveLength(1);
   });
 });

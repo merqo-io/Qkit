@@ -8,12 +8,17 @@ import {
 } from "@/lib/admin/order-inspector";
 import { vendorStallNames } from "@/lib/admin/vendor-names";
 import { resolveOrderDisplay } from "@/lib/order-display";
+import { boardSettingsSchema } from "@/lib/schemas";
+import { displayOrderNumber } from "@/lib/orders";
+import { numberingBaselinesByBooth } from "@/lib/daily-order-number";
+import { baselineFor } from "@/lib/numbering-baselines";
 
 export type OrderListRow = {
   id: string;
   booth_id: string;
   boothName: string;
   order_number: string | null;
+  customerNumber: string | null;
   status: string;
   total_cents: number;
   payment_status: string;
@@ -46,19 +51,76 @@ async function resolveBoothIds(
   };
 }
 
-async function boothNames(
+async function boothInfo(
   supabase: ServiceClient,
   boothIds: string[],
-): Promise<Map<string, string>> {
-  const names = new Map<string, string>();
+): Promise<Map<string, { name: string; vendorId: string }>> {
+  const info = new Map<string, { name: string; vendorId: string }>();
   const ids = [...new Set(boothIds)];
-  if (ids.length === 0) return names;
+  if (ids.length === 0) return info;
   const { data } = await supabase
     .from("booths")
-    .select("id, name")
+    .select("id, name, vendor_id")
     .in("id", ids);
-  for (const b of data ?? []) names.set(b.id, b.name);
-  return names;
+  for (const b of data ?? [])
+    info.set(b.id, { name: b.name, vendorId: b.vendor_id });
+  return info;
+}
+
+/**
+ * Customer-facing numbers for a page of orders, one read per table instead of
+ * per row. Mirrors resolveOrderDisplay: only vendors with the daily reset on
+ * get a rank, and any failure leaves the row showing just its raw number.
+ */
+async function customerNumbers(
+  supabase: ServiceClient,
+  orders: {
+    id: string;
+    booth_id: string;
+    order_number: string | null;
+    created_at: string;
+  }[],
+  info: Map<string, { name: string; vendorId: string }>,
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  try {
+    const vendorIds = [...new Set([...info.values()].map((b) => b.vendorId))];
+    if (vendorIds.length === 0) return result;
+    const { data: vendors } = await supabase
+      .from("vendors")
+      .select("id, board_settings")
+      .in("id", vendorIds);
+    const resetVendors = new Set(
+      (vendors ?? [])
+        .filter((v) => {
+          const parsed = boardSettingsSchema.safeParse(v.board_settings);
+          return parsed.success && parsed.data.daily_order_number_reset;
+        })
+        .map((v) => v.id),
+    );
+    const resetBooths = [...info.entries()]
+      .filter(([, b]) => resetVendors.has(b.vendorId))
+      .map(([id]) => id);
+    if (resetBooths.length === 0) return result;
+    const baselines = await numberingBaselinesByBooth(supabase, resetBooths);
+    for (const o of orders) {
+      if (!o.order_number || !resetBooths.includes(o.booth_id)) continue;
+      result.set(
+        o.id,
+        displayOrderNumber(
+          o.order_number,
+          baselineFor(o.created_at, baselines[o.booth_id]),
+        ),
+      );
+    }
+  } catch (err) {
+    console.error(
+      "admin orders: display-number read failed",
+      err instanceof Error ? err.message : err,
+    );
+    result.clear();
+  }
+  return result;
 }
 
 /**
@@ -100,14 +162,16 @@ export async function searchOrders(
   if (error) throw new Error("Could not search orders");
   const page = (data ?? []).slice(0, ORDER_PAGE_SIZE);
 
-  const names = await boothNames(
+  const info = await boothInfo(
     supabase,
     page.map((o) => o.booth_id),
   );
+  const numbers = await customerNumbers(supabase, page, info);
   return {
     rows: page.map((o) => ({
       ...o,
-      boothName: names.get(o.booth_id) ?? "Unknown booth",
+      boothName: info.get(o.booth_id)?.name ?? "Unknown booth",
+      customerNumber: numbers.get(o.id) ?? null,
     })),
     hasNext: (data ?? []).length > ORDER_PAGE_SIZE,
     boothCapped,
