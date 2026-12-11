@@ -63,6 +63,13 @@ function OrderRows({
             <div className="min-w-0">
               <p className="truncate font-medium">
                 {o.boothName} · #{o.order_number ?? "?"}
+                {o.customerNumber !== null &&
+                  o.customerNumber !== o.order_number && (
+                    <span className="font-normal text-muted-foreground">
+                      {" "}
+                      (customer sees #{o.customerNumber})
+                    </span>
+                  )}
               </p>
               <p className="font-mono text-xs text-muted-foreground">
                 {formatStamp(o.created_at)} · {formatMoney(o.total_cents)} · pay{" "}
