@@ -61,12 +61,15 @@ type Order = OrderDetailData["order"];
 type Booth = OrderDetailData["booth"];
 
 function Header({ detail }: { detail: OrderDetailData }) {
-  const { order, booth, vendorName } = detail;
+  const { order, booth, vendorName, customerNumber } = detail;
+  const showCustomerNumber =
+    customerNumber !== null && customerNumber !== order.order_number;
   return (
     <header className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-lg font-semibold">
           Order #{order.order_number ?? "?"}
+          {showCustomerNumber && ` (customer sees #${customerNumber})`}
         </h1>
         <OrderStatusBadge status={order.status as OrderStatus} />
       </div>

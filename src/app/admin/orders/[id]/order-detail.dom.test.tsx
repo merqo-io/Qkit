@@ -41,6 +41,7 @@ function detail(over: Partial<OrderDetailData["order"]> = {}): OrderDetailData {
       print_enabled: true,
     },
     vendorName: "Kopi Stall",
+    customerNumber: "0042",
     events: [],
     notification: null,
     subs: [
@@ -57,6 +58,25 @@ function detail(over: Partial<OrderDetailData["order"]> = {}): OrderDetailData {
 
 describe("OrderDetail", () => {
   afterEach(() => vi.unstubAllEnvs());
+
+  it("shows the customer-facing number when it differs", () => {
+    render(
+      <OrderDetail
+        detail={{ ...detail(), customerNumber: "001" }}
+        nowMs={NOW}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Order #0042 (customer sees #001)",
+    );
+  });
+
+  it("does not repeat the number when it matches", () => {
+    render(<OrderDetail detail={detail()} nowMs={NOW} />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      /^Order #0042$/,
+    );
+  });
 
   it("links to printkit history when the booth prints", () => {
     vi.stubEnv("NEXT_PUBLIC_PRINTKIT_URL", "https://printkit.example.com");

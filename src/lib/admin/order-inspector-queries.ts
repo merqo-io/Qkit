@@ -7,6 +7,7 @@ import {
   type OrderSearchPlan,
 } from "@/lib/admin/order-inspector";
 import { vendorStallNames } from "@/lib/admin/vendor-names";
+import { resolveOrderDisplay } from "@/lib/order-display";
 
 export type OrderListRow = {
   id: string;
@@ -160,10 +161,18 @@ export async function loadOrderDetail(supabase: ServiceClient, id: string) {
   const vendorNames = booth
     ? await vendorStallNames(supabase, [booth.vendor_id])
     : new Map<string, string>();
+  const customerNumber =
+    booth && order.order_number
+      ? await resolveOrderDisplay(supabase, booth.id, booth.vendor_id, {
+          orderNumber: order.order_number,
+          createdAt: order.created_at,
+        })
+      : null;
 
   return {
     order,
     booth,
+    customerNumber,
     vendorName: booth ? (vendorNames.get(booth.vendor_id) ?? null) : null,
     events: events.data ?? [],
     notification: notification.data,
