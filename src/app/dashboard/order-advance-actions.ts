@@ -84,11 +84,10 @@ export async function advanceOrder(
 }
 
 /**
- * Undo a just-made advanceOrder call within its short undo window (see
- * order-card.tsx). `revertFrom` must be the legal ADVANCE target of
+ * Step an order back one stage ("Move back" in the card menu). `revertFrom` must be the legal ADVANCE target of
  * `revertTo` — the client can't use this to jump an order to an arbitrary
  * status, only to walk back the single transition it just made.
- * Payment confirmation is independent and is never undone by this action.
+ * Payment confirmation is independent and is never reverted by this action.
  */
 export async function revertOrderAdvance(
   orderId: string,
@@ -119,7 +118,7 @@ export async function revertOrderAdvance(
   }
 
   // Guard on the status we read: if something else moved the order during
-  // the undo window (e.g. another device advanced it further), this becomes
+  // the tap (e.g. another device advanced it further), this becomes
   // a no-op refresh prompt instead of clobbering that concurrent change.
   const { data: rows, error } = await supabase
     .from("orders")

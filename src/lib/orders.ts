@@ -266,20 +266,6 @@ export type AgeSortOrder = "earliest" | "latest";
  * next — is a separate concern; see `ordersAheadOf`, which stays
  * status-aware for the customer-facing wait estimate.) Pure + non-mutating.
  */
-/**
- * Orders that a later order has already overtaken: still being worked on, while
- * something ordered after them is already ready or collected.
- *
- * A barista calls "number 10 is done" across a noisy counter and the person on
- * the board does not hear it, so 10 never gets marked while 15 does. Nothing on
- * the board said so: a card that has sat there unmarked looks much like one just
- * started, and the customer for 10 is left waiting on a screen that never
- * changes. Scoped per booth, since two booths number and serve independently,
- * and compared on created_at, which is the order the counter works in.
- *
- * Returns ids rather than a mutated list so the caller can flag a card without
- * disturbing sortActiveOrders' own ordering, including a manual priority bump.
- */
 // A manual bump jumps the queue on purpose, so finishing it first says nothing
 // about the orders it skipped past.
 function countsAsOvertaker(o: BoardOrder): boolean {
@@ -309,6 +295,20 @@ function canBeOvertaken(
   return !(o.status === "pending" && waitsForArrival.has(o.booth_id));
 }
 
+/**
+ * Orders that a later order has already overtaken: still being worked on, while
+ * something ordered after them is already ready or collected.
+ *
+ * A barista calls "number 10 is done" across a noisy counter and the person on
+ * the board does not hear it, so 10 never gets marked while 15 does. Nothing on
+ * the board said so: a card that has sat there unmarked looks much like one just
+ * started, and the customer for 10 is left waiting on a screen that never
+ * changes. Scoped per booth, since two booths number and serve independently,
+ * and compared on created_at, which is the order the counter works in.
+ *
+ * Returns ids rather than a mutated list so the caller can flag a card without
+ * disturbing sortActiveOrders' own ordering, including a manual priority bump.
+ */
 export function overtakenOrderIds(
   orders: BoardOrder[],
   waitsForArrival: ReadonlySet<string> = new Set(),

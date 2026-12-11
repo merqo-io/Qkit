@@ -15,7 +15,7 @@ primary button; there is no undo window, a tap moves the card at once.
 - On a booth that waits for the customer's "I'm here" tap, a pending card has
   no button and shows "Not here yet". Start appears once they check in. There
   is no "Start anyway".
-- The "..." menu holds Move back, Reprint label (always), Bump to front, Not
+- The "..." menu holds Move back, Reprint label (only while the label failed or never went out), Bump to front, Not
   collected (a Ready order, or a Completed one that was auto-completed, when
   no payment is expected), a divider, then the red Cancel order. Paid orders
   have no Cancel order. Cancel asks "Cancel order?" with "Go back" and a red

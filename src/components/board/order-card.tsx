@@ -72,6 +72,16 @@ function noShowAllowed(
   );
 }
 
+// printkit sends a label once per order, so a reprint only works when the first
+// try failed or never happened.
+function canReprint(printStatus: string | null | undefined) {
+  return (
+    printStatus === null ||
+    printStatus === undefined ||
+    printStatus === "failed"
+  );
+}
+
 function cardMenu({
   order,
   status,
@@ -92,7 +102,7 @@ function cardMenu({
   const closed = isTerminal(status);
   return {
     onMoveBack: MOVE_BACK[status] ? actions.moveBack : undefined,
-    onReprint: actions.reprint,
+    onReprint: canReprint(order.print_status) ? actions.reprint : undefined,
     onBump: !closed && !bumped ? actions.bump : undefined,
     onNoShow: noShowAllowed(order, status, payStatus) ? openNoShow : undefined,
     onCancel: cancelAllowed(order, closed, payStatus) ? openCancel : undefined,

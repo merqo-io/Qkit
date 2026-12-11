@@ -855,9 +855,14 @@ describe("OrderCard one-tap flow", () => {
 describe("OrderCard menu and cancel dialog", () => {
   it("lists Move back, Reprint label, Bump, a divider and Cancel order", async () => {
     const user = userEvent.setup();
-    render(<OrderCard order={makeOrder({ status: "ready" })} />, {
-      wrapper: TooltipProvider,
-    });
+    render(
+      <OrderCard
+        order={makeOrder({ status: "ready", print_status: "failed" })}
+      />,
+      {
+        wrapper: TooltipProvider,
+      },
+    );
     await openMore(user);
     expect(menuItem(/move back/i)).toBeInTheDocument();
     expect(menuItem(/reprint label/i)).toBeInTheDocument();
@@ -910,7 +915,9 @@ describe("OrderCard menu and cancel dialog", () => {
 
   it("reprints the label from the menu", async () => {
     const user = userEvent.setup();
-    render(<OrderCard order={makeOrder()} />, { wrapper: TooltipProvider });
+    render(<OrderCard order={makeOrder({ print_status: "failed" })} />, {
+      wrapper: TooltipProvider,
+    });
     await openMore(user);
     await user.click(menuItem(/reprint label/i)!);
     await waitFor(() => expect(reprintLabel).toHaveBeenCalledWith("o1"));
@@ -990,4 +997,18 @@ describe("OrderCard attention bands", () => {
     });
     expect(container.querySelector("[data-card-theme='clean']")).not.toBeNull();
   });
+});
+
+describe("OrderCard reprint menu item", () => {
+  it.each(["queued", "sent", "printed", "not_required"] as const)(
+    "hides Reprint label once the label is %s",
+    async (print_status) => {
+      const user = userEvent.setup();
+      render(<OrderCard order={makeOrder({ print_status })} />, {
+        wrapper: TooltipProvider,
+      });
+      await openMore(user);
+      expect(menuItem(/reprint label/i)).toBeNull();
+    },
+  );
 });
