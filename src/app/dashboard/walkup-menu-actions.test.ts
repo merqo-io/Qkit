@@ -75,10 +75,33 @@ describe("getWalkupMenu", () => {
           price_cents: 350,
         },
       ],
+      categories: [],
       remaining: { m1: 4 },
       expectsPayment: false,
       paymentKind: null,
     });
+  });
+
+  it("returns the booth's menu categories in order", async () => {
+    fromMock.mockReturnValue(
+      chain({
+        data: {
+          id: BOOTH_ID,
+          menu_items: [],
+          menu_categories: [
+            { id: "c1", label: "Drinks" },
+            { id: "c2", label: "Mains" },
+          ],
+          payment: null,
+        },
+        error: null,
+      }),
+    );
+    const res = await getWalkupMenu(BOOTH_ID);
+    expect(res?.categories).toEqual([
+      { id: "c1", label: "Drinks" },
+      { id: "c2", label: "Mains" },
+    ]);
   });
 
   it("reports expectsPayment=true for a configured payment kind", async () => {

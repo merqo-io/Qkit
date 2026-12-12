@@ -13,7 +13,12 @@ const { getWalkupMenu, placeWalkupOrder, checkWalkupDiscountCode } = vi.hoisted(
   }),
 );
 
+const { setItemAvailability } = vi.hoisted(() => ({
+  setItemAvailability: vi.fn(),
+}));
+
 vi.mock("./walkup-menu-actions", () => ({ getWalkupMenu }));
+vi.mock("./item-availability-actions", () => ({ setItemAvailability }));
 vi.mock("./walkup-actions", () => ({
   placeWalkupOrder,
   checkWalkupDiscountCode,
@@ -86,7 +91,7 @@ async function placeUnpaidOrder(onOpenChange = vi.fn()) {
       initialBoothId="b1"
     />,
   );
-  await user.click(await screen.findByRole("button", { name: "Add" }));
+  await user.click(await screen.findByRole("button", { name: "Kopi" }));
   await user.click(screen.getByRole("button", { name: /add order · 1 item/i }));
   await screen.findByRole("button", { name: "Done" });
   return { user, onOpenChange };
@@ -99,7 +104,7 @@ describe("WalkupOrderDialog", () => {
     render(
       <WalkupOrderDialog open={true} onOpenChange={vi.fn()} booths={BOOTHS} />,
     );
-    await user.click(await screen.findByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Kopi" }));
     await user.click(
       screen.getByRole("button", { name: /add order · 1 item/i }),
     );
@@ -170,7 +175,7 @@ describe("WalkupOrderDialog", () => {
       />,
     );
 
-    await user.click(await screen.findByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Kopi" }));
     await user.click(
       screen.getByRole("button", { name: /add order · 1 item/i }),
     );
@@ -197,7 +202,7 @@ describe("WalkupOrderDialog", () => {
         initialBoothId="b1"
       />,
     );
-    await user.click(await screen.findByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Kopi" }));
     expect(
       screen.queryByRole("switch", { name: "Payment collected" }),
     ).not.toBeInTheDocument();
@@ -221,7 +226,7 @@ describe("WalkupOrderDialog", () => {
         initialBoothId="b1"
       />,
     );
-    await user.click(await screen.findByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Kopi" }));
     expect(screen.queryByText(/payment comes next/i)).not.toBeInTheDocument();
 
     await user.click(
@@ -247,7 +252,7 @@ describe("WalkupOrderDialog", () => {
         onPlaced={onPlaced}
       />,
     );
-    await user.click(await screen.findByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Kopi" }));
     await user.click(
       screen.getByRole("button", { name: /add order · 1 item/i }),
     );
@@ -309,7 +314,7 @@ describe("WalkupOrderDialog", () => {
         initialBoothId="b1"
       />,
     );
-    await user.click(await screen.findByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Kopi" }));
     await user.click(
       screen.getByRole("button", { name: /add order · 1 item/i }),
     );
@@ -339,7 +344,7 @@ describe("WalkupOrderDialog", () => {
         displayNumber={displayNumber}
       />,
     );
-    await user.click(await screen.findByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Kopi" }));
     await user.click(
       screen.getByRole("button", { name: /add order · 1 item/i }),
     );
@@ -369,7 +374,7 @@ describe("WalkupOrderDialog", () => {
           initialBoothId="b1"
         />,
       );
-      await user.click(await screen.findByRole("button", { name: "Add" }));
+      await user.click(await screen.findByRole("button", { name: "Kopi" }));
       await user.click(
         screen.getByRole("button", { name: /add order · 1 item/i }),
       );
@@ -410,7 +415,7 @@ describe("WalkupOrderDialog", () => {
         />,
       );
       expect(await screen.findByText("2 left")).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Add" }));
+      await user.click(screen.getByRole("button", { name: "Kopi" }));
       await user.click(
         screen.getByRole("button", { name: /add order · 1 item/i }),
       );
@@ -431,7 +436,7 @@ describe("WalkupOrderDialog", () => {
           initialBoothId="b1"
         />,
       );
-      await user.click(await screen.findByRole("button", { name: "Add" }));
+      await user.click(await screen.findByRole("button", { name: "Kopi" }));
       await user.click(
         screen.getByRole("button", { name: /add order · 1 item/i }),
       );
@@ -480,7 +485,7 @@ describe("WalkupOrderDialog", () => {
           initialBoothId="b1"
         />,
       );
-      await user.click(await screen.findByRole("button", { name: "Add" }));
+      await user.click(await screen.findByRole("button", { name: "Kopi" }));
       return user;
     }
 
@@ -599,11 +604,93 @@ describe("WalkupOrderDialog booth name and memory", () => {
         ]}
       />,
     );
-    await user.click(await screen.findByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Kopi" }));
     expect(screen.getByText("Teh Stand", { selector: "p span" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: /^Add order/ }));
     await waitFor(() =>
       expect(window.localStorage.getItem("qkit:last-board-booth")).toBe("b2"),
     );
+  });
+});
+
+describe("WalkupOrderDialog sections, stepper and stock", () => {
+  const SECTIONED_MENU = {
+    menuItems: [
+      {
+        id: "m1",
+        name: "Kopi",
+        available: true,
+        price_cents: 350,
+        category: "d",
+      },
+      {
+        id: "m2",
+        name: "Rice",
+        available: true,
+        price_cents: 500,
+        category: "f",
+      },
+    ],
+    categories: [
+      { id: "d", label: "Drinks" },
+      { id: "f", label: "Mains" },
+    ],
+    remaining: {},
+    expectsPayment: false,
+    paymentKind: null,
+  };
+
+  function open() {
+    render(
+      <WalkupOrderDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        booths={BOOTHS}
+        initialBoothId="b1"
+      />,
+    );
+  }
+
+  it("shows section chips from the booth's categories", async () => {
+    getWalkupMenu.mockResolvedValue(SECTIONED_MENU);
+    open();
+    expect(
+      await screen.findByRole("button", { name: "Mains" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Drinks" })).toBeInTheDocument();
+  });
+
+  it("shows the empty order prompt, then a stepper line with its price and total", async () => {
+    const user = userEvent.setup();
+    open();
+    expect(
+      await screen.findByText("Tap items to add them"),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Kopi" }));
+    await user.click(screen.getByRole("button", { name: "Kopi" }));
+    expect(screen.queryByText("Tap items to add them")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Decrease Kopi" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("S$7.00").length).toBeGreaterThanOrEqual(2);
+    await user.click(screen.getByRole("button", { name: "Decrease Kopi" }));
+    expect(screen.getByTestId("qty-m1")).toHaveTextContent("1");
+  });
+
+  it("flips an item sold out in Manage stock mode without adding it", async () => {
+    const user = userEvent.setup();
+    setItemAvailability.mockResolvedValue({ success: true });
+    open();
+    await user.click(
+      await screen.findByRole("button", { name: "Manage stock" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Kopi: mark sold out" }),
+    );
+    expect(setItemAvailability).toHaveBeenCalledWith("b1", "m1", false);
+    expect(
+      await screen.findByRole("button", { name: "Kopi: back in stock" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Tap items to add them")).toBeInTheDocument();
   });
 });
