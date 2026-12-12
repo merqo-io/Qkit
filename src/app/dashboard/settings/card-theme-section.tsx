@@ -84,6 +84,12 @@ export function CardThemeSection({
           );
         })}
       </div>
+      {!entitled && theme !== "clean" && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          {CARD_THEME_LABELS[theme]} is saved but paused. Your board shows Clean
+          until you upgrade again.
+        </p>
+      )}
       {!entitled && (
         <p className="mt-3 text-sm text-muted-foreground">
           Ticket and Receipt come with the Qkit plan or a running Event Pass.{" "}

@@ -58,4 +58,14 @@ describe("CardThemeSection", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("No plan"));
     expect(screen.getByRole("radio", { name: /clean/i })).toBeChecked();
   });
+
+  it("explains that a saved premium style is paused after a lapse", () => {
+    render(<CardThemeSection initial="ticket" entitled={false} />);
+    expect(screen.getByText(/Ticket is saved but paused/i)).toBeInTheDocument();
+  });
+
+  it("shows no paused hint for Clean", () => {
+    render(<CardThemeSection initial="clean" entitled={false} />);
+    expect(screen.queryByText(/saved but paused/i)).toBeNull();
+  });
 });
