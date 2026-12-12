@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Vendor board: each order card is one clear tap. One primary button names the next step (Start, Mark ready, Complete, Check payment), the undo window and Start anyway are gone, and the "..." menu holds Move back, Reprint label, Bump to front, Not collected and a red Cancel order. Cards show a full-width attention band, a stage pill, and a timer that starts when the customer checks in (migration 0147 adds `orders.arrived_at`). Deploy order: apply 0147_order_arrived_at before merging or deploying, or the board and the customer's I'm here check-in break. Clean card theme only for now.
+
 ### Fixed
 
 - Admin pages: support-message and vendor-feedback times now show Singapore time with an SGT label instead of unlabelled UTC.

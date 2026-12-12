@@ -513,7 +513,7 @@ describe("RealtimeOrderBoard passed-over orders", () => {
       />,
       { wrapper: TooltipProvider },
     );
-    expect(screen.getAllByText("A later order is already out")).toHaveLength(1);
+    expect(screen.getAllByText("A later order is done")).toHaveLength(1);
   });
 
   it("flags nothing while the queue is served in order", () => {
@@ -538,9 +538,7 @@ describe("RealtimeOrderBoard passed-over orders", () => {
       />,
       { wrapper: TooltipProvider },
     );
-    expect(
-      screen.queryByText("A later order is already out"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("A later order is done")).not.toBeInTheDocument();
   });
 });
 
@@ -1774,9 +1772,9 @@ describe("RealtimeOrderBoard Ready column off (default)", () => {
       .getByRole("heading", { name: "Preparing (2)" })
       .closest("section") as HTMLElement;
     const picked = within(column).getByRole("button", {
-      name: "Mark Picked Up",
+      name: "Complete",
     });
-    const making = within(column).getByRole("button", { name: "Mark Ready" });
+    const making = within(column).getByRole("button", { name: "Mark ready" });
     expect(
       making.compareDocumentPosition(picked) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -1905,7 +1903,7 @@ describe("RealtimeOrderBoard start all incoming", () => {
 });
 
 describe("RealtimeOrderBoard arrival-hold label", () => {
-  it("says the customer is not here yet, and keeps Start now as an override", () => {
+  it("says the customer is not here yet and offers no Start until they check in", () => {
     render(
       <RealtimeOrderBoard
         booths={[
@@ -1926,10 +1924,7 @@ describe("RealtimeOrderBoard arrival-hold label", () => {
       { wrapper: TooltipProvider },
     );
     expect(screen.getAllByText("Not here yet")).toHaveLength(1);
-    expect(screen.getAllByText("Waiting for you")).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: /start now/i })).toHaveLength(
-      2,
-    );
+    expect(screen.getAllByRole("button", { name: "Start" })).toHaveLength(1);
   });
 });
 

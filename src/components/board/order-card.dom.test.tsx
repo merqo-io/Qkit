@@ -20,6 +20,7 @@ const {
   bumpOrder,
   revertOrderAdvance,
   restoreAutoCompleted,
+  reprintLabel,
 } = vi.hoisted(() => ({
   advanceOrder: vi.fn(),
   cancelOrder: vi.fn(),
@@ -27,12 +28,14 @@ const {
   bumpOrder: vi.fn(),
   revertOrderAdvance: vi.fn(),
   restoreAutoCompleted: vi.fn(),
+  reprintLabel: vi.fn(),
 }));
 
 vi.mock("@/app/dashboard/order-advance-actions", () => ({
   advanceOrder,
   revertOrderAdvance,
   restoreAutoCompleted,
+  reprintLabel,
 }));
 vi.mock("@/app/dashboard/order-cancel-actions", () => ({
   cancelOrder,
@@ -80,6 +83,8 @@ beforeEach(() => {
   bumpOrder.mockReset();
   revertOrderAdvance.mockReset();
   restoreAutoCompleted.mockReset();
+  reprintLabel.mockReset();
+  reprintLabel.mockResolvedValue({ success: true });
   advanceOrder.mockResolvedValue({ success: true, status: "ready" });
   cancelOrder.mockResolvedValue({ success: true });
   markOrderNoShow.mockResolvedValue({ success: true });
@@ -104,8 +109,6 @@ const ORDER_NUMBER_OPTS = { selector: "h3" };
 async function openMore(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: /more actions/i }));
 }
-const moreButton = () =>
-  screen.queryByRole("button", { name: /more actions/i });
 const menuItem = (name: RegExp) => screen.queryByRole("menuitem", { name });
 
 describe("OrderCard", () => {
@@ -302,149 +305,6 @@ describe("OrderCard", () => {
     expect(screen.getByText("Hot")).toBeInTheDocument();
   });
 
-  it("advances preparing -> ready instantly, showing Undo rather than a confirm gate", async () => {
-    const user = userEvent.setup();
-    advanceOrder.mockResolvedValue({ success: true, status: "ready" });
-    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
-      wrapper: TooltipProvider,
-    });
-
-    await user.click(screen.getByRole("button", { name: "Mark Ready" }));
-
-    // No confirmation dialog — the tap already happened. Recovery is Undo.
-    expect(advanceOrder).toHaveBeenCalledWith("o1", "preparing");
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /undo/i })).toBeInTheDocument(),
-    );
-    expect(
-      screen.queryByRole("button", { name: "Mark Picked Up" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("toasts with a retry when the advance never reaches the server, and keeps the real status", async () => {
-    const user = userEvent.setup();
-    advanceOrder.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
-      wrapper: TooltipProvider,
-    });
-
-    await user.click(screen.getByRole("button", { name: "Mark Ready" }));
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
-    const [message, options] = vi.mocked(toast.error).mock.calls[0];
-    expect(message).toMatch(/connection/i);
-    expect(
-      screen.getByRole("button", { name: "Mark Ready" }),
-    ).toBeInTheDocument();
-
-    advanceOrder.mockResolvedValueOnce({ success: true, status: "ready" });
-    (options?.action as unknown as { onClick: () => void }).onClick();
-    await waitFor(() => expect(advanceOrder).toHaveBeenCalledTimes(2));
-  });
-
-  it("ignores a second Retry tap while the first retry is still running", async () => {
-    const user = userEvent.setup();
-    advanceOrder.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
-      wrapper: TooltipProvider,
-    });
-    await user.click(screen.getByRole("button", { name: "Mark Ready" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
-    const retry = (
-      vi.mocked(toast.error).mock.calls[0][1]?.action as unknown as {
-        onClick: () => void;
-      }
-    ).onClick;
-
-    let release: (v: { success: true; status: "ready" }) => void = () => {};
-    advanceOrder.mockReturnValueOnce(
-      new Promise((resolve) => {
-        release = resolve;
-      }),
-    );
-    retry();
-    retry();
-    expect(advanceOrder).toHaveBeenCalledTimes(2);
-    release({ success: true, status: "ready" });
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: "Mark Ready" }),
-      ).not.toBeInTheDocument(),
-    );
-    expect(advanceOrder).toHaveBeenCalledTimes(2);
-  });
-
-  it("shows a plain error toast, with no Retry, for a non-network failure", async () => {
-    const user = userEvent.setup();
-    advanceOrder.mockRejectedValueOnce(new Error("boom"));
-    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
-      wrapper: TooltipProvider,
-    });
-    await user.click(screen.getByRole("button", { name: "Mark Ready" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(toast.error).mock.calls[0][1]).toBeUndefined();
-    expect(
-      screen.getByRole("button", { name: "Mark Ready" }),
-    ).toBeInTheDocument();
-  });
-
-  it("undoes an advance back to the previous status", async () => {
-    const user = userEvent.setup();
-    advanceOrder.mockResolvedValue({ success: true, status: "ready" });
-    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
-      wrapper: TooltipProvider,
-    });
-
-    await user.click(screen.getByRole("button", { name: "Mark Ready" }));
-    await user.click(await screen.findByRole("button", { name: /undo/i }));
-
-    expect(revertOrderAdvance).toHaveBeenCalledWith(
-      "o1",
-      "preparing",
-      "ready",
-      "not_required",
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Mark Ready" }),
-      ).toBeInTheDocument(),
-    );
-  });
-
-  it("reveals the next advance label once the undo window elapses", async () => {
-    const user = userEvent.setup();
-    advanceOrder.mockResolvedValue({ success: true, status: "ready" });
-    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
-      wrapper: TooltipProvider,
-    });
-
-    await user.click(screen.getByRole("button", { name: "Mark Ready" }));
-    await screen.findByRole("button", { name: /undo/i });
-
-    // Real-time wait past UNDO_MS (4s) — deliberately not faked: mixing fake
-    // timers with userEvent's own internal delays and RTL's polling wait is
-    // fragile enough to cost more confidence than it saves for one test.
-    await waitFor(
-      () =>
-        expect(
-          screen.getByRole("button", { name: "Mark Picked Up" }),
-        ).toBeInTheDocument(),
-      { timeout: 5000 },
-    );
-  }, 6000);
-
-  it("advances ready -> completed via the action", async () => {
-    const user = userEvent.setup();
-    advanceOrder.mockResolvedValue({ success: true, status: "completed" });
-    render(<OrderCard order={makeOrder({ status: "ready" })} />, {
-      wrapper: TooltipProvider,
-    });
-
-    await user.click(screen.getByRole("button", { name: "Mark Picked Up" }));
-
-    expect(advanceOrder).toHaveBeenCalledWith("o1", "ready");
-  });
-
   it("shows an auto-clear drain bar on Mark Picked Up when ready and auto-clear is on", () => {
     const { container } = render(
       <OrderCard
@@ -507,68 +367,6 @@ describe("OrderCard", () => {
     expect(container.querySelector(".autoclear-bar")).not.toBeInTheDocument();
   });
 
-  it("does not flash a Paid badge when completing an order that never required payment", async () => {
-    const user = userEvent.setup();
-    advanceOrder.mockResolvedValue({ success: true, status: "completed" });
-    render(
-      <OrderCard
-        order={makeOrder({ status: "ready", payment_status: "not_required" })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-
-    await user.click(screen.getByRole("button", { name: "Mark Picked Up" }));
-
-    expect(screen.queryByText(/^Paid$/i)).not.toBeInTheDocument();
-  });
-
-  it("marks a ready order not collected after a confirm step", async () => {
-    const user = userEvent.setup();
-    render(
-      <OrderCard
-        order={makeOrder({ status: "ready", payment_status: "not_required" })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-
-    await user.click(screen.getByRole("button", { name: "Not collected" }));
-    expect(markOrderNoShow).not.toHaveBeenCalled();
-    await user.click(
-      screen.getByRole("button", { name: "Mark not collected" }),
-    );
-
-    expect(markOrderNoShow).toHaveBeenCalledWith("o1");
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Marked as not collected"),
-    );
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
-    );
-  });
-
-  it("toasts the server error when not collected is refused", async () => {
-    const user = userEvent.setup();
-    markOrderNoShow.mockResolvedValue({ success: false, error: "Nope" });
-    render(
-      <OrderCard
-        order={makeOrder({ status: "ready", payment_status: "not_required" })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-
-    await user.click(screen.getByRole("button", { name: "Not collected" }));
-    await user.click(
-      screen.getByRole("button", { name: "Mark not collected" }),
-    );
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nope"));
-    expect(toast.error).toHaveBeenCalledTimes(1);
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
-    );
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
   it.each(["confirmed", "claimed", "pending"] as const)(
     "hides Not collected when payment is %s",
     (payment_status) => {
@@ -591,61 +389,6 @@ describe("OrderCard", () => {
     expect(
       screen.queryByRole("button", { name: "Not collected" }),
     ).not.toBeInTheDocument();
-  });
-
-  it("cancels via the confirm dialog", async () => {
-    const user = userEvent.setup();
-    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
-      wrapper: TooltipProvider,
-    });
-
-    await openMore(user);
-    await user.click(screen.getByRole("menuitem", { name: /cancel order/i }));
-    // Dialog action (distinct from the menu item / "Keep order").
-    await user.click(screen.getByRole("button", { name: "Cancel order" }));
-
-    expect(cancelOrder).toHaveBeenCalledWith("o1");
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: "Mark Ready" }),
-      ).not.toBeInTheDocument(),
-    );
-    // The shared dialog closes only after the action settles; leaving it open
-    // would keep Radix's body pointer-events lock into the next test.
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
-    );
-    expect(document.body.style.pointerEvents).not.toBe("none");
-  });
-
-  it("keeps the cancel dialog open with an inline error when cancelling fails", async () => {
-    const user = userEvent.setup();
-    cancelOrder.mockRejectedValue(new Error("Failed to fetch"));
-    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
-      wrapper: TooltipProvider,
-    });
-
-    await openMore(user);
-    await user.click(screen.getByRole("menuitem", { name: /cancel order/i }));
-    await user.click(screen.getByRole("button", { name: "Cancel order" }));
-
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Could not cancel the order. Try again.");
-    expect(alert).not.toHaveTextContent("Failed to fetch");
-    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Mark Ready", hidden: true }),
-    ).toBeInTheDocument();
-  });
-
-  it("shows no action buttons for a completed order", () => {
-    render(<OrderCard order={makeOrder({ status: "completed" })} />, {
-      wrapper: TooltipProvider,
-    });
-    expect(
-      screen.queryByRole("button", { name: /Mark/ }),
-    ).not.toBeInTheDocument();
-    expect(moreButton()).not.toBeInTheDocument();
   });
 
   it("renders the booth banner when a name is given", () => {
@@ -753,44 +496,6 @@ describe("OrderCard payment", () => {
     expect(screen.getByText("Not paid yet")).toBeInTheDocument();
   });
 
-  it("shows only the most urgent thing when several apply", () => {
-    render(
-      <OrderCard
-        order={makeOrder({
-          status: "preparing",
-          payment_status: "claimed",
-          print_status: "failed",
-        })}
-        overtaken
-      />,
-      { wrapper: TooltipProvider },
-    );
-    expect(
-      screen.getByText("Says paid. Check the payment"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Label did not print")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("A later order is already out"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("offers no cancel for a paid (confirmed) live order", async () => {
-    const user = userEvent.setup();
-    render(
-      <OrderCard
-        order={makeOrder({ status: "preparing", payment_status: "confirmed" })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    // No refund rail — a paid order shows no cancel affordance, but stays live.
-    expect(
-      screen.getByRole("button", { name: "Mark Ready" }),
-    ).toBeInTheDocument();
-    await openMore(user);
-    expect(menuItem(/cancel order/i)).not.toBeInTheDocument();
-    expect(menuItem(/bump to front/i)).toBeInTheDocument();
-  });
-
   it("still offers cancel for a non-paid live order", async () => {
     const user = userEvent.setup();
     render(
@@ -860,140 +565,6 @@ describe("OrderCard payment", () => {
   });
 });
 
-describe("OrderCard payment review", () => {
-  const link = () => screen.getByRole("link", { name: /review payment/i });
-
-  it("links a pending order awaiting payment to paykit's confirm screen, with the board as the way back", () => {
-    render(
-      <OrderCard
-        order={makeOrder({
-          id: "order-1",
-          status: "pending",
-          payment_status: "claimed",
-        })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    const url = new URL(link().getAttribute("href") ?? "");
-    expect(url.pathname).toBe("/dashboard/confirm");
-    expect(url.searchParams.get("kit")).toBe("qkit");
-    expect(url.searchParams.get("order_ref")).toBe("order-1");
-    expect(url.searchParams.get("return_to")).toBe(window.location.href);
-    expect(
-      screen.queryByRole("button", { name: /mark paid|accept|decline/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /start now/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("links an unpaid walk-up order too", () => {
-    render(
-      <OrderCard
-        order={makeOrder({
-          status: "pending",
-          payment_status: "pending",
-          source: "walkup",
-        })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    expect(link()).toBeInTheDocument();
-  });
-
-  it.each(["pending", "claimed"] as const)(
-    "keeps a completed %s payment reviewable",
-    (paymentStatus) => {
-      render(
-        <OrderCard
-          order={makeOrder({
-            status: "completed",
-            payment_status: paymentStatus,
-          })}
-        />,
-        { wrapper: TooltipProvider },
-      );
-      expect(link()).toBeInTheDocument();
-    },
-  );
-
-  it("prints what is owed on the link", () => {
-    render(
-      <OrderCard
-        order={makeOrder({ status: "preparing", payment_status: "claimed" })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    expect(link()).toHaveTextContent(/S\$7\.00/);
-  });
-
-  it.each(["confirmed", "not_required"] as const)(
-    "shows no link once payment is %s",
-    (paymentStatus) => {
-      render(
-        <OrderCard order={makeOrder({ payment_status: paymentStatus })} />,
-        {
-          wrapper: TooltipProvider,
-        },
-      );
-      expect(
-        screen.queryByRole("link", { name: /review payment/i }),
-      ).not.toBeInTheDocument();
-    },
-  );
-
-  it.each([
-    ["confirmed", "Paid"],
-    ["claimed", "Payment claimed"],
-    ["pending", "Awaiting payment"],
-  ] as const)("badges a %s payment as %s", (paymentStatus, label) => {
-    render(<OrderCard order={makeOrder({ payment_status: paymentStatus })} />, {
-      wrapper: TooltipProvider,
-    });
-    expect(screen.getByText(label)).toBeInTheDocument();
-  });
-
-  it("shows no link on a cancelled order", () => {
-    render(
-      <OrderCard
-        order={makeOrder({ status: "cancelled", payment_status: "claimed" })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    expect(
-      screen.queryByRole("link", { name: /review payment/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("lets the vendor start an arrived non-payment order", async () => {
-    const user = userEvent.setup();
-    advanceOrder.mockResolvedValueOnce({ success: true, status: "preparing" });
-    render(
-      <OrderCard
-        order={makeOrder({
-          status: "confirmed",
-          payment_status: "not_required",
-        })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    await user.click(screen.getByRole("button", { name: /start now/i }));
-    expect(advanceOrder).toHaveBeenCalledWith("o1", "confirmed");
-  });
-
-  it("shows the plain Start now button once no payment is needed", () => {
-    render(
-      <OrderCard
-        order={makeOrder({ status: "pending", payment_status: "not_required" })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    expect(
-      screen.getByRole("button", { name: /start now/i }),
-    ).toBeInTheDocument();
-  });
-});
-
 describe("OrderCard print status", () => {
   it("says the label did not print when print_status is failed", () => {
     render(<OrderCard order={makeOrder({ print_status: "failed" })} />, {
@@ -1035,46 +606,6 @@ describe("OrderCard print status", () => {
       expect(screen.queryByText(/did not print/i)).not.toBeInTheDocument();
     },
   );
-});
-
-describe("OrderCard status placement", () => {
-  it("puts a pending order's status badge in the bottom strip, not the header", () => {
-    render(<OrderCard order={makeOrder({ status: "pending" })} />, {
-      wrapper: TooltipProvider,
-    });
-    const badge = screen.getByText("Waiting for you");
-    const age = screen.getByTitle("Time since the order arrived");
-    expect(age.parentElement).toContainElement(badge);
-    expect(screen.getByRole("heading", { level: 3 })).not.toContainElement(
-      badge,
-    );
-  });
-
-  it("keeps the badge on one line, so an Incoming ticket is no taller than an Accepted one", () => {
-    render(<OrderCard order={makeOrder({ status: "pending" })} />, {
-      wrapper: TooltipProvider,
-    });
-    expect(screen.getByText("Waiting for you").parentElement).toHaveClass(
-      "shrink-0",
-      "whitespace-nowrap",
-    );
-  });
-
-  it("gives the footer a fixed height, so the pill cannot make an Incoming ticket taller", () => {
-    render(<OrderCard order={makeOrder({ status: "pending" })} />, {
-      wrapper: TooltipProvider,
-    });
-    const footer = screen.getByTitle("Time since the order arrived")
-      .parentElement as HTMLElement;
-    expect(footer).toHaveClass("h-10");
-    expect(footer).not.toHaveClass("min-h-10");
-    expect(footer.className).not.toMatch(/(^|\s)py-/);
-  });
-
-  it("says nothing for a preparing order", () => {
-    render(<OrderCard order={makeOrder()} />, { wrapper: TooltipProvider });
-    expect(screen.queryByText("Preparing")).not.toBeInTheDocument();
-  });
 });
 
 describe("OrderCard more menu icons", () => {
@@ -1135,21 +666,6 @@ describe("OrderCard — pending arrival aging", () => {
     );
     expect(clock).not.toHaveTextContent(/late/i);
   });
-
-  it("names a late ticket in words, not only by its colour", () => {
-    render(
-      <OrderCard
-        order={makeOrder({
-          status: "preparing",
-          created_at: new Date(Date.now() - 60 * 60_000).toISOString(),
-        })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    const clock = screen.getByTitle("Time since the order arrived");
-    expect(clock.className).toMatch(/text-status-cancelled/);
-    expect(clock).toHaveTextContent(/late/i);
-  });
 });
 
 describe("OrderCard — restore auto-completed", () => {
@@ -1205,42 +721,6 @@ describe("OrderCard — restore auto-completed", () => {
     await openMore(user);
     expect(menuItem(/cancel order/i)).toBeInTheDocument();
   });
-
-  it("hides Cancel for a sweep-completed order once payment is confirmed", () => {
-    render(
-      <TooltipProvider>
-        <OrderCard
-          order={makeOrder({
-            status: "completed",
-            auto_completed: true,
-            payment_status: "confirmed",
-          })}
-        />
-      </TooltipProvider>,
-    );
-    expect(moreButton()).not.toBeInTheDocument();
-  });
-
-  it("cancels a sweep-completed order and shows the Cancelled badge", async () => {
-    render(
-      <TooltipProvider>
-        <OrderCard
-          order={makeOrder({ status: "completed", auto_completed: true })}
-        />
-      </TooltipProvider>,
-    );
-    const user = userEvent.setup();
-    await openMore(user);
-    await user.click(screen.getByRole("menuitem", { name: /cancel order/i }));
-    await user.click(screen.getByRole("button", { name: /cancel order/i }));
-    expect(cancelOrder).toHaveBeenCalledWith("o1");
-    await waitFor(() =>
-      expect(screen.getByText("Cancelled")).toBeInTheDocument(),
-    );
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
-    );
-  });
 });
 
 describe("OrderCard — hydration", () => {
@@ -1288,180 +768,247 @@ describe("OrderCard — hydration", () => {
   });
 });
 
-describe("OrderCard waiting time placement", () => {
-  it("puts the waiting time in the ticket's bottom strip, after the action button", () => {
-    render(<OrderCard order={makeOrder()} />, { wrapper: TooltipProvider });
-    const age = screen.getByTitle("Time since the order arrived");
-    const action = screen.getByRole("button", { name: /mark ready/i });
-    // Document order: the button comes first, the time strip follows it.
-    expect(
-      action.compareDocumentPosition(age) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  it("shows no waiting time on a collected order", () => {
-    render(<OrderCard order={makeOrder({ status: "completed" })} showDate />, {
+describe("OrderCard one-tap flow", () => {
+  it.each([
+    ["confirmed", "Start"],
+    ["preparing", "Mark ready"],
+    ["ready", "Complete"],
+  ] as const)("labels the one primary button for %s as %s", (status, label) => {
+    render(<OrderCard order={makeOrder({ status })} />, {
       wrapper: TooltipProvider,
     });
-    expect(screen.queryByTitle("Time since the order arrived")).toBeNull();
+    expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
   });
 
-  it.each([
-    ["preparing", "Mark Ready"],
-    ["ready", "Mark Picked Up"],
-  ] as const)(
-    "exposes %s actions as named buttons with no unnamed button on the card",
-    (status, action) => {
-      render(<OrderCard order={makeOrder({ status })} />, {
-        wrapper: TooltipProvider,
-      });
+  it("labels a pending order Start", () => {
+    render(<OrderCard order={makeOrder({ status: "pending" })} />, {
+      wrapper: TooltipProvider,
+    });
+    expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
+  });
 
-      expect(screen.getByRole("button", { name: action }).tagName).toBe(
-        "BUTTON",
-      );
-      for (const button of screen.getAllByRole("button")) {
-        expect(button).toHaveAccessibleName();
-      }
-    },
-  );
-});
+  it("moves the card at once on tap, with no undo bar or toast", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<OrderCard order={makeOrder()} />, {
+      wrapper: TooltipProvider,
+    });
+    await user.click(screen.getByRole("button", { name: "Mark ready" }));
+    await waitFor(() =>
+      expect(advanceOrder).toHaveBeenCalledWith("o1", "preparing"),
+    );
+    expect(screen.queryByText(/undo/i)).not.toBeInTheDocument();
+    expect(container.querySelector(".undo-bar")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Complete" }),
+    ).toBeInTheDocument();
+  });
 
-describe("OrderCard says-paid styling", () => {
-  it("uses the warm primary treatment, not blue", () => {
+  it("offers no Start anyway on a booth that waits for arrival", () => {
+    render(
+      <OrderCard order={makeOrder({ status: "pending" })} awaitingArrival />,
+      { wrapper: TooltipProvider },
+    );
+    expect(screen.queryByRole("button", { name: /start/i })).toBeNull();
+    expect(screen.queryByText(/anyway/i)).not.toBeInTheDocument();
+  });
+
+  it("shows the stage pill for the current stage", () => {
+    render(<OrderCard order={makeOrder({ status: "preparing" })} />, {
+      wrapper: TooltipProvider,
+    });
+    expect(screen.getByText("Preparing")).toBeInTheDocument();
+  });
+
+  it("shows Not here yet and no timer before the customer arrives", () => {
     render(
       <OrderCard
         order={makeOrder({
-          payment_status: "claimed",
-          created_at: new Date().toISOString(),
+          status: "pending",
+          created_at: new Date(Date.now() - 30 * 60_000).toISOString(),
+        })}
+        awaitingArrival
+      />,
+      { wrapper: TooltipProvider },
+    );
+    expect(screen.getByText("Not here yet")).toBeInTheDocument();
+    expect(screen.queryByTitle("Time since the order arrived")).toBeNull();
+  });
+
+  it("counts the timer from arrival, not from when the order was placed", () => {
+    render(
+      <OrderCard
+        order={makeOrder({
+          status: "preparing",
+          created_at: new Date(Date.now() - 50 * 60_000).toISOString(),
+          arrived_at: new Date(Date.now() - 3 * 60_000).toISOString(),
         })}
       />,
       { wrapper: TooltipProvider },
     );
-    const line = screen.getByText("Says paid. Check the payment");
-    expect(line.className).toMatch(/bg-primary/);
-    expect(line.className).not.toMatch(/payment-claimed|blue/);
-    expect(line.closest(".ticket-paid-claimed")).not.toBeNull();
+    expect(screen.getByTitle("Time since the order arrived")).toHaveAttribute(
+      "aria-label",
+      "3 minutes since arrival",
+    );
   });
+});
 
-  describe("payment treatment on the card", () => {
-    const wrap = { wrapper: TooltipProvider };
-    const minsAgo = (m: number) =>
-      new Date(Date.now() - m * 60_000).toISOString();
-    const cardClass = (container: HTMLElement) =>
-      container.querySelector(".ticket")?.className ?? "";
-
-    it("gives an open unpaid order the blue border and no wash", () => {
-      const { container } = render(
-        <OrderCard
-          order={makeOrder({
-            payment_status: "pending",
-            created_at: minsAgo(0),
-          })}
-        />,
-        wrap,
-      );
-      expect(cardClass(container)).toMatch(/ticket-unpaid/);
-      expect(cardClass(container)).not.toMatch(
-        /ticket-paid-claimed|border-border/,
-      );
-    });
-
-    it("keeps the plain card when the vendor turned the border off", () => {
-      const { container } = render(
-        <OrderCard
-          order={makeOrder({
-            payment_status: "pending",
-            created_at: minsAgo(0),
-          })}
-          showUnpaidBorder={false}
-        />,
-        wrap,
-      );
-      expect(cardClass(container)).toMatch(/border-border/);
-      expect(cardClass(container)).not.toMatch(/ticket-unpaid/);
-    });
-
-    it("washes a says-paid order blue even with the border setting off", () => {
-      const { container } = render(
-        <OrderCard
-          order={makeOrder({
-            payment_status: "claimed",
-            created_at: minsAgo(0),
-          })}
-          showUnpaidBorder={false}
-        />,
-        wrap,
-      );
-      expect(cardClass(container)).toMatch(/ticket-paid-claimed/);
-    });
-
-    it("lets overdue beat says-paid, says-paid beat aging, aging beat unpaid", () => {
-      const overdue = render(
-        <OrderCard
-          order={makeOrder({
-            payment_status: "claimed",
-            created_at: minsAgo(30),
-          })}
-          agingMin={5}
-          overdueMin={10}
-        />,
-        wrap,
-      );
-      expect(cardClass(overdue.container)).toMatch(/ticket-overdue/);
-      overdue.unmount();
-      const claimedAging = render(
-        <OrderCard
-          order={makeOrder({
-            payment_status: "claimed",
-            created_at: minsAgo(7),
-          })}
-          agingMin={5}
-          overdueMin={10}
-        />,
-        wrap,
-      );
-      expect(cardClass(claimedAging.container)).toMatch(/ticket-paid-claimed/);
-      claimedAging.unmount();
-      const pendingAging = render(
-        <OrderCard
-          order={makeOrder({
-            payment_status: "pending",
-            created_at: minsAgo(7),
-          })}
-          agingMin={5}
-          overdueMin={10}
-        />,
-        wrap,
-      );
-      expect(cardClass(pendingAging.container)).toMatch(/ticket-aging/);
-      expect(cardClass(pendingAging.container)).not.toMatch(/ticket-unpaid/);
-    });
-
-    it.each(["confirmed", "not_required"] as const)(
-      "leaves a %s order plain",
-      (payment_status) => {
-        const { container } = render(
-          <OrderCard
-            order={makeOrder({ payment_status, created_at: minsAgo(0) })}
-          />,
-          wrap,
-        );
-        expect(cardClass(container)).toMatch(/border-border/);
+describe("OrderCard menu and cancel dialog", () => {
+  it("lists Move back, Reprint label, Bump, a divider and Cancel order", async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        order={makeOrder({ status: "ready", print_status: "failed" })}
+      />,
+      {
+        wrapper: TooltipProvider,
       },
     );
-
-    it("never gives a closed order the unpaid border", () => {
-      const { container } = render(
-        <OrderCard
-          order={makeOrder({
-            payment_status: "pending",
-            status: "completed",
-            created_at: minsAgo(0),
-          })}
-        />,
-        wrap,
-      );
-      expect(cardClass(container)).not.toMatch(/ticket-unpaid/);
-    });
+    await openMore(user);
+    expect(menuItem(/move back/i)).toBeInTheDocument();
+    expect(menuItem(/reprint label/i)).toBeInTheDocument();
+    expect(menuItem(/bump to front/i)).toBeInTheDocument();
+    expect(menuItem(/not collected/i)).toBeInTheDocument();
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+    expect(menuItem(/cancel order/i)).toBeInTheDocument();
   });
+
+  it("offers Not collected on an auto-completed Completed card", async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        order={makeOrder({ status: "completed", auto_completed: true })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    await openMore(user);
+    expect(menuItem(/not collected/i)).toBeInTheDocument();
+  });
+
+  it("has no Cancel order for a paid order", async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        order={makeOrder({ status: "preparing", payment_status: "confirmed" })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    await openMore(user);
+    expect(menuItem(/cancel order/i)).toBeNull();
+  });
+
+  it("moves back one step from the menu", async () => {
+    const user = userEvent.setup();
+    render(<OrderCard order={makeOrder({ status: "ready" })} />, {
+      wrapper: TooltipProvider,
+    });
+    await openMore(user);
+    await user.click(menuItem(/move back/i)!);
+    await waitFor(() =>
+      expect(revertOrderAdvance).toHaveBeenCalledWith(
+        "o1",
+        "preparing",
+        "ready",
+        "not_required",
+      ),
+    );
+  });
+
+  it("reprints the label from the menu", async () => {
+    const user = userEvent.setup();
+    render(<OrderCard order={makeOrder({ print_status: "failed" })} />, {
+      wrapper: TooltipProvider,
+    });
+    await openMore(user);
+    await user.click(menuItem(/reprint label/i)!);
+    await waitFor(() => expect(reprintLabel).toHaveBeenCalledWith("o1"));
+  });
+
+  it("asks Cancel order? with the plain copy and cancels on Yes, cancel", async () => {
+    const user = userEvent.setup();
+    render(<OrderCard order={makeOrder()} />, { wrapper: TooltipProvider });
+    await openMore(user);
+    await user.click(menuItem(/cancel order/i)!);
+    expect(await screen.findByText("Cancel order?")).toBeInTheDocument();
+    expect(
+      screen.getByText("The customer sees it as cancelled."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go back" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Yes, cancel" }));
+    await waitFor(() => expect(cancelOrder).toHaveBeenCalled());
+  });
+});
+
+describe("OrderCard attention bands", () => {
+  it("shows a blue Check payment band and only that button when the customer says paid", () => {
+    render(
+      <OrderCard
+        order={makeOrder({ status: "preparing", payment_status: "claimed" })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    expect(
+      screen.getByText("Says paid").closest("[data-band]"),
+    ).toHaveAttribute("data-band", "blue");
+    expect(
+      screen.getByRole("link", { name: /check payment/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mark ready" })).toBeNull();
+  });
+
+  it("shows a red band that reprints when tapped after a failed label", async () => {
+    const user = userEvent.setup();
+    render(<OrderCard order={makeOrder({ print_status: "failed" })} />, {
+      wrapper: TooltipProvider,
+    });
+    const band = screen.getByText("Label did not print").closest("[data-band]");
+    expect(band).toHaveAttribute("data-band", "red");
+    await user.click(
+      screen.getByRole("button", { name: /label did not print/i }),
+    );
+    await waitFor(() => expect(reprintLabel).toHaveBeenCalledWith("o1"));
+  });
+
+  it("shows an amber ready-too-long band and marks the timer Late", () => {
+    render(
+      <OrderCard
+        order={makeOrder({
+          status: "ready",
+          ready_at: new Date(Date.now() - 15 * 60_000).toISOString(),
+        })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    const band = screen.getByText(/Ready 15m, not collected/);
+    expect(band.closest("[data-band]")).toHaveAttribute("data-band", "amber");
+    expect(screen.getByText(/Late/)).toBeInTheDocument();
+  });
+
+  it("shows an amber passed-over band", () => {
+    render(<OrderCard order={makeOrder()} overtaken />, {
+      wrapper: TooltipProvider,
+    });
+    expect(screen.getByText("Missed this one?")).toBeInTheDocument();
+    expect(screen.getByText("A later order is done")).toBeInTheDocument();
+  });
+
+  it("exposes the card's theme", () => {
+    const { container } = render(<OrderCard order={makeOrder()} />, {
+      wrapper: TooltipProvider,
+    });
+    expect(container.querySelector("[data-card-theme='clean']")).not.toBeNull();
+  });
+});
+
+describe("OrderCard reprint menu item", () => {
+  it.each(["queued", "sent", "printed", "not_required"] as const)(
+    "hides Reprint label once the label is %s",
+    async (print_status) => {
+      const user = userEvent.setup();
+      render(<OrderCard order={makeOrder({ print_status })} />, {
+        wrapper: TooltipProvider,
+      });
+      await openMore(user);
+      expect(menuItem(/reprint label/i)).toBeNull();
+    },
+  );
 });

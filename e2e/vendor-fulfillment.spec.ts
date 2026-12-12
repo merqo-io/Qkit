@@ -17,8 +17,8 @@ function ticket(board: Page, number: string) {
     name: `More actions for order #${number}`,
   });
   const action = board
-    .getByRole("button", { name: /Start now|Mark Ready|Mark Picked Up|Undo/ })
-    .or(board.getByRole("link", { name: /Review\s+payment/ }));
+    .getByRole("button", { name: /^(Start|Mark ready|Complete)$/ })
+    .or(board.getByRole("link", { name: "Check payment" }));
   // The innermost element holding both the ticket's menu and its next-step
   // button is the ticket itself.
   return {
@@ -35,8 +35,8 @@ test("vendor starts, readies and hands over a customer's order", async ({
   browser,
   baseURL,
 }) => {
-  // Two browsers' worth of polling (5s each) plus the board's 4s undo window
-  // per step, on a dev server compiling the dashboard for the first time.
+  // Two browsers' worth of polling (5s each) on a dev server compiling the
+  // dashboard for the first time.
   test.setTimeout(180_000);
 
   const customerContext = await browser.newContext();
@@ -51,7 +51,7 @@ test("vendor starts, readies and hands over a customer's order", async ({
 
   const { menu, card } = ticket(board, number);
   await expect(menu).toBeVisible({ timeout: 30_000 });
-  // The ticket's waiting time ("0m") renders only once the board has mounted
+  // The footer timer ("0m") renders only once the board has mounted
   // (useNow is null on the server). A tap before that lands on server HTML
   // with no handler, which a cold CI dev server makes likely.
   await expect(card.getByLabel(/minutes since arrival/)).toBeVisible({
@@ -59,8 +59,9 @@ test("vendor starts, readies and hands over a customer's order", async ({
   });
 
   // A claimed payment is read-only on the board; the vendor reviews it in paykit.
-  await expect(card.getByText("Payment claimed")).toBeVisible();
-  const review = card.getByRole("link", { name: /Review\s+payment/ });
+  await expect(card.getByText("Says paid")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Start" })).toHaveCount(0);
+  const review = card.getByRole("link", { name: "Check payment" });
   const reviewUrl = new URL((await review.getAttribute("href")) ?? "");
   expect(reviewUrl.pathname).toBe("/dashboard/confirm");
   const orderRef = reviewUrl.searchParams.get("order_ref") ?? "";
@@ -78,7 +79,7 @@ test("vendor starts, readies and hands over a customer's order", async ({
   );
   expect(confirm.ok()).toBe(true);
 
-  const markReady = card.getByRole("button", { name: "Mark Ready" });
+  const markReady = card.getByRole("button", { name: "Mark ready" });
   await expect(async () => {
     await board.reload();
     await expect(markReady).toBeVisible({ timeout: 5_000 });
@@ -86,7 +87,7 @@ test("vendor starts, readies and hands over a customer's order", async ({
   await markReady.click();
 
   // The board defaults to two columns: the ready order waits at the bottom of
-  // Preparing, still offering its Picked up action, and no Ready column exists.
+  // Preparing, still offering its Complete action, and no Ready column exists.
   await expect(board.getByRole("heading", { name: /^Ready \(/ })).toHaveCount(
     0,
   );
@@ -112,11 +113,11 @@ test("vendor starts, readies and hands over a customer's order", async ({
     timeout: 20_000,
   });
 
-  const pickedUp = card.getByRole("button", { name: "Mark Picked Up" });
+  const pickedUp = card.getByRole("button", { name: "Complete" });
   await expect(pickedUp).toBeVisible({ timeout: 20_000 });
   await pickedUp.click();
 
-  // Off the board once the undo window closes, and collected on both screens.
+  // Off the board, and collected on both screens.
   await expect(menu).toHaveCount(0, { timeout: 30_000 });
   await expect(customer.getByText("Collected. Enjoy!").first()).toBeVisible({
     timeout: 30_000,

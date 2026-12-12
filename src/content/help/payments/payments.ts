@@ -10,10 +10,8 @@ export const article: HelpArticle = {
   uiLabels: [
     "Take payment",
     "Set up payments in PayKit",
-    "Review payment",
-    "Payment claimed",
-    "Awaiting payment",
-    "Says paid. Check the payment",
+    "Check payment",
+    "Says paid",
     "Not paid yet",
     "Payment sent. The stall is checking it.",
     "Tapped by mistake? Undo",
@@ -74,16 +72,16 @@ export const article: HelpArticle = {
       text: "If an unpaid order is cancelled or expires, the customer sees a message telling them not to pay for it.",
     },
 
-    { type: "heading", level: 2, text: "Review payment from the board" },
+    { type: "heading", level: 2, text: "Check payment from the board" },
     {
       type: "paragraph",
-      text: "Each ticket shows a payment badge: Paid, Payment claimed or Awaiting payment. The badge is read-only. You confirm or decline a payment in PayKit, and QKit updates on its own.",
+      text: "When a customer says they paid, the ticket shows a blue Says paid band and its one button becomes Check payment. You confirm or decline a payment in PayKit, and QKit updates on its own.",
     },
     {
       type: "bullets",
       items: [
-        "Payment claimed or Awaiting payment: tap Review payment on the ticket. It opens PayKit in a new tab, where you check the payment and confirm or decline it. Then come back to the board.",
-        "When you confirm in PayKit, a new order starts by itself and moves to Preparing. An order that has already started stays where it is and the badge changes to Paid.",
+        "Says paid: tap Check payment on the ticket. It opens PayKit in a new tab, where you check the payment and confirm or decline it. Then come back to the board.",
+        "When you confirm in PayKit, a new order starts by itself and moves to Preparing. An order that has already started stays where it is and the ticket stays as it is.",
         "When you decline in PayKit, the order goes back to unpaid and the customer can pay again.",
         "A cancelled order stays cancelled, whatever PayKit says.",
       ],
@@ -97,7 +95,7 @@ export const article: HelpArticle = {
     {
       type: "bullets",
       items: [
-        "A Picked Up order that is still unpaid keeps its Review payment link, so you can settle it later.",
+        "A Picked Up order that is still unpaid keeps its Check payment button, so you can settle it later.",
         "A cancelled order never asks for payment.",
         "If PayKit cannot be reached, pickup still works and the order stays unpaid.",
       ],
@@ -112,8 +110,8 @@ export const article: HelpArticle = {
       type: "bullets",
       items: [
         "Confirm the payment in PayKit. The ticket updates here once you do.",
-        "Tap Done to close the step. The ticket stays unpaid until PayKit confirms and keeps its own Review payment link.",
-        "If the payment screen cannot load, use Review payment on the ticket instead.",
+        "Tap Done to close the step. The ticket stays unpaid until PayKit confirms and keeps its own Check payment button.",
+        "If the payment screen cannot load, use Check payment on the ticket instead.",
       ],
     },
 

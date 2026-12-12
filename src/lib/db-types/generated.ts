@@ -581,6 +581,7 @@ export type Database = {
       orders: {
         Row: {
           access_token: string
+          arrived_at: string | null
           auto_completed: boolean
           booth_id: string
           cancel_reason: string | null
@@ -609,6 +610,7 @@ export type Database = {
         }
         Insert: {
           access_token?: string
+          arrived_at?: string | null
           auto_completed?: boolean
           booth_id: string
           cancel_reason?: string | null
@@ -637,6 +639,7 @@ export type Database = {
         }
         Update: {
           access_token?: string
+          arrived_at?: string | null
           auto_completed?: boolean
           booth_id?: string
           cancel_reason?: string | null

@@ -108,11 +108,15 @@ export type TicketAttention = {
     | "payment_claimed"
     | "print_failed"
     | "print_stuck"
+    | "ready_too_long"
     | "overtaken"
     | "unpaid";
+  /** Band headline. */
   label: string;
-  /** "action" needs the vendor to do something; "notice" is worth a look. */
-  tone: "action" | "notice";
+  /** Band subline: what to do about it. */
+  detail?: string;
+  /** Blue is money, amber a heads-up, red a problem. */
+  tone: "money" | "heads_up" | "problem";
 };
 
 /**
@@ -120,7 +124,8 @@ export type TicketAttention = {
  * stack a badge for each of these, and at a counter that reads as noise: five
  * small pills are five things to parse before finding the drink. Ranked so the
  * slot always carries whichever costs the most if missed: money to check, a
- * cup with no label, a label still queued, an order nobody marked, then a payment not made yet.
+ * cup with no label, a label still queued, food going cold, an order nobody
+ * marked, then a payment not made yet.
  */
 export function ticketAttention({
   status,
@@ -129,6 +134,8 @@ export function ticketAttention({
   printStatusUpdatedAt,
   nowMs,
   overtaken,
+  readyAt = null,
+  readyStaleMin = 10,
 }: {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
@@ -136,19 +143,24 @@ export function ticketAttention({
   printStatusUpdatedAt: string | null;
   nowMs: number | null;
   overtaken: boolean;
+  readyAt?: string | null;
+  /** Minutes a Ready order may wait for its customer before the board says so. */
+  readyStaleMin?: number;
 }): TicketAttention | null {
   if (status === "completed" || status === "cancelled") return null;
   if (paymentStatus === "claimed")
     return {
       kind: "payment_claimed",
-      label: "Says paid. Check the payment",
-      tone: "action",
+      label: "Says paid",
+      detail: "Check the payment",
+      tone: "money",
     };
   if (printStatus === "failed")
     return {
       kind: "print_failed",
       label: "Label did not print",
-      tone: "notice",
+      detail: "Tap to reprint",
+      tone: "problem",
     };
   if (
     printStatus === "queued" &&
@@ -159,15 +171,33 @@ export function ticketAttention({
     return {
       kind: "print_stuck",
       label: "Label not printed yet",
-      tone: "notice",
+      tone: "heads_up",
+    };
+  const readyMins = readyAgeMinutes(status, readyAt, nowMs);
+  if (readyMins !== null && readyMins >= readyStaleMin)
+    return {
+      kind: "ready_too_long",
+      label: `Ready ${readyMins}m, not collected`,
+      tone: "heads_up",
     };
   if (overtaken)
     return {
       kind: "overtaken",
-      label: "A later order is already out",
-      tone: "notice",
+      label: "Missed this one?",
+      detail: "A later order is done",
+      tone: "heads_up",
     };
   if (paymentStatus === "pending")
-    return { kind: "unpaid", label: "Not paid yet", tone: "notice" };
+    return { kind: "unpaid", label: "Not paid yet", tone: "money" };
   return null;
+}
+
+/** Whole minutes a Ready order has waited since it became ready, else null. */
+export function readyAgeMinutes(
+  status: OrderStatus,
+  readyAt: string | null | undefined,
+  nowMs: number | null,
+): number | null {
+  if (status !== "ready" || !readyAt || nowMs === null) return null;
+  return Math.max(0, Math.floor((nowMs - Date.parse(readyAt)) / 60_000));
 }

@@ -263,7 +263,7 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   excluding `access_token`), `TERMINAL_STATUSES`/`isTerminal`, `ADVANCE` (legal
   forward-status map + button label), `orderAgeTone`/`elapsedMinutes`/
   `elapsedLabel` (minutes, then hours, then days past two days),
-  `overtakenOrderIds(orders)` (ids of in-progress orders that a later order from
+  `overtakenOrderIds(orders, waitsForArrival)` (ids of in-progress orders that a later order from
   the same booth has already overtaken, compared on `created_at` and scoped per
   booth: the board badges these, since an order nobody marked while later ones
   went out leaves its customer waiting on a screen that never changes),
@@ -656,3 +656,5 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
 - Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.
 
 `discount.ts` holds the discount code Zod schema, `computeDiscountCents` (percent or fixed, clamped so a total never goes below zero), `describeDiscount` (also "Free: item" for the free_item kind), `previewLines` and `previewLinesSchema` (cart lines for `preview_discount`), `freeItemIssue` (a free item must be a priced item on the booth menu) and `expiryInstant` (end of the chosen Singapore day). The database re-checks everything at order placement.
+
+`orders.ts` also exports `MOVE_BACK` (the previous stage a card can step back to) and `overtakenOrderIds(orders, waitsForArrival)`, which ignores a bumped Ready or Completed order as the overtaker and never flags a pending order at a booth that waits for arrival. `ticket.ts`'s `ticketAttention` returns a headline, an optional subline and a `money`, `heads_up` or `problem` tone for the card's single attention band, including the Ready-too-long case.

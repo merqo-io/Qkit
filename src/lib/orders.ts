@@ -6,7 +6,7 @@ import { isNil } from "@/lib/utils";
 // secret, which the board never needs (least privilege). Single source so
 // the two read sites can't drift out of sync with each other.
 export const BOARD_ORDER_COLUMNS =
-  "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_cents, discount_label, payment_status, payment_method_kind, paid_at, print_status, print_status_updated_at, created_at, ready_at, completed_at, updated_at, idempotency_key, priority_bumped_at, source, auto_completed" as const;
+  "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_cents, discount_label, payment_status, payment_method_kind, paid_at, print_status, print_status_updated_at, created_at, ready_at, completed_at, updated_at, idempotency_key, priority_bumped_at, source, auto_completed, arrived_at" as const;
 
 // A finished order — off the active board, no further transitions. Single
 // source of truth for the "is this done" check that several views need.
@@ -26,10 +26,22 @@ export function isTerminal(status: OrderStatus): boolean {
 export const ADVANCE: Partial<
   Record<OrderStatus, { next: OrderStatus; label: string }>
 > = {
-  pending: { next: "preparing", label: "Start now" },
-  confirmed: { next: "preparing", label: "Start now" },
-  preparing: { next: "ready", label: "Mark Ready" },
-  ready: { next: "completed", label: "Mark Picked Up" },
+  pending: { next: "preparing", label: "Start" },
+  confirmed: { next: "preparing", label: "Start" },
+  preparing: { next: "ready", label: "Mark ready" },
+  ready: { next: "completed", label: "Complete" },
+};
+
+/**
+ * Where "Move back" takes an order. Each entry is the status whose ADVANCE
+ * target is the key, so revertOrderAdvance accepts the move. A preparing order
+ * goes back to confirmed (Waiting), since whether it was once pending is not
+ * recorded; pending and confirmed have nothing before them.
+ */
+export const MOVE_BACK: Partial<Record<OrderStatus, OrderStatus>> = {
+  preparing: "confirmed",
+  ready: "preparing",
+  completed: "ready",
 };
 
 /**
@@ -254,6 +266,35 @@ export type AgeSortOrder = "earliest" | "latest";
  * next — is a separate concern; see `ordersAheadOf`, which stays
  * status-aware for the customer-facing wait estimate.) Pure + non-mutating.
  */
+// A manual bump jumps the queue on purpose, so finishing it first says nothing
+// about the orders it skipped past.
+function countsAsOvertaker(o: BoardOrder): boolean {
+  return (
+    (o.status === "ready" || o.status === "completed") &&
+    isNil(o.priority_bumped_at)
+  );
+}
+
+function newestDoneByBooth(orders: BoardOrder[]): Map<string, number> {
+  const newest = new Map<string, number>();
+  for (const o of orders) {
+    if (!countsAsOvertaker(o)) continue;
+    const at = new Date(o.created_at).getTime();
+    const seen = newest.get(o.booth_id);
+    if (seen === undefined || at > seen) newest.set(o.booth_id, at);
+  }
+  return newest;
+}
+
+// A customer who has not checked in yet cannot have been missed.
+function canBeOvertaken(
+  o: BoardOrder,
+  waitsForArrival: ReadonlySet<string>,
+): boolean {
+  if (isTerminal(o.status) || o.status === "ready") return false;
+  return !(o.status === "pending" && waitsForArrival.has(o.booth_id));
+}
+
 /**
  * Orders that a later order has already overtaken: still being worked on, while
  * something ordered after them is already ready or collected.
@@ -268,22 +309,17 @@ export type AgeSortOrder = "earliest" | "latest";
  * Returns ids rather than a mutated list so the caller can flag a card without
  * disturbing sortActiveOrders' own ordering, including a manual priority bump.
  */
-export function overtakenOrderIds(orders: BoardOrder[]): Set<string> {
-  const newestDoneAt = new Map<string, number>();
-  for (const o of orders) {
-    if (o.status !== "ready" && o.status !== "completed") continue;
-    const at = new Date(o.created_at).getTime();
-    const seen = newestDoneAt.get(o.booth_id);
-    if (seen === null || seen === undefined || at > seen)
-      newestDoneAt.set(o.booth_id, at);
-  }
-
+export function overtakenOrderIds(
+  orders: BoardOrder[],
+  waitsForArrival: ReadonlySet<string> = new Set(),
+): Set<string> {
+  const newestDoneAt = newestDoneByBooth(orders);
   const overtaken = new Set<string>();
   for (const o of orders) {
-    if (isTerminal(o.status) || o.status === "ready") continue;
+    if (!canBeOvertaken(o, waitsForArrival)) continue;
     const cutoff = newestDoneAt.get(o.booth_id);
-    if (isNil(cutoff)) continue;
-    if (new Date(o.created_at).getTime() < cutoff) overtaken.add(o.id);
+    if (cutoff !== undefined && new Date(o.created_at).getTime() < cutoff)
+      overtaken.add(o.id);
   }
   return overtaken;
 }

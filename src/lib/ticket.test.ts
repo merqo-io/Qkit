@@ -178,7 +178,7 @@ describe("ticketAttention", () => {
     expect(ticketAttention(queuedAgo(3 * 60_000))).toEqual({
       kind: "print_stuck",
       label: "Label not printed yet",
-      tone: "notice",
+      tone: "heads_up",
     });
   });
 
@@ -207,6 +207,35 @@ describe("ticketAttention", () => {
       ticketAttention({ ...stuck, overtaken: true, paymentStatus: "pending" })
         ?.kind,
     ).toBe("print_stuck");
+  });
+
+  it("warns when a Ready order has waited too long for its customer", () => {
+    const ready = {
+      ...live,
+      status: "ready" as const,
+      nowMs: NOW,
+      readyAt: new Date(NOW - 9 * 60_000).toISOString(),
+      readyStaleMin: 8,
+    };
+    expect(ticketAttention(ready)).toEqual({
+      kind: "ready_too_long",
+      label: "Ready 9m, not collected",
+      tone: "heads_up",
+    });
+    expect(ticketAttention({ ...ready, readyStaleMin: 10 })).toBeNull();
+  });
+
+  it("flags a failed label as a problem that offers a reprint", () => {
+    expect(ticketAttention({ ...live, printStatus: "failed" })).toMatchObject({
+      tone: "problem",
+      detail: "Tap to reprint",
+    });
+  });
+
+  it("colours a payment to check as money", () => {
+    expect(ticketAttention({ ...live, paymentStatus: "claimed" })?.tone).toBe(
+      "money",
+    );
   });
 
   it("says nothing once the order is over", () => {

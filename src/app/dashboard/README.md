@@ -115,3 +115,5 @@ Select all targets eligible preparing orders. While tickets are being ticked the
 - `discounts/` is the vendor discount codes page (`page.tsx`, `discount-codes-manager.tsx`, `actions.ts`): paid vendors create, switch off and delete codes (delete asks through the shared `ConfirmDialog`; the percent or dollar switch is the shared `SegmentedControl`); codes can be limited to one booth, and the Free item type pairs a booth with one priced menu item (booth and item are fixed after creation); free vendors see an upgrade prompt. Linked from the dashboard nav as "Codes".
 
 `board-columns.tsx` lays chits out with `grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]` at `lg` and wider, so a wide column holds several chits per row; phone tab view stays one per row.
+
+`order-advance-actions.ts` also holds `reprintLabel(orderId)`, behind the board card's "Reprint label" menu item: it re-notifies printkit and refuses with a plain message when the label was already queued, sent or printed. The board card no longer has an undo window; "Move back" in its menu calls `revertOrderAdvance`.
