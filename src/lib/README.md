@@ -165,7 +165,7 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   version, and every fail-closed branch (network error, non-2xx, missing
   secret).
 - `menu-csv.ts` — `menuItemsToCsv(items)`/`csvToMenuItems(text)`/
-  `optionGroupsFromCsvChoices(choices)`: the qkit-side of the menu-manager's
+  `optionGroupsFromCsvChoices(choices)`/`pastedTextToCsv(text)` (tab-separated spreadsheet text or CSV to headed CSV): the qkit-side of the menu-manager's
   CSV bulk export/import (cells escaped by the shared `csvCell` after
   `spreadsheet-text.ts`'s stricter formula guard), 10 fixed columns —
   `name,description,price,cost,available,group_name,group_type,choice_label,choice_price,choice_code`

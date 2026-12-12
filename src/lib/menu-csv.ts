@@ -332,3 +332,43 @@ export function optionGroupsFromCsvChoices(
   }
   return groups;
 }
+
+function quoteCsvField(value: string): string {
+  return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+// A quoted cell (Sheets quotes cells holding tabs, quotes or line breaks) must
+// end at a delimiter; otherwise the quote is literal text such as 12" pizza.
+const TAB_CELL = /(?:"((?:[^"]|"")*)"|([^\t\r\n]*))(\t|\r\n|\r|\n|$)/y;
+
+function tabRecordsToCsv(text: string): string {
+  const records: string[][] = [[]];
+  TAB_CELL.lastIndex = 0;
+  while (TAB_CELL.lastIndex < text.length) {
+    const match = TAB_CELL.exec(text);
+    if (!match) break;
+    const [, quoted, plain, delimiter] = match;
+    records[records.length - 1]!.push(
+      quoted === undefined ? (plain ?? "") : quoted.replaceAll('""', '"'),
+    );
+    if (delimiter !== "\t") records.push([]);
+  }
+  return records
+    .filter((r) => r.some((cell) => cell.trim() !== ""))
+    .map((r) => r.map(quoteCsvField).join(","))
+    .join("\n");
+}
+
+/**
+ * Normalises text pasted from a spreadsheet (tab-separated) or a CSV file into
+ * CSV with a header line, so csvToMenuItems can treat both the same. A paste
+ * without a header row gets one, otherwise the first item would be dropped.
+ */
+export function pastedTextToCsv(text: string): string {
+  const trimmed = text.replace(/^﻿/, "");
+  if (trimmed.trim() === "") return "";
+  const csv = trimmed.includes("\t") ? tabRecordsToCsv(trimmed) : trimmed;
+  const firstCell = csv.trimStart().split(/[,\r\n]/, 1)[0] ?? "";
+  const hasHeader = firstCell.replace(/"/g, "").trim().toLowerCase() === "name";
+  return hasHeader ? csv : `${CSV_HEADER}\n${csv}`;
+}

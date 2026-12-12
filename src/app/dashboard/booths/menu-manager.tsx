@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Download, Upload } from "lucide-react";
+import { ClipboardPaste, Download, Upload } from "lucide-react";
 import {
   BackButton,
   commitPendingImages,
@@ -23,6 +23,7 @@ import { Button } from "@merqo/ui/primitives";
 
 import { useAsyncAction, navigatingAway } from "@/hooks/use-async-action";
 import { MenuEditor } from "./menu-editor";
+import { MenuPasteImport } from "./menu-paste-import";
 import { SampleMenuPrompt } from "./sample-menu-prompt";
 import {
   saveMenuCategories,
@@ -114,6 +115,7 @@ export function MenuManager({
   );
   const libraryDirty = JSON.stringify(library) !== savedLibrary;
   const { pending: savingLibrary, run: runLibrarySave } = useAsyncAction();
+  const [pasteOpen, setPasteOpen] = useState(false);
   const [importPreview, setImportPreview] = useState<CsvMenuRow[] | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { pending: saving, run: runSave } = useAsyncAction();
@@ -140,6 +142,10 @@ export function MenuManager({
     const safeName = boothName.trim().replace(/[^\w-]+/g, "-") || "menu";
     const suffix = items.length === 0 ? "menu-template" : "menu";
     downloadCsv(`${safeName}-${suffix}.csv`, csv);
+  }
+
+  function onDownloadTemplate() {
+    downloadCsv("menu-template.csv", menuCsvTemplate());
   }
 
   async function onFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
@@ -343,6 +349,15 @@ export function MenuManager({
         >
           <Upload className="size-3.5" /> Import CSV
         </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="flex-1 rounded-lg pointer-coarse:min-h-11 sm:flex-none"
+          onClick={() => setPasteOpen(true)}
+        >
+          <ClipboardPaste className="size-3.5" /> Paste from spreadsheet
+        </Button>
         <TouchInfoTooltip
           content={
             <span className="block max-w-64">
@@ -365,6 +380,16 @@ export function MenuManager({
           aria-label="Import CSV"
         />
       </div>
+      {pasteOpen && !importPreview && (
+        <MenuPasteImport
+          onPreview={(rows) => {
+            setImportPreview(rows);
+            setPasteOpen(false);
+          }}
+          onDownloadTemplate={onDownloadTemplate}
+          onCancel={() => setPasteOpen(false)}
+        />
+      )}
       {importPreview && (
         <div className="space-y-3 rounded-xl border border-border bg-card p-4">
           <p className="text-sm font-medium">

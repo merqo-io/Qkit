@@ -5,6 +5,7 @@ import {
   csvToMenuItems,
   optionGroupsFromCsvChoices,
   type CsvChoiceRow,
+  pastedTextToCsv,
 } from "./menu-csv";
 import type { MenuItemFormInput } from "./schemas";
 
@@ -417,5 +418,34 @@ describe("choice short codes", () => {
       'Row 4: Short code "NOSUGAR" is longer than 6 characters',
     );
     expect(rows[0]!.choices[1]).not.toHaveProperty("choiceCode");
+  });
+});
+
+describe("pastedTextToCsv", () => {
+  it("converts tab-separated rows and adds the header when missing", () => {
+    const rows = csvToMenuItems(pastedTextToCsv("Tea\tHot\t2.50\nCake\t\t4"));
+    expect(rows.map((r) => [r.name, r.price_cents])).toEqual([
+      ["Tea", 250],
+      ["Cake", 400],
+    ]);
+  });
+
+  it("keeps a header row when one is pasted", () => {
+    const rows = csvToMenuItems(
+      pastedTextToCsv("name\tdescription\tprice\nTea\t\t2"),
+    );
+    expect(rows).toHaveLength(1);
+  });
+
+  it("keeps commas, quotes and line breaks inside tab cells", () => {
+    const rows = csvToMenuItems(pastedTextToCsv('"Tea, ""big"""\t"a\nb"\t3'));
+    expect(rows[0]).toMatchObject({ name: 'Tea, "big"', description: "a\nb" });
+  });
+
+  it("passes CSV through and returns empty for blank text", () => {
+    expect(csvToMenuItems(pastedTextToCsv("name,price\nTea,2"))).toHaveLength(
+      1,
+    );
+    expect(pastedTextToCsv("  \n")).toBe("");
   });
 });
