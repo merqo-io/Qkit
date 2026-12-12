@@ -163,4 +163,6 @@ The confirm dialog in `booth-danger-zone.tsx`, the row menu in `menu-item-row.ts
 
 On touch screens the section chevron and grip, the item grip and the working-hours time fields (the shared `Input type="time"`) grow to 44px. The Advanced and Customization expanders set `aria-expanded` and `aria-controls`.
 
+In daily mode the working-hours editor (`working-hours-editor.tsx`) shows a dimmed "No limit" overlay on an empty time field (the native `--:-- --` text is made transparent and the overlay hides on focus), a one-line help text, a "Closes 2:00 AM the next day" note only when close is before open, and a low-weight text button for per-day hours.
+
 `touch-info-tooltip.tsx` wraps the shared `InfoTooltip` and grows its hit area to 44px on coarse pointers (a padded pseudo-element, so the layout is unchanged). The item description in `menu-item-row.tsx` is an auto-growing `Textarea` that stays one line tall when short.

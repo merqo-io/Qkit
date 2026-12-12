@@ -366,7 +366,8 @@ export function BoothForm({
             <Hint label="About hours">
               Customers can order only while the booth is open and inside these
               hours. Use one time every day, or set different times for each
-              day.
+              day. A closing time earlier than the opening time runs past
+              midnight.
             </Hint>
           </p>
           <WorkingHoursEditor

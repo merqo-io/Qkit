@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Booth form opening hours (daily mode): empty times read "No limit" instead of `--:-- --`, the help text is one line, an overnight window shows "Closes 2:00 AM the next day", and "Set different hours per day" is a quiet text link.
 - The vendor board no longer opens the walk-up order dialog on every load just because one booth is walk-up. It auto-opens only when every active booth is walk-up (all-booths view) or when the board is filtered to a walk-up booth, so a QR booth next to a walk-up booth is never covered.
 - Admin pages: support-message and vendor-feedback times now show Singapore time with an SGT label instead of unlabelled UTC.
 - Admin pages: the booth inspector "Last order" and the vendor page order rows now show Singapore time with an SGT label, and the order timeline gap reads "(+7 min)" instead of "(+7 min ago)".
