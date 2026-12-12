@@ -117,6 +117,8 @@ export function WalkupOrderDialog({
   const [expectsPayment, setExpectsPayment] = useState(false);
   const [payStep, setPayStep] = useState<PayStep | null>(null);
   const [loadingMenu, setLoadingMenu] = useState(false);
+  const [stockPendingId, setStockPendingId] = useState<string | null>(null);
+  const stockPending = useRef(false);
   const {
     cart,
     setCart,
@@ -220,8 +222,16 @@ export function WalkupOrderDialog({
   // Manage stock mode: flips the item on the server, then mirrors it locally
   // and drops it from the order so staff don't submit a line the RPC rejects.
   async function toggleSoldOut(item: MenuItem) {
+    if (stockPending.current) return;
+    stockPending.current = true;
+    setStockPendingId(item.id);
     const available = !item.available;
-    const res = await setItemAvailability(boothId, item.id, available);
+    const res = await setItemAvailability(boothId, item.id, available).finally(
+      () => {
+        stockPending.current = false;
+        setStockPendingId(null);
+      },
+    );
     if (!res.success) {
       toast.error(res.error);
       return;
@@ -391,6 +401,7 @@ export function WalkupOrderDialog({
                 onDecrement={decrement}
                 onAddClick={onAddClick}
                 onToggleSoldOut={toggleSoldOut}
+                stockPendingId={stockPendingId}
               />
             </div>
 

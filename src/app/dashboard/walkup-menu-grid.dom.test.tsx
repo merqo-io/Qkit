@@ -122,6 +122,16 @@ describe("WalkupMenuSection", () => {
     expect(h.onAddClick).not.toHaveBeenCalled();
   });
 
+  it("does not offer to restock an item that is only sold out by its count", async () => {
+    const h = setup({ remaining: { "1": 0 } });
+    await userEvent.click(screen.getByRole("button", { name: "Manage stock" }));
+    const card = screen.getByRole("button", { name: "Teh: sold out (0 left)" });
+    expect(card).toBeDisabled();
+    expect(screen.getByText("Sold out (0 left)")).toBeInTheDocument();
+    await userEvent.click(card);
+    expect(h.onToggleSoldOut).not.toHaveBeenCalled();
+  });
+
   it("lets a sold-out item be restocked in Manage stock mode", async () => {
     const h = setup({
       items: [item({ id: "1", name: "Teh", available: false })],
@@ -133,31 +143,37 @@ describe("WalkupMenuSection", () => {
     expect(h.onToggleSoldOut).toHaveBeenCalled();
   });
 
-  it("renders a chip row and section headings for a booth with categories", () => {
+  it("renders a chip per section and a heading for each, with no All chip", () => {
     setup({ items: SECTIONED, categories: CATEGORIES });
     const chips = screen.getByRole("group", { name: "Menu sections" });
-    expect(
-      within(chips).getByRole("button", { name: "All" }),
-    ).toBeInTheDocument();
     expect(
       within(chips).getByRole("button", { name: "Drinks" }),
     ).toBeInTheDocument();
     expect(
       within(chips).getByRole("button", { name: "Mains" }),
     ).toBeInTheDocument();
+    expect(
+      within(chips).queryByRole("button", { name: "All" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Drinks" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Mains" })).toBeInTheDocument();
   });
 
-  it("filters to one section when its chip is tapped", async () => {
+  it("scrolls to a section heading when its chip is tapped and keeps every section rendered", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     setup({ items: SECTIONED, categories: CATEGORIES });
     await userEvent.click(screen.getByRole("button", { name: "Mains" }));
-    expect(screen.getByRole("button", { name: "Rice" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Teh" }),
-    ).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toBe(
+      screen.getByRole("heading", { name: "Mains" }),
+    );
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      block: "start",
+      behavior: "smooth",
+    });
     expect(screen.getByRole("button", { name: "Teh" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rice" })).toBeInTheDocument();
   });
 
   it("hides the chip row for an uncategorised booth", () => {

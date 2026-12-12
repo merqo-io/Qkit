@@ -12,7 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Walk-up order dialog: items are grouped into the booth's menu sections with a sticky chip row, a name search appears above 12 items, and tapping a card adds it (quantity badge and minus on the card). The per-card "Mark sold out" button is replaced by a "Manage stock" mode, and the order pane is a stepper list with a sticky total and confirm button.
+- Walk-up order dialog: items are grouped into the booth's menu sections with a sticky chip row that jumps to a section, a name search appears above 12 items, and tapping a card adds it (quantity badge and minus on the card). The per-card "Mark sold out" button is replaced by a "Manage stock" mode, and the order pane is a stepper list with a sticky total and confirm button.
 
 - Vendor board: each order card is one clear tap. One primary button names the next step (Start, Mark ready, Complete, Check payment), the undo window and Start anyway are gone, and the "..." menu holds Move back, Reprint label, Bump to front, Not collected and a red Cancel order. Cards show a full-width attention band, a stage pill, and a timer that starts when the customer checks in (migration 0147 adds `orders.arrived_at`). Deploy order: apply 0147_order_arrived_at before merging or deploying, or the board and the customer's I'm here check-in break. Clean card theme only for now.
 

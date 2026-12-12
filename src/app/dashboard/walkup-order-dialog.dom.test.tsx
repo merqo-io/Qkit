@@ -693,4 +693,42 @@ describe("WalkupOrderDialog sections, stepper and stock", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Tap items to add them")).toBeInTheDocument();
   });
+
+  it("shows the loading text while the menu loads", async () => {
+    const menuGate: { resolve?: (v: typeof SECTIONED_MENU) => void } = {};
+    getWalkupMenu.mockReturnValueOnce(
+      new Promise<typeof SECTIONED_MENU>((r) => {
+        menuGate.resolve = r;
+      }),
+    );
+    open();
+    expect(await screen.findByText("Loading menu\u2026")).toBeInTheDocument();
+    menuGate.resolve?.(SECTIONED_MENU);
+    await screen.findByRole("button", { name: "Kopi" });
+    expect(screen.queryByText("Loading menu\u2026")).not.toBeInTheDocument();
+  });
+
+  it("ignores repeat taps while a stock change is in flight", async () => {
+    const user = userEvent.setup();
+    const stockGate: { resolve?: (v: { success: true }) => void } = {};
+    setItemAvailability.mockReturnValueOnce(
+      new Promise<{ success: true }>((r) => {
+        stockGate.resolve = r;
+      }),
+    );
+    open();
+    await user.click(
+      await screen.findByRole("button", { name: "Manage stock" }),
+    );
+    const card = screen.getByRole("button", { name: "Kopi: mark sold out" });
+    await user.click(card);
+    expect(card).toHaveAttribute("aria-busy", "true");
+    expect(card).toBeDisabled();
+    await user.click(card);
+    expect(setItemAvailability).toHaveBeenCalledTimes(1);
+    stockGate.resolve?.({ success: true });
+    expect(
+      await screen.findByRole("button", { name: "Kopi: back in stock" }),
+    ).not.toHaveAttribute("aria-busy");
+  });
 });

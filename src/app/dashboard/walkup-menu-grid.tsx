@@ -2,7 +2,7 @@
 
 import { Money } from "@merqo/ui";
 import { Minus, Search } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button, Input } from "@merqo/ui/primitives";
 
 import { cartKey } from "@/lib/cart";
@@ -20,9 +20,16 @@ function MenuMessage({ children }: { children: string }) {
   );
 }
 
-function cardLabel(item: MenuItem, soldOut: boolean, stockMode: boolean) {
+function cardLabel(
+  item: MenuItem,
+  soldOut: boolean,
+  countSoldOut: boolean,
+  stockMode: boolean,
+) {
   if (stockMode) {
-    return `${item.name}: ${soldOut ? "back in stock" : "mark sold out"}`;
+    if (!item.available) return `${item.name}: back in stock`;
+    if (countSoldOut) return `${item.name}: sold out (0 left)`;
+    return `${item.name}: mark sold out`;
   }
   return soldOut ? `${item.name} (sold out)` : item.name;
 }
@@ -34,14 +41,23 @@ function cardTone(soldOut: boolean, stockMode: boolean, qty: number) {
   return "border-border";
 }
 
+function stockHint(available: boolean, countSoldOut: boolean) {
+  if (!available) return "Tap to restock";
+  return countSoldOut ? "Sold out (0 left)" : "Tap to mark sold out";
+}
+
 function CardStatus({
   soldOut,
   left,
   stockMode,
+  available,
+  countSoldOut,
 }: {
   soldOut: boolean;
   left: number | null;
   stockMode: boolean;
+  available: boolean;
+  countSoldOut: boolean;
 }) {
   return (
     <span
@@ -55,7 +71,7 @@ function CardStatus({
       {!soldOut && left !== null && `${left} left`}
       {stockMode && (
         <span className="block text-amber-700 dark:text-amber-400">
-          {soldOut ? "Tap to restock" : "Tap to mark sold out"}
+          {stockHint(available, countSoldOut)}
         </span>
       )}
     </span>
@@ -100,6 +116,7 @@ function MenuItemCard({
   qty,
   left,
   stockMode,
+  busy,
   onDecrement,
   onTap,
 }: {
@@ -107,16 +124,19 @@ function MenuItemCard({
   qty: number;
   left: number | null;
   stockMode: boolean;
+  busy: boolean;
   onDecrement: (() => void) | null;
   onTap: () => void;
 }) {
-  const soldOut = !item.available || (left !== null && left <= 0);
-  const disabled = soldOut && !stockMode;
+  const countSoldOut = item.available && left !== null && left <= 0;
+  const soldOut = !item.available || countSoldOut;
+  const disabled = stockMode ? countSoldOut || busy : soldOut;
   return (
     <div className="relative">
       <button
         type="button"
-        aria-label={cardLabel(item, soldOut, stockMode)}
+        aria-label={cardLabel(item, soldOut, countSoldOut, stockMode)}
+        aria-busy={busy || undefined}
         disabled={disabled}
         onClick={onTap}
         className={`flex min-h-20 w-full flex-col justify-between gap-1 rounded-xl border p-3 text-left transition-colors pointer-coarse:min-h-24 ${cardTone(soldOut, stockMode, qty)} ${
@@ -133,7 +153,13 @@ function MenuItemCard({
             </span>
           )}
         </span>
-        <CardStatus soldOut={soldOut} left={left} stockMode={stockMode} />
+        <CardStatus
+          soldOut={soldOut}
+          left={left}
+          stockMode={stockMode}
+          available={item.available}
+          countSoldOut={countSoldOut}
+        />
       </button>
       {!stockMode && qty > 0 && (
         <CardQuantity item={item} qty={qty} onDecrement={onDecrement} />
@@ -144,34 +170,29 @@ function MenuItemCard({
 
 function SectionChips({
   sections,
-  active,
-  onSelect,
+  onJump,
 }: {
   sections: MenuSection[];
-  active: string | null;
-  onSelect: (id: string | null) => void;
+  onJump: (id: string) => void;
 }) {
-  const chip = (id: string | null, label: string) => (
-    <Button
-      key={id ?? "all"}
-      type="button"
-      size="sm"
-      variant={active === id ? "default" : "outline"}
-      aria-pressed={active === id}
-      className="h-8 shrink-0 rounded-full px-3 pointer-coarse:h-11 pointer-coarse:px-4"
-      onClick={() => onSelect(id)}
-    >
-      {label}
-    </Button>
-  );
   return (
     <div
       className="flex gap-2 overflow-x-auto"
       role="group"
       aria-label="Menu sections"
     >
-      {chip(null, "All")}
-      {sections.map((s) => chip(s.id, s.label))}
+      {sections.map((s) => (
+        <Button
+          key={s.id}
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 shrink-0 rounded-full px-3 pointer-coarse:h-11 pointer-coarse:px-4"
+          onClick={() => onJump(s.id)}
+        >
+          {s.label}
+        </Button>
+      ))}
     </div>
   );
 }
@@ -186,6 +207,7 @@ interface Props {
   onDecrement: (key: string) => void;
   onAddClick: (item: MenuItem) => void;
   onToggleSoldOut: (item: MenuItem) => void;
+  stockPendingId?: string | null;
 }
 
 function quantityFor(
@@ -213,10 +235,11 @@ export function WalkupMenuSection({
   onDecrement,
   onAddClick,
   onToggleSoldOut,
+  stockPendingId = null,
 }: Props) {
   const [stockMode, setStockMode] = useState(false);
   const [query, setQuery] = useState("");
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const headingPrefix = useId();
 
   if (boothCount === 0) {
     return (
@@ -225,7 +248,7 @@ export function WalkupMenuSection({
       </MenuMessage>
     );
   }
-  if (loading) return <MenuMessage>Loading menu�</MenuMessage>;
+  if (loading) return <MenuMessage>Loading menu…</MenuMessage>;
   if (menuItems.length === 0) {
     return <MenuMessage>This booth has no menu items yet.</MenuMessage>;
   }
@@ -238,10 +261,11 @@ export function WalkupMenuSection({
   const allSections = groupByCategory(menuItems, categories);
   const multiSection = allSections.length > 1;
   const sections = groupByCategory(matching, categories);
-  const selected = multiSection && sections.some((s) => s.id === activeId);
-  const visible = selected
-    ? sections.filter((s) => s.id === activeId)
-    : sections;
+  const headingId = (id: string) => `${headingPrefix}-${id}`;
+  const jumpTo = (id: string) =>
+    document
+      .getElementById(headingId(id))
+      ?.scrollIntoView({ block: "start", behavior: "smooth" });
 
   return (
     <div className="space-y-3">
@@ -282,20 +306,21 @@ export function WalkupMenuSection({
             />
           </div>
         )}
-        {multiSection && (
-          <SectionChips
-            sections={allSections}
-            active={selected ? activeId : null}
-            onSelect={setActiveId}
-          />
+        {multiSection && sections.length > 1 && (
+          <SectionChips sections={sections} onJump={jumpTo} />
         )}
       </div>
 
-      {visible.length === 0 && <MenuMessage>No items match.</MenuMessage>}
-      {visible.map((section) => (
+      {sections.length === 0 && <MenuMessage>No items match.</MenuMessage>}
+      {sections.map((section) => (
         <section key={section.id} aria-label={section.label}>
           {multiSection && (
-            <h3 className="mb-2 text-sm font-semibold">{section.label}</h3>
+            <h3
+              id={headingId(section.id)}
+              className="mb-2 scroll-mt-40 text-sm font-semibold pointer-coarse:scroll-mt-52"
+            >
+              {section.label}
+            </h3>
           )}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-2">
             {section.items.map((item) => {
@@ -309,6 +334,7 @@ export function WalkupMenuSection({
                   qty={qty}
                   left={remainingFor(remaining, item.id)}
                   stockMode={stockMode}
+                  busy={stockPendingId === item.id}
                   onDecrement={hasOptions ? null : () => onDecrement(plainKey)}
                   onTap={() =>
                     stockMode ? onToggleSoldOut(item) : onAddClick(item)
