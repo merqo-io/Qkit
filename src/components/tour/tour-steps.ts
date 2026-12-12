@@ -50,10 +50,10 @@ const DESKTOP: TourStep[] = [
       "Build your stall, add your menu, and get a QR code. This is step one to going live.",
   },
   {
-    element: sel("nav-stats"),
-    title: "Stats",
+    element: sel("nav-insights"),
+    title: "Insights",
     description:
-      "Track your sales and how fast you're serving, once orders start rolling in.",
+      "Track your sales, how fast you're serving, and look back at past orders once they start rolling in.",
   },
   {
     element: sel("nav-plan"),
@@ -83,7 +83,7 @@ const MOBILE: TourStep[] = [
     element: sel("nav-menu"),
     title: "Your sections",
     description:
-      "Your Booths, Stats, and Plan all live in here. Start with Booths to set up your stall.",
+      "Your Booths, Insights, and Plan all live in here. Start with Booths to set up your stall.",
   },
   DESKTOP[DESKTOP.length - 1],
 ];

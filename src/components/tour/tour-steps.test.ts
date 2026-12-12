@@ -51,7 +51,7 @@ describe("ordersTourSteps", () => {
       '[data-tour="order-board"]',
       '[data-tour="new-order"]',
       '[data-tour="nav-booths"]',
-      '[data-tour="nav-stats"]',
+      '[data-tour="nav-insights"]',
       '[data-tour="nav-plan"]',
       '[data-tour="tour-replay"]',
     ]);
