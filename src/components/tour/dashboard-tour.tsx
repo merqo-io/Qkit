@@ -51,13 +51,14 @@ export function DashboardTour({ toursSeen }: { toursSeen: ToursSeen }) {
   // @merqo/ui stamps "seen" when the tour STARTS and exposes no end callback,
   // so refreshing there would show the setup checklist mid-tour. driver.js
   // keeps `driver-active` on <body> for exactly the tour's lifetime; the
-  // refresh waits for that class to appear and then disappear.
+  // refresh waits for that class to disappear, even if it was already set
+  // by the time this callback runs.
   const onFirstSeen = useCallback(
     async (tourId: string) => {
       const stamped = markTourSeen(tourId);
       if (tourId === ("orders" satisfies TourId)) {
         stopWatching.current?.();
-        let wasActive = false;
+        let wasActive = document.body.classList.contains(TOUR_ACTIVE_CLASS);
         const observer = new MutationObserver(() => {
           const active = document.body.classList.contains(TOUR_ACTIVE_CLASS);
           if (active) {

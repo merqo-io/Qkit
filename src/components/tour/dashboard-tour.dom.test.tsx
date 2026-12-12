@@ -129,6 +129,18 @@ describe("DashboardTour (QKit wrapper)", () => {
       expect(mocks.refresh).toHaveBeenCalledTimes(1);
     });
 
+    it("refreshes once when driver.js already added its class before onFirstSeen ran", async () => {
+      render(<DashboardTour toursSeen={{}} />);
+      document.body.classList.add("driver-active");
+      await act(async () => {
+        await props().onFirstSeen("orders");
+      });
+      expect(mocks.refresh).not.toHaveBeenCalled();
+
+      await setTourActive(false);
+      expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    });
+
     it("does not refresh for other tours", async () => {
       render(<DashboardTour toursSeen={{}} />);
       await act(async () => {

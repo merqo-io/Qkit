@@ -13,10 +13,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Dashboard: the setup checklist now waits until the order board tour has been seen, and the tour no longer repeats setup instructions (Start here: Booths step and optional-section copy removed). The checklist card is redesigned for mobile: header with an X to hide, a progress bar, a full-width next-step button and a quiet skip-payment link. The checklist appears as soon as the tour closes, without a reload.
+- The Customer screen dialog's booth picker is a dropdown from 6 booths (pills stay for 2 to 5), and the booth chosen is remembered on this device and preselected next time.
 - Vendor board: each order card is one clear tap. One primary button names the next step (Start, Mark ready, Complete, Check payment), the undo window and Start anyway are gone, and the "..." menu holds Move back, Reprint label, Bump to front, Not collected and a red Cancel order. Cards show a full-width attention band, a stage pill, and a timer that starts when the customer checks in (migration 0147 adds `orders.arrived_at`). Deploy order: apply 0147_order_arrived_at before merging or deploying, or the board and the customer's I'm here check-in break. Clean card theme only for now.
 
 ### Fixed
 
+- Booth form opening hours (daily mode): empty times read "No limit" instead of `--:-- --`, the help text is one line, an overnight window shows "Closes 2:00 AM the next day", and "Set different hours per day" is a quiet text link.
 - The vendor board no longer opens the walk-up order dialog on every load just because one booth is walk-up. It auto-opens only when every active booth is walk-up (all-booths view) or when the board is filtered to a walk-up booth, so a QR booth next to a walk-up booth is never covered.
 - Admin pages: support-message and vendor-feedback times now show Singapore time with an SGT label instead of unlabelled UTC.
 - Admin pages: the booth inspector "Last order" and the vendor page order rows now show Singapore time with an SGT label, and the order timeline gap reads "(+7 min)" instead of "(+7 min ago)".
