@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import {
   Store,
   Clock,
-  UtensilsCrossed,
+  ShoppingBag,
   Wallet,
   Share2,
   Printer,
@@ -320,7 +320,7 @@ export function BoothForm({
 
           {initial ? (
             <Section
-              icon={<UtensilsCrossed className="size-5" />}
+              icon={<ShoppingBag className="size-5" />}
               eyebrow="What you sell"
               title="Menu"
               description="Add items customers can order."
