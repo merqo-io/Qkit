@@ -9,6 +9,7 @@ import {
   sweepExpiredPendingOrders,
 } from "./order-sweep-actions";
 import type { BoothView } from "./board-booths";
+import { walkupAutoOpenBoothId } from "./board-derive";
 
 /**
  * Order ids currently inside an OrderCard undo window (see order-card.tsx) —
@@ -34,22 +35,26 @@ export function useUndoWindowIds() {
 }
 
 /**
- * Event-mode setup (migration 0080): a booth with walkup_default=true
- * means staff enter every order directly, so open the walk-up dialog the
- * moment the board loads instead of waiting for a "New order" tap — the
- * QR/menu-first board underneath is unaffected either way, and a vendor
- * with no such booth (every booth today) never triggers this. Runs once
- * on mount only, so closing the dialog doesn't reopen it on a later
- * render (e.g. after toggling a booth active/inactive). Only an ACTIVE
- * booth counts: a walk-up booth that is switched off (last weekend's event,
- * a booth kept for testing) is not being served from, and used to pop this
- * dialog over the board on every load anyway.
+ * Event-mode setup (migration 0080): a walkup_default booth means staff
+ * enter every order directly, so open the walk-up dialog the moment the
+ * board loads instead of waiting for a "New order" tap. It follows the
+ * booth being viewed (see walkupAutoOpenBoothId): a filtered board opens
+ * for a live walk-up booth, the all-booths board only when every live booth
+ * is walk-up, so a QR booth next to a walk-up one is never covered. Runs
+ * once on mount only, so closing the dialog doesn't reopen it on a later
+ * render (e.g. after toggling a booth active/inactive). The board filter
+ * always starts at "all", so the mount-time value is the settled one.
  */
-export function useWalkupAutoOpen(booths: BoothView[], open: () => void): void {
+export function useWalkupAutoOpen(
+  booths: BoothView[],
+  filter: string,
+  boothIsActive: (b: BoothView) => boolean,
+  open: () => void,
+): void {
   const autoOpenedWalkup = useRef(false);
   useEffect(() => {
     if (autoOpenedWalkup.current) return;
-    if (booths.some((b) => b.walkup_default && b.is_active)) {
+    if (walkupAutoOpenBoothId(booths, filter, boothIsActive) !== undefined) {
       autoOpenedWalkup.current = true;
       open();
     }
