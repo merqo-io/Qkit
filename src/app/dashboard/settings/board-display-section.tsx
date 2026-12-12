@@ -3,6 +3,8 @@
 import { LayoutDashboard } from "lucide-react";
 import { Label, Switch } from "@merqo/ui/primitives";
 
+import { InfoTooltip } from "@merqo/ui";
+
 import { Section } from "@/components/widgets/ticket-section";
 
 interface Props {
@@ -19,6 +21,7 @@ function SwitchRow({
   id,
   label,
   help,
+  tooltip,
   checked,
   onChange,
   disabled,
@@ -26,6 +29,7 @@ function SwitchRow({
   id: string;
   label: string;
   help: string;
+  tooltip?: string;
   checked: boolean;
   onChange: (value: boolean) => void;
   disabled: boolean;
@@ -39,30 +43,21 @@ function SwitchRow({
         disabled={disabled}
       />
       <div className="space-y-0.5">
-        <Label htmlFor={id} className="text-sm font-medium">
-          {label}
-        </Label>
+        <span className="flex items-center gap-1.5">
+          <Label htmlFor={id} className="text-sm font-medium">
+            {label}
+          </Label>
+          {tooltip && (
+            <InfoTooltip
+              content={tooltip}
+              ariaLabel={`About ${label.toLowerCase()}`}
+              trigger="tap"
+            />
+          )}
+        </span>
         <p className="text-xs text-muted-foreground">{help}</p>
       </div>
     </div>
-  );
-}
-
-function KeyRow({
-  swatchClassName,
-  children,
-}: {
-  swatchClassName: string;
-  children: string;
-}) {
-  return (
-    <li className="flex items-center gap-3">
-      <span
-        aria-hidden
-        className={`h-6 w-10 shrink-0 rounded-md border-2 border-border bg-card ${swatchClassName}`}
-      />
-      <span className="text-xs text-muted-foreground">{children}</span>
-    </li>
   );
 }
 
@@ -93,7 +88,8 @@ export function BoardDisplaySection({
         <SwitchRow
           id="show-unpaid-border"
           label="Highlight unpaid orders"
-          help="Blue border on orders that are not paid yet."
+          help="Blue border: not paid yet. Blue background: the customer says they paid."
+          tooltip="Blue background means the customer says they paid: check your payment app, then tap Review payment on the order. Blue border means not paid yet, and only shows while this is on."
           checked={showUnpaidBorder}
           onChange={onShowUnpaidBorderChange}
           disabled={saving}
@@ -106,15 +102,6 @@ export function BoardDisplaySection({
           onChange={onShowNameOnDisplayChange}
           disabled={saving}
         />
-        <ul aria-label="Colour key" className="space-y-2 border-t pt-3">
-          <KeyRow swatchClassName="ticket-paid-claimed">
-            Blue background: the customer says they paid. Check your payment
-            app, then tap Review payment on the order.
-          </KeyRow>
-          <KeyRow swatchClassName="ticket-unpaid">
-            Blue border: not paid yet (only when Highlight unpaid orders is on).
-          </KeyRow>
-        </ul>
       </div>
     </Section>
   );
