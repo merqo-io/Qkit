@@ -1031,13 +1031,7 @@ describe("RealtimeOrderBoard event-mode (walkup_default)", () => {
     await waitFor(() => expect(getWalkupMenu).toHaveBeenCalledWith("b1"));
   });
 
-  it("opens on the walk-up booth, not on the first booth listed", async () => {
-    vi.mocked(getWalkupMenu).mockResolvedValue({
-      menuItems: [],
-      remaining: {},
-      expectsPayment: false,
-      paymentKind: null,
-    });
+  it("does not auto-open when only one of several booths is walk-up", () => {
     render(
       <RealtimeOrderBoard
         booths={[
@@ -1056,9 +1050,44 @@ describe("RealtimeOrderBoard event-mode (walkup_default)", () => {
       { wrapper: TooltipProvider },
     );
 
+    expect(screen.queryByText("New walk-up order")).not.toBeInTheDocument();
+    expect(getWalkupMenu).not.toHaveBeenCalled();
+  });
+
+  it("opens on a walk-up booth when every active booth is walk-up", async () => {
+    vi.mocked(getWalkupMenu).mockResolvedValue({
+      menuItems: [],
+      remaining: {},
+      expectsPayment: false,
+      paymentKind: null,
+    });
+    render(
+      <RealtimeOrderBoard
+        booths={[
+          {
+            id: "b1",
+            name: "Event Stall",
+            is_active: true,
+            open: true,
+            walkup_default: true,
+          },
+          {
+            id: "b2",
+            name: "Event Cart",
+            is_active: true,
+            open: true,
+            walkup_default: true,
+          },
+          { id: "b3", name: "Old QR", is_active: false, open: false },
+        ]}
+        initialOrders={[]}
+        boardSettings={DEFAULT_BOARD_SETTINGS}
+      />,
+      { wrapper: TooltipProvider },
+    );
+
     expect(await screen.findByText("New walk-up order")).toBeInTheDocument();
-    await waitFor(() => expect(getWalkupMenu).toHaveBeenCalledWith("b2"));
-    expect(getWalkupMenu).not.toHaveBeenCalledWith("b1");
+    await waitFor(() => expect(getWalkupMenu).toHaveBeenCalledWith("b1"));
   });
 
   it.each([

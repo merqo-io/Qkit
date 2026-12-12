@@ -111,7 +111,7 @@ export function RealtimeOrderBoard({
     useBoothActive(booths);
   const { undoWindowIds, handleUndoWindowChange } = useUndoWindowIds();
   const batch = useBatchSelection();
-  useWalkupAutoOpen(booths, openWalkup);
+  useWalkupAutoOpen(booths, filter, boothIsActive, openWalkup);
   useOrderSweeps(boardSettings);
   const alerts = useNewOrderAlerts({ boothName, boardSettings });
 
