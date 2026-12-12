@@ -116,3 +116,26 @@ export function defaultBoardBoothId<T extends BoothChoice>(
   if (walkup) return walkup.id;
   return (active[0] ?? booths[0])?.id;
 }
+
+/**
+ * The booth the walk-up dialog should open on at load, or undefined for no
+ * auto-open. Event mode (walkup_default) is per booth, so the dialog must
+ * follow the booth being viewed: a filtered board opens only for a live
+ * walk-up booth, and the all-booths board only when every live booth is a
+ * walk-up booth. One walk-up booth among QR booths used to pop the dialog
+ * over every vendor's load.
+ */
+export function walkupAutoOpenBoothId<T extends BoothChoice>(
+  booths: T[],
+  effectiveFilter: string,
+  boothIsActive: (b: T) => boolean,
+): string | undefined {
+  const active = booths.filter(boothIsActive);
+  if (effectiveFilter !== "all") {
+    return active.find((b) => b.id === effectiveFilter && b.walkup_default)?.id;
+  }
+  if (active.length === 0 || !active.every((b) => b.walkup_default)) {
+    return undefined;
+  }
+  return active[0].id;
+}
