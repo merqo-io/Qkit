@@ -46,6 +46,7 @@ import {
 import { useBoardNumbering } from "./use-board-numbering";
 import { useNewOrderAlerts } from "./use-new-order-alerts";
 
+import type { CardTheme } from "@/lib/card-theme";
 import type { BoardOrder, BoardSettings } from "@/lib/types";
 
 interface Props {
@@ -74,6 +75,9 @@ interface Props {
   // buildOptionCodes in @/lib/ticket). A booth with none is simply absent, and
   // its tickets print every choice in full.
   optionCodes?: Record<string, OptionCodes>;
+  // The skin the vendor chose, already reduced to Clean when their plan does
+  // not include card themes.
+  cardTheme?: CardTheme;
 }
 
 export function RealtimeOrderBoard({
@@ -86,6 +90,7 @@ export function RealtimeOrderBoard({
   baselinesDayStart,
   serviceStarts = {},
   optionCodes = {},
+  cardTheme = "clean",
 }: Props) {
   const boothIds = booths.map((b) => b.id);
   const boothName = new Map(booths.map((b) => [b.id, b.name]));
@@ -171,6 +176,7 @@ export function RealtimeOrderBoard({
     onToggleSelect: batch.toggleSelect,
     waitsForArrival: groups.waitsForArrival,
     pickupScan: groups.pickupScan,
+    cardTheme,
   });
 
   return (

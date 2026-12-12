@@ -2,6 +2,7 @@
 
 import { cn } from "@merqo/ui/primitives";
 import { useState, type MouseEvent, memo, useMemo } from "react";
+import type { CardTheme } from "@/lib/card-theme";
 import { parseOrderItems } from "@/lib/schemas";
 import { orderHasPricing } from "@/lib/utils";
 
@@ -17,9 +18,18 @@ import { useAutoClearCountdown } from "./use-auto-clear-countdown";
 import { useOrderCardActions } from "./use-order-card-actions";
 import { useOrderCardTiming } from "./use-order-card-timing";
 
-// The skin of the card. Only "clean" exists; a theme later swaps the classes
-// keyed on data-card-theme without touching the card's structure or flow.
-export type OrderCardTheme = "clean";
+// Themes are skins: the markup and flow are shared, and the Ticket and Receipt
+// shapes are drawn by the data-card-theme rules in globals.css. Clean keeps its
+// own border and radius here; the others draw their edge with a drop-shadow
+// outline so a notch or zigzag cut leaves no border line across it.
+export type OrderCardTheme = CardTheme;
+
+const ROOT_CLASS: Record<OrderCardTheme, string> = {
+  clean:
+    "overflow-hidden rounded-xl border border-border bg-card text-card-foreground",
+  ticket: "text-card-foreground",
+  receipt: "font-mono text-card-foreground",
+};
 
 /** A tap that landed on a control inside the ticket, which handles it itself. */
 function isInteractiveTarget(target: EventTarget | null): boolean {
@@ -214,71 +224,77 @@ function OrderCardInner({
     <div
       data-card-theme={theme}
       className={cn(
-        "flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground",
+        "flex w-full flex-col",
+        ROOT_CLASS[theme],
         ticketSelectClass(selectable, selected),
       )}
       onClick={ticketTapHandler(selectable, onToggleSelect, order.id)}
     >
-      {attention && (
-        <AttentionBand
-          attention={attention}
-          onTap={attention.kind === "print_failed" ? reprint : undefined}
-          disabled={updating}
-        />
-      )}
+      <div data-card-part="top" className="bg-card">
+        {attention && (
+          <AttentionBand
+            attention={attention}
+            onTap={attention.kind === "print_failed" ? reprint : undefined}
+            disabled={updating}
+          />
+        )}
 
-      <div className="px-4 pt-3.5">
-        <TicketHeading
-          order={order}
-          number={number}
-          closed={closed}
-          bumped={bumped}
-          boothName={boothName}
-          boothColor={boothColor}
-          selectable={selectable}
-          selected={selected}
-          onToggleSelect={onToggleSelect}
-          menuDisabled={updating}
-          menu={cardMenu({
-            order,
-            status,
-            payStatus,
-            bumped,
-            actions: { moveBack, reprint, bump },
-            openNoShow: () => setNoShowOpen(true),
-            openCancel: () => setCancelOpen(true),
-          })}
-        />
-        <TicketItems
-          items={items}
-          optionCodes={optionCodes}
-          showPrices={showDate && priced}
-          discountCode={order.discount_code}
-          discountCents={order.discount_cents}
-          discountLabel={order.discount_label}
-        />
+        <div className="px-4 pt-3.5">
+          <TicketHeading
+            order={order}
+            number={number}
+            closed={closed}
+            bumped={bumped}
+            boothName={boothName}
+            boothColor={boothColor}
+            selectable={selectable}
+            selected={selected}
+            onToggleSelect={onToggleSelect}
+            menuDisabled={updating}
+            menu={cardMenu({
+              order,
+              status,
+              payStatus,
+              bumped,
+              actions: { moveBack, reprint, bump },
+              openNoShow: () => setNoShowOpen(true),
+              openCancel: () => setCancelOpen(true),
+            })}
+          />
+          <TicketItems
+            items={items}
+            theme={theme}
+            optionCodes={optionCodes}
+            showPrices={showDate && priced}
+            discountCode={order.discount_code}
+            discountCents={order.discount_cents}
+            discountLabel={order.discount_label}
+          />
+        </div>
       </div>
 
-      <div className="mx-4 mt-3.5 border-t border-border" />
+      <div data-card-part="bottom" className="mt-auto bg-card">
+        <div data-card-divider className="mx-4 mt-3.5 border-t border-border" />
 
-      <TicketActions
-        order={order}
-        status={status}
-        payStatus={payStatus}
-        updating={updating}
-        awaitingArrival={awaitingArrival}
-        remainingAutoClearMs={remainingAutoClearMs}
-        showDate={showDate && priced}
-        onAdvance={advanceStatus}
-        onRestore={restoreToReady}
-      />
+        <TicketActions
+          order={order}
+          status={status}
+          payStatus={payStatus}
+          updating={updating}
+          awaitingArrival={awaitingArrival}
+          remainingAutoClearMs={remainingAutoClearMs}
+          showDate={showDate && priced}
+          onAdvance={advanceStatus}
+          onRestore={restoreToReady}
+        />
 
-      <TicketFooter
-        ageMins={ageMins}
-        late={late}
-        status={status}
-        awaitingArrival={waitingOnCustomer}
-      />
+        <TicketFooter
+          ageMins={ageMins}
+          late={late}
+          status={status}
+          awaitingArrival={waitingOnCustomer}
+        />
+      </div>
 
       <CancelOrderDialog
         open={cancelOpen}

@@ -2,6 +2,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import { BackButton } from "@merqo/ui";
 import { currentPrepEstimate, type StatsOrder } from "@/lib/stats";
+import { cardThemeSchema } from "@/lib/card-theme";
 import { SettingsForm } from "./settings-form";
 import { PageHeader } from "@merqo/ui";
 
@@ -12,7 +13,7 @@ export const revalidate = 0;
 const RECENT_ORDER_LIMIT = 20;
 
 export default async function SettingsPage() {
-  const { vendor } = await requireEntitledVendor();
+  const { vendor, entitlement } = await requireEntitledVendor();
   const supabase = await createServerClient();
 
   const { data: booths } = await supabase
@@ -56,6 +57,8 @@ export default async function SettingsPage() {
       <SettingsForm
         initial={vendor.board_settings}
         prepEstimate={prepEstimate}
+        cardTheme={cardThemeSchema.catch("clean").parse(vendor.card_theme)}
+        cardThemesEntitled={entitlement.cardThemes}
       />
     </div>
   );
