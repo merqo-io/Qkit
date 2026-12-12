@@ -119,3 +119,20 @@ can be smoke-tested on its own URL (public pages only) before promoting.
 Load staging's schema with `scripts/staging-migrate.sh`, not
 `supabase db push`: every kit shares one migration history table and
 reuses the same version numbers.
+
+After applying migrations by hand to hosted staging or prod, confirm the
+database matches the migrations with the hosted schema drift check. It lives
+in the merqo repo (`merqo-io/Merqo`) as the `schema fingerprint` workflow
+(`.github/workflows/schema-fingerprint.yml`). It runs every Monday and on
+demand (Actions > schema fingerprint > Run workflow), so run it after applying
+qkit migrations. It builds the expected schema from every kit's `main`
+migrations, fingerprints hosted staging and prod through a read-only
+`drift_reader` role, and compares them. It only reports; it never applies
+anything. On drift the run goes red and opens or updates one `schema-drift`
+issue in `merqo-io/Merqo`; a clean run closes it.
+
+Because the expected side comes from qkit `main`, a migration applied to a
+hosted database while it is only on qkit `staging` shows as drift until the
+`staging` -> `main` promotion merges. That is expected. Intentional exceptions
+go in merqo `scripts/schema-drift-known.txt`; the full procedure is in merqo
+`docs/SCHEMA-DRIFT.md`.
