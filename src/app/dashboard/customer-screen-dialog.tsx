@@ -18,10 +18,39 @@ import {
   DialogTitle,
   RadioGroup,
   RadioGroupItem,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@merqo/ui/primitives";
+
+// Pills read at a glance up to a handful of booths; past that they wrap into a
+// wall, so a dropdown takes over.
+export const BOOTH_PILLS_MAX = 5;
+
+const CHOSEN_BOOTH_KEY = "qkit:customer-screen-booth";
+
+function readChosenBooth(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(CHOSEN_BOOTH_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeChosenBooth(boothId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CHOSEN_BOOTH_KEY, boothId);
+  } catch {
+    return;
+  }
+}
 
 type Booth = { id: string; name: string; walkup_default?: boolean };
 
@@ -97,6 +126,58 @@ function ScreenOptions({ booth }: { booth: Booth }) {
   );
 }
 
+function BoothPicker({
+  booths,
+  selectedId,
+  onChoose,
+}: {
+  booths: Booth[];
+  selectedId: string;
+  onChoose: (id: string) => void;
+}) {
+  return (
+    <>
+      {booths.length > BOOTH_PILLS_MAX && (
+        <Select value={selectedId} onValueChange={onChoose}>
+          <SelectTrigger aria-label="Booth" className="min-h-11 w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {booths.map((b) => (
+              <SelectItem key={b.id} value={b.id} className="min-h-11">
+                {b.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      {booths.length > 1 && booths.length <= BOOTH_PILLS_MAX && (
+        <RadioGroup
+          aria-label="Booth"
+          value={selectedId}
+          onValueChange={onChoose}
+          className="flex flex-wrap gap-2"
+        >
+          {booths.map((b) => (
+            <label
+              key={b.id}
+              className={cn(
+                "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                b.id === selectedId
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border text-muted-foreground",
+              )}
+            >
+              <RadioGroupItem value={b.id} />
+              {b.name}
+            </label>
+          ))}
+        </RadioGroup>
+      )}
+    </>
+  );
+}
+
 /**
  * The board's way to the customer-facing queue screen (/order/{id}/display).
  * It is a plain public web page, so the two ways offered cover every setup a
@@ -124,8 +205,10 @@ export function CustomerScreenButton<T extends Booth>({
   const [open, setOpen] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [lastBooth, setLastBooth] = useState<string | null>(null);
+  const [rememberedId, setRememberedId] = useState<string | null>(null);
   const booth =
     booths.find((b) => b.id === chosenId) ??
+    booths.find((b) => b.id === rememberedId) ??
     booths.find(
       (b) =>
         b.id ===
@@ -145,6 +228,11 @@ export function CustomerScreenButton<T extends Booth>({
   }, [open, boothId]);
   if (booths.length === 0) return null;
 
+  function chooseBooth(id: string) {
+    setChosenId(id);
+    writeChosenBooth(id);
+  }
+
   const trigger = (
     <Button
       type="button"
@@ -156,6 +244,7 @@ export function CustomerScreenButton<T extends Booth>({
       )}
       onClick={() => {
         setChosenId(null);
+        setRememberedId(readChosenBooth());
         setLastBooth(readLastBoardBooth());
         setOpen(true);
       }}
@@ -189,29 +278,11 @@ export function CustomerScreenButton<T extends Booth>({
               made and which are ready to collect.
             </DialogDescription>
           </DialogHeader>
-          {booths.length > 1 && (
-            <RadioGroup
-              aria-label="Booth"
-              value={booth.id}
-              onValueChange={setChosenId}
-              className="flex flex-wrap gap-2"
-            >
-              {booths.map((b) => (
-                <label
-                  key={b.id}
-                  className={cn(
-                    "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                    b.id === booth.id
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border text-muted-foreground",
-                  )}
-                >
-                  <RadioGroupItem value={b.id} />
-                  {b.name}
-                </label>
-              ))}
-            </RadioGroup>
-          )}
+          <BoothPicker
+            booths={booths}
+            selectedId={booth.id}
+            onChoose={chooseBooth}
+          />
           {open && <ScreenOptions booth={booth} />}
         </DialogContent>
       </Dialog>

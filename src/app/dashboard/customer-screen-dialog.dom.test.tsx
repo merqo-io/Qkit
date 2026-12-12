@@ -188,4 +188,55 @@ describe("CustomerScreenButton", () => {
     await openDialog();
     expect(screen.getByRole("radio", { name: KOPI.name })).toBeChecked();
   });
+
+  describe("booth picker by count", () => {
+    const many = Array.from({ length: 6 }, (_, n) => ({
+      id: `b-${n}`,
+      name: `Booth ${n}`,
+    }));
+
+    it("shows radio pills for 3 booths", async () => {
+      render(<CustomerScreenButton booths={many.slice(0, 3)} />);
+      await openDialog();
+      expect(screen.getAllByRole("radio")).toHaveLength(3);
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    });
+
+    it("shows a Booth select for 6 booths and switches on choose", async () => {
+      render(<CustomerScreenButton booths={many} />);
+      const user = await openDialog();
+      expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("combobox", { name: "Booth" }));
+      await user.click(await screen.findByRole("option", { name: "Booth 4" }));
+
+      expect(screen.getByTestId("qr")).toHaveAttribute(
+        "data-value",
+        urlFor("b-4"),
+      );
+      expect(window.localStorage.getItem("qkit:customer-screen-booth")).toBe(
+        "b-4",
+      );
+    });
+
+    it("preselects the remembered booth on open", async () => {
+      window.localStorage.setItem("qkit:customer-screen-booth", "b-5");
+      render(<CustomerScreenButton booths={many} defaultBoothId="b-1" />);
+      await openDialog();
+      expect(screen.getByTestId("qr")).toHaveAttribute(
+        "data-value",
+        urlFor("b-5"),
+      );
+    });
+
+    it("ignores a remembered booth that no longer exists", async () => {
+      window.localStorage.setItem("qkit:customer-screen-booth", "gone");
+      render(<CustomerScreenButton booths={many} defaultBoothId="b-2" />);
+      await openDialog();
+      expect(screen.getByTestId("qr")).toHaveAttribute(
+        "data-value",
+        urlFor("b-2"),
+      );
+    });
+  });
 });

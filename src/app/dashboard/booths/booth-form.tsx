@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import {
   Store,
   Clock,
-  UtensilsCrossed,
+  ShoppingBag,
   Wallet,
   Share2,
   Printer,
@@ -320,7 +320,7 @@ export function BoothForm({
 
           {initial ? (
             <Section
-              icon={<UtensilsCrossed className="size-5" />}
+              icon={<ShoppingBag className="size-5" />}
               eyebrow="What you sell"
               title="Menu"
               description="Add items customers can order."
@@ -366,7 +366,8 @@ export function BoothForm({
             <Hint label="About hours">
               Customers can order only while the booth is open and inside these
               hours. Use one time every day, or set different times for each
-              day.
+              day. A closing time earlier than the opening time runs past
+              midnight.
             </Hint>
           </p>
           <WorkingHoursEditor
