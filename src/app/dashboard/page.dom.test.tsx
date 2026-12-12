@@ -55,6 +55,7 @@ beforeEach(() => {
     vendor: {
       id: "vendor-a",
       board_settings: { daily_order_number_reset: false },
+      tours_seen: {},
     },
     entitlement: { maxBooths: null },
   });
@@ -188,6 +189,7 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: false },
+        tours_seen: {},
       },
       entitlement: { maxBooths: 1 },
     });
@@ -320,6 +322,7 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: true },
+        tours_seen: {},
       },
       entitlement: { maxBooths: null },
     });
@@ -349,6 +352,7 @@ describe("dashboard initial load", () => {
         vendor: {
           id: "vendor-a",
           board_settings: { daily_order_number_reset: true },
+          tours_seen: {},
         },
         entitlement: { maxBooths: null },
       });
@@ -373,6 +377,7 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: true },
+        tours_seen: {},
       },
       entitlement: { maxBooths: null },
     });
@@ -384,6 +389,7 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: true },
+        tours_seen: {},
       },
       entitlement: { maxBooths: null },
     });
@@ -409,6 +415,7 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: true },
+        tours_seen: {},
       },
       entitlement: { maxBooths: null },
     });
@@ -428,6 +435,7 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: true },
+        tours_seen: {},
       },
       entitlement: { maxBooths: null },
     });
