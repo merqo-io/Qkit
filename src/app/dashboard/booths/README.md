@@ -139,7 +139,6 @@ Booth creation, menu item and option-group caps follow the cached tier (free: 1 
   Limits card (daily item limit, per-order limit, Start new service with a one-line explainer, shown when a daily or per-item Sold-out limit is saved) and
   `booth-danger-zone.tsx` the delete confirmation.
 - `seed-sample-menu.ts` — `seedSampleMenu(boothId)` server action behind the sample-menu button.
-- `turn-on-booth-payment.ts` — `turnOnBoothPayment(boothId)`: one-tap Take payment on from the Go live card; writes the kind PayKit holds, refuses unless PayKit has usable details. `turn-on-booth-payment.test.ts` covers it.
 - `sample-menu-prompt.tsx` — `SampleMenuPrompt`: the "Start with a sample menu" button `menu-manager.tsx` shows while the menu is empty; calls `seedSampleMenu` and hands the saved items back. `sample-menu-prompt.dom.test.tsx` tests it.
 - `menu-editor.tsx` holds the section and item layout and drag-and-drop; an empty menu shows the shared `EmptyState`. On a phone the item card header is two rows (grip plus visibility and kebab actions, then thumbnail beside name and description), price/cost/limit fields sit in a two-column grid with the section picker full width, controls grow to 44px on coarse pointers, and `MenuManager` pads the page bottom so the floating help button never covers the Save row. The CSV actions sit in their own row under the Menu title.
   `use-menu-mutations.ts` owns every item and category edit (add, remove with

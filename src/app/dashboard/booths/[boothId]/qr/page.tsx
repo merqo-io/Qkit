@@ -16,12 +16,10 @@ import { MarkQrViewed } from "./mark-qr-viewed";
 export const revalidate = 0;
 
 async function LivePaymentRow({
-  boothId,
   takesPayment,
   vendorId,
   paymentUrl,
 }: {
-  boothId: string;
   takesPayment: boolean;
   vendorId: string;
   paymentUrl: string;
@@ -29,7 +27,6 @@ async function LivePaymentRow({
   const setup = await vendorPaymentSetup(vendorId);
   return (
     <PaymentRow
-      boothId={boothId}
       payment={paymentStepOf(setup.state, takesPayment)}
       paymentUrl={paymentUrl}
     />
@@ -88,18 +85,14 @@ export default async function BoothQrPage({ params }: Props) {
             menuReady={menuReady}
             isActive={booth.is_active}
             hasOrder={(firstOrder?.length ?? 0) > 0}
+            takesPayment={takesPayment}
             paymentRow={
               <Suspense
                 fallback={
-                  <PaymentRow
-                    boothId={booth.id}
-                    payment="checking"
-                    paymentUrl={paymentUrl}
-                  />
+                  <PaymentRow payment="checking" paymentUrl={paymentUrl} />
                 }
               >
                 <LivePaymentRow
-                  boothId={booth.id}
                   takesPayment={takesPayment}
                   vendorId={vendor.id}
                   paymentUrl={paymentUrl}
