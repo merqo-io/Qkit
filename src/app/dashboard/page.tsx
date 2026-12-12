@@ -47,6 +47,16 @@ async function loadCupsToday(
   return counts;
 }
 
+// tours_seen is JSON, so a malformed row (string, number, array) must read as
+// "not seen" instead of throwing on the dashboard's main page.
+function hasSeenOrdersTour(toursSeen: unknown): boolean {
+  return (
+    typeof toursSeen === "object" &&
+    toursSeen !== null &&
+    Object.hasOwn(toursSeen, "orders")
+  );
+}
+
 export default async function DashboardPage() {
   // Reuse the entitlement cache the layout already primed (same React.cache),
   // so this doesn't add a second vendor-row round-trip via getVendor.
@@ -168,7 +178,7 @@ export default async function DashboardPage() {
         <SetupChecklist
           booth={checklistBooth}
           hasOrders={hasOrders}
-          ordersTourSeen={"orders" in vendor.tours_seen}
+          ordersTourSeen={hasSeenOrdersTour(vendor.tours_seen)}
         />
       )}
       <RealtimeOrderBoard

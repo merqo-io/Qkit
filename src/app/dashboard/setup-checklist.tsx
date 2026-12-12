@@ -198,6 +198,7 @@ export function SetupChecklist({
         aria-valuemin={0}
         aria-valuemax={state.requiredTotal}
         aria-valuenow={state.requiredDone}
+        aria-valuetext={`${state.requiredDone} of ${state.requiredTotal} steps done`}
         className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
       >
         <div

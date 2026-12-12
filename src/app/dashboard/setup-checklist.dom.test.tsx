@@ -153,5 +153,6 @@ describe("SetupChecklist", () => {
     expect(bar.getAttribute("aria-valuenow")).toBe("1");
     expect(bar.getAttribute("aria-valuemin")).toBe("0");
     expect(bar.getAttribute("aria-valuemax")).toBe("5");
+    expect(bar.getAttribute("aria-valuetext")).toBe("1 of 5 steps done");
   });
 });

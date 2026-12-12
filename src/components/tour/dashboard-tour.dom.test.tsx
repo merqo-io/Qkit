@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { DashboardTour } from "./dashboard-tour";
 import type { TourDefinition } from "@merqo/ui";
 
@@ -13,7 +13,8 @@ const mocks = vi.hoisted(() => {
   const state = { pathname: "/dashboard", lastProps: null as unknown };
   return {
     state,
-    markTourSeen: vi.fn(),
+    markTourSeen: vi.fn(() => Promise.resolve()),
+    refresh: vi.fn(),
     SharedDashboardTours: vi.fn((props: unknown) => {
       state.lastProps = props;
       return null;
@@ -30,6 +31,7 @@ vi.mock("@/app/dashboard/tour-actions", () => ({
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => mocks.state.pathname,
+  useRouter: () => ({ refresh: mocks.refresh }),
 }));
 
 type DashboardToursProps = {
@@ -99,9 +101,54 @@ describe("DashboardTour (QKit wrapper)", () => {
     expect(props().pathname).toBe("/dashboard/booths/abc123");
   });
 
-  it("onFirstSeen is wired to markTourSeen", () => {
+  it("onFirstSeen stamps the tour through markTourSeen", async () => {
     render(<DashboardTour toursSeen={{}} />);
-    expect(props().onFirstSeen).toBe(mocks.markTourSeen);
+    await props().onFirstSeen("booths");
+    expect(mocks.markTourSeen).toHaveBeenCalledWith("booths");
+  });
+
+  describe("refreshing the dashboard when the orders tour ends", () => {
+    const setTourActive = async (active: boolean) => {
+      await act(async () => {
+        document.body.classList.toggle("driver-active", active);
+        await Promise.resolve();
+      });
+    };
+
+    it("does not refresh while the tour is running, only after it closes", async () => {
+      render(<DashboardTour toursSeen={{}} />);
+      await act(async () => {
+        await props().onFirstSeen("orders");
+      });
+      expect(mocks.markTourSeen).toHaveBeenCalledWith("orders");
+
+      await setTourActive(true);
+      expect(mocks.refresh).not.toHaveBeenCalled();
+
+      await setTourActive(false);
+      expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not refresh for other tours", async () => {
+      render(<DashboardTour toursSeen={{}} />);
+      await act(async () => {
+        await props().onFirstSeen("booths");
+      });
+      await setTourActive(true);
+      await setTourActive(false);
+      expect(mocks.refresh).not.toHaveBeenCalled();
+    });
+
+    it("stops watching when the wrapper unmounts mid-tour", async () => {
+      const { unmount } = render(<DashboardTour toursSeen={{}} />);
+      await act(async () => {
+        await props().onFirstSeen("orders");
+      });
+      await setTourActive(true);
+      unmount();
+      await setTourActive(false);
+      expect(mocks.refresh).not.toHaveBeenCalled();
+    });
   });
 
   it("scopeClassName is qkit-tour", () => {
