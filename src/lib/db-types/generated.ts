@@ -581,6 +581,7 @@ export type Database = {
       orders: {
         Row: {
           access_token: string
+          arrived_at: string | null
           auto_completed: boolean
           booth_id: string
           cancel_reason: string | null
@@ -609,6 +610,7 @@ export type Database = {
         }
         Insert: {
           access_token?: string
+          arrived_at?: string | null
           auto_completed?: boolean
           booth_id: string
           cancel_reason?: string | null
@@ -637,6 +639,7 @@ export type Database = {
         }
         Update: {
           access_token?: string
+          arrived_at?: string | null
           auto_completed?: boolean
           booth_id?: string
           cancel_reason?: string | null
@@ -758,6 +761,7 @@ export type Database = {
       vendors: {
         Row: {
           board_settings: Json
+          card_theme: string
           created_at: string
           id: string
           showcase_on_landing: boolean
@@ -765,6 +769,7 @@ export type Database = {
         }
         Insert: {
           board_settings?: Json
+          card_theme?: string
           created_at?: string
           id: string
           showcase_on_landing?: boolean
@@ -772,6 +777,7 @@ export type Database = {
         }
         Update: {
           board_settings?: Json
+          card_theme?: string
           created_at?: string
           id?: string
           showcase_on_landing?: boolean

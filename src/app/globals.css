@@ -27,6 +27,15 @@
   --primary: oklch(0.72 0.15 74);
   --primary-text: oklch(0.43 0.11 66);
   --primary-foreground: oklch(0.2 0.014 67.2);
+  /* Board card: last digit of the order number and the three attention bands. */
+  --digit: oklch(0.5 0.15 58);
+  --card-blue: oklch(0.6 0.13 245);
+  --card-blue-text: oklch(0.47 0.13 245);
+  --card-red: oklch(0.58 0.2 27);
+  --card-red-text: oklch(0.47 0.2 27);
+  --card-amber: oklch(0.65 0.19 55);
+  --card-amber-text: oklch(0.45 0.17 55);
+  --card-band-tint: 14%;
   /* Deep Grayish Olive #635a3a */
   --secondary: oklch(0.468 0.049 94.3);
   --secondary-foreground: oklch(0.918 0.038 86.9);
@@ -99,6 +108,14 @@
   --primary: oklch(0.745 0.13 78.3);
   --primary-text: oklch(0.76 0.13 78.3);
   --primary-foreground: oklch(0.243 0.012 67.2);
+  --digit: oklch(0.79 0.16 76);
+  --card-blue: oklch(0.7 0.13 245);
+  --card-blue-text: oklch(0.78 0.13 245);
+  --card-red: oklch(0.68 0.2 27);
+  --card-red-text: oklch(0.78 0.15 27);
+  --card-amber: oklch(0.76 0.19 55);
+  --card-amber-text: oklch(0.78 0.15 55);
+  --card-band-tint: 18%;
   --secondary: oklch(0.64 0.06 94.3);
   --secondary-foreground: oklch(0.243 0.012 67.2);
   --muted: oklch(0.3 0.018 52);
@@ -157,6 +174,13 @@
   /* Brand text needs its own contrast; fills, borders and focus keep primary. */
   --text-color-primary: var(--primary-text);
   --color-primary-foreground: var(--primary-foreground);
+  --color-digit: var(--digit);
+  --color-card-blue: var(--card-blue);
+  --color-card-blue-text: var(--card-blue-text);
+  --color-card-red: var(--card-red);
+  --color-card-red-text: var(--card-red-text);
+  --color-card-amber: var(--card-amber);
+  --color-card-amber-text: var(--card-amber-text);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -397,12 +421,12 @@ html::-webkit-scrollbar {
   animation: stage-pulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
-/* Left-to-right drain on an undo affordance (order-card.tsx) — a visible
-   countdown to when a just-tapped advance finalizes. 4s here is only the
-   fallback; order-card.tsx sets an inline animation-duration matching its
-   (vendor-configurable) undoMs prop, which — being inline — always wins
-   over this shorthand's duration component. */
-@keyframes undo-drain {
+/* Left-to-right drain on the Ready card's primary button (order-card-parts.tsx):
+   the fill spans the whole button and shrinks to nothing over the time left
+   before the auto-clear sweep completes the order. The bars scale instead of
+   changing width: a width animation re-lays-out the button on every frame, and
+   it runs for minutes on every ready ticket. */
+@keyframes autoclear-drain {
   from {
     transform: scaleX(1);
   }
@@ -410,25 +434,15 @@ html::-webkit-scrollbar {
     transform: scaleX(0);
   }
 }
-/* The bars scale instead of changing width: a width animation re-lays-out the
-   button on every frame, and the auto-clear bar runs for minutes on every
-   ready ticket. */
-.undo-bar,
 .autoclear-bar,
 .hold-fill-bar {
   width: 100%;
   transform-origin: left center;
 }
-.undo-bar {
-  animation: undo-drain 4s linear forwards;
-}
-
-/* Time-left-before-auto-clear drain on "Mark Picked Up" (order-card.tsx) —
-   same left-to-right shrink as .undo-bar, reusing its undo-drain keyframe;
-   the real duration is always set inline per order (remainingAutoClearMs) —
-   this 1s is just a placeholder, the same way .undo-bar's 4s is. */
+/* The real duration is always set inline per order (remainingAutoClearMs);
+   this 1s is a placeholder. */
 .autoclear-bar {
-  animation: undo-drain 1s linear forwards;
+  animation: autoclear-drain 1s linear forwards;
 }
 
 /* Vendor showcase marquee: the track holds two identical lists, so sliding
@@ -463,10 +477,6 @@ html::-webkit-scrollbar {
   .stage-pulse {
     animation: none;
     opacity: 0;
-  }
-  .undo-bar {
-    animation: none;
-    transform: scaleX(0.4);
   }
   .autoclear-bar {
     animation: none;
@@ -545,4 +555,124 @@ body:has([data-selection-bar]) [data-tour="tour-replay"] {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+/* Order-card skins for the vendor board. Unlayered on purpose: they must beat
+   the Tailwind utilities on the card's shared markup. Ticket and Receipt draw
+   their edge with a drop-shadow outline instead of a border so the notches and
+   zigzag cuts leave no border line across them. */
+[data-card-theme="ticket"],
+[data-card-theme="receipt"] {
+  background: transparent;
+  filter: drop-shadow(1px 0 0 var(--border)) drop-shadow(-1px 0 0 var(--border))
+    drop-shadow(0 1px 0 var(--border)) drop-shadow(0 -1px 0 var(--border));
+}
+
+[data-card-theme="ticket"] h3 {
+  font-size: 42px;
+}
+[data-card-theme="ticket"] [data-card-divider] {
+  display: none;
+}
+[data-card-theme="ticket"] [data-card-part="top"],
+[data-card-theme="ticket"] [data-card-part="bottom"] {
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 51% 100%;
+  mask-size: 51% 100%;
+  -webkit-mask-position: left, right;
+  mask-position: left, right;
+}
+[data-card-theme="ticket"] [data-card-part="top"] {
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+  padding-bottom: 16px;
+  -webkit-mask-image:
+    radial-gradient(circle 10px at 0 100%, #0000 97%, #000),
+    radial-gradient(circle 10px at 100% 100%, #0000 97%, #000);
+  mask-image:
+    radial-gradient(circle 10px at 0 100%, #0000 97%, #000),
+    radial-gradient(circle 10px at 100% 100%, #0000 97%, #000);
+}
+[data-card-theme="ticket"] [data-card-part="bottom"] {
+  position: relative;
+  border-radius: 0 0 14px 14px;
+  padding-top: 2px;
+  -webkit-mask-image:
+    radial-gradient(circle 10px at 0 0, #0000 97%, #000),
+    radial-gradient(circle 10px at 100% 0, #0000 97%, #000);
+  mask-image:
+    radial-gradient(circle 10px at 0 0, #0000 97%, #000),
+    radial-gradient(circle 10px at 100% 0, #0000 97%, #000);
+}
+[data-card-theme="ticket"] [data-card-part="bottom"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  border-top: 2px dashed var(--border);
+}
+
+[data-card-theme="receipt"]::before,
+[data-card-theme="receipt"]::after {
+  content: "";
+  display: block;
+  height: 7px;
+  flex: none;
+}
+[data-card-theme="receipt"]::before {
+  --zz: var(--card);
+  background: conic-gradient(from 135deg at top, var(--zz) 90deg, transparent 0)
+    0 0 / 14px 7px;
+}
+[data-card-theme="receipt"]:has([data-band="blue"])::before {
+  --zz: color-mix(
+    in oklch,
+    var(--card-blue) var(--card-band-tint),
+    var(--card)
+  );
+}
+[data-card-theme="receipt"]:has([data-band="amber"])::before {
+  --zz: color-mix(
+    in oklch,
+    var(--card-amber) var(--card-band-tint),
+    var(--card)
+  );
+}
+[data-card-theme="receipt"]:has([data-band="red"])::before {
+  --zz: color-mix(in oklch, var(--card-red) var(--card-band-tint), var(--card));
+}
+[data-card-theme="receipt"]::after {
+  background: conic-gradient(
+      from -45deg at bottom,
+      var(--card) 90deg,
+      transparent 0
+    )
+    0 0 / 14px 7px;
+}
+[data-card-theme="receipt"] h3 {
+  font-size: 40px;
+}
+[data-card-theme="receipt"] [data-band] {
+  border-left-width: 0;
+  justify-content: center;
+  font-family: var(--font-mono);
+}
+[data-card-theme="receipt"] [data-card-heading] {
+  position: relative;
+  text-align: center;
+}
+[data-card-theme="receipt"] [data-card-number-row],
+[data-card-theme="receipt"] [data-card-booth] {
+  justify-content: center;
+}
+[data-card-theme="receipt"] [data-card-menu] {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  margin: 0;
+}
+[data-card-theme="receipt"] [data-card-divider] {
+  border-top-style: dashed;
 }

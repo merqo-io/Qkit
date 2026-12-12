@@ -1,4 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
+import { effectiveCardTheme } from "@/lib/card-theme";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import { parseBoothHours, parseMenuItems } from "@/lib/schemas";
 import { buildOptionCodes, type OptionCodes } from "@/lib/ticket";
@@ -176,6 +177,10 @@ export default async function DashboardPage() {
         baselinesDayStart={baselinesDayStart}
         serviceStarts={serviceStarts}
         optionCodes={optionCodes}
+        cardTheme={effectiveCardTheme(
+          vendor.card_theme,
+          entitlement.cardThemes,
+        )}
       />
     </>
   );

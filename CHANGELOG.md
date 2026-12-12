@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `supabase/seed/test-booths.sql`: an idempotent seed that creates the same 15 `TEST · <case>` booths on staging and production (each flow-changing booth setting, the payment, print, arrival and walk-up combinations, and every menu feature), so integrations and workflows test identically in both. Settings table and per-environment paykit and printkit steps are in `supabase/seed/README.md`.
+
+### Changed
+
+- Vendor board: each order card is one clear tap. One primary button names the next step (Start, Mark ready, Complete, Check payment), the undo window and Start anyway are gone, and the "..." menu holds Move back, Reprint label, Bump to front, Not collected and a red Cancel order. Cards show a full-width attention band, a stage pill, and a timer that starts when the customer checks in (migration 0147 adds `orders.arrived_at`). Deploy order: apply 0147_order_arrived_at before merging or deploying, or the board and the customer's I'm here check-in break. Clean card theme only for now.
+
 ### Fixed
 
 - Admin pages: support-message and vendor-feedback times now show Singapore time with an SGT label instead of unlabelled UTC.
@@ -14,6 +22,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Vendor board: Ticket and Receipt order card themes for Qkit plans and running Event Passes, picked under Board settings. Clean stays the free default, and a lapsed plan keeps your choice for when you re-upgrade. Needs migration 0148 (`vendors.card_theme`).
 - Admin order list: rows add "(customer sees #001)" when the booth resets order numbers daily, matching the order detail heading.
 - Admin order detail: the heading adds "(customer sees #001)" when the booth resets order numbers daily, so support can match what a customer says to the order.
 - Admin order inspector: the Print section links to printkit's history page (`NEXT_PUBLIC_PRINTKIT_URL`) for print troubleshooting. Hidden when the variable is unset.

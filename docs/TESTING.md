@@ -60,3 +60,12 @@ After a migration that changes tables, columns, enums or functions:
    dev box.
 3. Run `pnpm check`; fix the hand-written types in `src/lib/db-types/` and
    `src/lib/types.ts` until `schema-compat.ts` is clean.
+
+## Test booths
+
+Staging and production share one matrix of `TEST · <case>` booths, created by
+`supabase/seed/test-booths.sql` (run by hand in the Supabase SQL Editor). Booth
+names, UUIDs, settings, what each tests and the per-environment paykit/printkit
+steps are in the
+[Test booth matrix](../supabase/seed/README.md#test-booth-matrix). Never QR-order
+on a printing booth in production unless a real print is intended.

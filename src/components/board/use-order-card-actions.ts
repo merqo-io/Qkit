@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ADVANCE } from "@/lib/orders";
+import { ADVANCE, MOVE_BACK } from "@/lib/orders";
 import {
   advanceOrder,
   revertOrderAdvance,
   restoreAutoCompleted,
+  reprintLabel,
 } from "@/app/dashboard/order-advance-actions";
 import {
   bumpOrder,
@@ -13,7 +14,6 @@ import {
 } from "@/app/dashboard/order-cancel-actions";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import type { BoardOrder, OrderStatus } from "@/lib/types";
-import { useUndoWindow } from "./use-undo-window";
 
 type ActionResult<T> =
   | ({ success: true } & T)
@@ -97,15 +97,7 @@ function useGuardedRun(restore: () => void) {
  * through validated server actions (the order-*-actions.ts files); the DB
  * enforces ownership (RLS) and column integrity (a freeze trigger).
  */
-export function useOrderCardActions({
-  order,
-  undoMs,
-  onUndoWindowChange,
-}: {
-  order: BoardOrder;
-  undoMs: number;
-  onUndoWindowChange?: (orderId: string, active: boolean) => void;
-}) {
+export function useOrderCardActions({ order }: { order: BoardOrder }) {
   const [status, setStatus] = useState<OrderStatus>(order.status);
   // Resync to the (realtime-updated) prop when it actually changes value, so a
   // remote status change (another device advancing/cancelling) reflects on the
@@ -128,60 +120,38 @@ export function useOrderCardActions({
     setStatus(order.status),
   );
 
-  const { pendingUndo, setPendingUndo, openUndoWindow, stopTimer } =
-    useUndoWindow(order.id, undoMs, onUndoWindowChange);
-
+  // A tap moves the card at once. Nothing is held back for an undo: "Move back"
+  // in the menu is the recovery path, so the vendor never waits on a timer.
   function advanceStatus() {
     if (!ADVANCE[status]) return;
-    const revertTo = status;
-    const prevPaymentStatus = order.payment_status;
+    const expected = status;
     return run(async () => {
-      const res = await advanceOrder(order.id, revertTo);
-      if (!res.success) {
-        toast.error(res.error);
-      } else {
-        setStatus(res.status);
-        // Instant tap, no confirm gate — a short undo window is the recovery
-        // path instead (see undoMs). onUndoWindowChange keeps a just-
-        // completed order on the active board for this window; without it,
-        // the realtime echo of this very write would filter the card off the
-        // board before the vendor could react to a mis-tap.
-        openUndoWindow({
-          revertTo,
-          revertFrom: res.status,
-          prevPaymentStatus,
-        });
-      }
+      const res = await advanceOrder(order.id, expected);
+      if (!res.success) toast.error(res.error);
+      else setStatus(res.status);
     });
   }
 
-  function undoAdvance() {
-    if (!pendingUndo) return;
-    const pending = pendingUndo;
-    const orderId = order.id;
-    stopTimer();
+  function moveBack() {
+    const revertTo = MOVE_BACK[status];
+    if (!revertTo) return;
+    const revertFrom = status;
     return run(async () => {
       const res = await revertOrderAdvance(
-        orderId,
-        pending.revertTo,
-        pending.revertFrom,
-        pending.prevPaymentStatus,
+        order.id,
+        revertTo,
+        revertFrom,
+        order.payment_status,
       );
-      if (!res.success) {
-        toast.error(res.error);
-      } else {
-        setStatus(res.status);
-      }
-      // Clearing the local pendingUndo is enough to restore this card's own
-      // buttons — status is no longer terminal, so `closed` already flips
-      // false. Releasing the board's keep-alive override is delayed instead
-      // of immediate: the board's `orders` (realtime-sourced) still reads
-      // "completed" until THIS revert's own echo lands, so releasing right
-      // away risks a one-frame flicker where the card gets filtered off the
-      // board before it flips back.
-      setPendingUndo(null);
-      setTimeout(() => onUndoWindowChange?.(orderId, false), 1000);
+      if (!res.success) toast.error(res.error);
+      else setStatus(res.status);
     });
+  }
+
+  function reprint() {
+    return runToasting(run, reprintLabel(order.id), () =>
+      toast.success("Label sent to the printer"),
+    );
   }
 
   function bump() {
@@ -223,9 +193,9 @@ export function useOrderCardActions({
     payStatus,
     bumped,
     updating,
-    pendingUndo,
     advanceStatus,
-    undoAdvance,
+    moveBack,
+    reprint,
     bump,
     restoreToReady,
     cancel,

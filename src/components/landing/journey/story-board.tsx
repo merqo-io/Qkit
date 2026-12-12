@@ -184,7 +184,7 @@ function BoardTicket({
       </div>
       <TicketFooter
         ageMins={order.ageMins}
-        tone="fresh"
+        late={false}
         status={order.status}
         awaitingArrival={false}
       />

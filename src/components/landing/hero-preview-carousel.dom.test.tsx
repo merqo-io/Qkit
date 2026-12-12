@@ -64,10 +64,8 @@ describe("HeroPreviewCarousel", () => {
     mockMatchMedia(false);
     render(<HeroPreviewCarousel />);
     expect(screen.getAllByText("Not paid yet").length).toBeGreaterThan(0);
-    expect(
-      screen.getAllByText("Says paid. Check the payment").length,
-    ).toBeGreaterThan(0);
-    expect(screen.getAllByText("Mark Picked Up").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Says paid").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Complete").length).toBeGreaterThan(0);
     const tickets = LANDING_BOARDS.flatMap((board) => board.orders);
     for (const order of tickets)
       expect(screen.getAllByText(order.name).length).toBeGreaterThan(0);
@@ -239,8 +237,7 @@ describe("rush board tone jump", () => {
     const grid = container.querySelectorAll("[inert]")[rushIndex];
     return {
       grid,
-      overdue: grid.querySelectorAll(".ticket-overdue"),
-      aging: grid.querySelectorAll(".ticket-aging"),
+      overdue: grid.querySelectorAll("[aria-label$=', late']"),
     };
   }
 
@@ -249,17 +246,15 @@ describe("rush board tone jump", () => {
     fireEvent.click(dots[rushIndex]);
   }
 
-  it("starts with Lim aging and Aisha fresh, then flips both halfway", () => {
+  it("starts with Lim on time, then late halfway", () => {
     mockMatchMedia(false);
     const { container } = render(<HeroPreviewCarousel />);
     showRush();
     let t = rushTickets(container);
     expect(t.overdue).toHaveLength(0);
-    expect(t.aging).toHaveLength(1);
     wait(3500);
     t = rushTickets(container);
     expect(t.overdue).toHaveLength(1);
-    expect(t.aging).toHaveLength(1);
   });
 
   it("shows the final state at once with reduced motion", () => {
@@ -268,7 +263,6 @@ describe("rush board tone jump", () => {
     showRush();
     const t = rushTickets(container);
     expect(t.overdue).toHaveLength(1);
-    expect(t.aging).toHaveLength(1);
   });
 
   it("remounts the cards on re-seed", () => {

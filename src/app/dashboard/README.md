@@ -61,7 +61,7 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
 - `setup-checklist.dom.test.tsx` — no booth renders nothing, partial progress, skipped payment, existing vendor with orders, hidden state and unavailable localStorage.
 - `board-empty-states.tsx` — the no-booths, all-caught-up and disconnected states (the disconnected banner has an offline wording when the browser reports no network), plus `EmptyColumn` for an empty board column. All of them render the shared `EmptyState` (`EmptyColumn` is its compact size). `not-found.tsx` renders the shared `NotFound` with dashboard copy. On touch devices the board settings link shows a "Settings" label, and the booth dots carry no hover-only `title`.
 - `board-derive.ts` — pure derivations: the active order list, the Incoming/Preparing/Ready split and batch id groups, the default booth for the walk-up and customer-screen dialogs (`defaultBoardBoothId`: filtered tab, only active booth, last used on this device, walk-up booth, first active).
-- `last-board-booth.ts` � reads and writes the booth last used in either dialog (`qkit:last-board-booth` in localStorage; SSR and storage errors are safe).
+- `last-board-booth.ts` � reads and writes the booth last used in either dialog (`qkit:last-board-booth` in localStorage; SSR and storage errors are safe).
 - `use-walkup-discount.ts` — `useWalkupDiscount`: the walk-up dialog's discount code field state (typed code, last priced result, inline error). A priced result only counts while the cart subtotal is unchanged; `place_walkup_order` re-prices and redeems the code on submit.
 - `use-away-badge.ts` — `useAwayBadge`: the tab-title count of new orders that arrived while the tab was hidden.
 - `use-new-order-alerts.ts` — new-order chime, toast and throttled refresh, plus the walk-up placing bracket.
@@ -115,3 +115,7 @@ Select all targets eligible preparing orders. While tickets are being ticked the
 - `discounts/` is the vendor discount codes page (`page.tsx`, `discount-codes-manager.tsx`, `actions.ts`): paid vendors create, switch off and delete codes (delete asks through the shared `ConfirmDialog`; the percent or dollar switch is the shared `SegmentedControl`); codes can be limited to one booth, and the Free item type pairs a booth with one priced menu item (booth and item are fixed after creation); free vendors see an upgrade prompt. Linked from the dashboard nav as "Codes".
 
 `board-columns.tsx` lays chits out with `grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]` at `lg` and wider, so a wide column holds several chits per row; phone tab view stays one per row.
+
+`order-advance-actions.ts` also holds `reprintLabel(orderId)`, behind the board card's "Reprint label" menu item: it re-notifies printkit and refuses with a plain message when the label was already queued, sent or printed. The board card no longer has an undo window; "Move back" in its menu calls `revertOrderAdvance`.
+
+`page.tsx` and `realtime-order-board.tsx` pass the effective card theme (`effectiveCardTheme` of `vendors.card_theme` and the `cardThemes` entitlement) down to the board cards, so a lapsed vendor sees Clean while the stored choice is kept.

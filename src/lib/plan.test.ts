@@ -90,6 +90,26 @@ describe("resolveEntitlement: caps", () => {
     );
   });
 
+  it("card themes need Pro or a running Event Pass, and end with a lapse", () => {
+    expect(resolveEntitlement(null, NOW).cardThemes).toBe(false);
+    expect(resolveEntitlement(stored({ tier: "qkit" }), NOW).cardThemes).toBe(
+      true,
+    );
+    expect(
+      resolveEntitlement(
+        stored({
+          eventPassStartsAt: at(-hour),
+          eventPassEndsAt: at(hour),
+        }),
+        NOW,
+      ).cardThemes,
+    ).toBe(true);
+    expect(
+      resolveEntitlement(stored({ tier: "qkit", validUntil: at(-hour) }), NOW)
+        .cardThemes,
+    ).toBe(false);
+  });
+
   it("discount codes need Pro or a running Event Pass", () => {
     expect(resolveEntitlement(null, NOW).discountCodes).toBe(false);
     expect(

@@ -1,3 +1,4 @@
+import type { CardTheme } from "@/lib/card-theme";
 import { OrderCard } from "@/components/board/order-card";
 import {
   baselineFor,
@@ -24,6 +25,7 @@ export interface CardRenderContext {
   onToggleSelect: (id: string) => void;
   waitsForArrival: ReadonlySet<string>;
   pickupScan: ReadonlySet<string>;
+  cardTheme: CardTheme;
 }
 
 export function readyAutoClearMs(
@@ -57,17 +59,15 @@ export function renderBoardCard(ctx: CardRenderContext, order: BoardOrder) {
       boothColor={ctx.boothColor.get(order.booth_id)}
       agingMin={boardSettings.aging_min}
       overdueMin={boardSettings.overdue_min}
-      showUnpaidBorder={boardSettings.show_unpaid_border ?? true}
-      undoMs={boardSettings.undo_seconds * 1000}
       readyAutoClearMs={readyAutoClearMs(
         boardSettings,
         order.booth_id,
         ctx.pickupScan,
       )}
-      onUndoWindowChange={ctx.onUndoWindowChange}
       selectable={ctx.selectMode && isBatchable(order)}
       selected={ctx.selectedIds.has(order.id)}
       onToggleSelect={ctx.onToggleSelect}
+      theme={ctx.cardTheme}
       awaitingArrival={
         order.status === "pending" && ctx.waitsForArrival.has(order.booth_id)
       }
