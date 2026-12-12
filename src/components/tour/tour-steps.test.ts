@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ordersTourSteps, boothsTourSteps } from "./tour-steps";
 
 describe("ordersTourSteps", () => {
-  it("returns 7 steps on desktop, 5 on mobile (covers the full order lifecycle, walk-up orders, bump, and auto-clear, not just navigation)", () => {
-    expect(ordersTourSteps(false)).toHaveLength(7);
+  it("returns 6 steps on desktop, 5 on mobile (covers the full order lifecycle, walk-up orders, bump, and auto-clear, not just navigation)", () => {
+    expect(ordersTourSteps(false)).toHaveLength(6);
     expect(ordersTourSteps(true)).toHaveLength(5);
   });
 
@@ -50,7 +50,6 @@ describe("ordersTourSteps", () => {
       '[data-tour="order-board"]',
       '[data-tour="order-board"]',
       '[data-tour="new-order"]',
-      '[data-tour="nav-booths"]',
       '[data-tour="nav-stats"]',
       '[data-tour="nav-plan"]',
       '[data-tour="tour-replay"]',
@@ -75,6 +74,20 @@ describe("tour guide link", () => {
       expect(steps[steps.length - 1].description).toContain(
         'href="/dashboard/help"',
       );
+    }
+  });
+});
+
+describe("tour and checklist split", () => {
+  it("leaves setup instructions to the checklist", () => {
+    for (const mode of [false, true]) {
+      const steps = ordersTourSteps(mode);
+      expect(steps.map((s) => s.title)).not.toContain("Start here: Booths");
+      for (const step of steps) {
+        expect(step.description).not.toMatch(/optional/i);
+        expect(step.description).not.toMatch(/set up your stall/i);
+      }
+      expect(steps[steps.length - 1].description).toMatch(/setup checklist/i);
     }
   });
 });

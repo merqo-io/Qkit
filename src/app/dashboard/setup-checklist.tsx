@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, Circle } from "lucide-react";
+import { Check, ChevronDown, Circle, X } from "lucide-react";
 import { Button, cn } from "@merqo/ui/primitives";
 
 import { Hint } from "@/components/widgets/hint";
@@ -59,7 +59,11 @@ function useStoredSetup(boothId: string | null): Snapshot | null {
 function StepAction({ item }: { item: ChecklistItem }) {
   if (!item.href) return null;
   return (
-    <Button asChild size="sm" className={cn("rounded-lg", TOUCH)}>
+    <Button
+      asChild
+      size="sm"
+      className={cn("w-full rounded-lg sm:w-auto", TOUCH)}
+    >
       <Link href={item.href}>{item.label}</Link>
     </Button>
   );
@@ -68,15 +72,16 @@ function StepAction({ item }: { item: ChecklistItem }) {
 function SkipPayment({ onSkip }: { onSkip: () => void }) {
   return (
     <span className="inline-flex items-center">
-      <Button
+      <button
         type="button"
-        variant="ghost"
-        size="sm"
-        className={cn("rounded-lg", TOUCH)}
+        className={cn(
+          "inline-flex items-center rounded-sm text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          TOUCH,
+        )}
         onClick={onSkip}
       >
-        Skip, take payment at the counter
-      </Button>
+        Skip, pay at the counter
+      </button>
       <Hint label="About skipping payment">
         Customers can still order, but they cannot pay through QKit. You collect
         payment in person. You can set up payment later from the booth page.
@@ -137,20 +142,24 @@ function ItemRow({
 /**
  * The vendor's way back into setup: every step, which are done, and a link to
  * the next one. Browser-only facts (QR page seen, payment skipped, hidden) are
- * read after mount so the server render and first client render agree.
+ * read after mount so the server render and first client render agree. It waits
+ * until the orders tour has been seen so the tour (where things are) and this
+ * card (what is left) never compete on the first visit.
  */
 export function SetupChecklist({
   booth,
   hasOrders,
+  ordersTourSeen,
 }: {
   booth: ChecklistBooth | null;
   hasOrders: boolean;
+  ordersTourSeen: boolean;
 }) {
   const boothId = booth?.id ?? null;
   const [expanded, setExpanded] = useState(false);
   const stored = useStoredSetup(boothId);
 
-  if (!booth || !stored || stored.hidden) return null;
+  if (!ordersTourSeen || !booth || !stored || stored.hidden) return null;
 
   const state = deriveChecklist({ booth, hasOrders, flags: stored.flags });
   if (state.allRequiredDone) return null;
@@ -160,12 +169,45 @@ export function SetupChecklist({
   return (
     <section
       aria-label="Setup checklist"
-      className="mb-5 rounded-xl border border-border bg-card px-4 py-2.5"
+      className="mb-5 rounded-xl border border-border bg-card p-4 sm:py-2.5"
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="text-sm font-semibold">
-          Setup: {state.requiredDone} of {state.requiredTotal} done
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm">
+          <span className="font-semibold">Setup</span>{" "}
+          <span className="text-muted-foreground">
+            {state.requiredDone} of {state.requiredTotal} done
+          </span>
         </p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label="Hide setup checklist"
+          className={cn(
+            "-mr-2 size-8 rounded-lg p-0 [@media(pointer:coarse)]:min-w-11",
+            TOUCH,
+          )}
+          onClick={writeChecklistHidden}
+        >
+          <X aria-hidden className="size-4" />
+        </Button>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Setup progress"
+        aria-valuemin={0}
+        aria-valuemax={state.requiredTotal}
+        aria-valuenow={state.requiredDone}
+        className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
+      >
+        <div
+          className="h-full rounded-full bg-primary transition-[width]"
+          style={{
+            width: `${state.requiredTotal ? (state.requiredDone / state.requiredTotal) * 100 : 0}%`,
+          }}
+        />
+      </div>
+      <div className="mt-3 flex flex-col gap-2 sm:mt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1">
         {state.next ? (
           <>
             <span className="text-sm text-muted-foreground">
@@ -177,34 +219,24 @@ export function SetupChecklist({
             ) : null}
           </>
         ) : null}
-        <span className="ml-auto flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={cn("rounded-lg", TOUCH)}
-            aria-expanded={expanded}
-            onClick={() => setExpanded((v) => !v)}
-          >
-            {expanded ? "Fewer steps" : "All steps"}
-            <ChevronDown
-              aria-hidden
-              className={cn(
-                "size-4 transition-transform",
-                expanded && "rotate-180",
-              )}
-            />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={cn("rounded-lg", TOUCH)}
-            onClick={writeChecklistHidden}
-          >
-            Hide
-          </Button>
-        </span>
+        <button
+          type="button"
+          className={cn(
+            "inline-flex items-center gap-1 self-start rounded-sm text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:ml-auto",
+            TOUCH,
+          )}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? "Fewer steps" : "See all steps"}
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              "size-4 transition-transform",
+              expanded && "rotate-180",
+            )}
+          />
+        </button>
       </div>
       {expanded ? (
         <ol className="mt-1.5 border-t border-border pt-1.5">

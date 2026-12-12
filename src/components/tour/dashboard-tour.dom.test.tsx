@@ -55,7 +55,7 @@ describe("DashboardTour (QKit wrapper)", () => {
     expect(typeof orders.steps).toBe("function");
 
     const resolver = orders.steps as () => { element: string }[];
-    expect(resolver()).toHaveLength(7); // desktop list (jsdom matchMedia absent)
+    expect(resolver()).toHaveLength(6); // desktop list (jsdom matchMedia absent)
 
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({

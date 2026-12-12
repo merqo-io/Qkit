@@ -165,7 +165,11 @@ export default async function DashboardPage() {
   return (
     <>
       {boothErr ? null : (
-        <SetupChecklist booth={checklistBooth} hasOrders={hasOrders} />
+        <SetupChecklist
+          booth={checklistBooth}
+          hasOrders={hasOrders}
+          ordersTourSeen={"orders" in vendor.tours_seen}
+        />
       )}
       <RealtimeOrderBoard
         booths={boothViews}

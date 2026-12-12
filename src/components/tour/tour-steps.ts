@@ -44,12 +44,6 @@ const DESKTOP: TourStep[] = [
       "Tap New order to log it yourself, right from the board. No QR code needed for a face-to-face order.",
   },
   {
-    element: sel("nav-booths"),
-    title: "Start here: Booths",
-    description:
-      "Build your stall, add your menu, and get a QR code. This is step one to going live.",
-  },
-  {
     element: sel("nav-stats"),
     title: "Stats",
     description:
@@ -65,7 +59,7 @@ const DESKTOP: TourStep[] = [
     element: sel("tour-replay"),
     title: "Replay anytime",
     description:
-      "Tap here to run this tour again whenever you like. Ready? Go create your first booth. Menu is the only required part. Payment, Printing, and Booking Status are all optional, and each one already says so on the booth page, so it's safe to skip them for now. Stuck on anything? The " +
+      "Tap here to run this tour again whenever you like. The setup checklist at the top of your order board shows what is left to go live. Stuck on anything? The " +
       guideLink +
       " has step-by-step answers.",
   },
@@ -82,8 +76,7 @@ const MOBILE: TourStep[] = [
   {
     element: sel("nav-menu"),
     title: "Your sections",
-    description:
-      "Your Booths, Stats, and Plan all live in here. Start with Booths to set up your stall.",
+    description: "Your Booths, Stats, and Plan all live in here.",
   },
   DESKTOP[DESKTOP.length - 1],
 ];
