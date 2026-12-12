@@ -2,7 +2,9 @@ import type { RawSearchParams } from "@/lib/vendor-orders/filters";
 
 export type InsightsView = "overview" | "orders";
 
-export function parseInsightsView(raw: string | string[] | undefined) {
+export function parseInsightsView(
+  raw: string | string[] | undefined,
+): InsightsView {
   const value = Array.isArray(raw) ? raw[0] : raw;
   return value === "orders" ? "orders" : "overview";
 }
