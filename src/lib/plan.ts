@@ -65,6 +65,8 @@ export interface Entitlement {
   discountCodes: boolean;
   /** Customer TV display and printkit labels. Order-ready alerts are tier-free: see `orderReadyAlerts`. */
   counterOps: boolean;
+  /** Ticket and Receipt order-card skins on the vendor board; Clean is free. */
+  cardThemes: boolean;
   statsRanges: readonly StatsRange[];
   /** Stats may not reach before this instant (a pass-only vendor), else null. */
   statsSince: string | null;
@@ -141,6 +143,7 @@ export function resolveEntitlement(
     eventPass,
     ...capsFor(tier, qkitCapable),
     counterOps: qkitCapable,
+    cardThemes: qkitCapable,
     statsRanges: passOnly || statsWindow === "90d" ? ALL_RANGES : SHORT_RANGES,
     statsSince: passOnly ? (eventPass?.startsAt ?? null) : null,
   };

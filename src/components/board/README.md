@@ -37,8 +37,15 @@ failed; tapping the band reprints).
 
 ## Theme
 
-`OrderCard` takes a `theme` prop (only `"clean"` today) and exposes it as
-`data-card-theme`; later themes swap classes without touching the flow.
+`OrderCard` takes a `theme` prop (`"clean"`, `"ticket"` or `"receipt"`) and
+exposes it as `data-card-theme`. Themes are skins over the same markup, flow,
+buttons and bands: the card splits into `data-card-part="top"` and `"bottom"`
+halves, and the Ticket notches, dashed tear line and Receipt zigzag are drawn by
+the `[data-card-theme]` rules at the end of `src/app/globals.css` (radial-gradient
+masks, so no border line crosses a cut). Receipt also swaps `TicketItems` for a
+till-slip list ("2 x Kopi O", choices as indented "+ " lines). The board passes
+the already-resolved theme: `effectiveCardTheme` in `src/lib/card-theme.ts`
+reduces a stored Ticket or Receipt to Clean when the plan has no `cardThemes`.
 
 ## Contents
 

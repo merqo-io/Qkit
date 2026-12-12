@@ -761,6 +761,7 @@ export type Database = {
       vendors: {
         Row: {
           board_settings: Json
+          card_theme: string
           created_at: string
           id: string
           showcase_on_landing: boolean
@@ -768,6 +769,7 @@ export type Database = {
         }
         Insert: {
           board_settings?: Json
+          card_theme?: string
           created_at?: string
           id: string
           showcase_on_landing?: boolean
@@ -775,6 +777,7 @@ export type Database = {
         }
         Update: {
           board_settings?: Json
+          card_theme?: string
           created_at?: string
           id?: string
           showcase_on_landing?: boolean

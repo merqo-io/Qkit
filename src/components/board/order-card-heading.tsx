@@ -51,7 +51,7 @@ export function TicketHeading({
 }) {
   const numberSplit = splitTrailingDigit(number);
   return (
-    <div className="flex items-start gap-2.5">
+    <div data-card-heading className="flex items-start gap-2.5">
       {selectable && (
         // The label is the touch target: the box itself is 16px, far too
         // small to hit mid-service, so the padding around it (pulled back
@@ -71,7 +71,10 @@ export function TicketHeading({
             filter, so the colour still carries onto the ticket, but as one
             quiet line: the number below is what gets called out. */}
         {boothName && (
-          <p className="mb-1.5 flex items-center gap-1.5 text-xs tracking-wide text-muted-foreground uppercase">
+          <p
+            data-card-booth
+            className="mb-1.5 flex items-center gap-1.5 text-xs tracking-wide text-muted-foreground uppercase"
+          >
             <span
               className="size-2 shrink-0 rounded-full"
               style={{ backgroundColor: boothColor }}
@@ -84,7 +87,10 @@ export function TicketHeading({
         {/* The number is the most-scanned thing on the board, read
             one-handed and often with wet hands, so it is the largest thing
             on the card and nothing else competes with it. */}
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <div
+          data-card-number-row
+          className="flex flex-wrap items-center gap-x-2.5 gap-y-1"
+        >
           <h3 className="font-mono text-[34px] leading-none">
             #{numberSplit.lead}
             {/* Emphasized: staff slotting a pickup by a physical shelf's

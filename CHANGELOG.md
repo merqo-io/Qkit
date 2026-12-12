@@ -22,6 +22,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Vendor board: Ticket and Receipt order card themes for Qkit plans and running Event Passes, picked under Board settings. Clean stays the free default, and a lapsed plan keeps your choice for when you re-upgrade. Needs migration 0148 (`vendors.card_theme`).
 - Admin order list: rows add "(customer sees #001)" when the booth resets order numbers daily, matching the order detail heading.
 - Admin order detail: the heading adds "(customer sees #001)" when the booth resets order numbers daily, so support can match what a customer says to the order.
 - Admin order inspector: the Print section links to printkit's history page (`NEXT_PUBLIC_PRINTKIT_URL`) for print troubleshooting. Hidden when the variable is unset.

@@ -71,7 +71,7 @@ export const loadEntitlement = cache(
     ] = await Promise.all([
       supabase
         .from("vendors")
-        .select("id, created_at, tours_seen, board_settings")
+        .select("id, created_at, tours_seen, board_settings, card_theme")
         .eq("id", user.id)
         .maybeSingle(),
       supabase

@@ -1,4 +1,5 @@
 // Row/Insert/Update shapes for the vendor, admin, billing feedback and help_feedback tables.
+import type { CardTheme } from "@/lib/card-theme";
 import type { Tier } from "@/lib/plan";
 import type { BoardSettings, Json, ToursSeen } from "@/lib/types";
 
@@ -90,6 +91,7 @@ export type AccountTables = {
       tours_seen: ToursSeen;
       board_settings: BoardSettings;
       showcase_on_landing: boolean;
+      card_theme: CardTheme;
     };
     Insert: {
       id: string;
@@ -97,6 +99,7 @@ export type AccountTables = {
       tours_seen?: ToursSeen;
       board_settings?: BoardSettings;
       showcase_on_landing?: boolean;
+      card_theme?: CardTheme;
     };
     Update: {
       id?: string;
@@ -104,6 +107,7 @@ export type AccountTables = {
       tours_seen?: ToursSeen;
       board_settings?: BoardSettings;
       showcase_on_landing?: boolean;
+      card_theme?: CardTheme;
     };
     Relationships: [];
   };

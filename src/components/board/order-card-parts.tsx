@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@merqo/ui/primitives";
 
+import type { CardTheme } from "@/lib/card-theme";
 import { parseOrderItems } from "@/lib/schemas";
 import { ADVANCE, isTerminal, needsPaymentReview } from "@/lib/orders";
 import { paykitConfirmUrl } from "@/lib/paykit/review-url";
@@ -54,6 +55,7 @@ export function TicketMenu({
           type="button"
           variant="ghost"
           size="icon"
+          data-card-menu
           className="-mt-1 -mr-2 size-10 rounded-full text-muted-foreground"
           aria-label={`More actions for order #${number}`}
           disabled={disabled}
@@ -116,6 +118,7 @@ export function TicketMenu({
 // ticketOptions).
 export function TicketItems({
   items,
+  theme = "clean",
   optionCodes,
   showPrices,
   discountCode,
@@ -123,12 +126,25 @@ export function TicketItems({
   discountLabel,
 }: {
   items: ReturnType<typeof parseOrderItems>;
+  theme?: CardTheme;
   optionCodes?: OptionCodes;
   showPrices: boolean;
   discountCode?: string | null;
   discountCents?: number;
   discountLabel?: string | null;
 }) {
+  if (theme === "receipt") {
+    return (
+      <ReceiptItems
+        items={items}
+        optionCodes={optionCodes}
+        showPrices={showPrices}
+        discountCode={discountCode}
+        discountCents={discountCents}
+        discountLabel={discountLabel}
+      />
+    );
+  }
   return (
     <ul className="mt-3 grid grid-cols-[22px_1fr] gap-x-2 gap-y-2 text-[15px]">
       {items.map((item, i) => {
@@ -172,6 +188,59 @@ export function TicketItems({
           {showPrices && (
             <span className="font-mono">-{formatMoney(discountCents)}</span>
           )}
+        </li>
+      )}
+    </ul>
+  );
+}
+
+// The Receipt skin reads like a till slip: "2 x Kopi O", each choice on its own
+// line behind a plus and indented 16px.
+function ReceiptItems({
+  items,
+  optionCodes,
+  showPrices,
+  discountCode,
+  discountCents = 0,
+  discountLabel,
+}: {
+  items: ReturnType<typeof parseOrderItems>;
+  optionCodes?: OptionCodes;
+  showPrices: boolean;
+  discountCode?: string | null;
+  discountCents?: number;
+  discountLabel?: string | null;
+}) {
+  return (
+    <ul className="mt-3 grid gap-2 border-t border-dashed border-border pt-2.5 text-sm">
+      {items.map((item, i) => (
+        <li key={i} className="grid gap-0.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="min-w-0 break-words">
+              {item.quantity} x {item.name}
+            </p>
+            {showPrices && (
+              <span className="shrink-0 text-muted-foreground">
+                {item.price_cents === null || item.price_cents === undefined
+                  ? "Free"
+                  : formatMoney(item.price_cents * item.quantity)}
+              </span>
+            )}
+          </div>
+          {ticketOptions(item, optionCodes).map((option, j) => (
+            <p
+              key={j}
+              className="pl-4 text-xs break-words text-muted-foreground"
+            >
+              + {option}
+            </p>
+          ))}
+        </li>
+      ))}
+      {(discountLabel || discountCode) && discountCents > 0 && (
+        <li className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
+          <span>{discountLabel ?? `Code ${discountCode}`}</span>
+          {showPrices && <span>-{formatMoney(discountCents)}</span>}
         </li>
       )}
     </ul>

@@ -25,6 +25,7 @@ import { useAsyncAction } from "@/hooks/use-async-action";
 import { boardSettingsSchema } from "@/lib/schemas";
 import { playSound, unlockAudio } from "@/lib/order-alerts";
 
+import type { CardTheme } from "@/lib/card-theme";
 import type { BoardSettings, SoundId } from "@/lib/types";
 import { updateBoardSettings } from "./actions";
 import { BackupPrepHelpText, type PrepEstimate } from "./backup-prep-help-text";
@@ -34,6 +35,7 @@ import {
   useDesktopNotifySection,
 } from "./desktop-notify-section";
 import { BoardDisplaySection } from "./board-display-section";
+import { CardThemeSection } from "./card-theme-section";
 import { saveBoardSettingsSection } from "./save-board-settings-section";
 
 const SOUND_OPTIONS: { id: SoundId; label: string }[] = [
@@ -48,9 +50,13 @@ const SOUND_OPTIONS: { id: SoundId; label: string }[] = [
 export function SettingsForm({
   initial,
   prepEstimate,
+  cardTheme = "clean",
+  cardThemesEntitled = false,
 }: {
   initial: BoardSettings;
   prepEstimate: PrepEstimate;
+  cardTheme?: CardTheme;
+  cardThemesEntitled?: boolean;
 }) {
   const router = useRouter();
   const [agingMin, setAgingMin] = useState(String(initial.aging_min));
@@ -282,6 +288,8 @@ export function SettingsForm({
             unchanged={thresholdsUnchanged}
             onSave={saveThresholds}
           />
+
+          <CardThemeSection initial={cardTheme} entitled={cardThemesEntitled} />
 
           <BoardDisplaySection
             showReadyColumn={showReadyColumn}

@@ -24,6 +24,7 @@ const BASE: Entitlement = {
   founder: false,
   eventPass: null,
   counterOps: true,
+  cardThemes: true,
   discountCodes: true,
   statsSince: null,
 };

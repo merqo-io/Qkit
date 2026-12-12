@@ -556,3 +556,123 @@ body:has([data-selection-bar]) [data-tour="tour-replay"] {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+/* Order-card skins for the vendor board. Unlayered on purpose: they must beat
+   the Tailwind utilities on the card's shared markup. Ticket and Receipt draw
+   their edge with a drop-shadow outline instead of a border so the notches and
+   zigzag cuts leave no border line across them. */
+[data-card-theme="ticket"],
+[data-card-theme="receipt"] {
+  background: transparent;
+  filter: drop-shadow(1px 0 0 var(--border)) drop-shadow(-1px 0 0 var(--border))
+    drop-shadow(0 1px 0 var(--border)) drop-shadow(0 -1px 0 var(--border));
+}
+
+[data-card-theme="ticket"] h3 {
+  font-size: 42px;
+}
+[data-card-theme="ticket"] [data-card-divider] {
+  display: none;
+}
+[data-card-theme="ticket"] [data-card-part="top"],
+[data-card-theme="ticket"] [data-card-part="bottom"] {
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 51% 100%;
+  mask-size: 51% 100%;
+  -webkit-mask-position: left, right;
+  mask-position: left, right;
+}
+[data-card-theme="ticket"] [data-card-part="top"] {
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+  padding-bottom: 16px;
+  -webkit-mask-image:
+    radial-gradient(circle 10px at 0 100%, #0000 97%, #000),
+    radial-gradient(circle 10px at 100% 100%, #0000 97%, #000);
+  mask-image:
+    radial-gradient(circle 10px at 0 100%, #0000 97%, #000),
+    radial-gradient(circle 10px at 100% 100%, #0000 97%, #000);
+}
+[data-card-theme="ticket"] [data-card-part="bottom"] {
+  position: relative;
+  border-radius: 0 0 14px 14px;
+  padding-top: 2px;
+  -webkit-mask-image:
+    radial-gradient(circle 10px at 0 0, #0000 97%, #000),
+    radial-gradient(circle 10px at 100% 0, #0000 97%, #000);
+  mask-image:
+    radial-gradient(circle 10px at 0 0, #0000 97%, #000),
+    radial-gradient(circle 10px at 100% 0, #0000 97%, #000);
+}
+[data-card-theme="ticket"] [data-card-part="bottom"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  border-top: 2px dashed var(--border);
+}
+
+[data-card-theme="receipt"]::before,
+[data-card-theme="receipt"]::after {
+  content: "";
+  display: block;
+  height: 7px;
+  flex: none;
+}
+[data-card-theme="receipt"]::before {
+  --zz: var(--card);
+  background: conic-gradient(from 135deg at top, var(--zz) 90deg, transparent 0)
+    0 0 / 14px 7px;
+}
+[data-card-theme="receipt"]:has([data-band="blue"])::before {
+  --zz: color-mix(
+    in oklch,
+    var(--card-blue) var(--card-band-tint),
+    var(--card)
+  );
+}
+[data-card-theme="receipt"]:has([data-band="amber"])::before {
+  --zz: color-mix(
+    in oklch,
+    var(--card-amber) var(--card-band-tint),
+    var(--card)
+  );
+}
+[data-card-theme="receipt"]:has([data-band="red"])::before {
+  --zz: color-mix(in oklch, var(--card-red) var(--card-band-tint), var(--card));
+}
+[data-card-theme="receipt"]::after {
+  background: conic-gradient(
+      from -45deg at bottom,
+      var(--card) 90deg,
+      transparent 0
+    )
+    0 0 / 14px 7px;
+}
+[data-card-theme="receipt"] h3 {
+  font-size: 40px;
+}
+[data-card-theme="receipt"] [data-band] {
+  border-left-width: 0;
+  justify-content: center;
+  font-family: var(--font-mono);
+}
+[data-card-theme="receipt"] [data-card-heading] {
+  position: relative;
+  text-align: center;
+}
+[data-card-theme="receipt"] [data-card-number-row],
+[data-card-theme="receipt"] [data-card-booth] {
+  justify-content: center;
+}
+[data-card-theme="receipt"] [data-card-menu] {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  margin: 0;
+}
+[data-card-theme="receipt"] [data-card-divider] {
+  border-top-style: dashed;
+}

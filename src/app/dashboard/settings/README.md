@@ -24,6 +24,12 @@ merqo's own `/profile` page instead; see
   `input` against `boardSettingsPatchSchema`, confirms the caller is signed in,
   then atomically merges section-owned fields through `patch_board_settings`
   under the caller's vendor RLS policies and revalidates `/dashboard`.
+- `updateCardTheme(theme)` in `actions.ts`: validates against `cardThemeSchema`,
+  refuses Ticket and Receipt unless `resolveEntitlement(...).cardThemes`, and
+  writes `vendors.card_theme` under the vendor's own RLS row.
+- `card-theme-section.tsx` — the order card style picker (Clean, Ticket,
+  Receipt). Saves on tap; Ticket and Receipt show locked with a plans link for a
+  vendor without `cardThemes`. Tests: `card-theme-section.dom.test.tsx`.
 - `page.tsx` — `SettingsPage` server component. Calls `requireEntitledVendor()`,
   renders the header/back-button chrome, and passes `vendor.board_settings` as
   `initial` into `SettingsForm`. Also fetches the vendor's booth ids and its

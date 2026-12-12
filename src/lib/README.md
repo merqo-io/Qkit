@@ -330,6 +330,10 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
 nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   `storedFromRow`, `canAddBooth`, `canAddMenuItem`, `canHaveOptionGroups`.
   The TS mirror of the SQL helpers in migration 0113.
+- `card-theme.ts`, `CARD_THEMES`, `cardThemeSchema` and
+  `effectiveCardTheme(stored, entitled)`: the vendor's stored order-card skin
+  and the Clean fallback the board renders when the plan lacks `cardThemes`.
+  Tests: `card-theme.test.ts`.
 - `plan.test.ts`, tier lapse, per-tier caps, Event Pass windows (scheduled,
   running, ended, boundaries) and the cap helpers.
 - `plan.fixtures.ts`, `ENTITLEMENTS`, a resolved entitlement per tier for

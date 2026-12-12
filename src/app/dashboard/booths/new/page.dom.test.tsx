@@ -73,6 +73,7 @@ const ENTITLEMENT: Entitlement = {
   founder: false,
   eventPass: null,
   counterOps: false,
+  cardThemes: false,
   discountCodes: false,
   statsSince: null,
 };
