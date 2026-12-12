@@ -303,5 +303,7 @@ export async function playSound(soundId: SoundId): Promise<boolean> {
       return playNotes(ALARM_NOTES, ALARM_DURATION, ALARM_SPACING, LOUD_GAIN);
     case "none":
       return true;
+    default:
+      return false;
   }
 }

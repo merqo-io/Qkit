@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button, Checkbox, Input } from "@merqo/ui/primitives";
 
 import { ProLock } from "@/components/widgets/pro-lock";
@@ -13,6 +13,7 @@ import {
   dailyHours,
   emptyWeek,
   formatDayRange,
+  formatTime12,
   formatWindow,
   groupWeek,
   uniformWeekWindow,
@@ -42,6 +43,44 @@ function initialState(value: BoothHours): {
     return { mode: "daily", open: uniform.open, close: uniform.close };
   }
   return { mode: value?.mode ?? "daily", open: "", close: "" };
+}
+
+function TimeField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  const empty = value === "";
+  return (
+    <div className="flex items-center gap-2">
+      <label htmlFor={id} className="text-foreground">
+        {label}
+      </label>
+      <div className="relative">
+        <Input
+          id={id}
+          type="time"
+          aria-label={label}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`peer w-auto ${empty ? "text-transparent focus:text-foreground" : ""}`}
+        />
+        {empty && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground peer-focus:hidden"
+          >
+            No limit
+          </span>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function WorkingHoursEditor({
@@ -105,41 +144,39 @@ export function WorkingHoursEditor({
     emitWeek({ ...days, [key]: win });
   }
 
+  const overnight = Boolean(dailyOpen && dailyClose && dailyClose < dailyOpen);
+
   return (
     <div className="space-y-3">
       {mode === "daily" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Opens</span>
-            <Input
-              type="time"
-              aria-label="Opens"
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+            <TimeField
+              label="Opens"
               value={dailyOpen}
-              onChange={(e) => emitDaily(e.target.value, dailyClose)}
-              className="w-auto"
+              onChange={(v) => emitDaily(v, dailyClose)}
             />
-            <span className="text-muted-foreground">Closes</span>
-            <Input
-              type="time"
-              aria-label="Closes"
+            <TimeField
+              label="Closes"
               value={dailyClose}
-              onChange={(e) => emitDaily(dailyOpen, e.target.value)}
-              className="w-auto"
+              onChange={(v) => emitDaily(dailyOpen, v)}
             />
           </div>
           <p className="text-xs text-muted-foreground">
-            Leave blank for no time limit. Customers can&apos;t order outside
-            these hours. Closing before opening means an overnight window.
+            Leave blank to take orders anytime.
           </p>
-          <Button
+          {overnight && (
+            <p className="text-xs text-muted-foreground">
+              Closes {formatTime12(dailyClose).toUpperCase()} the next day
+            </p>
+          )}
+          <button
             type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-lg"
+            className="inline-flex min-h-10 items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:underline"
             onClick={goWeekly}
           >
             Set different hours per day
-          </Button>
+          </button>
         </div>
       )}
       {mode === "weekly" && !editing && (
