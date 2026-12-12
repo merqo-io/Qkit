@@ -8,7 +8,7 @@ const { saveBooth, saveMenuItems } = vi.hoisted(() => ({
 
 vi.mock("@/app/dashboard/booths/actions", () => ({ saveBooth, saveMenuItems }));
 
-import { sampleMenuItems } from "@/lib/booth/sample-menu";
+import { starterMenuItems } from "@/lib/booth/starter-templates";
 import { seedFirstBooth } from "./seed-first-booth";
 
 function client(result: { count: number | null; error?: unknown }) {
@@ -27,8 +27,13 @@ beforeEach(() => {
 });
 
 describe("seedFirstBooth", () => {
-  it("creates a paused booth named for the stall with the unmodified sample menu", async () => {
-    const id = await seedFirstBooth(client({ count: 0 }), "v1", "Kopitiam");
+  it("creates a paused booth named for the stall with the drinks starter menu", async () => {
+    const id = await seedFirstBooth(
+      client({ count: 0 }),
+      "v1",
+      "Kopitiam",
+      "drinks",
+    );
 
     expect(id).toBe("b1");
     expect(saveBooth).toHaveBeenCalledWith(
@@ -42,20 +47,36 @@ describe("seedFirstBooth", () => {
     expect(saveMenuItems.mock.calls[0][0]).toBe("b1");
     expect(items.length).toBeGreaterThanOrEqual(3);
     expect(items.map((i: { name: string }) => i.name)).toEqual(
-      sampleMenuItems().map((i) => i.name),
+      starterMenuItems("drinks").map((i) => i.name),
     );
   });
 
+  it("seeds the chosen template, including its option group", async () => {
+    await seedFirstBooth(client({ count: 0 }), "v1", "Tees", "merch");
+
+    const items = saveMenuItems.mock.calls[0][1] as Array<{
+      name: string;
+      option_groups?: Array<{ label: string }>;
+    }>;
+    expect(items.map((i) => i.name)).toContain("T-shirt");
+    expect(items[0].option_groups?.[0].label).toBe("Size");
+  });
+
   it("seeds nothing when the vendor already has booths", async () => {
-    const id = await seedFirstBooth(client({ count: 1 }), "v1", "Kopitiam");
+    const id = await seedFirstBooth(
+      client({ count: 1 }),
+      "v1",
+      "Kopitiam",
+      "drinks",
+    );
 
     expect(id).toBeNull();
     expect(saveBooth).not.toHaveBeenCalled();
   });
 
   it("is idempotent: a retry after the first seed finds a booth and adds none", async () => {
-    await seedFirstBooth(client({ count: 0 }), "v1", "Kopitiam");
-    await seedFirstBooth(client({ count: 1 }), "v1", "Kopitiam");
+    await seedFirstBooth(client({ count: 0 }), "v1", "Kopitiam", "drinks");
+    await seedFirstBooth(client({ count: 1 }), "v1", "Kopitiam", "drinks");
 
     expect(saveBooth).toHaveBeenCalledTimes(1);
   });
@@ -63,7 +84,12 @@ describe("seedFirstBooth", () => {
   it("falls back to null when the booth cannot be created", async () => {
     saveBooth.mockResolvedValue({ success: false, error: "nope" });
 
-    const id = await seedFirstBooth(client({ count: 0 }), "v1", "Kopitiam");
+    const id = await seedFirstBooth(
+      client({ count: 0 }),
+      "v1",
+      "Kopitiam",
+      "drinks",
+    );
 
     expect(id).toBeNull();
     expect(saveMenuItems).not.toHaveBeenCalled();
@@ -72,12 +98,16 @@ describe("seedFirstBooth", () => {
   it("returns null when the menu write fails", async () => {
     saveMenuItems.mockResolvedValue({ success: false, error: "nope" });
 
-    expect(await seedFirstBooth(client({ count: 0 }), "v1", "K")).toBeNull();
+    expect(
+      await seedFirstBooth(client({ count: 0 }), "v1", "K", "drinks"),
+    ).toBeNull();
   });
 
   it("never throws, even when a dependency does", async () => {
     saveBooth.mockRejectedValue(new Error("boom"));
 
-    expect(await seedFirstBooth(client({ count: 0 }), "v1", "K")).toBeNull();
+    expect(
+      await seedFirstBooth(client({ count: 0 }), "v1", "K", "drinks"),
+    ).toBeNull();
   });
 });

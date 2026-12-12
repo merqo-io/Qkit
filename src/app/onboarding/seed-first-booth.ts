@@ -1,11 +1,14 @@
 import { saveBooth, saveMenuItems } from "@/app/dashboard/booths/actions";
-import { sampleMenuItems } from "@/lib/booth/sample-menu";
+import {
+  starterMenuItems,
+  type StarterTemplateKey,
+} from "@/lib/booth/starter-templates";
 import type { createServerClient } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof createServerClient>>;
 
 /**
- * Gives a first-time vendor one paused booth with the sample drinks so the
+ * Gives a first-time vendor one paused booth with the starter menu for the chosen booth type so the
  * Go live page is reachable in minutes; the vendor opens it from there. Only runs while the vendor has no
  * booths. Returns the booth id, or null when nothing was seeded; never throws,
  * so a failure falls back to the empty dashboard instead of blocking signup.
@@ -14,6 +17,7 @@ export async function seedFirstBooth(
   supabase: Supabase,
   vendorId: string,
   stallName: string,
+  boothType: StarterTemplateKey,
 ): Promise<string | null> {
   try {
     const { count, error } = await supabase
@@ -43,9 +47,12 @@ export async function seedFirstBooth(
       return null;
     }
 
-    const menu = await saveMenuItems(booth.boothId, sampleMenuItems());
+    const menu = await saveMenuItems(
+      booth.boothId,
+      starterMenuItems(boothType),
+    );
     if (!menu.success) {
-      console.error("seedFirstBooth: sample menu failed", menu.error);
+      console.error("seedFirstBooth: starter menu failed", menu.error);
       return null;
     }
 

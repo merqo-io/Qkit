@@ -2,17 +2,20 @@
 
 import { createServerClient } from "@/lib/supabase/server";
 import { getOrCreateVendorProfile } from "@/lib/merqo/vendor-profile";
-import { vendorSchema, type VendorInput } from "@/lib/schemas";
+import {
+  onboardingInputSchema,
+  type OnboardingInput,
+} from "@/lib/booth/starter-templates";
 import { seedFirstBooth } from "./seed-first-booth";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 
 type CreateVendorResult = ActionResult<{ boothId: string | null }>;
 
 export async function createVendor(
-  input: VendorInput,
+  input: OnboardingInput,
 ): Promise<CreateVendorResult> {
-  const parsed = vendorSchema.safeParse(input);
-  if (!parsed.success) return fail("Invalid stall name");
+  const parsed = onboardingInputSchema.safeParse(input);
+  if (!parsed.success) return fail("Invalid stall name or booth type");
 
   const supabase = await createServerClient();
   const {
@@ -49,6 +52,11 @@ export async function createVendor(
   // Only the call that created the row seeds; the unique key makes that atomic.
   const boothId = error
     ? null
-    : await seedFirstBooth(supabase, user.id, parsed.data.name);
+    : await seedFirstBooth(
+        supabase,
+        user.id,
+        parsed.data.name,
+        parsed.data.boothType,
+      );
   return ok({ boothId });
 }
