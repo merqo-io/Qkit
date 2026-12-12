@@ -66,6 +66,67 @@ vendors with existing booths and never delete their orders.
   account to `pro` and inserts demo booths only if it has no existing booths.
   It refuses before writes otherwise and never deletes orders. Use a dedicated
   empty demo account. It does not modify `auth.users`.
+- `test-booths.sql` — the TEST booth matrix for staging and production, so
+  integrations and workflows are exercised the same way in both. The operator
+  replaces `__VENDOR_ID__` (both places) with the owning vendor's auth UID and
+  runs it in the Supabase SQL Editor. Idempotent: it upserts 15 `TEST · <case>`
+  booths, updates a matrix UUID only when it already belongs to that vendor
+  (another vendor's booth is skipped with a NOTICE, never transferred), keeps
+  existing short codes, never deletes orders and never writes
+  `paykit_booking_id` or `printkit_location_id`. It refuses to run for a vendor
+  that is not entitled (free tier: one booth, no stock or daily limits) and does
+  not change the plan. It holds no UEN, mobile number or other payment
+  identifier. See [Test booth matrix](#test-booth-matrix).
+
+## Test booth matrix
+
+Created by `test-booths.sql`. Unless noted, a booth uses a basic priced menu
+(Kopi with a Temperature group, Teh, Kaya Toast) and every other setting off.
+
+| Booth                    | UUID                                   | Settings                                            | Tests                                                          |
+| ------------------------ | -------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------- |
+| TEST · PayNow            | `c0ffee01-0000-4000-8000-000000000001` | payment `paynow`                                    | Orders start owing payment; PayNow checkout, claim and confirm |
+| TEST · Payment Link      | `7e570000-0000-4000-8000-000000000007` | payment `pointer`                                   | Payment link or QR image flow                                  |
+| TEST · Arrival           | `1ce01ce0-0000-4000-8000-000000000002` | `requires_arrival_confirm`                          | Prep held until the customer taps "I'm here"                   |
+| TEST · Printing          | `b979f487-c1a4-4208-a128-6e4d7afb6fde` | `print_enabled`                                     | Label print on accept (printkit)                               |
+| TEST · Stock             | `6ef59298-8fb6-4562-ade7-ca28cb17b3c1` | items with `stock` 3 and 1, plus one unlimited      | Per-item sold-out limits, cart holds                           |
+| TEST · Walk-up           | `c961ccdf-f2fa-41d4-8a28-55cca4c1eba5` | `walkup_default`                                    | Vendor-entered walk-up orders default                          |
+| TEST · Counter           | `74cf8da8-09d8-48c4-ba45-efc14458de8f` | no payment, no print; full menu                     | Plain counter flow and every menu feature (see below)          |
+| TEST · Daily Limit       | `7e570000-0000-4000-8000-000000000008` | `daily_cup_cap` 5; one `excludeFromBoothLimit` item | Booth-wide daily limit and the exempt item                     |
+| TEST · Max Per Order     | `7e570000-0000-4000-8000-000000000009` | `max_items_per_order` 2                             | Per-order item cap (walk-up orders exempt)                     |
+| TEST · Pickup Scan       | `7e570000-0000-4000-8000-000000000010` | `pickup_scan_enabled`                               | Scan-to-collect at pickup                                      |
+| TEST · Paused            | `7e570000-0000-4000-8000-000000000011` | `is_active` false                                   | Customer page refuses ordering                                 |
+| TEST · Closed Hours      | `7e570000-0000-4000-8000-000000000012` | weekly `hours`, every day closed                    | Closed-by-hours behaviour, always closed                       |
+| TEST · Walk-up + PayNow  | `7e570000-0000-4000-8000-000000000013` | `walkup_default`, payment `paynow`                  | Walk-up order that owes payment                                |
+| TEST · Printing + PayNow | `7e570000-0000-4000-8000-000000000014` | `print_enabled`, payment `paynow`                   | Payment-first: prints only after payment is confirmed          |
+| TEST · Arrival + PayNow  | `7e570000-0000-4000-8000-000000000015` | `requires_arrival_confirm`, payment `paynow`        | Arrival hold combined with payment                             |
+
+TEST · Counter menu coverage: priced items, a free item, a free item with paid
+options (Build-a-toast), single-select and multi-select groups with
+`price_delta_cents` / `cost_delta_cents`, a booth modifier library group
+(`Sugar`, linked by `shared_id`) beside inline-only groups, two menu sections
+plus an uncategorised item, item-level allergens (Milo) and choice-level
+allergens, short codes on options, a sold-out item, and a minimum order
+quantity (Kueh). Stock limits live on TEST · Stock and the daily-limit exempt
+item on TEST · Daily Limit.
+
+Not covered here: the customer Telegram notify toggle (a vendor-level setting,
+not a booth column) and discount codes.
+
+### Per-environment manual steps
+
+The script sets only the `{kind}` payment marker. After running it on each
+environment:
+
+1. Paykit: set up the vendor's payment method in paykit (PayNow, and a payment
+   link or QR image for TEST · Payment Link). Without it the payment booths
+   take no real checkout.
+2. Printkit: bind a printer to the printing booths (TEST · Printing and
+   TEST · Printing + PayNow) through their `printkit_location_id`. Staging uses
+   a virtual printer; production uses the real one, so QR orders on the printing
+   booths print for real there.
+3. Re-running the script later refreshes menus and settings but leaves both
+   bindings and short codes alone.
 
 ## Connectivity
 
