@@ -55,11 +55,11 @@ describe("customer reviews", () => {
     expect(screen.getAllByText("4.5")).toHaveLength(2);
     expect(screen.getByRole("link", { name: /Coffee/ })).toHaveAttribute(
       "href",
-      "/dashboard/stats?booth=a&range=30d",
+      "/dashboard/insights?booth=a&range=30d",
     );
     expect(screen.getByRole("link", { name: /Tea/ })).toHaveAttribute(
       "href",
-      "/dashboard/stats?booth=b&range=30d",
+      "/dashboard/insights?booth=b&range=30d",
     );
     expect(screen.getByText("2 ratings across all booths")).toBeInTheDocument();
   });
@@ -68,7 +68,7 @@ describe("customer reviews", () => {
     const view = render(<ReviewsCard {...data} />);
     expect(screen.getByRole("link")).toHaveAttribute(
       "href",
-      "/dashboard/stats?booth=a",
+      "/dashboard/insights?booth=a",
     );
     expect(screen.getByText("1 rating across all booths")).toBeInTheDocument();
     view.rerender(<ReviewsCard {...data} linkable={false} />);

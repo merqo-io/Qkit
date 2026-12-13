@@ -68,7 +68,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/own-booth-numbering", () => ({
   numberingStateForOwnBooths: ownBooths,
 }));
-import OrderHistoryPage from "./page";
+import { OrderHistory } from "./order-history";
 import { ENTITLEMENTS } from "@/lib/plan.fixtures";
 
 const BOOTH_A = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
@@ -104,7 +104,7 @@ function signIn(tier: "free" | "qkit") {
 }
 
 async function renderPage(params: Record<string, string> = {}) {
-  render(await OrderHistoryPage({ searchParams: Promise.resolve(params) }));
+  render(await OrderHistory({ searchParams: params }));
 }
 
 const callsOf = (name: string) =>
@@ -125,10 +125,12 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-06-12T05:00:00Z"));
 });
 
-describe("OrderHistoryPage", () => {
+describe("OrderHistory", () => {
   it("renders a row per order with the status and payment badges", async () => {
     await renderPage({ status: "cancelled" });
-    expect(screen.getByRole("heading", { name: "Order history" })).toBeTruthy();
+    expect(
+      screen.getByRole("form", { name: "Filter order history" }),
+    ).toBeTruthy();
     const row = screen.getByRole("link", { name: /#0042/ }).closest("tr")!;
     expect(row.textContent).toContain("2 x Kopi");
     expect(row.textContent).toContain("$3.00");
@@ -198,10 +200,10 @@ describe("OrderHistoryPage", () => {
     expect(callsOf("range")).toContainEqual(["range", 25, 49]);
     expect(
       screen.getByRole("link", { name: "Previous" }).getAttribute("href"),
-    ).toBe("/dashboard/completed?status=ready");
+    ).toBe("/dashboard/insights?view=orders&status=ready");
     expect(
       screen.getByRole("link", { name: "Next" }).getAttribute("href"),
-    ).toBe("/dashboard/completed?status=ready&page=3");
+    ).toBe("/dashboard/insights?view=orders&status=ready&page=3");
   });
 
   it("disables Next on the last page", async () => {
@@ -278,12 +280,12 @@ describe("OrderHistoryPage", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await renderPage({ page: "9", status: "ready" });
     expect(redirectMock).toHaveBeenCalledWith(
-      "/dashboard/completed?status=ready",
+      "/dashboard/insights?view=orders&status=ready",
     );
   });
 });
 
-describe("OrderHistoryPage history window", () => {
+describe("OrderHistory history window", () => {
   it("limits Free to 00:00 SGT yesterday in the query", async () => {
     signIn("free");
     await renderPage({ range: "all" });
@@ -315,7 +317,7 @@ describe("OrderHistoryPage history window", () => {
   });
 });
 
-describe("OrderHistoryPage numbering", () => {
+describe("OrderHistory numbering", () => {
   beforeEach(() => {
     gate.mockResolvedValue({
       vendor: {

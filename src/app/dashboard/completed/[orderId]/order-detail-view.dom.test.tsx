@@ -70,9 +70,9 @@ describe("OrderDetailView", () => {
     expect(screen.getByText("Order placed")).toBeTruthy();
     expect(
       screen
-        .getByRole("link", { name: "Back to History" })
+        .getByRole("link", { name: "Back to Insights" })
         .getAttribute("href"),
-    ).toBe("/dashboard/completed");
+    ).toBe("/dashboard/insights?view=orders");
     expect(
       screen
         .getByRole("link", { name: "Open in printkit" })
