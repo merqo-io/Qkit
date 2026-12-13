@@ -18,6 +18,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Booth opening hours editor: pressing Done with the same hours on all seven days now collapses to the single "same hours every day" row, and the per-day editor has a clear gap above its buttons with body-size text and 44px touch targets.
+
 - Booth form opening hours (daily mode): empty times read "No limit" instead of `--:-- --`, the help text is one line, an overnight window shows "Closes 2:00 AM the next day", and "Set different hours per day" is a quiet text link.
 - The vendor board no longer opens the walk-up order dialog on every load just because one booth is walk-up. It auto-opens only when every active booth is walk-up (all-booths view) or when the board is filtered to a walk-up booth, so a QR booth next to a walk-up booth is never covered.
 - Admin pages: support-message and vendor-feedback times now show Singapore time with an SGT label instead of unlabelled UTC.
