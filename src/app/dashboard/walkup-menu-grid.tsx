@@ -2,8 +2,15 @@
 
 import { Money } from "@merqo/ui";
 import { Minus, Search } from "lucide-react";
-import { useId, useState } from "react";
-import { Button, Input } from "@merqo/ui/primitives";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { Button, Input, cn } from "@merqo/ui/primitives";
 
 import { cartKey } from "@/lib/cart";
 import type { useCart } from "@/hooks/use-cart";
@@ -197,6 +204,79 @@ function SectionChips({
   );
 }
 
+function SectionRail({
+  sections,
+  activeId,
+  onJump,
+}: {
+  sections: MenuSection[];
+  activeId: string;
+  onJump: (id: string) => void;
+}) {
+  return (
+    <nav
+      aria-label="Menu sections"
+      className="sticky top-[calc(var(--walkup-bar-h,5rem)+0.75rem)] hidden w-28 shrink-0 flex-col gap-1 self-start md:flex"
+    >
+      {sections.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          aria-current={s.id === activeId ? "true" : undefined}
+          onClick={() => onJump(s.id)}
+          className={`min-h-9 rounded-lg px-2.5 py-1.5 text-left text-sm leading-tight transition-colors pointer-coarse:min-h-11 ${
+            s.id === activeId
+              ? "bg-accent font-medium text-accent-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+          }`}
+        >
+          {s.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** Tracks which section heading sits at the top of the menu as the nearest
+ * scroller moves. Scroll events do not bubble, so the capture listener works
+ * for whichever element (dialog or pane) scrolls at the current breakpoint. */
+function useActiveSection(
+  ids: string[],
+  headingId: (id: string) => string,
+  barRef: RefObject<HTMLDivElement | null>,
+  enabled: boolean,
+) {
+  const [activeId, setActiveId] = useState("");
+  const key = ids.join("|");
+  useEffect(() => {
+    if (!enabled) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const barBottom = barRef.current?.getBoundingClientRect().bottom ?? 0;
+      let current = ids[0] ?? "";
+      for (const id of ids) {
+        const top = document
+          .getElementById(headingId(id))
+          ?.getBoundingClientRect().top;
+        if (top !== undefined && top <= barBottom + 16) current = id;
+      }
+      setActiveId(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    document.addEventListener("scroll", onScroll, true);
+    return () => {
+      document.removeEventListener("scroll", onScroll, true);
+      if (frame) cancelAnimationFrame(frame);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ids is covered by its joined key
+  }, [key, enabled]);
+  return [activeId || ids[0] || "", setActiveId] as const;
+}
+
 interface Props {
   boothCount: number;
   loading: boolean;
@@ -208,6 +288,7 @@ interface Props {
   onAddClick: (item: MenuItem) => void;
   onToggleSoldOut: (item: MenuItem) => void;
   stockPendingId?: string | null;
+  boothSelect?: ReactNode;
 }
 
 function quantityFor(
@@ -224,10 +305,55 @@ function quantityFor(
 }
 
 /** The menu pane's body: the empty and loading messages, or the item cards
- * grouped into sections with a chip row, search and the stock-management mode. */
-export function WalkupMenuSection({
-  boothCount,
-  loading,
+ * grouped into sections with a side rail (chips below md), search and the
+ * stock-management mode. */
+export function WalkupMenuSection(props: Props) {
+  const { boothCount, loading, menuItems, boothSelect } = props;
+  let message: string | null = null;
+  if (boothCount === 0) {
+    message = "No open booths to take a walk-up order for. Turn one on first.";
+  } else if (loading) message = "Loading menu…";
+  else if (menuItems.length === 0) {
+    message = "This booth has no menu items yet.";
+  }
+  if (message === null) return <MenuBody {...props} />;
+  return (
+    <div className="space-y-4">
+      {boothSelect && <div className="pt-6">{boothSelect}</div>}
+      <MenuMessage>{message}</MenuMessage>
+    </div>
+  );
+}
+
+function SectionHeading({
+  id,
+  label,
+  count,
+}: {
+  id: string;
+  label: string;
+  count: number;
+}) {
+  return (
+    <div className="mb-2.5 flex items-center gap-3">
+      <h3
+        id={id}
+        className="scroll-mt-[calc(var(--walkup-bar-h,5rem)+0.75rem)] text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+      >
+        {label}
+      </h3>
+      <span
+        aria-hidden="true"
+        className="font-mono text-xs text-muted-foreground/70"
+      >
+        {count}
+      </span>
+      <span aria-hidden="true" className="h-px flex-1 bg-border" />
+    </div>
+  );
+}
+
+function MenuBody({
   menuItems,
   categories = [],
   cart,
@@ -236,22 +362,13 @@ export function WalkupMenuSection({
   onAddClick,
   onToggleSoldOut,
   stockPendingId = null,
+  boothSelect,
 }: Props) {
   const [stockMode, setStockMode] = useState(false);
   const [query, setQuery] = useState("");
   const headingPrefix = useId();
-
-  if (boothCount === 0) {
-    return (
-      <MenuMessage>
-        No open booths to take a walk-up order for. Turn one on first.
-      </MenuMessage>
-    );
-  }
-  if (loading) return <MenuMessage>Loading menu…</MenuMessage>;
-  if (menuItems.length === 0) {
-    return <MenuMessage>This booth has no menu items yet.</MenuMessage>;
-  }
+  const barRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
 
   const searchable = menuItems.length > SEARCH_THRESHOLD;
   const needle = searchable ? query.trim().toLowerCase() : "";
@@ -261,19 +378,47 @@ export function WalkupMenuSection({
   const allSections = groupByCategory(menuItems, categories);
   const multiSection = allSections.length > 1;
   const sections = groupByCategory(matching, categories);
+  const showNav = multiSection && sections.length > 1;
   const headingId = (id: string) => `${headingPrefix}-${id}`;
-  const jumpTo = (id: string) =>
+  const [activeId, setActiveId] = useActiveSection(
+    sections.map((s) => s.id),
+    headingId,
+    barRef,
+    showNav,
+  );
+  const jumpTo = (id: string) => {
+    setActiveId(id);
     document
       .getElementById(headingId(id))
       ?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    const bar = barRef.current;
+    const wrap = wrapRef.current;
+    if (!bar || !wrap || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      wrap.style.setProperty("--walkup-bar-h", `${bar.offsetHeight}px`);
+    });
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <div className="space-y-3">
-      <div className="sticky top-0 z-10 -mx-6 space-y-2 border-b border-border bg-background px-6 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            Items
-          </p>
+    <div ref={wrapRef} className="space-y-3">
+      <div
+        ref={barRef}
+        className={cn(
+          "sticky top-0 z-10 -mx-6 space-y-2 border-b border-border bg-background px-6 py-3",
+          boothSelect && "pt-6",
+        )}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {boothSelect ?? (
+            <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              Items
+            </p>
+          )}
           <Button
             type="button"
             size="sm"
@@ -306,45 +451,59 @@ export function WalkupMenuSection({
             />
           </div>
         )}
-        {multiSection && sections.length > 1 && (
-          <SectionChips sections={sections} onJump={jumpTo} />
+        {showNav && (
+          <div className="md:hidden">
+            <SectionChips sections={sections} onJump={jumpTo} />
+          </div>
         )}
       </div>
 
       {sections.length === 0 && <MenuMessage>No items match.</MenuMessage>}
-      {sections.map((section) => (
-        <section key={section.id} aria-label={section.label}>
-          {multiSection && (
-            <h3
-              id={headingId(section.id)}
-              className="mb-2 scroll-mt-40 text-sm font-semibold pointer-coarse:scroll-mt-52"
-            >
-              {section.label}
-            </h3>
-          )}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-2">
-            {section.items.map((item) => {
-              const hasOptions = itemHasChoices(item);
-              const plainKey = cartKey(item.id);
-              const qty = quantityFor(cart, item, hasOptions);
-              return (
-                <MenuItemCard
-                  key={item.id}
-                  item={item}
-                  qty={qty}
-                  left={remainingFor(remaining, item.id)}
-                  stockMode={stockMode}
-                  busy={stockPendingId === item.id}
-                  onDecrement={hasOptions ? null : () => onDecrement(plainKey)}
-                  onTap={() =>
-                    stockMode ? onToggleSoldOut(item) : onAddClick(item)
-                  }
+      <div className={showNav ? "md:flex md:items-start md:gap-4" : undefined}>
+        {showNav && (
+          <SectionRail
+            sections={sections}
+            activeId={activeId}
+            onJump={jumpTo}
+          />
+        )}
+        <div className="min-w-0 flex-1 space-y-5">
+          {sections.map((section) => (
+            <section key={section.id} aria-label={section.label}>
+              {multiSection && (
+                <SectionHeading
+                  id={headingId(section.id)}
+                  label={section.label}
+                  count={section.items.length}
                 />
-              );
-            })}
-          </div>
-        </section>
-      ))}
+              )}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-2">
+                {section.items.map((item) => {
+                  const hasOptions = itemHasChoices(item);
+                  const plainKey = cartKey(item.id);
+                  const qty = quantityFor(cart, item, hasOptions);
+                  return (
+                    <MenuItemCard
+                      key={item.id}
+                      item={item}
+                      qty={qty}
+                      left={remainingFor(remaining, item.id)}
+                      stockMode={stockMode}
+                      busy={stockPendingId === item.id}
+                      onDecrement={
+                        hasOptions ? null : () => onDecrement(plainKey)
+                      }
+                      onTap={() =>
+                        stockMode ? onToggleSoldOut(item) : onAddClick(item)
+                      }
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

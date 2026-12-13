@@ -98,6 +98,19 @@ async function placeUnpaidOrder(onOpenChange = vi.fn()) {
 }
 
 describe("WalkupOrderDialog", () => {
+  it("puts the booth select and Manage stock on one row for several booths", async () => {
+    render(
+      <WalkupOrderDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        booths={[...BOOTHS, { id: "b2", name: "Teh Stall" }]}
+      />,
+    );
+    const stock = await screen.findByRole("button", { name: "Manage stock" });
+    const booth = screen.getByRole("combobox", { name: "Booth" });
+    expect(stock.parentElement).toBe(booth.parentElement);
+  });
+
   it("recovers the submit button after a rejected action", async () => {
     placeWalkupOrder.mockRejectedValueOnce(new Error("Network unavailable"));
     const user = userEvent.setup();
@@ -655,7 +668,7 @@ describe("WalkupOrderDialog sections, stepper and stock", () => {
     getWalkupMenu.mockResolvedValue(SECTIONED_MENU);
     open();
     expect(
-      await screen.findByRole("button", { name: "Mains" }),
+      await screen.findByRole("navigation", { name: "Menu sections" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Drinks" })).toBeInTheDocument();
   });
