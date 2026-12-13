@@ -37,6 +37,7 @@ export function StatTile({
   caption,
   hint,
   href,
+  hrefLabel,
   primary,
   wide,
   index = 0,
@@ -49,6 +50,8 @@ export function StatTile({
   hint?: string;
   /** Makes the whole tile a link to the orders behind the number. */
   href?: string;
+  /** What the link opens, for tiles whose number covers more than the list. */
+  hrefLabel?: string;
   primary?: boolean;
   /** Takes the whole row on a phone, where half a row cuts its value off. */
   wide?: boolean;
@@ -82,6 +85,8 @@ export function StatTile({
       {href ? (
         <Link
           href={href}
+          aria-label={hrefLabel ? `${label}: ${hrefLabel}` : undefined}
+          title={hrefLabel}
           className="block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {tile}
@@ -104,9 +109,20 @@ function cancelReasonSuffix(summary: StatsSummary) {
 }
 
 function drilldownHrefs(drilldown?: { boothId: string; sinceMs: number }) {
-  if (!drilldown) return { ordersHref: undefined, completedHref: undefined };
+  if (!drilldown) {
+    return {
+      ordersHref: undefined,
+      revenueHref: undefined,
+      completedHref: undefined,
+    };
+  }
   return {
-    ordersHref: ordersDrilldownHref(drilldown),
+    ordersHref: ordersDrilldownHref({ ...drilldown, status: "active" }),
+    revenueHref: ordersDrilldownHref({
+      ...drilldown,
+      status: "active",
+      payment: "paid",
+    }),
     completedHref: ordersDrilldownHref({ ...drilldown, status: "completed" }),
   };
 }
@@ -134,10 +150,7 @@ export function KpiRow({
   /** Booth and window start behind the numbers; omit to render plain tiles. */
   drilldown?: { boothId: string; sinceMs: number };
 }) {
-  // The Orders and Revenue links list every status in the window, cancelled
-  // included: history has no "not cancelled" filter, so those tiles' counts can
-  // read lower than the list.
-  const { ordersHref, completedHref } = drilldownHrefs(drilldown);
+  const { ordersHref, revenueHref, completedHref } = drilldownHrefs(drilldown);
   const rl = rangeLabel ? ` · ${rangeLabel}` : "";
   const reasonSuffix = cancelReasonSuffix(summary);
   const cancelledHint =
@@ -184,7 +197,7 @@ export function KpiRow({
         caption={revenueCaption}
         rows={revenueRows}
         breakdownLabel="Revenue by item"
-        href={ordersHref}
+        href={revenueHref}
         deltaSlot={<Delta pct={deltas?.revenue ?? null} />}
         primary
         wide
@@ -214,6 +227,7 @@ export function KpiRow({
             caption={fulfilledCaption}
             hint={cancelledHint}
             href={completedHref}
+            hrefLabel="View completed orders"
             index={3}
           />
           {summary.refundCount > 0 && (

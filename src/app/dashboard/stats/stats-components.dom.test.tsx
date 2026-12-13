@@ -56,12 +56,15 @@ describe("KpiRow drill-down", () => {
     const orders = screen.getByText("Orders").closest("a");
     expect(orders).toHaveAttribute(
       "href",
-      "/dashboard/insights?view=orders&booth=b1&from=2026-03-03",
+      "/dashboard/insights?view=orders&booth=b1&from=2026-03-03&since=2026-03-03T02%3A00%3A00.000Z&status=active",
     );
     const fulfilled = screen.getByText("Fulfilled").closest("a");
+    expect(fulfilled).toHaveAccessibleName(
+      expect.stringContaining("View completed orders"),
+    );
     expect(fulfilled).toHaveAttribute(
       "href",
-      "/dashboard/insights?view=orders&booth=b1&from=2026-03-03&status=completed",
+      "/dashboard/insights?view=orders&booth=b1&from=2026-03-03&since=2026-03-03T02%3A00%3A00.000Z&status=completed",
     );
   });
 

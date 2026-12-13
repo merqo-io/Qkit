@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@merqo/ui";
-import { insightsTabHref } from "@/lib/vendor-orders/drilldown";
+import { insightsTabHref, requestTimeMs } from "@/lib/vendor-orders/drilldown";
 import type { RawSearchParams } from "@/lib/vendor-orders/filters";
 import { OrderHistory } from "../completed/order-history";
 import { StatsOverview } from "../stats/stats-overview";
@@ -53,8 +53,7 @@ export default async function InsightsPage({
 }) {
   const params = await searchParams;
   const view = parseInsightsView(params.view);
-  // eslint-disable-next-line react-hooks/purity -- the tab links map the stats window to dates, read once per request
-  const nowMs = Date.now();
+  const nowMs = requestTimeMs();
 
   return (
     <div>

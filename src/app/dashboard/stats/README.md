@@ -90,11 +90,12 @@ peakThroughput })` (trends): a Recharts `ComposedChart`, order-volume bars
   With an `href` it also links to the orders behind the number: a "View orders"
   row inside the breakdown, or the whole tile when there are no rows.
 - Drill-down: `StatsOverview` passes `{ boothId, sinceMs }` through `StatsView`
-  to `KpiRow`. Revenue and Orders link to Insights `?view=orders` from the
-  window start (all statuses, so cancelled orders appear, since history has no
-  "not cancelled" filter); Fulfilled links to `status=completed`. Refunds, Avg
-  order and the item breakdowns do not link: history has no refund or per-item
-  filter.
+  to `KpiRow`. Each link carries the exact window start (`since`) so the list
+  reproduces the tile: Orders is `status=active` (not cancelled), Revenue is
+  `status=active&payment=paid`, Fulfilled is `status=completed` (its tile also
+  shows the cancelled count, so the link is labelled "View completed orders").
+  Refunds, Avg order and the item breakdowns do not link: history has no
+  refund or per-item filter.
 - `stats-components.dom.test.tsx` — RTL tests across `KpiRow`, `MarginTable`,
   `ServiceSpeedChart`, and `StatsView` using fixture `StatsSummary`/`TopItem`
   builders.

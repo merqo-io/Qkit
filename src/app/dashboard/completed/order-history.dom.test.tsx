@@ -150,6 +150,7 @@ describe("OrderHistory", () => {
     ).getAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual([
       "All statuses",
+      "Not cancelled",
       "Waiting",
       "Confirmed",
       "Preparing",

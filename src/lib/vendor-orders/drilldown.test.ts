@@ -22,30 +22,45 @@ describe("ordersDrilldownHref", () => {
         status: "completed",
       }),
     ).toBe(
-      "/dashboard/insights?view=orders&booth=b1&from=2026-03-03&status=completed",
+      `/dashboard/insights?view=orders&booth=b1&from=2026-03-03&since=${encodeURIComponent(new Date(NOW - 7 * DAY).toISOString())}&status=completed`,
     );
+  });
+  it("adds the paid payment filter for revenue", () => {
+    const href = ordersDrilldownHref({
+      boothId: "all",
+      sinceMs: NOW,
+      status: "active",
+      payment: "paid",
+    });
+    const params = new URL(href, "http://x").searchParams;
+    expect(params.get("status")).toBe("active");
+    expect(params.get("payment")).toBe("paid");
   });
   it("omits the all-booths marker and an absent status", () => {
-    expect(ordersDrilldownHref({ boothId: "all", sinceMs: NOW })).toBe(
-      "/dashboard/insights?view=orders&from=2026-03-10",
-    );
+    const params = new URL(
+      ordersDrilldownHref({ boothId: "all", sinceMs: NOW }),
+      "http://x",
+    ).searchParams;
+    expect([...params.keys()]).toEqual(["view", "from", "since"]);
   });
-  it("parses back into filters that start on that day", () => {
+  it("parses back into filters whose lower bound is the exact instant", () => {
     const uuid = "123e4567-e89b-42d3-a456-426614174000";
+    const sinceMs = NOW - DAY / 2;
     const href = ordersDrilldownHref({
       boothId: uuid,
-      sinceMs: NOW - DAY,
-      status: "completed",
+      sinceMs,
+      status: "active",
+      payment: "paid",
     });
     const raw = Object.fromEntries(new URL(href, "http://x").searchParams);
     const filters = parseHistoryFilters(raw);
     expect(filters).toMatchObject({
       boothId: uuid,
-      fromDate: "2026-03-09",
-      status: "completed",
+      status: "active",
+      payment: "paid",
     });
     expect(historyWindow(filters, new Date(NOW)).fromIso).toBe(
-      "2026-03-08T16:00:00.000Z",
+      new Date(sinceMs).toISOString(),
     );
   });
 });
@@ -54,14 +69,16 @@ describe("insightsTabHref", () => {
   it("maps the overview range to a from date and keeps the booth", () => {
     expect(
       insightsTabHref("orders", "overview", { range: "30d", booth: "b1" }, NOW),
-    ).toBe("/dashboard/insights?view=orders&booth=b1&from=2026-02-08");
+    ).toBe(
+      `/dashboard/insights?view=orders&booth=b1&from=2026-02-08&since=${encodeURIComponent(new Date(NOW - 30 * DAY).toISOString())}`,
+    );
   });
   it("treats 24h as yesterday and a missing range as 7 days", () => {
     expect(insightsTabHref("orders", "overview", { range: "24h" }, NOW)).toBe(
-      "/dashboard/insights?view=orders&from=2026-03-09",
+      `/dashboard/insights?view=orders&from=2026-03-09&since=${encodeURIComponent("2026-03-08T16:00:00.000Z")}`,
     );
     expect(insightsTabHref("orders", "overview", {}, NOW)).toBe(
-      "/dashboard/insights?view=orders&from=2026-03-03",
+      `/dashboard/insights?view=orders&from=2026-03-03&since=${encodeURIComponent(new Date(NOW - 7 * DAY).toISOString())}`,
     );
   });
   it("keeps only the booth on the active orders tab", () => {
@@ -79,8 +96,14 @@ describe("insightsTabHref", () => {
       insightsTabHref("overview", "orders", { range: "90d", booth: "b1" }, NOW),
     ).toBe("/dashboard/insights?view=overview&booth=b1&range=90d");
   });
-  it("drops a history-only range when returning to the overview", () => {
+  it("maps the history presets to their stats ranges and drops all", () => {
     expect(insightsTabHref("overview", "orders", { range: "today" }, NOW)).toBe(
+      "/dashboard/insights?view=overview&range=24h",
+    );
+    expect(insightsTabHref("overview", "orders", { range: "7d" }, NOW)).toBe(
+      "/dashboard/insights?view=overview&range=7d",
+    );
+    expect(insightsTabHref("overview", "orders", { range: "all" }, NOW)).toBe(
       "/dashboard/insights?view=overview",
     );
   });

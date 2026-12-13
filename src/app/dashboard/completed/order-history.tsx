@@ -39,6 +39,7 @@ function hasActiveFilters(f: HistoryFilters): boolean {
     f.boothId ||
     f.fromDate ||
     f.toDate ||
+    f.sinceIso ||
     f.status ||
     f.payment ||
     f.source ||
