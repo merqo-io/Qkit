@@ -655,7 +655,7 @@ describe("WalkupOrderDialog sections, stepper and stock", () => {
     getWalkupMenu.mockResolvedValue(SECTIONED_MENU);
     open();
     expect(
-      await screen.findByRole("button", { name: "Mains" }),
+      await screen.findByRole("navigation", { name: "Menu sections" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Drinks" })).toBeInTheDocument();
   });

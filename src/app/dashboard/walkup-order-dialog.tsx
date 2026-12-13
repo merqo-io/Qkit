@@ -366,9 +366,9 @@ export function WalkupOrderDialog({
         {!payStep && (
           <div className="flex flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
             {/* Menu pane */}
-            <div className="flex-1 space-y-4 p-6 md:overflow-y-auto">
+            <div className="flex-1 space-y-4 px-6 pb-6 md:overflow-y-auto">
               {multiBooth && (
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 pt-6">
                   <Label
                     htmlFor="walkup-booth"
                     className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"

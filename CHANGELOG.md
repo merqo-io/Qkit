@@ -23,6 +23,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Walk-up order dialog: sections now show as a vertical side rail beside the items (chips on narrow screens) that highlights as you scroll, section headings are quieter labels with an item count, and scrolled items no longer show through the gap above the sticky Items bar.
+
 - Dashboard setup checklist: from the medium breakpoint up the card is a compact, width-capped two-zone layout (title and slim progress bar on the left, next step, actions and steps toggle grouped on the right) instead of stretching edge to edge. The mobile card is unchanged.
 
 - Opening hours editor: the time inputs are now 16px on every screen size (they dropped to 14px from the medium breakpoint up), matching the rest of the editor.
