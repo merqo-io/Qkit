@@ -84,5 +84,32 @@ select lives_ok($$ update qkit.booths
   modifier_groups = (select jsonb_agg(jsonb_build_object('id', 'm' || k, 'label', 'M' || k)) from generate_series(1, 8) k)
   where id = '01500000-0000-0000-0000-000000000021' $$, 'a qkit vendor may link 6 library groups to an item');
 
+-- 4. Lapsed paid tier is Free; a running Event Pass lifts the cap.
+insert into auth.users (id, instance_id, aud, role, email)
+select ('01500000-0000-0000-0000-00000000000' || n)::uuid,
+       '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'gate-hardening-' || n || '@test.local'
+from generate_series(3, 4) n;
+insert into qkit.vendors (id)
+select ('01500000-0000-0000-0000-00000000000' || n)::uuid from generate_series(3, 4) n;
+insert into qkit.vendor_entitlements (vendor_id, tier, stats_window, issued_at, valid_until)
+values ('01500000-0000-0000-0000-000000000003', 'qkit', '90d', now(), now() + interval '1 day');
+insert into qkit.vendor_entitlements (vendor_id, tier, stats_window, issued_at,
+  event_pass_starts_at, event_pass_ends_at)
+values ('01500000-0000-0000-0000-000000000004', 'free', '24h', now(),
+  now() - interval '1 hour', now() + interval '1 day');
+insert into qkit.booths (id, vendor_id, name, is_active)
+select ('01500000-0000-0000-0000-0000000000' || v || b)::uuid,
+       ('01500000-0000-0000-0000-00000000000' || v)::uuid, 'Booth ' || v || b, b = '1'
+from (values ('3'), ('4')) vv(v) cross join (values ('1'), ('2')) bb(b);
+update qkit.vendor_entitlements set valid_until = now() - interval '1 minute'
+ where vendor_id = '01500000-0000-0000-0000-000000000003';
+
+select throws_ok($$ update qkit.booths set is_active = true
+  where id = '01500000-0000-0000-0000-000000000032' $$,
+  '42501', 'free active booth limit exceeded', 'a lapsed paid vendor cannot activate a second booth');
+select lives_ok($$ update qkit.booths set is_active = true
+  where id = '01500000-0000-0000-0000-000000000042' $$, 'a vendor with a running Event Pass can run two booths');
+
 select * from finish();
 rollback;
