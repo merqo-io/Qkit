@@ -120,3 +120,5 @@ Select all targets eligible preparing orders. While tickets are being ticked the
 `order-advance-actions.ts` also holds `reprintLabel(orderId)`, behind the board card's "Reprint label" menu item: it re-notifies printkit and refuses with a plain message when the label was already queued, sent or printed. The board card no longer has an undo window; "Move back" in its menu calls `revertOrderAdvance`.
 
 `page.tsx` and `realtime-order-board.tsx` pass the effective card theme (`effectiveCardTheme` of `vendors.card_theme` and the `cardThemes` entitlement) down to the board cards, so a lapsed vendor sees Clean while the stored choice is kept.
+
+The disconnected, numbers-degraded and load-error notices render through the shared `Alert` (`WarningNotice` in `board-sections.tsx`) in the warning tokens. `walkup-menu-grid.tsx` uses `warning` / `warning-text` tokens for stock mode, not raw amber.

@@ -35,7 +35,7 @@ function cardLabel(
 }
 
 function cardTone(soldOut: boolean, stockMode: boolean, qty: number) {
-  if (stockMode) return "border-dashed border-amber-500/60 bg-amber-500/[0.06]";
+  if (stockMode) return "border-dashed border-warning/60 bg-warning/[0.06]";
   if (soldOut) return "border-border bg-muted/40";
   if (qty > 0) return "border-primary/40 bg-primary/[0.04]";
   return "border-border";
@@ -70,7 +70,7 @@ function CardStatus({
       {soldOut && "Sold out"}
       {!soldOut && left !== null && `${left} left`}
       {stockMode && (
-        <span className="block text-amber-700 dark:text-amber-400">
+        <span className="block text-warning-text">
           {stockHint(available, countSoldOut)}
         </span>
       )}
@@ -286,7 +286,7 @@ export function WalkupMenuSection({
           </Button>
         </div>
         {stockMode && (
-          <p className="text-xs text-amber-700 dark:text-amber-400">
+          <p className="text-xs text-warning-text">
             Tap an item to mark it sold out or back in stock.
           </p>
         )}

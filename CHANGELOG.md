@@ -14,6 +14,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Aligned with `@merqo/ui` standards: walk-up stock mode uses the warning tokens instead of amber; login errors and weak-password copy come from `authErrorMessage` and `weakPasswordMessage`; board notices use the shared `Alert`; the admin order inspector uses the shared `Section`; the discount expiry date uses `formatDate`; the order status and queue display clocks use `usePolling`; order card style options are `ChoiceTile`s. No visible change beyond the board notice shape and the admin order section headings.
+
 - Walk-up order dialog: items are grouped into the booth's menu sections with a sticky chip row that jumps to a section, a name search appears above 12 items, and tapping a card adds it (quantity badge and minus on the card). The per-card "Mark sold out" button is replaced by a "Manage stock" mode, and the order pane is a stepper list with a sticky total and confirm button.
 - Dashboard: the setup checklist now waits until the order board tour has been seen, and the tour no longer repeats setup instructions (Start here: Booths step and optional-section copy removed). The checklist card is redesigned for mobile: header with an X to hide, a progress bar, a full-width next-step button and a quiet skip-payment link. The checklist appears as soon as the tour closes, without a reload.
 - Board settings: the colour legend under Board display is gone, its meaning now lives in the Highlight unpaid orders help. The two columns are rebalanced so the page no longer leaves a gap on the right.
