@@ -249,8 +249,8 @@ orderId, code)` opens its own service client, resolves the vendor from the
   `fireReadyNotification`/`fireNewOrderNotification` (service-worker
   `showNotification` with a page-level `Notification` fallback),
   `unlockAudio` + `playReadyChime`/`playSound` (a shared, gesture-unlocked
-  `AudioContext` playing one of five square-wave presets — chime/bell/ding/
-  horn/triple — via WebAudio oscillators). Audio unlock failures are contained
+  `AudioContext` playing one of eight square-wave presets — chime/bell/ding/
+  horn/triple/pager/queue_call/alarm — via WebAudio oscillators). Audio unlock failures are contained
   so browser restrictions cannot interrupt a customer or vendor gesture.
 - `order-alerts.test.ts` — tests permission gating, notification dispatch
   fallback, sound-preset scheduling and synchronous/rejected audio-resume

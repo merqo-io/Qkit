@@ -10,14 +10,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `supabase/seed/test-booths.sql`: an idempotent seed that creates the same 15 `TEST · <case>` booths on staging and production (each flow-changing booth setting, the payment, print, arrival and walk-up combinations, and every menu feature), so integrations and workflows test identically in both. Settings table and per-environment paykit and printkit steps are in `supabase/seed/README.md`.
 
+- Board settings: three louder new-order sounds, Pager, Queue call and Alarm (migration 0149 widens the allowed sound values; apply it before deploying or saving them is rejected). Ding, Horn and Triple beep are also louder. Each order card style option now shows a small preview of the card.
+
 ### Changed
 
 - Dashboard: the setup checklist now waits until the order board tour has been seen, and the tour no longer repeats setup instructions (Start here: Booths step and optional-section copy removed). The checklist card is redesigned for mobile: header with an X to hide, a progress bar, a full-width next-step button and a quiet skip-payment link. The checklist appears as soon as the tour closes, without a reload.
+- Board settings: the colour legend under Board display is gone, its meaning now lives in the Highlight unpaid orders help. The two columns are rebalanced so the page no longer leaves a gap on the right.
 - Vendor dashboard: History and Stats are merged into one Insights page (Overview and Orders tabs) and the nav is now Orders, Booths, Codes, Insights. `/dashboard/stats` and `/dashboard/completed` redirect to it with their query kept; the order detail page links back to Insights.
 - The Customer screen dialog's booth picker is a dropdown from 6 booths (pills stay for 2 to 5), and the booth chosen is remembered on this device and preselected next time.
 - Vendor board: each order card is one clear tap. One primary button names the next step (Start, Mark ready, Complete, Check payment), the undo window and Start anyway are gone, and the "..." menu holds Move back, Reprint label, Bump to front, Not collected and a red Cancel order. Cards show a full-width attention band, a stage pill, and a timer that starts when the customer checks in (migration 0147 adds `orders.arrived_at`). Deploy order: apply 0147_order_arrived_at before merging or deploying, or the board and the customer's I'm here check-in break. Clean card theme only for now.
 
 ### Fixed
+
+- Booth opening hours editor: pressing Done with the same hours on all seven days now collapses to the single "same hours every day" row, and the per-day editor has a clear gap above its buttons with body-size text and 44px touch targets.
 
 - Booth form opening hours (daily mode): empty times read "No limit" instead of `--:-- --`, the help text is one line, an overnight window shows "Closes 2:00 AM the next day", and "Set different hours per day" is a quiet text link.
 - The vendor board no longer opens the walk-up order dialog on every load just because one booth is walk-up. It auto-opens only when every active booth is walk-up (all-booths view) or when the board is filtered to a walk-up booth, so a QR booth next to a walk-up booth is never covered.

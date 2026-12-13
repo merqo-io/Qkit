@@ -44,6 +44,9 @@ const SOUND_OPTIONS: { id: SoundId; label: string }[] = [
   { id: "ding", label: "Ding" },
   { id: "horn", label: "Horn" },
   { id: "triple", label: "Triple beep" },
+  { id: "pager", label: "Pager" },
+  { id: "queue_call", label: "Queue call" },
+  { id: "alarm", label: "Alarm" },
   { id: "none", label: "Off" },
 ];
 
@@ -262,6 +265,11 @@ export function SettingsForm({
       ? String(initial.default_prep_minutes)
       : "");
 
+  // Column rule: column one is the board itself (timing, display, card
+  // style); column two is alerts and customer-facing settings (sound,
+  // notifications, customer screen). Heights land within one card of each
+  // other on desktop; keep that balance when adding a section.
+  //
   // Two independent stacks, not a CSS grid: a grid's row tracks size to
   // the tallest cell in that row, so once "Board timing" (col 1, three
   // inputs) outgrew "New-order sound" (col 2, one row of buttons), row 2
@@ -289,8 +297,6 @@ export function SettingsForm({
             onSave={saveThresholds}
           />
 
-          <CardThemeSection initial={cardTheme} entitled={cardThemesEntitled} />
-
           <BoardDisplaySection
             showReadyColumn={showReadyColumn}
             onShowReadyColumnChange={(checked) =>
@@ -311,37 +317,7 @@ export function SettingsForm({
             saving={savingSwitch}
           />
 
-          <DesktopNotifySection
-            desktopNotify={desktopNotify}
-            permission={permission}
-            onClient={onClient}
-            savingNotify={savingNotify}
-            toggleDesktopNotify={toggleDesktopNotify}
-            enableInBrowser={enableInBrowser}
-          >
-            <div className="flex items-center gap-3 border-t border-border pt-4">
-              <Switch
-                checked={customerNotify}
-                onCheckedChange={(checked) =>
-                  saveSwitch(
-                    "customer_telegram_notify_enabled",
-                    checked,
-                    setCustomerNotify,
-                  )
-                }
-                disabled={savingSwitch}
-                aria-label="Notify customers on Telegram when their order is ready"
-              />
-              <span className="flex items-center gap-1.5 text-sm font-medium">
-                Notify customers on Telegram when their order is ready
-                <InfoTooltip
-                  content="Fires the same Telegram ping a customer opted into on the order-status page. Turning this off doesn't touch their connection, it just stops this booth from using it."
-                  ariaLabel="About notifying customers on Telegram"
-                  trigger="tap"
-                />
-              </span>
-            </div>
-          </DesktopNotifySection>
+          <CardThemeSection initial={cardTheme} entitled={cardThemesEntitled} />
         </>
       }
       columnTwo={
@@ -374,6 +350,38 @@ export function SettingsForm({
               ))}
             </ToggleGroup>
           </Section>
+
+          <DesktopNotifySection
+            desktopNotify={desktopNotify}
+            permission={permission}
+            onClient={onClient}
+            savingNotify={savingNotify}
+            toggleDesktopNotify={toggleDesktopNotify}
+            enableInBrowser={enableInBrowser}
+          >
+            <div className="flex items-center gap-3 border-t border-border pt-4">
+              <Switch
+                checked={customerNotify}
+                onCheckedChange={(checked) =>
+                  saveSwitch(
+                    "customer_telegram_notify_enabled",
+                    checked,
+                    setCustomerNotify,
+                  )
+                }
+                disabled={savingSwitch}
+                aria-label="Notify customers on Telegram when their order is ready"
+              />
+              <span className="flex items-center gap-1.5 text-sm font-medium">
+                Notify customers on Telegram when their order is ready
+                <InfoTooltip
+                  content="Fires the same Telegram ping a customer opted into on the order-status page. Turning this off doesn't touch their connection, it just stops this booth from using it."
+                  ariaLabel="About notifying customers on Telegram"
+                  trigger="tap"
+                />
+              </span>
+            </div>
+          </DesktopNotifySection>
 
           <Section
             icon={<Hourglass className="size-5" />}

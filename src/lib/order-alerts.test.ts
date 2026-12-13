@@ -1,3 +1,4 @@
+import type { SoundId } from "@/lib/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fireNewOrderNotification,
@@ -234,10 +235,38 @@ describe("playSound", () => {
     ["ding", 1, "a single note"],
     ["horn", 2, "two notes"],
     ["triple", 3, "three notes"],
+    ["pager", 9, "three bursts of three pulses, rests schedule nothing"],
+    ["queue_call", 4, "ding-dong twice with a rest between"],
+    ["alarm", 9, "rising three-step siren, three times"],
   ] as const)("%s schedules %i: %s", async (sound, notes, _what) => {
     const { ctx } = mockAudio("running");
     expect(await playSound(sound)).toBe(true);
     expect(ctx.createOscillator).toHaveBeenCalledTimes(notes);
+  });
+
+  it("pager, queue_call and alarm use the loud peak and ding/horn/triple are raised above chime", async () => {
+    const peak = async (sound: SoundId) => {
+      const { ctx } = mockAudio("running");
+      await playSound(sound);
+      const gain = ctx.createGain.mock.results[0].value;
+      return gain.gain.exponentialRampToValueAtTime.mock.calls[0][0] as number;
+    };
+    const chime = await peak("chime");
+    for (const sound of [
+      "ding",
+      "horn",
+      "triple",
+      "pager",
+      "queue_call",
+      "alarm",
+    ] as const) {
+      expect(await peak(sound)).toBeGreaterThan(chime);
+    }
+  });
+
+  it("returns false for an unknown stored sound id", async () => {
+    mockAudio("running");
+    expect(await playSound("kazoo" as SoundId)).toBe(false);
   });
 
   it("none is a silent no-op (no AudioContext touched)", async () => {

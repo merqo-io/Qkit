@@ -57,7 +57,7 @@ function TimeField({
   const id = useId();
   const empty = value === "";
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 text-base">
       <label htmlFor={id} className="text-foreground">
         {label}
       </label>
@@ -68,7 +68,7 @@ function TimeField({
           aria-label={label}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={`peer w-auto ${empty ? "text-transparent focus:text-foreground" : ""}`}
+          className={`peer h-11 w-auto text-base ${empty ? "text-transparent focus:text-foreground" : ""}`}
         />
         {empty && (
           <span
@@ -109,7 +109,7 @@ export function WorkingHoursEditor({
     return (
       <div className="space-y-2">
         <ProLock feature="auto_close_hours" label="Pro" />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Scheduled hours are not on your plan. They stop orders automatically,
           so there is no need to pause the booth by hand.
         </p>
@@ -140,6 +140,15 @@ export function WorkingHoursEditor({
     emitDaily(open, close);
   }
 
+  function finishEditing() {
+    setEditing(false);
+    const uniform = uniformWeekWindow(days);
+    if (uniform) {
+      setMode("daily");
+      emitDaily(uniform.open, uniform.close);
+    }
+  }
+
   function setDay(key: WeekdayKey, win: DayWindow | null) {
     emitWeek({ ...days, [key]: win });
   }
@@ -150,7 +159,7 @@ export function WorkingHoursEditor({
     <div className="space-y-3">
       {mode === "daily" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-base">
             <TimeField
               label="Opens"
               value={dailyOpen}
@@ -162,17 +171,17 @@ export function WorkingHoursEditor({
               onChange={(v) => emitDaily(dailyOpen, v)}
             />
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Leave blank to take orders anytime.
           </p>
           {overnight && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Closes {formatTime12(dailyClose).toUpperCase()} the next day
             </p>
           )}
           <button
             type="button"
-            className="inline-flex min-h-10 items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:underline"
+            className="inline-flex min-h-11 items-center text-base font-medium text-primary underline-offset-4 hover:underline focus-visible:underline"
             onClick={goWeekly}
           >
             Set different hours per day
@@ -180,15 +189,17 @@ export function WorkingHoursEditor({
         </div>
       )}
       {mode === "weekly" && !editing && (
-        <div className="space-y-3">
-          <ul className="space-y-1 text-sm">
+        <div className="space-y-5">
+          <ul className="space-y-1.5 text-base">
             {groupWeek(days).map((group) => (
               <li
                 key={group.from}
-                className="grid grid-cols-[5rem_1fr] items-baseline gap-2"
+                className="grid grid-cols-[6rem_1fr] items-baseline gap-2"
               >
                 <span className="font-medium">
-                  {formatDayRange(group.from, group.to)}
+                  {group.window && uniformWeekWindow(days)
+                    ? "Every day"
+                    : formatDayRange(group.from, group.to)}
                 </span>
                 <span
                   className={group.window ? undefined : "text-muted-foreground"}
@@ -202,8 +213,7 @@ export function WorkingHoursEditor({
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="rounded-lg"
+              className="h-auto min-h-11 rounded-lg px-4 text-base"
               aria-expanded={false}
               onClick={() => setEditing(true)}
             >
@@ -212,8 +222,7 @@ export function WorkingHoursEditor({
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="rounded-lg"
+              className="h-auto min-h-11 rounded-lg px-4 text-base"
               onClick={goDaily}
             >
               Use same hours every day
@@ -222,14 +231,18 @@ export function WorkingHoursEditor({
         </div>
       )}
       {mode === "weekly" && editing && (
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           {DAYS.map(({ key, label, short }) => {
             const win = days[key];
             const open = win !== null && win !== undefined;
             return (
-              <div key={key} className="flex flex-nowrap items-center gap-2">
-                <label className="flex w-14 shrink-0 items-center gap-2 text-sm">
+              <div
+                key={key}
+                className="flex flex-wrap items-center gap-x-2 gap-y-1"
+              >
+                <label className="flex min-h-11 w-20 shrink-0 items-center gap-2.5 text-base">
                   <Checkbox
+                    className="size-6"
                     aria-label={label}
                     checked={open}
                     onCheckedChange={(checked) =>
@@ -239,7 +252,7 @@ export function WorkingHoursEditor({
                   <span className="font-medium">{short}</span>
                 </label>
                 {open ? (
-                  <div className="flex min-w-0 items-center gap-1.5 text-sm">
+                  <div className="flex min-w-0 items-center gap-1.5 text-base">
                     <Input
                       type="time"
                       aria-label={`${label} opens`}
@@ -247,7 +260,7 @@ export function WorkingHoursEditor({
                       onChange={(e) =>
                         setDay(key, { open: e.target.value, close: win.close })
                       }
-                      className="w-auto px-2"
+                      className="h-11 w-auto px-2 text-base"
                     />
                     <span className="text-muted-foreground">–</span>
                     <Input
@@ -257,31 +270,31 @@ export function WorkingHoursEditor({
                       onChange={(e) =>
                         setDay(key, { open: win.open, close: e.target.value })
                       }
-                      className="w-auto px-2"
+                      className="h-11 w-auto px-2 text-base"
                     />
                   </div>
                 ) : (
-                  <span className="text-sm text-muted-foreground">Closed</span>
+                  <span className="text-base text-muted-foreground">
+                    Closed
+                  </span>
                 )}
               </div>
             );
           })}
-          <div className="mt-1 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2">
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="rounded-lg"
+              className="h-auto min-h-11 rounded-lg px-4 text-base"
               aria-expanded={true}
-              onClick={() => setEditing(false)}
+              onClick={finishEditing}
             >
               Done
             </Button>
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="rounded-lg"
+              className="h-auto min-h-11 rounded-lg px-4 text-base"
               onClick={goDaily}
             >
               Use same hours every day
