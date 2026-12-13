@@ -98,6 +98,19 @@ async function placeUnpaidOrder(onOpenChange = vi.fn()) {
 }
 
 describe("WalkupOrderDialog", () => {
+  it("puts the booth select and Manage stock on one row for several booths", async () => {
+    render(
+      <WalkupOrderDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        booths={[...BOOTHS, { id: "b2", name: "Teh Stall" }]}
+      />,
+    );
+    const stock = await screen.findByRole("button", { name: "Manage stock" });
+    const booth = screen.getByRole("combobox", { name: "Booth" });
+    expect(stock.parentElement).toBe(booth.parentElement);
+  });
+
   it("recovers the submit button after a rejected action", async () => {
     placeWalkupOrder.mockRejectedValueOnce(new Error("Network unavailable"));
     const user = userEvent.setup();

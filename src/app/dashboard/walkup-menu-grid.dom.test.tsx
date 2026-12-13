@@ -103,6 +103,27 @@ describe("WalkupMenuSection", () => {
     ).toBeDisabled();
   });
 
+  it("shares one row between the booth select slot and Manage stock", () => {
+    render(
+      <WalkupMenuSection
+        boothCount={2}
+        loading={false}
+        menuItems={[item({ id: "1", name: "Teh" })]}
+        cart={new Map() as never}
+        remaining={{} as never}
+        onDecrement={vi.fn()}
+        onAddClick={vi.fn()}
+        onToggleSoldOut={vi.fn()}
+        boothSelect={<select aria-label="Booth" />}
+      />,
+    );
+    const row = screen.getByRole("combobox", { name: "Booth" }).parentElement;
+    expect(
+      within(row as HTMLElement).getByRole("button", { name: "Manage stock" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Items")).not.toBeInTheDocument();
+  });
+
   it("has no per-card sold-out button", () => {
     setup();
     expect(
