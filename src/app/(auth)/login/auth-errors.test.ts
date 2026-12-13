@@ -47,6 +47,23 @@ describe("shared classification", () => {
     );
   });
 
+  it("maps a network failure to connection copy", () => {
+    expect(
+      mapAuthErrorObject({ message: "TypeError: Failed to fetch" }, "signin"),
+    ).toMatch(/Check your connection/);
+    expect(mapAuthError("Failed to fetch", "signin")).toMatch(
+      /Check your connection/,
+    );
+  });
+
+  it("maps a rate limit by status, code and message", () => {
+    const copy = "Too many attempts. Wait a minute and try again.";
+    expect(mapAuthErrorObject({ status: 429, message: "raw" }, "signup")).toBe(
+      copy,
+    );
+    expect(mapAuthError("over_request_rate_limit", "signin")).toBe(copy);
+  });
+
   it("builds weak-password copy from the reasons", () => {
     expect(
       mapAuthErrorObject(
