@@ -1,11 +1,11 @@
 import { FeedbackForm } from "@/components/widgets/feedback-form";
-import { PageHeader } from "@merqo/ui";
+import { PageHeader, PageContainer } from "@merqo/ui";
 
 export const revalidate = 0;
 
 export default function DashboardFeedbackPage() {
   return (
-    <div className="mx-auto max-w-md space-y-6">
+    <PageContainer width="full" className="space-y-6">
       <PageHeader eyebrow="Help shape QKit" title="Feedback" className="mb-6">
         What&apos;s working, what&apos;s missing, what&apos;s broken? We read
         every note.
@@ -15,6 +15,6 @@ export default function DashboardFeedbackPage() {
         metric="nps"
         prompt="How likely are you to recommend QKit to another vendor?"
       />
-    </div>
+    </PageContainer>
   );
 }

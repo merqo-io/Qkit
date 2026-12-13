@@ -10,7 +10,7 @@ import { servableBoothIds, isBoothPaused } from "@/lib/booth/access";
 import { ProLock } from "@/components/widgets/pro-lock";
 import { Ticket } from "@/components/widgets/ticket";
 import { BoothList } from "./booth-list";
-import { PageHeader } from "@merqo/ui";
+import { PageHeader, PageContainer } from "@merqo/ui";
 
 export const revalidate = 0;
 
@@ -43,65 +43,67 @@ export default async function BoothsPage() {
   const limit = entitlement.maxBooths ?? 0;
 
   return (
-    <div>
-      <PageHeader
-        eyebrow="Your stalls"
-        title="Booths"
-        responsive
-        action={
-          canCreate ? (
-            <Button asChild className="rounded-lg" data-tour="new-booth">
-              <Link href="/dashboard/booths/new">
-                <Plus className="size-4" /> New booth
-              </Link>
-            </Button>
-          ) : (
-            <Button
-              asChild
-              variant="outline"
-              className="rounded-lg"
-              data-tour="new-booth"
-            >
-              <Link href="/dashboard/plan">
-                <Sparkles className="size-4" /> Your plan includes {limit}{" "}
-                {limit === 1 ? "booth" : "booths"}
-              </Link>
-            </Button>
-          )
-        }
-      />
+    <PageContainer width="full">
+      <div>
+        <PageHeader
+          eyebrow="Your stalls"
+          title="Booths"
+          responsive
+          action={
+            canCreate ? (
+              <Button asChild className="rounded-lg" data-tour="new-booth">
+                <Link href="/dashboard/booths/new">
+                  <Plus className="size-4" /> New booth
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                asChild
+                variant="outline"
+                className="rounded-lg"
+                data-tour="new-booth"
+              >
+                <Link href="/dashboard/plan">
+                  <Sparkles className="size-4" /> Your plan includes {limit}{" "}
+                  {limit === 1 ? "booth" : "booths"}
+                </Link>
+              </Button>
+            )
+          }
+        />
 
-      {pausedCount > 0 && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/5 px-4 py-3 text-sm">
-          <div className="text-muted-foreground">
-            <p className="font-semibold text-foreground">
-              Over your plan&apos;s booth limit
-            </p>
-            <p>
-              Your plan serves{" "}
-              <strong>
-                {limit} live {limit === 1 ? "booth" : "booths"}
-              </strong>{" "}
-              at a time, so {pausedCount} booth
-              {pausedCount === 1 ? " is" : "s are"} paused for customers. Pause
-              another booth to switch which one is live. Pro and the Event Pass
-              serve all your booths at once.
-            </p>
+        {pausedCount > 0 && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/5 px-4 py-3 text-sm">
+            <div className="text-muted-foreground">
+              <p className="font-semibold text-foreground">
+                Over your plan&apos;s booth limit
+              </p>
+              <p>
+                Your plan serves{" "}
+                <strong>
+                  {limit} live {limit === 1 ? "booth" : "booths"}
+                </strong>{" "}
+                at a time, so {pausedCount} booth
+                {pausedCount === 1 ? " is" : "s are"} paused for customers.
+                Pause another booth to switch which one is live. Pro and the
+                Event Pass serve all your booths at once.
+              </p>
+            </div>
+            <ProLock feature="multi_booth_active" label="Keep all live" />
           </div>
-          <ProLock feature="multi_booth_active" label="Keep all live" />
-        </div>
-      )}
+        )}
 
-      {rows.length === 0 ? (
-        <Ticket shadow="none" dashed className="mt-10 py-16 text-center">
-          <p className="font-display text-2xl font-semibold">No booths yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Create your first booth to start taking orders.
-          </p>
-        </Ticket>
-      ) : (
-        <BoothList booths={rows} maxBooths={entitlement.maxBooths} />
-      )}
-    </div>
+        {rows.length === 0 ? (
+          <Ticket shadow="none" dashed className="mt-10 py-16 text-center">
+            <p className="font-display text-2xl font-semibold">No booths yet</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Create your first booth to start taking orders.
+            </p>
+          </Ticket>
+        ) : (
+          <BoothList booths={rows} maxBooths={entitlement.maxBooths} />
+        )}
+      </div>
+    </PageContainer>
   );
 }

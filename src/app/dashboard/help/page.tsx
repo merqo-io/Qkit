@@ -1,7 +1,8 @@
+import { ReadableColumn } from "@/components/layout/readable-column";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
-import { PageHeader } from "@merqo/ui";
+import { PageHeader, PageContainer } from "@merqo/ui";
 import {
   HELP_CATEGORIES,
   articlesInCategory,
@@ -23,21 +24,23 @@ export default function HelpIndexPage() {
   })).filter(({ articles }) => articles.length > 0);
 
   return (
-    <div className="space-y-10">
+    <PageContainer width="full" className="space-y-10">
       <section className="space-y-4 rounded-2xl border border-border bg-card px-5 py-8 sm:px-8 sm:py-10">
         <PageHeader
           title="User guide"
           className="mb-0"
           description={
-            <p className="max-w-xl leading-relaxed">
-              Step-by-step answers for running your stall on QKit. Search, or
-              pick a topic below. Press / to jump to search.
-            </p>
+            <ReadableColumn cap="blurb">
+              <p className="leading-relaxed">
+                Step-by-step answers for running your stall on QKit. Search, or
+                pick a topic below. Press / to jump to search.
+              </p>
+            </ReadableColumn>
           }
         />
-        <div className="max-w-2xl pt-2">
+        <ReadableColumn cap="search" className="pt-2">
           <HelpSearch index={buildSearchIndex()} size="large" hotkey />
-        </div>
+        </ReadableColumn>
       </section>
 
       {popular.length > 0 && (
@@ -101,6 +104,6 @@ export default function HelpIndexPage() {
           ))}
         </ul>
       </section>
-    </div>
+    </PageContainer>
   );
 }

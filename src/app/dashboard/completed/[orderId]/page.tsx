@@ -1,3 +1,4 @@
+import { PageContainer } from "@merqo/ui";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
@@ -33,9 +34,11 @@ export default async function OrderDetailPage({
   if (result.kind === "not_found") notFound();
   if (result.kind === "error") {
     return (
-      <p role="alert" className="text-sm text-destructive">
-        Could not load this order. Refresh to try again.
-      </p>
+      <PageContainer width="full">
+        <p role="alert" className="text-sm text-destructive">
+          Could not load this order. Refresh to try again.
+        </p>
+      </PageContainer>
     );
   }
 
@@ -55,13 +58,15 @@ export default async function OrderDetailPage({
   }
 
   return (
-    <>
-      {degraded && <NumbersDegradedBanner />}
-      <OrderDetailView
-        detail={result.detail}
-        numberLabel={numberLabel}
-        printkitUrl={printkitHistoryUrl(process.env.NEXT_PUBLIC_PRINTKIT_URL)}
-      />
-    </>
+    <PageContainer width="full">
+      <>
+        {degraded && <NumbersDegradedBanner />}
+        <OrderDetailView
+          detail={result.detail}
+          numberLabel={numberLabel}
+          printkitUrl={printkitHistoryUrl(process.env.NEXT_PUBLIC_PRINTKIT_URL)}
+        />
+      </>
+    </PageContainer>
   );
 }

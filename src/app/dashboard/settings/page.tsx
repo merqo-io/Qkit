@@ -1,6 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
-import { BackButton } from "@merqo/ui";
+import { BackButton, PageContainer } from "@merqo/ui";
 import { currentPrepEstimate, type StatsOrder } from "@/lib/stats";
 import { cardThemeSchema } from "@/lib/card-theme";
 import { SettingsForm } from "./settings-form";
@@ -39,7 +39,7 @@ export default async function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-8 md:max-w-4xl">
+    <PageContainer width="form" className="space-y-8">
       <PageHeader
         eyebrow="Live orders"
         title="Board settings"
@@ -60,6 +60,6 @@ export default async function SettingsPage() {
         cardTheme={cardThemeSchema.catch("clean").parse(vendor.card_theme)}
         cardThemesEntitled={entitlement.cardThemes}
       />
-    </div>
+    </PageContainer>
   );
 }

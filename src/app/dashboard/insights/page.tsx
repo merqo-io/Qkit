@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageHeader } from "@merqo/ui";
+import { PageHeader, PageContainer } from "@merqo/ui";
 import type { RawSearchParams } from "@/lib/vendor-orders/filters";
 import { OrderHistory } from "../completed/order-history";
 import { StatsOverview } from "../stats/stats-overview";
@@ -46,17 +46,19 @@ export default async function InsightsPage({
   const view = parseInsightsView(params.view);
 
   return (
-    <div>
-      <PageHeader eyebrow="Performance" title="Insights" />
-      <ViewTabs active={view} />
-      {view === "orders" ? (
-        <OrderHistory searchParams={params} />
-      ) : (
-        <StatsOverview
-          range={first(params.range)}
-          booth={first(params.booth)}
-        />
-      )}
-    </div>
+    <PageContainer width="full">
+      <div>
+        <PageHeader eyebrow="Performance" title="Insights" />
+        <ViewTabs active={view} />
+        {view === "orders" ? (
+          <OrderHistory searchParams={params} />
+        ) : (
+          <StatsOverview
+            range={first(params.range)}
+            booth={first(params.booth)}
+          />
+        )}
+      </div>
+    </PageContainer>
   );
 }

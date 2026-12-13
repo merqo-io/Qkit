@@ -1,3 +1,4 @@
+import { PageContainer } from "@merqo/ui";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
@@ -72,43 +73,45 @@ export default async function BoothQrPage({ params }: Props) {
   );
 
   return (
-    <>
-      <MarkQrViewed boothId={booth.id} />
-      <BoothQrPoster
-        boothId={booth.id}
-        name={booth.name}
-        isActive={booth.is_active}
-        overLimit={overLimit}
-        maxBooths={entitlement.maxBooths}
-        code={booth.short_code}
-        goLive={
-          <GoLiveCard
-            boothId={booth.id}
-            code={booth.short_code}
-            menuReady={menuReady}
-            isActive={booth.is_active}
-            hasOrder={(firstOrder?.length ?? 0) > 0}
-            paymentRow={
-              <Suspense
-                fallback={
-                  <PaymentRow
+    <PageContainer width="full">
+      <>
+        <MarkQrViewed boothId={booth.id} />
+        <BoothQrPoster
+          boothId={booth.id}
+          name={booth.name}
+          isActive={booth.is_active}
+          overLimit={overLimit}
+          maxBooths={entitlement.maxBooths}
+          code={booth.short_code}
+          goLive={
+            <GoLiveCard
+              boothId={booth.id}
+              code={booth.short_code}
+              menuReady={menuReady}
+              isActive={booth.is_active}
+              hasOrder={(firstOrder?.length ?? 0) > 0}
+              paymentRow={
+                <Suspense
+                  fallback={
+                    <PaymentRow
+                      boothId={booth.id}
+                      payment="checking"
+                      paymentUrl={paymentUrl}
+                    />
+                  }
+                >
+                  <LivePaymentRow
                     boothId={booth.id}
-                    payment="checking"
+                    takesPayment={takesPayment}
+                    vendorId={vendor.id}
                     paymentUrl={paymentUrl}
                   />
-                }
-              >
-                <LivePaymentRow
-                  boothId={booth.id}
-                  takesPayment={takesPayment}
-                  vendorId={vendor.id}
-                  paymentUrl={paymentUrl}
-                />
-              </Suspense>
-            }
-          />
-        }
-      />
-    </>
+                </Suspense>
+              }
+            />
+          }
+        />
+      </>
+    </PageContainer>
   );
 }

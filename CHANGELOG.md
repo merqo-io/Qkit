@@ -14,6 +14,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Dashboard widths: every signed-in dashboard page and its loading skeleton now use `@merqo/ui` 0.76.0's `PageContainer` (`full` or `form`), so Codes is as wide as Orders and skeletons no longer jump. Codes also gets its own loading skeleton, and `src/app/dashboard/page-width.test.ts` fails if a `max-w-*` cap returns to a page or loading file. Repinned `@merqo/ui` from 0.74.1 to 0.76.0 (adds the tour `onDestroyed` callback).
 - Walk-up order dialog: items are grouped into the booth's menu sections with a sticky chip row that jumps to a section, a name search appears above 12 items, and tapping a card adds it (quantity badge and minus on the card). The per-card "Mark sold out" button is replaced by a "Manage stock" mode, and the order pane is a stepper list with a sticky total and confirm button.
 - Dashboard: the setup checklist now waits until the order board tour has been seen, and the tour no longer repeats setup instructions (Start here: Booths step and optional-section copy removed). The checklist card is redesigned for mobile: header with an X to hide, a progress bar, a full-width next-step button and a quiet skip-payment link. The checklist appears as soon as the tour closes, without a reload.
 - Board settings: the colour legend under Board display is gone, its meaning now lives in the Highlight unpaid orders help. The two columns are rebalanced so the page no longer leaves a gap on the right.
