@@ -68,7 +68,7 @@ function TimeField({
           aria-label={label}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={`peer h-11 w-auto text-base ${empty ? "text-transparent focus:text-foreground" : ""}`}
+          className={`peer h-11 w-auto text-base md:text-base ${empty ? "text-transparent focus:text-foreground" : ""}`}
         />
         {empty && (
           <span
@@ -260,7 +260,7 @@ export function WorkingHoursEditor({
                       onChange={(e) =>
                         setDay(key, { open: e.target.value, close: win.close })
                       }
-                      className="h-11 w-auto px-2 text-base"
+                      className="h-11 w-auto px-2 text-base md:text-base"
                     />
                     <span className="text-muted-foreground">–</span>
                     <Input
@@ -270,7 +270,7 @@ export function WorkingHoursEditor({
                       onChange={(e) =>
                         setDay(key, { open: win.open, close: e.target.value })
                       }
-                      className="h-11 w-auto px-2 text-base"
+                      className="h-11 w-auto px-2 text-base md:text-base"
                     />
                   </div>
                 ) : (

@@ -22,6 +22,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Opening hours editor: the time inputs are now 16px on every screen size (they dropped to 14px from the medium breakpoint up), matching the rest of the editor.
+
 - Booth opening hours editor: pressing Done with the same hours on all seven days now collapses to the single "same hours every day" row, and the per-day editor has a clear gap above its buttons with body-size text and 44px touch targets.
 
 - Booth form opening hours (daily mode): empty times read "No limit" instead of `--:-- --`, the help text is one line, an overnight window shows "Closes 2:00 AM the next day", and "Set different hours per day" is a quiet text link.
