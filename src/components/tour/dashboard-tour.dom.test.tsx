@@ -39,6 +39,7 @@ type DashboardToursProps = {
   pathname: string;
   seenTourIds: string[];
   onFirstSeen: (tourId: string) => Promise<void>;
+  onDestroyed: (tourId: string) => void;
   scopeClassName: string;
 };
 const props = () => mocks.state.lastProps as DashboardToursProps;
@@ -108,49 +109,38 @@ describe("DashboardTour (QKit wrapper)", () => {
   });
 
   describe("refreshing the dashboard when the orders tour ends", () => {
-    const setTourActive = async (active: boolean) => {
-      await act(async () => {
-        document.body.classList.toggle("driver-active", active);
-        await Promise.resolve();
-      });
-    };
-
-    it("does not refresh while the tour is running, only after it closes", async () => {
+    it("does not refresh until the tour is destroyed", async () => {
       render(<DashboardTour toursSeen={{}} />);
       await act(async () => {
         await props().onFirstSeen("orders");
       });
       expect(mocks.markTourSeen).toHaveBeenCalledWith("orders");
-
-      await setTourActive(true);
       expect(mocks.refresh).not.toHaveBeenCalled();
 
-      await setTourActive(false);
+      await act(async () => {
+        props().onDestroyed("orders");
+        await Promise.resolve();
+      });
       expect(mocks.refresh).toHaveBeenCalledTimes(1);
     });
 
-    it("refreshes once when driver.js already added its class before onFirstSeen ran", async () => {
+    it("refreshes only after the stamp has settled", async () => {
+      let resolveStamp: () => void = () => undefined;
+      mocks.markTourSeen.mockImplementationOnce(
+        () => new Promise<void>((r) => (resolveStamp = r)),
+      );
       render(<DashboardTour toursSeen={{}} />);
-      document.body.classList.add("driver-active");
+      void props().onFirstSeen("orders");
       await act(async () => {
-        await props().onFirstSeen("orders");
+        props().onDestroyed("orders");
+        await Promise.resolve();
       });
       expect(mocks.refresh).not.toHaveBeenCalled();
 
-      await setTourActive(false);
-      expect(mocks.refresh).toHaveBeenCalledTimes(1);
-    });
-
-    it("refreshes once when the class is absent at onFirstSeen, then added and removed", async () => {
-      render(<DashboardTour toursSeen={{}} />);
       await act(async () => {
-        await props().onFirstSeen("orders");
+        resolveStamp();
+        await Promise.resolve();
       });
-      await setTourActive(true);
-      expect(mocks.refresh).not.toHaveBeenCalled();
-      await setTourActive(false);
-      await setTourActive(true);
-      await setTourActive(false);
       expect(mocks.refresh).toHaveBeenCalledTimes(1);
     });
 
@@ -161,16 +151,16 @@ describe("DashboardTour (QKit wrapper)", () => {
         Promise.reject(new Error("stamp failed")),
       );
       render(<DashboardTour toursSeen={{}} />);
-      document.body.classList.add("driver-active");
       await act(async () => {
         await props()
           .onFirstSeen("orders")
           .catch(() => undefined);
       });
-      await setTourActive(false);
-      await new Promise((r) => setTimeout(r, 0));
+      await act(async () => {
+        props().onDestroyed("orders");
+        await new Promise((r) => setTimeout(r, 0));
+      });
       process.off("unhandledRejection", unhandled);
-      expect(document.body.classList.contains("driver-active")).toBe(false);
       expect(mocks.refresh).toHaveBeenCalledTimes(1);
       expect(unhandled).not.toHaveBeenCalled();
     });
@@ -180,19 +170,10 @@ describe("DashboardTour (QKit wrapper)", () => {
       await act(async () => {
         await props().onFirstSeen("booths");
       });
-      await setTourActive(true);
-      await setTourActive(false);
-      expect(mocks.refresh).not.toHaveBeenCalled();
-    });
-
-    it("stops watching when the wrapper unmounts mid-tour", async () => {
-      const { unmount } = render(<DashboardTour toursSeen={{}} />);
       await act(async () => {
-        await props().onFirstSeen("orders");
+        props().onDestroyed("booths");
+        await Promise.resolve();
       });
-      await setTourActive(true);
-      unmount();
-      await setTourActive(false);
       expect(mocks.refresh).not.toHaveBeenCalled();
     });
   });
