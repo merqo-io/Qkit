@@ -329,7 +329,7 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   `StoredEntitlement` (the cached merqo push), `resolveEntitlement(stored,
 nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   `storedFromRow`, `canAddBooth`, `canAddMenuItem`, `canHaveOptionGroups`.
-  The TS mirror of the SQL helpers in migration 0113.
+  The TS mirror of the SQL helpers in migration 0113; the founder flag, like the tier, reads false once `valid_until` has passed.
 - `card-theme.ts`, `CARD_THEMES`, `cardThemeSchema` and
   `effectiveCardTheme(stored, entitled)`: the vendor's stored order-card skin
   and the Clean fallback the board renders when the plan lacks `cardThemes`.
