@@ -2,8 +2,15 @@
 
 import { Money } from "@merqo/ui";
 import { Minus, Search } from "lucide-react";
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
-import { Button, Input } from "@merqo/ui/primitives";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { Button, Input, cn } from "@merqo/ui/primitives";
 
 import { cartKey } from "@/lib/cart";
 import type { useCart } from "@/hooks/use-cart";
@@ -281,6 +288,7 @@ interface Props {
   onAddClick: (item: MenuItem) => void;
   onToggleSoldOut: (item: MenuItem) => void;
   stockPendingId?: string | null;
+  boothSelect?: ReactNode;
 }
 
 function quantityFor(
@@ -300,19 +308,21 @@ function quantityFor(
  * grouped into sections with a side rail (chips below md), search and the
  * stock-management mode. */
 export function WalkupMenuSection(props: Props) {
-  const { boothCount, loading, menuItems } = props;
+  const { boothCount, loading, menuItems, boothSelect } = props;
+  let message: string | null = null;
   if (boothCount === 0) {
-    return (
-      <MenuMessage>
-        No open booths to take a walk-up order for. Turn one on first.
-      </MenuMessage>
-    );
+    message = "No open booths to take a walk-up order for. Turn one on first.";
+  } else if (loading) message = "Loading menu…";
+  else if (menuItems.length === 0) {
+    message = "This booth has no menu items yet.";
   }
-  if (loading) return <MenuMessage>Loading menu…</MenuMessage>;
-  if (menuItems.length === 0) {
-    return <MenuMessage>This booth has no menu items yet.</MenuMessage>;
-  }
-  return <MenuBody {...props} />;
+  if (message === null) return <MenuBody {...props} />;
+  return (
+    <div className="space-y-4">
+      {boothSelect && <div className="pt-6">{boothSelect}</div>}
+      <MenuMessage>{message}</MenuMessage>
+    </div>
+  );
 }
 
 function SectionHeading({
@@ -352,6 +362,7 @@ function MenuBody({
   onAddClick,
   onToggleSoldOut,
   stockPendingId = null,
+  boothSelect,
 }: Props) {
   const [stockMode, setStockMode] = useState(false);
   const [query, setQuery] = useState("");
@@ -397,12 +408,17 @@ function MenuBody({
     <div ref={wrapRef} className="space-y-3">
       <div
         ref={barRef}
-        className="sticky top-0 z-10 -mx-6 space-y-2 border-b border-border bg-background px-6 py-3"
+        className={cn(
+          "sticky top-0 z-10 -mx-6 space-y-2 border-b border-border bg-background px-6 py-3",
+          boothSelect && "pt-6",
+        )}
       >
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            Items
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {boothSelect ?? (
+            <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              Items
+            </p>
+          )}
           <Button
             type="button"
             size="sm"
