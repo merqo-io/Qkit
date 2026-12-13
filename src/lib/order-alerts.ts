@@ -180,10 +180,14 @@ function stopActiveNotes(ctx: AudioContext): void {
   activeNotesByCtx.set(ctx, []);
 }
 
-// seconds between note onsets (no overlap → no clip)
+// seconds between note onsets (no overlap → no clip). A frequency of 0 in a
+// note list is a rest: it keeps the timing slot but schedules no oscillator.
 const NOTE_SPACING = 0.2;
 const NOTE_DURATION = 0.22;
 const PEAK_GAIN = 0.4;
+// Notes never overlap, so a hotter peak cannot sum past full scale; the
+// punchier presets use it to carry over stall noise.
+const LOUD_GAIN = 0.8;
 
 // Schedules a sequence of notes on the shared context — the engine behind
 // every board sound preset. Square waves carry a full stack of odd harmonics
@@ -195,6 +199,7 @@ function playNotes(
   notes: number[],
   noteDuration: number,
   spacing: number = NOTE_SPACING,
+  peak: number = PEAK_GAIN,
 ): Promise<boolean> {
   const ctx = sharedCtx();
   if (!ctx) return Promise.resolve(false);
@@ -205,13 +210,14 @@ function playNotes(
       const start = ctx.currentTime;
       const scheduled: { osc: OscillatorNode; gain: GainNode }[] = [];
       notes.forEach((freq, i) => {
+        if (freq <= 0) return;
         const at = start + i * spacing;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "square";
         osc.frequency.value = freq;
         gain.gain.setValueAtTime(0.0001, at);
-        gain.gain.exponentialRampToValueAtTime(PEAK_GAIN, at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(peak, at + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.0001, at + noteDuration);
         osc.connect(gain).connect(ctx.destination);
         osc.start(at);
@@ -245,6 +251,22 @@ const HORN_SPACING = 0.65;
 const TRIPLE_NOTES = [880, 988, 1109];
 const TRIPLE_DURATION = 0.15;
 const TRIPLE_SPACING = 0.18;
+// Restaurant-pager buzzer: a fast burst of high pulses, a beat of silence,
+// then the burst again.
+const PAGER_NOTES = [
+  3000, 3000, 3000, 0, 3000, 3000, 3000, 0, 3000, 3000, 3000,
+];
+const PAGER_DURATION = 0.07;
+const PAGER_SPACING = 0.1;
+// Number-call display "ding-dong" (E6 then C6), played twice.
+const QUEUE_CALL_NOTES = [1319, 1047, 0, 1319, 1047];
+const QUEUE_CALL_DURATION = 0.4;
+const QUEUE_CALL_SPACING = 0.35;
+// Rising three-step siren repeated three times, tight spacing so it reads as
+// insistent rather than musical.
+const ALARM_NOTES = [660, 880, 1100, 660, 880, 1100, 660, 880, 1100];
+const ALARM_DURATION = 0.13;
+const ALARM_SPACING = 0.15;
 
 export async function playReadyChime(): Promise<boolean> {
   return playNotes(CHIME_NOTES, NOTE_DURATION);
@@ -258,12 +280,30 @@ export async function playSound(soundId: SoundId): Promise<boolean> {
     case "bell":
       return playNotes(BELL_NOTES, BELL_DURATION, BELL_SPACING);
     case "ding":
-      return playNotes(DING_NOTES, DING_DURATION);
+      return playNotes(DING_NOTES, DING_DURATION, NOTE_SPACING, LOUD_GAIN);
     case "horn":
-      return playNotes(HORN_NOTES, HORN_DURATION, HORN_SPACING);
+      return playNotes(HORN_NOTES, HORN_DURATION, HORN_SPACING, LOUD_GAIN);
     case "triple":
-      return playNotes(TRIPLE_NOTES, TRIPLE_DURATION, TRIPLE_SPACING);
+      return playNotes(
+        TRIPLE_NOTES,
+        TRIPLE_DURATION,
+        TRIPLE_SPACING,
+        LOUD_GAIN,
+      );
+    case "pager":
+      return playNotes(PAGER_NOTES, PAGER_DURATION, PAGER_SPACING, LOUD_GAIN);
+    case "queue_call":
+      return playNotes(
+        QUEUE_CALL_NOTES,
+        QUEUE_CALL_DURATION,
+        QUEUE_CALL_SPACING,
+        LOUD_GAIN,
+      );
+    case "alarm":
+      return playNotes(ALARM_NOTES, ALARM_DURATION, ALARM_SPACING, LOUD_GAIN);
     case "none":
       return true;
+    default:
+      return false;
   }
 }

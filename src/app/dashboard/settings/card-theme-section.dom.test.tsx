@@ -68,4 +68,14 @@ describe("CardThemeSection", () => {
     render(<CardThemeSection initial="clean" entitled={false} />);
     expect(screen.queryByText(/saved but paused/i)).toBeNull();
   });
+
+  it("shows a mini preview carrying each theme's board hooks, locked or not", () => {
+    render(<CardThemeSection initial="clean" entitled={false} />);
+    for (const theme of ["clean", "ticket", "receipt"]) {
+      const preview = screen.getByTestId(`card-preview-${theme}`);
+      expect(preview).toHaveAttribute("data-card-theme", theme);
+      expect(preview.querySelector("[data-card-part='top']")).not.toBeNull();
+      expect(preview.querySelector("[data-card-part='bottom']")).not.toBeNull();
+    }
+  });
 });

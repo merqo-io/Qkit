@@ -17,6 +17,12 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"20000000-0000-0000-0000-000000000001","role":"authenticated"}',true);
 select lives_ok($$ select qkit.patch_board_settings('{"sound_id":"bell"}') $$,
   'sound section can save one field');
+select lives_ok($$ select qkit.patch_board_settings('{"sound_id":"queue_call"}') $$,
+  'queue_call is an accepted sound preset');
+select throws_ok($$ select qkit.patch_board_settings('{"sound_id":"kazoo"}') $$,
+  '22023', 'Invalid sound', 'an unknown sound is rejected');
+select lives_ok($$ select qkit.patch_board_settings('{"sound_id":"bell"}') $$,
+  'sound section can save bell again');
 select lives_ok($$ select qkit.patch_board_settings('{"desktop_notify":true}') $$,
   'a later notification patch merges with the saved sound');
 select is((select board_settings->>'sound_id' from qkit.vendors), 'bell',

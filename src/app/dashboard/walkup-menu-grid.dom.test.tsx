@@ -1,134 +1,225 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { WalkupMenuSection } from "./walkup-menu-grid";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { WalkupMenuSection } from "./walkup-menu-grid";
 import { cartKey } from "@/lib/cart";
-import { menuItemActionLabel } from "@/lib/utils";
-import type { MenuItem } from "@/lib/types";
+import type { MenuCategory, MenuItem } from "@/lib/types";
 
-const add = menuItemActionLabel(false, false);
-const customize = menuItemActionLabel(false, true);
+function item(over: Partial<MenuItem> & { id: string }): MenuItem {
+  return {
+    name: `Item ${over.id}`,
+    price_cents: 200,
+    available: true,
+    ...over,
+  } as MenuItem;
+}
 
-const onToggleSoldOut = vi.fn();
+interface RenderOpts {
+  items?: MenuItem[];
+  categories?: MenuCategory[];
+  cart?: Map<string, unknown>;
+  remaining?: Record<string, number>;
+}
 
-function renderGrid(item: Partial<MenuItem>) {
-  return render(
+function setup({ items, categories, cart, remaining }: RenderOpts = {}) {
+  const handlers = {
+    onDecrement: vi.fn(),
+    onAddClick: vi.fn(),
+    onToggleSoldOut: vi.fn(),
+  };
+  render(
     <WalkupMenuSection
       boothCount={1}
       loading={false}
-      menuItems={[
-        {
-          id: "1",
-          name: "Teh",
-          price_cents: 200,
-          available: true,
-          ...item,
-        } as MenuItem,
-      ]}
-      cart={new Map()}
-      remaining={{} as never}
-      onDecrement={vi.fn()}
-      onIncrement={vi.fn()}
-      onAddClick={vi.fn()}
-      onToggleSoldOut={onToggleSoldOut}
+      menuItems={items ?? [item({ id: "1", name: "Teh" })]}
+      categories={categories}
+      cart={(cart ?? new Map()) as never}
+      remaining={(remaining ?? {}) as never}
+      {...handlers}
     />,
   );
+  return handlers;
 }
 
+const CATEGORIES: MenuCategory[] = [
+  { id: "d", label: "Drinks" },
+  { id: "f", label: "Mains" },
+];
+
+const SECTIONED = [
+  item({ id: "1", name: "Teh", category: "d" }),
+  item({ id: "2", name: "Rice", category: "f" }),
+];
+
 describe("WalkupMenuSection", () => {
-  it("offers Add when the item has no option groups", () => {
-    renderGrid({});
-    expect(screen.getByRole("button", { name: add })).toBeInTheDocument();
+  it("adds one item on tap", async () => {
+    const h = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Teh" }));
+    expect(h.onAddClick).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "1" }),
+    );
   });
 
-  it("offers Add when every option group has no choices", () => {
-    renderGrid({ option_groups: [{ id: "g", label: "Ice", choices: [] }] });
-    expect(screen.getByRole("button", { name: add })).toBeInTheDocument();
+  it("routes a tap on an item with choices to the same add handler", async () => {
+    const h = setup({
+      items: [
+        item({
+          id: "1",
+          name: "Teh",
+          option_groups: [
+            { id: "g", label: "Ice", choices: [{ id: "c", label: "Less" }] },
+          ],
+        }),
+      ],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Teh" }));
+    expect(h.onAddClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a quantity badge and a minus control for an item in the cart", async () => {
+    const h = setup({
+      cart: new Map([[cartKey("1"), { menuItemId: "1", quantity: 3 }]]),
+    });
+    expect(screen.getByTestId("qty-1")).toHaveTextContent("3");
+    const minus = screen.getByRole("button", { name: "Remove one Teh" });
+    expect(minus).toHaveClass("pointer-coarse:size-11");
+    await userEvent.click(minus);
+    expect(h.onDecrement).toHaveBeenCalledWith(cartKey("1"));
+  });
+
+  it("greys out a sold-out item and disables it", () => {
+    setup({ items: [item({ id: "1", name: "Teh", available: false })] });
     expect(
-      screen.queryByRole("button", { name: customize }),
+      screen.getByRole("button", { name: "Teh (sold out)" }),
+    ).toBeDisabled();
+    expect(screen.getByText("Sold out")).toBeInTheDocument();
+  });
+
+  it("treats an item with no stock left as sold out", () => {
+    setup({ remaining: { "1": 0 } });
+    expect(
+      screen.getByRole("button", { name: "Teh (sold out)" }),
+    ).toBeDisabled();
+  });
+
+  it("has no per-card sold-out button", () => {
+    setup();
+    expect(
+      screen.queryByRole("button", { name: "Mark sold out" }),
     ).not.toBeInTheDocument();
   });
 
-  it("offers Customize when a group has choices", () => {
-    renderGrid({
-      option_groups: [
-        { id: "g", label: "Ice", choices: [{ id: "c", label: "Less ice" }] },
-      ],
+  it("flips sold out on tap in Manage stock mode instead of adding", async () => {
+    const h = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Manage stock" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Teh: mark sold out" }),
+    );
+    expect(h.onToggleSoldOut).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "1" }),
+    );
+    expect(h.onAddClick).not.toHaveBeenCalled();
+  });
+
+  it("does not offer to restock an item that is only sold out by its count", async () => {
+    const h = setup({ remaining: { "1": 0 } });
+    await userEvent.click(screen.getByRole("button", { name: "Manage stock" }));
+    const card = screen.getByRole("button", { name: "Teh: sold out (0 left)" });
+    expect(card).toBeDisabled();
+    expect(screen.getByText("Sold out (0 left)")).toBeInTheDocument();
+    await userEvent.click(card);
+    expect(h.onToggleSoldOut).not.toHaveBeenCalled();
+  });
+
+  it("lets a sold-out item be restocked in Manage stock mode", async () => {
+    const h = setup({
+      items: [item({ id: "1", name: "Teh", available: false })],
     });
-    expect(screen.getByRole("button", { name: customize })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Manage stock" }));
+    const card = screen.getByRole("button", { name: "Teh: back in stock" });
+    expect(card).toBeEnabled();
+    await userEvent.click(card);
+    expect(h.onToggleSoldOut).toHaveBeenCalled();
   });
 
-  it("shows an unavailable item as sold out and not addable", () => {
-    renderGrid({ available: false });
-    expect(screen.getAllByText("Sold out").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Sold out" })).toBeDisabled();
-  });
-
-  it("toggles sold out from the shortcut", () => {
-    renderGrid({});
-    fireEvent.click(screen.getByRole("button", { name: "Mark sold out" }));
-    expect(onToggleSoldOut).toHaveBeenCalled();
-  });
-
-  it("sizes the add control to a 44px hit area on coarse pointers", async () => {
-    const user = userEvent.setup();
-    renderGrid({});
-    const button = screen.getByRole("button", { name: add });
-    expect(button).toHaveClass("pointer-coarse:h-11");
-    await user.pointer({ keys: "[TouchA]", target: button });
-  });
-
-  it("sizes the quantity steppers to a 44px hit area on coarse pointers", () => {
-    render(
-      <WalkupMenuSection
-        boothCount={1}
-        loading={false}
-        menuItems={[
-          {
-            id: "1",
-            name: "Teh",
-            price_cents: 200,
-            available: true,
-          } as MenuItem,
-        ]}
-        cart={new Map([[cartKey("1"), { quantity: 1 }]]) as never}
-        remaining={{} as never}
-        onDecrement={vi.fn()}
-        onIncrement={vi.fn()}
-        onAddClick={vi.fn()}
-        onToggleSoldOut={onToggleSoldOut}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Remove one Teh" })).toHaveClass(
-      "pointer-coarse:size-11",
-    );
-    expect(screen.getByRole("button", { name: "Add one Teh" })).toHaveClass(
-      "pointer-coarse:size-11",
-    );
-  });
-
-  it("offers to restock a sold-out item", () => {
-    renderGrid({ available: false });
+  it("renders a chip per section and a heading for each, with no All chip", () => {
+    setup({ items: SECTIONED, categories: CATEGORIES });
+    const chips = screen.getByRole("group", { name: "Menu sections" });
     expect(
-      screen.getByRole("button", { name: "Back in stock" }),
+      within(chips).getByRole("button", { name: "Drinks" }),
     ).toBeInTheDocument();
-  });
-
-  it("keeps the restock button out of the faded wrapper", () => {
-    renderGrid({ available: false });
-    const button = screen.getByRole("button", { name: "Back in stock" });
-    expect(button.closest(".opacity-60")).toBeNull();
     expect(
-      screen.getByText("Sold out", { selector: "p" }).closest(".opacity-60"),
-    ).not.toBeNull();
+      within(chips).getByRole("button", { name: "Mains" }),
+    ).toBeInTheDocument();
+    expect(
+      within(chips).queryByRole("button", { name: "All" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Drinks" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Mains" })).toBeInTheDocument();
   });
 
-  it("keeps the mark sold out button full width and touch sized", () => {
-    renderGrid({});
-    expect(screen.getByRole("button", { name: "Mark sold out" })).toHaveClass(
-      "w-full",
-      "pointer-coarse:h-11",
+  it("scrolls to a section heading when its chip is tapped and keeps every section rendered", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    setup({ items: SECTIONED, categories: CATEGORIES });
+    await userEvent.click(screen.getByRole("button", { name: "Mains" }));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toBe(
+      screen.getByRole("heading", { name: "Mains" }),
     );
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      block: "start",
+      behavior: "smooth",
+    });
+    expect(screen.getByRole("button", { name: "Teh" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rice" })).toBeInTheDocument();
+  });
+
+  it("hides the chip row for an uncategorised booth", () => {
+    setup();
+    expect(
+      screen.queryByRole("group", { name: "Menu sections" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  });
+
+  it("hides the chip row when every item falls in one section", () => {
+    setup({
+      items: [item({ id: "1", name: "Teh", category: "d" })],
+      categories: CATEGORIES,
+    });
+    expect(
+      screen.queryByRole("group", { name: "Menu sections" }),
+    ).not.toBeInTheDocument();
+  });
+
+  describe("search", () => {
+    const many = (n: number) =>
+      Array.from({ length: n }, (_, i) =>
+        item({ id: `m${i}`, name: `Dish ${i}` }),
+      );
+
+    it("is hidden for 12 items or fewer", () => {
+      setup({ items: many(12) });
+      expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    });
+
+    it("appears above 12 items and filters by name", async () => {
+      setup({ items: [...many(12), item({ id: "x", name: "Teh Tarik" })] });
+      await userEvent.type(screen.getByRole("searchbox"), "tarik");
+      expect(
+        screen.getByRole("button", { name: "Teh Tarik" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Dish 0" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("says so when nothing matches", async () => {
+      setup({ items: many(13) });
+      await userEvent.type(screen.getByRole("searchbox"), "zzz");
+      expect(screen.getByText("No items match.")).toBeInTheDocument();
+    });
   });
 });

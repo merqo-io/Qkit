@@ -31,7 +31,7 @@ import { useWalkupDiscount } from "./use-walkup-discount";
 import { WalkupPayStep } from "./walkup-pay-step";
 import { WalkupMenuSection } from "./walkup-menu-grid";
 import { WalkupOrderSummary } from "./walkup-order-summary";
-import type { MenuItem, SelectedOption } from "@/lib/types";
+import type { MenuCategory, MenuItem, SelectedOption } from "@/lib/types";
 
 interface Booth {
   id: string;
@@ -112,10 +112,13 @@ export function WalkupOrderDialog({
 }: Props) {
   const [boothId, setBoothId] = useState(initialBoothId ?? booths[0]?.id ?? "");
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [remaining, setRemaining] = useState<Remaining>({});
   const [expectsPayment, setExpectsPayment] = useState(false);
   const [payStep, setPayStep] = useState<PayStep | null>(null);
   const [loadingMenu, setLoadingMenu] = useState(false);
+  const [stockPendingId, setStockPendingId] = useState<string | null>(null);
+  const stockPending = useRef(false);
   const {
     cart,
     setCart,
@@ -160,12 +163,14 @@ export function WalkupOrderDialog({
       .then((res) => {
         if (!active || menuRequest.current !== request) return;
         setMenuItems(res?.menuItems ?? []);
+        setCategories(res?.categories ?? []);
         setRemaining(res?.remaining ?? {});
         setExpectsPayment(res?.expectsPayment ?? false);
       })
       .catch(() => {
         if (!active || menuRequest.current !== request) return;
         setMenuItems([]);
+        setCategories([]);
         setRemaining({});
         setExpectsPayment(false);
         toast.error("Could not load the menu. Close and reopen to try again.");
@@ -214,14 +219,25 @@ export function WalkupOrderDialog({
     }
   }
 
-  // Sold-out shortcut: flips the item on the server, then mirrors it locally
+  // Manage stock mode: flips the item on the server, then mirrors it locally
   // and drops it from the order so staff don't submit a line the RPC rejects.
   async function toggleSoldOut(item: MenuItem) {
+    if (stockPending.current) return;
+    stockPending.current = true;
+    setStockPendingId(item.id);
     const available = !item.available;
-    const res = await setItemAvailability(boothId, item.id, available);
-    if (!res.success) {
-      toast.error(res.error);
+    try {
+      const res = await setItemAvailability(boothId, item.id, available);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+    } catch {
+      toast.error("Could not update stock. Try again.");
       return;
+    } finally {
+      stockPending.current = false;
+      setStockPendingId(null);
     }
     setMenuItems((prev) =>
       prev.map((m) => (m.id === item.id ? { ...m, available } : m)),
@@ -253,6 +269,7 @@ export function WalkupOrderDialog({
       .then((res) => {
         if (!res || menuRequest.current !== request) return;
         setMenuItems(res.menuItems);
+        setCategories(res.categories);
         setRemaining(res.remaining);
         setExpectsPayment(res.expectsPayment);
       })
@@ -381,12 +398,13 @@ export function WalkupOrderDialog({
                 boothCount={booths.length}
                 loading={loadingMenu}
                 menuItems={menuItems}
+                categories={categories}
                 cart={cart}
                 remaining={remaining}
                 onDecrement={decrement}
-                onIncrement={increment}
                 onAddClick={onAddClick}
                 onToggleSoldOut={toggleSoldOut}
+                stockPendingId={stockPendingId}
               />
             </div>
 
