@@ -28,7 +28,9 @@ merqo's own `/profile` page instead; see
   refuses Ticket and Receipt unless `resolveEntitlement(...).cardThemes`, and
   writes `vendors.card_theme` under the vendor's own RLS row.
 - `card-theme-section.tsx` — the order card style picker (Clean, Ticket,
-  Receipt). Saves on tap; Ticket and Receipt show locked with a plans link for a
+  Receipt), each option showing a mini card that reuses the board's
+  `data-card-theme` skins and `ROOT_CLASS` so the preview matches the board,
+  locked options included. Saves on tap; Ticket and Receipt show locked with a plans link for a
   vendor without `cardThemes`. Tests: `card-theme-section.dom.test.tsx`.
 - `page.tsx` — `SettingsPage` server component. Calls `requireEntitledVendor()`,
   renders the header/back-button chrome, and passes `vendor.board_settings` as
@@ -51,16 +53,17 @@ merqo's own `/profile` page instead; see
   so it does not contain the field's own label. The Notifications section's
   iPhone/iPad note is a `Hint` beside its switch, not `Section`'s `tooltip`
   (a hover tooltip rendered by `@merqo/ui`, which is exactly what its
-  intended readers cannot open). Four `Section` cards (from `ticket-section.tsx`)
+  intended readers cannot open). Six `Section` cards (from `ticket-section.tsx`)
   split across `@merqo/ui`'s `TwoColumnSections` (`columnOne`/`columnTwo`
   props, each an independent `flex flex-col gap-5` stack side by side on
-  `md`+ — the same shared component `../profile/profile-form.tsx` uses) —
-  "Board timing" + "Notifications" in `columnOne`, "New-order sound" +
-  "Customer order screen" in `columnTwo`. Deliberately not a single `md:grid
-md:grid-cols-2` over all four: a CSS grid's row tracks size to the tallest
-  cell in that row, so once "Board timing" (4 inputs) outgrew "New-order
-  sound" (1 button row), row 2 started late in _both_ columns — a visible gap
-  over "Customer order screen" that had nothing to do with its own content.
+  `md`+ — the same shared component `../profile/profile-form.tsx` uses).
+  Column rule, pinned by a DOM test: `columnOne` is the board itself ("Board
+  timing", "Board display", "Order card style"); `columnTwo` is alerts and
+  the customer side ("New-order sound", "Notifications", "Customer order
+  screen"). The two stacks should end within about one card of each other on
+  desktop; rebalance by hand when adding a section. Deliberately not a CSS
+  grid: its row tracks size to the tallest cell in that row, leaving a gap
+  over the shorter column's next card.
   Nor CSS multi-column `columns` (the layout before that), which packs
   tightly but lets a card's visual position drift from its actual reading
   order. Every field/switch across all four cards follows the same
