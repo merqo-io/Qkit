@@ -11,7 +11,7 @@ React Hook Form, Zod, Supabase Auth/Postgres/Realtime, and the shared `@merqo/ui
 package. Use `package.json` and `pnpm-lock.yaml` for exact versions.
 The app runs Next.js 16.4.6, which clears GHSA-mfr8-8qww-v76h.
 CSV exports go through the shared `downloadCsv`/`csvCell`, and the recent-orders list uses the shared `readStored`/`writeStored`.
-Every signed-in dashboard page and its `loading.tsx` sit in `@merqo/ui`'s `PageContainer`, at `full` for data and list pages (Orders, Booths, Codes, Insights, Help, Feedback) or `form` for profile, settings, plan and single-booth forms, so both widths match and no page file carries a `max-w-*` class; `src/app/dashboard/page-width.test.ts` guards that. Loading states use the shared `Skeleton` primitive and `ListSkeleton` from `@merqo/ui`, and every vendor-facing control grows to a 44px hit area under `pointer-coarse`.
+Every signed-in dashboard page and its `loading.tsx` sit in `@merqo/ui`'s `PageContainer`, at `full` for data and list pages (Orders, Booths, Codes, Insights, Help) or `form` for profile, settings, plan, feedback, order detail, menu, QR poster and single-booth forms, so both widths match and no page file carries a `max-w-*` class; `src/app/dashboard/page-width.test.ts` guards that. Loading states use the shared `Skeleton` primitive and `ListSkeleton` from `@merqo/ui`, and every vendor-facing control grows to a 44px hit area under `pointer-coarse`.
 
 The shared UI dependency is pinned to a reviewed immutable Git commit. Its
 exact archive identity is approved for package preparation in

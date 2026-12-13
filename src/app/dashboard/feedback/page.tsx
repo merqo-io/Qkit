@@ -5,7 +5,7 @@ export const revalidate = 0;
 
 export default function DashboardFeedbackPage() {
   return (
-    <PageContainer width="full" className="space-y-6">
+    <PageContainer width="form" className="space-y-6">
       <PageHeader eyebrow="Help shape QKit" title="Feedback" className="mb-6">
         What&apos;s working, what&apos;s missing, what&apos;s broken? We read
         every note.

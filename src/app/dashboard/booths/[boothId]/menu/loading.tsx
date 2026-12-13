@@ -8,7 +8,7 @@ import {
 
 export default function Loading() {
   return (
-    <PageContainer width="full">
+    <PageContainer width="form">
       <LoadingRegion>
         <PageHeaderSkeleton back />
         <div className="mb-5 flex items-center gap-2">

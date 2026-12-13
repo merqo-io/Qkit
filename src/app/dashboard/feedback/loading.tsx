@@ -7,7 +7,7 @@ import {
 
 export default function Loading() {
   return (
-    <PageContainer width="full">
+    <PageContainer width="form">
       <LoadingRegion className="block" contentClassName="space-y-6">
         <PageHeaderSkeleton blurb className="mb-6" />
         <FormSkeleton fields={2} />

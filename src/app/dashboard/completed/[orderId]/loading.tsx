@@ -7,7 +7,7 @@ import {
 
 export default function Loading() {
   return (
-    <PageContainer width="full">
+    <PageContainer width="form">
       <LoadingRegion>
         <PageHeaderSkeleton />
         <CardSkeleton />

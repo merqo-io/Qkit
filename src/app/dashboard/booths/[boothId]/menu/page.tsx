@@ -51,7 +51,7 @@ export default async function BoothMenuPage({ params, searchParams }: Props) {
   const library = parseModifierGroups(booth.modifier_groups);
 
   return (
-    <PageContainer width="full">
+    <PageContainer width="form">
       <MenuManager
         vendorId={vendor.id}
         boothId={booth.id}

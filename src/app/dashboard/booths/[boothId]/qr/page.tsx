@@ -73,7 +73,7 @@ export default async function BoothQrPage({ params }: Props) {
   );
 
   return (
-    <PageContainer width="full">
+    <PageContainer width="form">
       <>
         <MarkQrViewed boothId={booth.id} />
         <BoothQrPoster
