@@ -68,7 +68,7 @@ export function DashboardTour({ toursSeen }: { toursSeen: ToursSeen }) {
           if (!wasActive) return;
           observer.disconnect();
           stopWatching.current = null;
-          void stamped.then(() => router.refresh());
+          void stamped.catch(() => undefined).then(() => router.refresh());
         });
         observer.observe(document.body, {
           attributes: true,

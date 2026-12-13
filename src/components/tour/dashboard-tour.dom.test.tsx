@@ -141,6 +141,40 @@ describe("DashboardTour (QKit wrapper)", () => {
       expect(mocks.refresh).toHaveBeenCalledTimes(1);
     });
 
+    it("refreshes once when the class is absent at onFirstSeen, then added and removed", async () => {
+      render(<DashboardTour toursSeen={{}} />);
+      await act(async () => {
+        await props().onFirstSeen("orders");
+      });
+      await setTourActive(true);
+      expect(mocks.refresh).not.toHaveBeenCalled();
+      await setTourActive(false);
+      await setTourActive(true);
+      await setTourActive(false);
+      expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("still refreshes without an unhandled rejection when markTourSeen rejects", async () => {
+      const unhandled = vi.fn();
+      process.on("unhandledRejection", unhandled);
+      mocks.markTourSeen.mockImplementationOnce(() =>
+        Promise.reject(new Error("stamp failed")),
+      );
+      render(<DashboardTour toursSeen={{}} />);
+      document.body.classList.add("driver-active");
+      await act(async () => {
+        await props()
+          .onFirstSeen("orders")
+          .catch(() => undefined);
+      });
+      await setTourActive(false);
+      await new Promise((r) => setTimeout(r, 0));
+      process.off("unhandledRejection", unhandled);
+      expect(document.body.classList.contains("driver-active")).toBe(false);
+      expect(mocks.refresh).toHaveBeenCalledTimes(1);
+      expect(unhandled).not.toHaveBeenCalled();
+    });
+
     it("does not refresh for other tours", async () => {
       render(<DashboardTour toursSeen={{}} />);
       await act(async () => {
