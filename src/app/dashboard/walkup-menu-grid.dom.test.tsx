@@ -103,6 +103,27 @@ describe("WalkupMenuSection", () => {
     ).toBeDisabled();
   });
 
+  it("shares one row between the booth select slot and Manage stock", () => {
+    render(
+      <WalkupMenuSection
+        boothCount={2}
+        loading={false}
+        menuItems={[item({ id: "1", name: "Teh" })]}
+        cart={new Map() as never}
+        remaining={{} as never}
+        onDecrement={vi.fn()}
+        onAddClick={vi.fn()}
+        onToggleSoldOut={vi.fn()}
+        boothSelect={<select aria-label="Booth" />}
+      />,
+    );
+    const row = screen.getByRole("combobox", { name: "Booth" }).parentElement;
+    expect(
+      within(row as HTMLElement).getByRole("button", { name: "Manage stock" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Items")).not.toBeInTheDocument();
+  });
+
   it("has no per-card sold-out button", () => {
     setup();
     expect(
@@ -151,6 +172,20 @@ describe("WalkupMenuSection", () => {
     expect(h.onToggleSoldOut).toHaveBeenCalled();
   });
 
+  it("renders a side rail entry and a chip per section, with no All chip", () => {
+    setup({ items: SECTIONED, categories: CATEGORIES });
+    const rail = screen.getByRole("navigation", { name: "Menu sections" });
+    expect(
+      within(rail).getByRole("button", { name: "Drinks" }),
+    ).toBeInTheDocument();
+    expect(
+      within(rail).getByRole("button", { name: "Mains" }),
+    ).toBeInTheDocument();
+    expect(
+      within(rail).queryByRole("button", { name: "All" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("renders a chip per section and a heading for each, with no All chip", () => {
     setup({ items: SECTIONED, categories: CATEGORIES });
     const chips = screen.getByRole("group", { name: "Menu sections" });
@@ -171,7 +206,12 @@ describe("WalkupMenuSection", () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     setup({ items: SECTIONED, categories: CATEGORIES });
-    await userEvent.click(screen.getByRole("button", { name: "Mains" }));
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Menu sections" })).getByRole(
+        "button",
+        { name: "Mains" },
+      ),
+    );
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(scrollIntoView.mock.contexts[0]).toBe(
       screen.getByRole("heading", { name: "Mains" }),
@@ -184,12 +224,30 @@ describe("WalkupMenuSection", () => {
     expect(screen.getByRole("button", { name: "Rice" })).toBeInTheDocument();
   });
 
+  it("jumps to a section and marks it active when its rail entry is clicked", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    setup({ items: SECTIONED, categories: CATEGORIES });
+    const rail = screen.getByRole("navigation", { name: "Menu sections" });
+    await userEvent.click(within(rail).getByRole("button", { name: "Mains" }));
+    expect(scrollIntoView.mock.contexts[0]).toBe(
+      screen.getByRole("heading", { name: "Mains" }),
+    );
+    expect(within(rail).getByRole("button", { name: "Mains" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
   it("hides the chip row for an uncategorised booth", () => {
     setup();
     expect(
       screen.queryByRole("group", { name: "Menu sections" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Menu sections" }),
+    ).not.toBeInTheDocument();
   });
 
   it("hides the chip row when every item falls in one section", () => {
@@ -199,6 +257,9 @@ describe("WalkupMenuSection", () => {
     });
     expect(
       screen.queryByRole("group", { name: "Menu sections" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Menu sections" }),
     ).not.toBeInTheDocument();
   });
 

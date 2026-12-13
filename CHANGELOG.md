@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Recent orders on the order page format the date with the shared `formatShortDate`; login error mapping now has tests for network failures and rate limits.
 - Aligned with `@merqo/ui` standards: walk-up stock mode uses the warning tokens instead of amber; login errors and weak-password copy come from `authErrorMessage` and `weakPasswordMessage`; board notices use the shared `Alert`; the admin order inspector uses the shared `Section`; the discount expiry date uses `formatDate`; the order status and queue display clocks use `usePolling`; order card style options are `ChoiceTile`s. No visible change beyond the board notice shape and the admin order section headings.
 
+- Adopted `@merqo/ui` v0.75.0 and replaced the `body.driver-active` MutationObserver in the dashboard tour wrapper with the shared `onDestroyed` tour-end callback; the setup checklist still appears right after the orders tour ends.
 - Walk-up order dialog: items are grouped into the booth's menu sections with a sticky chip row that jumps to a section, a name search appears above 12 items, and tapping a card adds it (quantity badge and minus on the card). The per-card "Mark sold out" button is replaced by a "Manage stock" mode, and the order pane is a stepper list with a sticky total and confirm button.
 - Dashboard: the setup checklist now waits until the order board tour has been seen, and the tour no longer repeats setup instructions (Start here: Booths step and optional-section copy removed). The checklist card is redesigned for mobile: header with an X to hide, a progress bar, a full-width next-step button and a quiet skip-payment link. The checklist appears as soon as the tour closes, without a reload.
 - Board settings: the colour legend under Board display is gone, its meaning now lives in the Highlight unpaid orders help. The two columns are rebalanced so the page no longer leaves a gap on the right.
@@ -25,6 +26,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Vendor board: each order card is one clear tap. One primary button names the next step (Start, Mark ready, Complete, Check payment), the undo window and Start anyway are gone, and the "..." menu holds Move back, Reprint label, Bump to front, Not collected and a red Cancel order. Cards show a full-width attention band, a stage pill, and a timer that starts when the customer checks in (migration 0147 adds `orders.arrived_at`). Deploy order: apply 0147_order_arrived_at before merging or deploying, or the board and the customer's I'm here check-in break. Clean card theme only for now.
 
 ### Fixed
+
+- Walk-up order dialog: wider (`max-w-5xl`), and for vendors with several booths the Booth select now shares one row with Manage stock instead of stacking above an "Items" heading.
+- Walk-up order dialog: sections now show as a vertical side rail beside the items (chips on narrow screens) that highlights as you scroll, section headings are quieter labels with an item count, and scrolled items no longer show through the gap above the sticky Items bar.
+
+- Dashboard setup checklist: from the medium breakpoint up the card is a compact, width-capped two-zone layout (title and slim progress bar on the left, next step, actions and steps toggle grouped on the right) instead of stretching edge to edge. The mobile card is unchanged.
 
 - Opening hours editor: the time inputs are now 16px on every screen size (they dropped to 14px from the medium breakpoint up), matching the rest of the editor.
 

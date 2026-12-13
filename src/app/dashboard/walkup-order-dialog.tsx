@@ -340,7 +340,7 @@ export function WalkupOrderDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
-        className="flex max-h-[90dvh] w-full max-w-3xl flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl md:h-[640px] md:max-h-[85vh]"
+        className="flex max-h-[90dvh] w-full max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl md:h-[640px] md:max-h-[85vh]"
       >
         <DialogHeader className="border-b border-border px-6 py-4">
           <DialogTitle>
@@ -366,34 +366,7 @@ export function WalkupOrderDialog({
         {!payStep && (
           <div className="flex flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
             {/* Menu pane */}
-            <div className="flex-1 space-y-4 p-6 md:overflow-y-auto">
-              {multiBooth && (
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="walkup-booth"
-                    className="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-                  >
-                    Booth
-                  </Label>
-                  <Select value={boothId} onValueChange={setBoothId}>
-                    <SelectTrigger
-                      id="walkup-booth"
-                      aria-label="Booth"
-                      className="h-10 w-full rounded-xl sm:w-64"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {booths.map((b) => (
-                        <SelectItem key={b.id} value={b.id}>
-                          {b.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
+            <div className="flex-1 space-y-4 px-6 pb-6 md:overflow-y-auto">
               <WalkupMenuSection
                 boothCount={booths.length}
                 loading={loadingMenu}
@@ -405,6 +378,29 @@ export function WalkupOrderDialog({
                 onAddClick={onAddClick}
                 onToggleSoldOut={toggleSoldOut}
                 stockPendingId={stockPendingId}
+                boothSelect={
+                  multiBooth ? (
+                    <Select value={boothId} onValueChange={setBoothId}>
+                      <Label htmlFor="walkup-booth" className="sr-only">
+                        Booth
+                      </Label>
+                      <SelectTrigger
+                        id="walkup-booth"
+                        aria-label="Booth"
+                        className="h-10 w-full rounded-xl sm:w-64"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {booths.map((b) => (
+                          <SelectItem key={b.id} value={b.id}>
+                            {b.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : undefined
+                }
               />
             </div>
 
