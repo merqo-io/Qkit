@@ -40,10 +40,11 @@ The dashboard's guided tours: QKit's wiring of `@merqo/ui`'s
   of a hand-copied color/label, so it can't silently drift from what the real
   badge looks like — see
   `../../../docs/superpowers/specs/2026-08-25-tour-example-badge-drift-fix-design.md`
-  (outside this repo's own git tree, a cross-kit spec). Its final step also
-  tells a vendor which booth-page sections are optional (Payment, Printing,
-  Booking Status), since the tour ends before those sections are ever on
-  screen. `boothsTourSteps()` (2026-09-15) is a single step anchored on
+  (outside this repo's own git tree, a cross-kit spec). The tour only shows where things are; what is left to do lives in the
+  setup checklist (`src/app/dashboard/setup-checklist.tsx`), which stays hidden
+  until the `orders` tour is seen (the wrapper calls `router.refresh()` once driver.js's `driver-active` body class clears after that tour, because the shared package only reports tour start). The final step points at that checklist and
+  the help guide, and there is no booth or optional-section setup copy here.
+  `boothsTourSteps()` (2026-09-15) is a single step anchored on
   `[data-tour="new-booth"]` — the one always-present element regardless of
   plan tier or existing booth count, since a brand-new vendor (this tour's
   actual audience) has no booth cards yet for driver.js to spotlight. Kept
