@@ -71,7 +71,7 @@ export function StatsControls({ range, booth, booths, allowedRanges }: Props) {
   function setParam(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
     params.set(key, value);
-    router.push(`/dashboard/stats?${params.toString()}`);
+    router.push(`/dashboard/insights?${params.toString()}`);
   }
 
   return (

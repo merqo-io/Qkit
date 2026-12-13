@@ -45,10 +45,11 @@ export function HistoryFilterForm({
   return (
     <form
       method="get"
-      action="/dashboard/completed"
+      action="/dashboard/insights"
       aria-label="Filter order history"
       className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
     >
+      <input type="hidden" name="view" value="orders" />
       <label className={LABEL}>
         Search
         <input
@@ -164,7 +165,7 @@ export function HistoryFilterForm({
           Apply filters
         </button>
         <Link
-          href="/dashboard/completed"
+          href="/dashboard/insights?view=orders"
           className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted"
         >
           Reset
