@@ -23,7 +23,8 @@ presenting rows.
   PostgREST `or()`.
 - `display.ts`: payment/print labels, `itemsSummary`, `shownOrderNumber`
   (the board's display number for today's orders).
-- `order-detail.ts`: single-order read for `completed/[orderId]` (Zod uuid id, column list without secrets, item parsing, status timeline, SGT formatting, printkit history link, history-window check).
+- `drilldown.ts`: `ordersDrilldownHref` (Insights Orders URL for a stats window, booth and optional status, as a `from` date) and `insightsTabHref` (tab links that keep booth and window), plus `sgtDateOf`. Tested in `drilldown.test.ts`.
+- `order-detail.ts`: single-order read for `completed/[orderId]` (Zod uuid id, column list without secrets, item parsing, status timeline, SGT formatting, `formatElapsed` for step gaps, printkit history link, history-window check).
 - `*.test.ts`: unit tests for parsing, windows and query construction.
 
 ## Limits

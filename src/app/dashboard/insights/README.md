@@ -11,8 +11,10 @@ structured so more sections can be added next to the existing views.
 - `page.tsx`: `InsightsPage({ searchParams })` (server, `revalidate = 0`).
   Renders the header and a plain-link tab bar, then only the active view:
   `?view=overview` (default) renders `StatsOverview` from `../stats/`,
-  `?view=orders` renders `OrderHistory` from `../completed/`. Each view keeps its
-  own query params; switching tabs drops the other view's params.
+  `?view=orders` renders `OrderHistory` from `../completed/`. Tab links keep the booth
+  and date window via `insightsTabHref` (`src/lib/vendor-orders/drilldown.ts`):
+  Overview to Orders turns the stats range into a `from` date, Orders to Overview
+  keeps a range only if the stats view knows it. Other filters are dropped.
 - `redirect-target.ts`: `parseInsightsView` and `insightsHref`, which build the
   Insights URL (view pinned, params kept) used by the redirecting
   `/dashboard/stats` and `/dashboard/completed` pages.

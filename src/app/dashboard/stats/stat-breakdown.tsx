@@ -7,11 +7,41 @@ import {
   PopoverContent,
 } from "@merqo/ui/primitives";
 import { useRef, useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ChevronDown } from "lucide-react";
 
 import { WIDE_ON_PHONE } from "./tile-layout";
 
 export type BreakdownRow = { label: string; value: string };
+
+function tileClassName({
+  primary,
+  interactive,
+  wide,
+}: {
+  primary?: boolean;
+  interactive: boolean;
+  wide?: boolean;
+}) {
+  return cn(
+    "fade-rise flex w-full flex-col gap-2 rounded-xl border bg-card p-4 text-left transition-colors",
+    primary ? "border-primary/30" : "border-border",
+    interactive ? "hover:border-primary/40" : "cursor-default",
+    wide && WIDE_ON_PHONE,
+  );
+}
+
+function ViewOrdersLink({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      className="mt-2 flex min-h-11 items-center justify-between rounded-lg px-2 text-xs font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      View orders
+      <ArrowRight className="size-3.5" aria-hidden />
+    </Link>
+  );
+}
 
 /**
  * A KPI tile whose value opens a per-item breakdown: on hover for a mouse, on
@@ -25,6 +55,7 @@ export function StatBreakdownTile({
   rows,
   breakdownLabel = "By item",
   deltaSlot,
+  href,
   primary,
   wide,
   index = 0,
@@ -35,6 +66,8 @@ export function StatBreakdownTile({
   rows: BreakdownRow[];
   breakdownLabel?: string;
   deltaSlot?: ReactNode;
+  /** Order list behind the number: the tile itself when it has no breakdown, else a link inside it. */
+  href?: string;
   primary?: boolean;
   // Takes the whole row on a phone (see WIDE_ON_PHONE).
   wide?: boolean;
@@ -50,60 +83,81 @@ export function StatBreakdownTile({
     if (pointerType === "mouse") setOpen(false);
   }
 
+  const tileClass = tileClassName({
+    primary,
+    interactive: hasRows || Boolean(href),
+    wide,
+  });
+  const tileStyle = { animationDelay: `${index * 60}ms` };
+  const tileBody = (
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <p
+          className={cn(
+            "text-[0.7rem] font-semibold uppercase tracking-wider",
+            primary ? "text-primary" : "text-muted-foreground",
+          )}
+        >
+          {label}
+        </p>
+        <span className="flex items-center gap-1.5">
+          {deltaSlot}
+          {hasRows && (
+            <ChevronDown
+              className={cn(
+                "size-3.5 text-muted-foreground/50 transition-transform",
+                open && "rotate-180",
+              )}
+            />
+          )}
+        </span>
+      </div>
+      <p className="truncate font-mono text-2xl font-bold leading-none tabular-nums">
+        {value}
+      </p>
+      {caption && (
+        <p className="truncate font-mono text-xs text-muted-foreground tabular-nums">
+          {caption}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <button
-          type="button"
-          onPointerEnter={(e) => {
-            if (e.pointerType === "mouse" && hasRows) setOpen(true);
-          }}
-          onPointerLeave={(e) => closeOnMouseLeave(e.pointerType)}
-          onPointerDown={(e) => {
-            lastPointer.current = e.pointerType;
-          }}
-          onClick={() => {
-            if (lastPointer.current !== "mouse" && hasRows) setOpen((o) => !o);
-          }}
-          aria-expanded={hasRows ? open : undefined}
-          className={cn(
-            "fade-rise flex w-full flex-col gap-2 rounded-xl border bg-card p-4 text-left transition-colors",
-            primary ? "border-primary/30" : "border-border",
-            hasRows ? "hover:border-primary/40" : "cursor-default",
-            wide && WIDE_ON_PHONE,
-          )}
-          style={{ animationDelay: `${index * 60}ms` }}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <p
-              className={cn(
-                "text-[0.7rem] font-semibold uppercase tracking-wider",
-                primary ? "text-primary" : "text-muted-foreground",
-              )}
-            >
-              {label}
-            </p>
-            <span className="flex items-center gap-1.5">
-              {deltaSlot}
-              {hasRows && (
-                <ChevronDown
-                  className={cn(
-                    "size-3.5 text-muted-foreground/50 transition-transform",
-                    open && "rotate-180",
-                  )}
-                />
-              )}
-            </span>
-          </div>
-          <p className="truncate font-mono text-2xl font-bold leading-none tabular-nums">
-            {value}
-          </p>
-          {caption && (
-            <p className="truncate font-mono text-xs text-muted-foreground tabular-nums">
-              {caption}
-            </p>
-          )}
-        </button>
+        {href && !hasRows ? (
+          <Link
+            href={href}
+            className={cn(
+              tileClass,
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            )}
+            style={tileStyle}
+          >
+            {tileBody}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse" && hasRows) setOpen(true);
+            }}
+            onPointerLeave={(e) => closeOnMouseLeave(e.pointerType)}
+            onPointerDown={(e) => {
+              lastPointer.current = e.pointerType;
+            }}
+            onClick={() => {
+              if (lastPointer.current !== "mouse" && hasRows)
+                setOpen((o) => !o);
+            }}
+            aria-expanded={hasRows ? open : undefined}
+            className={tileClass}
+            style={tileStyle}
+          >
+            {tileBody}
+          </button>
+        )}
       </PopoverAnchor>
 
       {hasRows && (
@@ -130,6 +184,7 @@ export function StatBreakdownTile({
               </li>
             ))}
           </ul>
+          {href && <ViewOrdersLink href={href} />}
         </PopoverContent>
       )}
     </Popover>

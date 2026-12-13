@@ -43,6 +43,34 @@ function summary(over: Partial<StatsSummary> = {}): StatsSummary {
   };
 }
 
+describe("KpiRow drill-down", () => {
+  const drilldown = {
+    boothId: "b1",
+    sinceMs: Date.parse("2026-03-03T10:00:00+08:00"),
+  };
+
+  it("links Orders (no breakdown rows) to the window and Fulfilled to completed", () => {
+    render(
+      <KpiRow summary={summary()} deltas={null} trends drilldown={drilldown} />,
+    );
+    const orders = screen.getByText("Orders").closest("a");
+    expect(orders).toHaveAttribute(
+      "href",
+      "/dashboard/insights?view=orders&booth=b1&from=2026-03-03",
+    );
+    const fulfilled = screen.getByText("Fulfilled").closest("a");
+    expect(fulfilled).toHaveAttribute(
+      "href",
+      "/dashboard/insights?view=orders&booth=b1&from=2026-03-03&status=completed",
+    );
+  });
+
+  it("renders plain tiles without a drilldown", () => {
+    render(<KpiRow summary={summary()} deltas={null} trends />);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+  });
+});
+
 describe("KpiRow", () => {
   it("names the no-show and expired counts behind the cancelled total", () => {
     render(

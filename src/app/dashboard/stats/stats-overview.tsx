@@ -145,6 +145,7 @@ export async function StatsOverview({
           peakThroughput: peak,
         }}
         allTime={allTime}
+        drilldown={{ boothId: selectedBooth, sinceMs: cutoffMs }}
       />
 
       <ReviewsCard

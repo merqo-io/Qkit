@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { insightsTabHref, ordersDrilldownHref, sgtDateOf } from "./drilldown";
+import { historyWindow, parseHistoryFilters } from "./filters";
+
+const NOW = Date.parse("2026-03-10T02:00:00+08:00");
+const DAY = 24 * 60 * 60 * 1000;
+
+describe("sgtDateOf", () => {
+  it("uses the SGT calendar day, not the UTC one", () => {
+    expect(sgtDateOf(NOW)).toBe("2026-03-10");
+    expect(sgtDateOf(Date.parse("2026-03-09T16:00:00Z"))).toBe("2026-03-10");
+    expect(sgtDateOf(Date.parse("2026-03-09T15:59:59Z"))).toBe("2026-03-09");
+  });
+});
+
+describe("ordersDrilldownHref", () => {
+  it("opens the orders view from the window start with booth and status", () => {
+    expect(
+      ordersDrilldownHref({
+        boothId: "b1",
+        sinceMs: NOW - 7 * DAY,
+        status: "completed",
+      }),
+    ).toBe(
+      "/dashboard/insights?view=orders&booth=b1&from=2026-03-03&status=completed",
+    );
+  });
+  it("omits the all-booths marker and an absent status", () => {
+    expect(ordersDrilldownHref({ boothId: "all", sinceMs: NOW })).toBe(
+      "/dashboard/insights?view=orders&from=2026-03-10",
+    );
+  });
+  it("parses back into filters that start on that day", () => {
+    const uuid = "123e4567-e89b-42d3-a456-426614174000";
+    const href = ordersDrilldownHref({
+      boothId: uuid,
+      sinceMs: NOW - DAY,
+      status: "completed",
+    });
+    const raw = Object.fromEntries(new URL(href, "http://x").searchParams);
+    const filters = parseHistoryFilters(raw);
+    expect(filters).toMatchObject({
+      boothId: uuid,
+      fromDate: "2026-03-09",
+      status: "completed",
+    });
+    expect(historyWindow(filters, new Date(NOW)).fromIso).toBe(
+      "2026-03-08T16:00:00.000Z",
+    );
+  });
+});
+
+describe("insightsTabHref", () => {
+  it("maps the overview range to a from date and keeps the booth", () => {
+    expect(
+      insightsTabHref("orders", "overview", { range: "30d", booth: "b1" }, NOW),
+    ).toBe("/dashboard/insights?view=orders&booth=b1&from=2026-02-08");
+  });
+  it("treats 24h as yesterday and a missing range as 7 days", () => {
+    expect(insightsTabHref("orders", "overview", { range: "24h" }, NOW)).toBe(
+      "/dashboard/insights?view=orders&from=2026-03-09",
+    );
+    expect(insightsTabHref("orders", "overview", {}, NOW)).toBe(
+      "/dashboard/insights?view=orders&from=2026-03-03",
+    );
+  });
+  it("keeps only the booth on the active orders tab", () => {
+    expect(
+      insightsTabHref(
+        "orders",
+        "orders",
+        { view: "orders", booth: "b1", status: "ready" },
+        NOW,
+      ),
+    ).toBe("/dashboard/insights?view=orders&booth=b1");
+  });
+  it("carries a stats range and booth back to the overview", () => {
+    expect(
+      insightsTabHref("overview", "orders", { range: "90d", booth: "b1" }, NOW),
+    ).toBe("/dashboard/insights?view=overview&booth=b1&range=90d");
+  });
+  it("drops a history-only range when returning to the overview", () => {
+    expect(insightsTabHref("overview", "orders", { range: "today" }, NOW)).toBe(
+      "/dashboard/insights?view=overview",
+    );
+  });
+});
