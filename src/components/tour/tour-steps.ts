@@ -44,10 +44,10 @@ const DESKTOP: TourStep[] = [
       "Tap New order to log it yourself, right from the board. No QR code needed for a face-to-face order.",
   },
   {
-    element: sel("nav-stats"),
-    title: "Stats",
+    element: sel("nav-insights"),
+    title: "Insights",
     description:
-      "Track your sales and how fast you're serving, once orders start rolling in.",
+      "Track your sales, how fast you're serving, and look back at past orders once they start rolling in.",
   },
   {
     element: sel("nav-plan"),
@@ -76,7 +76,7 @@ const MOBILE: TourStep[] = [
   {
     element: sel("nav-menu"),
     title: "Your sections",
-    description: "Your Booths, Stats, and Plan all live in here.",
+    description: "Your Booths, Insights, and Plan all live in here.",
   },
   DESKTOP[DESKTOP.length - 1],
 ];

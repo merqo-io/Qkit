@@ -204,7 +204,7 @@ function AllBoothsRollup({
             <li key={g.boothId}>
               {linkable ? (
                 <Link
-                  href={`/dashboard/stats?booth=${g.boothId}${
+                  href={`/dashboard/insights?booth=${g.boothId}${
                     range ? `&range=${range}` : ""
                   }`}
                   className="block rounded-lg px-1 transition-colors hover:bg-accent"

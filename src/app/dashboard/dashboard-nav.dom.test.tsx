@@ -43,24 +43,31 @@ describe("DashboardNav", () => {
     tier: "free" as const,
   };
 
-  it("renders Orders, History, Booths, and Stats as inline nav links, with no Plan link", () => {
+  it("renders Orders, Booths, Codes, and Insights as inline nav links in that order, with no Plan link", () => {
     render(<DashboardNav {...baseProps} />);
     expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
       "href",
       "/dashboard",
     );
-    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
-      "href",
-      "/dashboard/completed",
-    );
     expect(screen.getByRole("link", { name: "Booths" })).toHaveAttribute(
       "href",
       "/dashboard/booths",
     );
-    expect(screen.getByRole("link", { name: "Stats" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Codes" })).toHaveAttribute(
       "href",
-      "/dashboard/stats",
+      "/dashboard/discounts",
     );
+    expect(screen.getByRole("link", { name: "Insights" })).toHaveAttribute(
+      "href",
+      "/dashboard/insights",
+    );
+    expect(
+      ["Orders", "Booths", "Codes", "Insights"].map(
+        (name) => screen.getByRole("link", { name }).textContent,
+      ),
+    ).toEqual(["Orders", "Booths", "Codes", "Insights"]);
+    expect(screen.queryByRole("link", { name: "History" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Stats" })).toBeNull();
     expect(
       screen.queryByRole("link", { name: "Plan" }),
     ).not.toBeInTheDocument();

@@ -13,6 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Dashboard: the setup checklist now waits until the order board tour has been seen, and the tour no longer repeats setup instructions (Start here: Booths step and optional-section copy removed). The checklist card is redesigned for mobile: header with an X to hide, a progress bar, a full-width next-step button and a quiet skip-payment link. The checklist appears as soon as the tour closes, without a reload.
+- Vendor dashboard: History and Stats are merged into one Insights page (Overview and Orders tabs) and the nav is now Orders, Booths, Codes, Insights. `/dashboard/stats` and `/dashboard/completed` redirect to it with their query kept; the order detail page links back to Insights.
 - The Customer screen dialog's booth picker is a dropdown from 6 booths (pills stay for 2 to 5), and the booth chosen is remembered on this device and preselected next time.
 - Vendor board: each order card is one clear tap. One primary button names the next step (Start, Mark ready, Complete, Check payment), the undo window and Start anyway are gone, and the "..." menu holds Move back, Reprint label, Bump to front, Not collected and a red Cancel order. Cards show a full-width attention band, a stage pill, and a timer that starts when the customer checks in (migration 0147 adds `orders.arrived_at`). Deploy order: apply 0147_order_arrived_at before merging or deploying, or the board and the customer's I'm here check-in break. Clean card theme only for now.
 

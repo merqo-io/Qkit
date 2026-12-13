@@ -181,7 +181,9 @@ export function HistoryTable({
 
 function pageHref(filters: HistoryFilters, page: number): string {
   const qs = historySearchParams(filters, { page }).toString();
-  return qs ? `/dashboard/completed?${qs}` : "/dashboard/completed";
+  return qs
+    ? `/dashboard/insights?view=orders&${qs}`
+    : "/dashboard/insights?view=orders";
 }
 
 export function HistoryPagination({
