@@ -68,7 +68,7 @@ vi.mock("./telegram-ready", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./telegram-ready")>()),
   fetchTelegramReadyRows: async () => [],
 }));
-import StatsPage from "./page";
+import { StatsOverview } from "./stats-overview";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -85,19 +85,15 @@ beforeEach(() => {
   totals.mockResolvedValue({ orders: 1200, revenue_cents: 240000 });
 });
 
-describe("vendor stats page boundaries", () => {
+describe("vendor stats overview boundaries", () => {
   it("includes booths beyond the database response cap", async () => {
     fixtures.booths.push({ id: "booth-c", name: "Juice" });
-    render(await StatsPage({ searchParams: Promise.resolve({}) }));
+    render(await StatsOverview({}));
     expect(orders.mock.calls[0][1]).toEqual(["booth-a", "booth-b", "booth-c"]);
     expect(totals.mock.calls[0][1]).toEqual(["booth-a", "booth-b", "booth-c"]);
   });
   it("clamps free vendors to one day and ignores another vendor's booth filter", async () => {
-    render(
-      await StatsPage({
-        searchParams: Promise.resolve({ range: "90d", booth: "foreign-booth" }),
-      }),
-    );
+    render(await StatsOverview({ range: "90d", booth: "foreign-booth" }));
     expect(screen.getByText("Live statistics")).toBeInTheDocument();
     expect(controls).toHaveBeenCalledWith(
       expect.objectContaining({ range: "24h", booth: "all" }),
@@ -114,11 +110,7 @@ describe("vendor stats page boundaries", () => {
       vendor: { id: "vendor-a" },
       entitlement: ENTITLEMENTS.qkit,
     });
-    render(
-      await StatsPage({
-        searchParams: Promise.resolve({ range: "30d", booth: "booth-b" }),
-      }),
-    );
+    render(await StatsOverview({ range: "30d", booth: "booth-b" }));
     expect(controls).toHaveBeenCalledWith(
       expect.objectContaining({ range: "30d", booth: "booth-b" }),
     );
@@ -140,7 +132,7 @@ describe("vendor stats page boundaries", () => {
         vendor: { id: "vendor-a" },
         entitlement: ENTITLEMENTS.qkit,
       });
-      render(await StatsPage({ searchParams: Promise.resolve({ range }) }));
+      render(await StatsOverview({ range }));
       expect(controls).toHaveBeenCalledWith(
         expect.objectContaining({ range: "7d" }),
       );
@@ -152,7 +144,7 @@ describe("vendor stats page boundaries", () => {
       vendor: { id: "vendor-a" },
       entitlement: ENTITLEMENTS.qkit,
     });
-    render(await StatsPage({ searchParams: Promise.resolve({}) }));
+    render(await StatsOverview({}));
     expect(orders).toHaveBeenCalledOnce();
     expect(view).toHaveBeenCalledWith(
       expect.objectContaining({ deltas: null, series: null }),

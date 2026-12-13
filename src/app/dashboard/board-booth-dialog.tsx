@@ -51,7 +51,7 @@ export function BoothStatusDialog({
             back on. Instant toggle + an undo toast, same pattern as
             OrderCard's advance buttons: this needs to be fast and
             reversible, not gated behind a confirm step of its own. */}
-        <div className="min-w-0 space-y-2">
+        <div className="-mr-2 max-h-[min(30rem,70dvh)] min-w-0 space-y-2 overflow-y-auto overscroll-contain p-1 pr-2">
           {booths.map((b) => (
             <BoothRow
               key={b.id}

@@ -112,4 +112,36 @@ describe("WorkingHoursEditor", () => {
     expect(screen.queryByLabelText("Opens")).toBeNull();
     expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
   });
+
+  it("shows a No limit state and one help line when times are empty", () => {
+    renderEditor({ mode: "daily", open: "", close: "" } as BoothHours);
+    expect(screen.getAllByText("No limit")).toHaveLength(2);
+    expect(
+      screen.getByText("Leave blank to take orders anytime."),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Opens")).toBeTruthy();
+    expect(screen.getByLabelText("Closes")).toBeTruthy();
+  });
+
+  it("hides No limit for a field once it has a value", () => {
+    renderEditor({ mode: "daily", open: "09:00", close: "" } as BoothHours);
+    expect(screen.getAllByText("No limit")).toHaveLength(1);
+  });
+
+  it("shows the next-day note only when close is before open", () => {
+    renderEditor({ mode: "daily", open: "18:00", close: "" } as BoothHours);
+    expect(screen.queryByText(/the next day/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Closes"), {
+      target: { value: "02:00" },
+    });
+    expect(screen.getByText("Closes 2:00 AM the next day")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Closes"), {
+      target: { value: "22:00" },
+    });
+    expect(screen.queryByText(/the next day/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Closes"), {
+      target: { value: "" },
+    });
+    expect(screen.queryByText(/the next day/)).toBeNull();
+  });
 });
