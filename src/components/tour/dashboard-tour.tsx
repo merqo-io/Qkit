@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { DashboardTours, type TourDefinition } from "@merqo/ui";
 import { ordersTourSteps, boothsTourSteps } from "./tour-steps";
@@ -19,8 +19,6 @@ function resolveOrdersSteps() {
     window.matchMedia("(max-width: 639px)").matches;
   return ordersTourSteps(isMobile);
 }
-
-const TOUR_ACTIVE_CLASS = "driver-active";
 
 const TOURS: TourDefinition[] = [
   {
@@ -44,39 +42,23 @@ const TOURS: TourDefinition[] = [
 export function DashboardTour({ toursSeen }: { toursSeen: ToursSeen }) {
   const pathname = usePathname();
   const router = useRouter();
-  const stopWatching = useRef<(() => void) | null>(null);
+  const ordersStamped = useRef<Promise<void> | null>(null);
 
-  useEffect(() => () => stopWatching.current?.(), []);
+  const onFirstSeen = useCallback(async (tourId: string) => {
+    const stamped = markTourSeen(tourId);
+    if (tourId === ("orders" satisfies TourId)) ordersStamped.current = stamped;
+    await stamped;
+  }, []);
 
-  // @merqo/ui stamps "seen" when the tour STARTS and exposes no end callback,
-  // so refreshing there would show the setup checklist mid-tour. driver.js
-  // keeps `driver-active` on <body> for exactly the tour's lifetime; the
-  // refresh waits for that class to disappear, even if it was already set
-  // by the time this callback runs.
-  const onFirstSeen = useCallback(
-    async (tourId: string) => {
-      const stamped = markTourSeen(tourId);
-      if (tourId === ("orders" satisfies TourId)) {
-        stopWatching.current?.();
-        let wasActive = document.body.classList.contains(TOUR_ACTIVE_CLASS);
-        const observer = new MutationObserver(() => {
-          const active = document.body.classList.contains(TOUR_ACTIVE_CLASS);
-          if (active) {
-            wasActive = true;
-            return;
-          }
-          if (!wasActive) return;
-          observer.disconnect();
-          stopWatching.current = null;
-          void stamped.catch(() => undefined).then(() => router.refresh());
-        });
-        observer.observe(document.body, {
-          attributes: true,
-          attributeFilter: ["class"],
-        });
-        stopWatching.current = () => observer.disconnect();
-      }
-      await stamped;
+  // @merqo/ui stamps "seen" when the tour STARTS, so refreshing there would
+  // show the setup checklist mid-tour. The refresh waits for the tour to end
+  // and for the stamp to settle, so the refetch sees the stamped value.
+  const onDestroyed = useCallback(
+    (tourId: string) => {
+      if (tourId !== ("orders" satisfies TourId)) return;
+      const stamped = ordersStamped.current ?? Promise.resolve();
+      ordersStamped.current = null;
+      void stamped.catch(() => undefined).then(() => router.refresh());
     },
     [router],
   );
@@ -87,6 +69,7 @@ export function DashboardTour({ toursSeen }: { toursSeen: ToursSeen }) {
       pathname={pathname}
       seenTourIds={Object.keys(toursSeen)}
       onFirstSeen={onFirstSeen}
+      onDestroyed={onDestroyed}
       scopeClassName="qkit-tour"
     />
   );
