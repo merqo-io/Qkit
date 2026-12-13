@@ -517,7 +517,17 @@ export const passwordChangeSchema = z
 const boardSettingsFields = z.object({
   aging_min: z.number().int().min(1).max(240),
   overdue_min: z.number().int().min(1).max(240),
-  sound_id: z.enum(["chime", "bell", "ding", "horn", "triple", "none"]),
+  sound_id: z.enum([
+    "chime",
+    "bell",
+    "ding",
+    "horn",
+    "triple",
+    "pager",
+    "queue_call",
+    "alarm",
+    "none",
+  ]),
   desktop_notify: z.boolean(),
   // Bounded well below the aging/overdue minute range — this is a
   // seconds-scale undo grace period, not a display threshold. 2s floor

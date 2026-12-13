@@ -10,8 +10,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `supabase/seed/test-booths.sql`: an idempotent seed that creates the same 15 `TEST · <case>` booths on staging and production (each flow-changing booth setting, the payment, print, arrival and walk-up combinations, and every menu feature), so integrations and workflows test identically in both. Settings table and per-environment paykit and printkit steps are in `supabase/seed/README.md`.
 
+- Board settings: three louder new-order sounds, Pager, Queue call and Alarm (migration 0149 widens the allowed sound values; apply it before deploying or saving them is rejected). Ding, Horn and Triple beep are also louder. Each order card style option now shows a small preview of the card.
+
 ### Changed
 
+- Board settings: the colour legend under Board display is gone, its meaning now lives in the Highlight unpaid orders help. The two columns are rebalanced so the page no longer leaves a gap on the right.
 - Vendor dashboard: History and Stats are merged into one Insights page (Overview and Orders tabs) and the nav is now Orders, Booths, Codes, Insights. `/dashboard/stats` and `/dashboard/completed` redirect to it with their query kept; the order detail page links back to Insights.
 - The Customer screen dialog's booth picker is a dropdown from 6 booths (pills stay for 2 to 5), and the booth chosen is remembered on this device and preselected next time.
 - Vendor board: each order card is one clear tap. One primary button names the next step (Start, Mark ready, Complete, Check payment), the undo window and Start anyway are gone, and the "..." menu holds Move back, Reprint label, Bump to front, Not collected and a red Cancel order. Cards show a full-width attention band, a stage pill, and a timer that starts when the customer checks in (migration 0147 adds `orders.arrived_at`). Deploy order: apply 0147_order_arrived_at before merging or deploying, or the board and the customer's I'm here check-in break. Clean card theme only for now.
