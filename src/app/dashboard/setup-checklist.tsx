@@ -169,10 +169,10 @@ export function SetupChecklist({
   return (
     <section
       aria-label="Setup checklist"
-      className="mb-5 rounded-xl border border-border bg-card p-4 sm:py-2.5"
+      className="mb-5 rounded-xl border border-border bg-card p-4 sm:py-2.5 md:grid md:max-w-5xl md:grid-cols-[minmax(11rem,15rem)_minmax(0,1fr)_auto] md:items-center md:gap-x-6 md:gap-y-1 md:py-3"
     >
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm">
+      <div className="flex items-center justify-between gap-2 md:contents">
+        <p className="text-sm md:col-start-1 md:row-start-1">
           <span className="font-semibold">Setup</span>{" "}
           <span className="text-muted-foreground">
             {state.requiredDone} of {state.requiredTotal} done
@@ -184,7 +184,7 @@ export function SetupChecklist({
           size="sm"
           aria-label="Hide setup checklist"
           className={cn(
-            "-mr-2 size-8 rounded-lg p-0 [@media(pointer:coarse)]:min-w-11",
+            "-mr-2 size-8 rounded-lg p-0 [@media(pointer:coarse)]:min-w-11 md:col-start-3 md:row-span-2 md:row-start-1 md:mr-0 md:self-center",
             TOUCH,
           )}
           onClick={writeChecklistHidden}
@@ -199,7 +199,7 @@ export function SetupChecklist({
         aria-valuemax={state.requiredTotal}
         aria-valuenow={state.requiredDone}
         aria-valuetext={`${state.requiredDone} of ${state.requiredTotal} steps done`}
-        className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
+        className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted md:col-start-1 md:row-start-2 md:mt-0"
       >
         <div
           className="h-full rounded-full bg-primary transition-[width]"
@@ -208,10 +208,10 @@ export function SetupChecklist({
           }}
         />
       </div>
-      <div className="mt-3 flex flex-col gap-2 sm:mt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1">
+      <div className="mt-3 flex flex-col gap-2 sm:mt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1 md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0 md:border-l md:border-border md:pl-6">
         {state.next ? (
           <>
-            <span className="text-sm text-muted-foreground">
+            <span className="text-sm text-muted-foreground md:basis-full lg:basis-auto">
               Next: {state.next.detail}
             </span>
             <StepAction item={state.next} />
@@ -223,7 +223,7 @@ export function SetupChecklist({
         <button
           type="button"
           className={cn(
-            "inline-flex items-center gap-1 self-start rounded-sm text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:ml-auto",
+            "inline-flex items-center gap-1 self-start rounded-sm text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:ml-auto md:ml-0",
             TOUCH,
           )}
           aria-expanded={expanded}
@@ -240,7 +240,7 @@ export function SetupChecklist({
         </button>
       </div>
       {expanded ? (
-        <ol className="mt-1.5 border-t border-border pt-1.5">
+        <ol className="mt-1.5 border-t border-border pt-1.5 md:col-span-3 md:row-start-3">
           {state.items.map((item) => (
             <ItemRow key={item.key} item={item} onSkipPayment={skipPayment} />
           ))}
