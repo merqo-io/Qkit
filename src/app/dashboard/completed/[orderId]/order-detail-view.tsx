@@ -120,7 +120,7 @@ export function OrderDetailView({
   detail,
   numberLabel,
   printkitUrl,
-  backHref = "/dashboard/completed",
+  backHref = "/dashboard/insights?view=orders",
 }: {
   detail: OrderDetail;
   numberLabel: string | null;
@@ -136,7 +136,7 @@ export function OrderDetailView({
         href={backHref}
         className="mb-4 inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
       >
-        Back to History
+        Back to Insights
       </Link>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">

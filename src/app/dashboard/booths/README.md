@@ -157,10 +157,12 @@ Booth creation, menu item and option-group caps follow the cached tier (free: 1 
   saves it with `saveModifierGroups` before the items, and re-expands linked
   item copies as the library is edited.
 
-`close-booth-control.tsx` pauses a booth through the shared `ConfirmDialog` (`hideConfirm`, with the hold-to-pause button as its `body`). `menu-manager.tsx` exports its CSV with the shared `downloadCsv` and titles the page with the shared `PageHeader` (the CSV help tooltip sits in the title, the import and export buttons are its action). The booth picker in `../customer-screen-dialog.tsx` is the shared `RadioGroup`, and its icon-only trigger shows the words "Customer screen" on touch screens.
+`close-booth-control.tsx` pauses a booth through the shared `ConfirmDialog` (`hideConfirm`, with the hold-to-pause button as its `body`). `menu-manager.tsx` exports its CSV with the shared `downloadCsv` and titles the page with the shared `PageHeader` (the CSV help tooltip sits in the title, the import and export buttons are its action). The booth picker in `../customer-screen-dialog.tsx` is the shared `RadioGroup` of pills for 2 to 5 booths and a `Select` from 6 (`BOOTH_PILLS_MAX`), and the booth chosen is remembered per device (`qkit:customer-screen-booth`) and preselected on reopen while it still exists. Its icon-only trigger shows the words "Customer screen" on touch screens.
 
 The confirm dialog in `booth-danger-zone.tsx`, the row menu in `menu-item-row.tsx` (capped to the available height, scrolls) and the toggle groups in `option-groups-editor.tsx` use the `AlertDialog*`, `DropdownMenu*` and `ToggleGroup*` primitives from `@merqo/ui/primitives`.
 
 On touch screens the section chevron and grip, the item grip and the working-hours time fields (the shared `Input type="time"`) grow to 44px. The Advanced and Customization expanders set `aria-expanded` and `aria-controls`.
+
+In daily mode the working-hours editor (`working-hours-editor.tsx`) shows a dimmed "No limit" overlay on an empty time field (the native `--:-- --` text is made transparent and the overlay hides on focus), a one-line help text, a "Closes 2:00 AM the next day" note only when close is before open, and a low-weight text button for per-day hours.
 
 `touch-info-tooltip.tsx` wraps the shared `InfoTooltip` and grows its hit area to 44px on coarse pointers (a padded pseudo-element, so the layout is unchanged). The item description in `menu-item-row.tsx` is an auto-growing `Textarea` that stays one line tall when short.
