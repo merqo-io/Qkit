@@ -226,15 +226,18 @@ export function WalkupOrderDialog({
     stockPending.current = true;
     setStockPendingId(item.id);
     const available = !item.available;
-    const res = await setItemAvailability(boothId, item.id, available).finally(
-      () => {
-        stockPending.current = false;
-        setStockPendingId(null);
-      },
-    );
-    if (!res.success) {
-      toast.error(res.error);
+    try {
+      const res = await setItemAvailability(boothId, item.id, available);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+    } catch {
+      toast.error("Could not update stock. Try again.");
       return;
+    } finally {
+      stockPending.current = false;
+      setStockPendingId(null);
     }
     setMenuItems((prev) =>
       prev.map((m) => (m.id === item.id ? { ...m, available } : m)),

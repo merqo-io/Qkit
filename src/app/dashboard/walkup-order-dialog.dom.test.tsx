@@ -731,4 +731,26 @@ describe("WalkupOrderDialog sections, stepper and stock", () => {
       await screen.findByRole("button", { name: "Kopi: back in stock" }),
     ).not.toHaveAttribute("aria-busy");
   });
+
+  it("shows a toast and re-enables the card when the stock change rejects", async () => {
+    const user = userEvent.setup();
+    setItemAvailability.mockRejectedValueOnce(new Error("network"));
+    open();
+    await user.click(
+      await screen.findByRole("button", { name: "Manage stock" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Kopi: mark sold out" }),
+    );
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Could not update stock. Try again.",
+      ),
+    );
+    const card = await screen.findByRole("button", {
+      name: "Kopi: mark sold out",
+    });
+    expect(card).not.toBeDisabled();
+    expect(card).not.toHaveAttribute("aria-busy");
+  });
 });
