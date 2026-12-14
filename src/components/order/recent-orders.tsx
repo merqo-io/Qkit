@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { goToPay } from "@/lib/go-to-pay";
 import { Button } from "@merqo/ui/primitives";
+import { formatShortDate } from "@merqo/ui";
 import { ChevronDown, ChevronUp, ReceiptText } from "lucide-react";
 import { getRecentOrdersForBooth, type RecentOrder } from "@/lib/recent-orders";
 import { sgtStartOfDayIso } from "@/lib/tz";
@@ -25,12 +26,6 @@ const TIME_FORMAT = new Intl.DateTimeFormat("en-US", {
   hour12: true,
 });
 
-const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Singapore",
-  day: "numeric",
-  month: "short",
-});
-
 // Daily order numbers reset each service day, so the day is what tells a
 // customer today's #003 from yesterday's. Entries without a usable placedAt
 // yield no label rather than a wrong one.
@@ -42,7 +37,7 @@ function placedLabel(placedAt: unknown, now: number): string | null {
   const todayStart = Date.parse(sgtStartOfDayIso(new Date(now)));
   if (placedAt >= todayStart) return `Today, ${time}`;
   if (placedAt >= todayStart - DAY_MS) return `Yesterday, ${time}`;
-  return `${DATE_FORMAT.format(when)}, ${time}`;
+  return `${formatShortDate(when)}, ${time}`;
 }
 
 export function RecentOrders({ boothId }: Props) {

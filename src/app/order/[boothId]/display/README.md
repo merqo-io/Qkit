@@ -186,3 +186,5 @@ staff need not call numbers out; it sits outside the columns so their headings
 stay aligned. Both empty columns read "None yet"; a fully empty screen shows
 "Orders will appear here". When `displayName` is present a tile shows it small
 and muted under the number, truncated on one line.
+
+The 30s elapsed-time clock in `queue-display.tsx` runs on `usePolling`, so it rests while the screen's tab is hidden.
