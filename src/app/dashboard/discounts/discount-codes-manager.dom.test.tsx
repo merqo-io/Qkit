@@ -43,6 +43,12 @@ beforeEach(() => {
 });
 
 describe("DiscountCodesManager", () => {
+  it("shows the expiry as a Singapore date", () => {
+    const row = { ...ROW, expires_at: "2099-03-04T17:00:00Z" };
+    render(<DiscountCodesManager codes={[row]} booths={BOOTHS} canCreate />);
+    expect(screen.getByText(/Ends 5 Mar 2099/)).toBeInTheDocument();
+  });
+
   it("keeps the code when delete is cancelled", async () => {
     const user = userEvent.setup();
     render(<DiscountCodesManager codes={[ROW]} booths={BOOTHS} canCreate />);

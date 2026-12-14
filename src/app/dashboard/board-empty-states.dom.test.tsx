@@ -40,4 +40,16 @@ describe("board empty states", () => {
     rerender(<DisconnectedBanner offline />);
     expect(screen.getByRole("status")).toHaveTextContent("You're offline");
   });
+
+  it("renders the notices as shared alerts in the warning colours", () => {
+    const { container, rerender } = render(<DisconnectedBanner />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("data-slot", "alert");
+    expect(status).toHaveClass("text-warning");
+    rerender(<NoBoothsState loadError />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveAttribute("data-slot", "alert");
+    expect(alert).toHaveTextContent("Couldn't load your current orders");
+    expect(container.querySelector("[class*='amber']")).toBeNull();
+  });
 });
