@@ -14,6 +14,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Walk-up order dialog: the menu grid now sizes its columns to its own pane (2 to 8, about 8rem per tile) and the dialog widens at xl and 2xl, so a wide desktop shows 6 or more columns instead of 2.
 - Adopted `@merqo/ui` v0.75.0 and replaced the `body.driver-active` MutationObserver in the dashboard tour wrapper with the shared `onDestroyed` tour-end callback; the setup checklist still appears right after the orders tour ends.
 - Walk-up order dialog: items are grouped into the booth's menu sections with a sticky chip row that jumps to a section, a name search appears above 12 items, and tapping a card adds it (quantity badge and minus on the card). The per-card "Mark sold out" button is replaced by a "Manage stock" mode, and the order pane is a stepper list with a sticky total and confirm button.
 - Dashboard: the setup checklist now waits until the order board tour has been seen, and the tour no longer repeats setup instructions (Start here: Booths step and optional-section copy removed). The checklist card is redesigned for mobile: header with an X to hide, a progress bar, a full-width next-step button and a quiet skip-payment link. The checklist appears as soon as the tour closes, without a reload.

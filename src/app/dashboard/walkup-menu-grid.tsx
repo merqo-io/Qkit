@@ -467,7 +467,7 @@ function MenuBody({
             onJump={jumpTo}
           />
         )}
-        <div className="min-w-0 flex-1 space-y-5">
+        <div className="@container min-w-0 flex-1 space-y-5">
           {sections.map((section) => (
             <section key={section.id} aria-label={section.label}>
               {multiSection && (
@@ -477,7 +477,7 @@ function MenuBody({
                   count={section.items.length}
                 />
               )}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 @[26rem]:grid-cols-3 @[34rem]:grid-cols-4 @[43rem]:grid-cols-5 @[51.5rem]:grid-cols-6 @[60rem]:grid-cols-7 @[69rem]:grid-cols-8">
                 {section.items.map((item) => {
                   const hasOptions = itemHasChoices(item);
                   const plainKey = cartKey(item.id);
