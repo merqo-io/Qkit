@@ -315,6 +315,10 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
     file: "0149_board_settings_more_sounds",
     markers: [{ kind: "unverifiable", reason: BODY_ONLY }],
   },
+  "0150": {
+    file: "0150_pro_gate_db_hardening",
+    markers: [{ kind: "trigger", name: "booths_enforce_active_cap" }],
+  },
 };
 
 /**
