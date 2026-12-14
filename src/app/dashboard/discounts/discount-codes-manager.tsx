@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { ConfirmDialog, SegmentedControl } from "@merqo/ui";
+import { ConfirmDialog, SegmentedControl, formatDate } from "@merqo/ui";
 import { Button, Input, Label, Switch } from "@merqo/ui/primitives";
 
 import { ProLock } from "@/components/widgets/pro-lock";
@@ -68,9 +68,7 @@ function CodeItem({ row, booths }: { row: CodeRow; booths: BoothOption[] }) {
           {describeDiscount(row.kind, row.value, itemName)} ·{" "}
           {booth ? booth.name : "All booths"} · {status(row)} · Used {row.uses}
           {row.max_uses !== null ? ` of ${row.max_uses}` : ""}
-          {row.expires_at
-            ? ` · Ends ${new Date(row.expires_at).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Singapore" })}`
-            : ""}
+          {row.expires_at ? ` · Ends ${formatDate(row.expires_at)}` : ""}
         </p>
       </div>
       <div className="flex items-center gap-3">

@@ -1116,6 +1116,17 @@ describe("toggleBoothActive", () => {
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 
+  it("fails closed when the active-booth count cannot be read", async () => {
+    h.state.countError = { message: "boom" };
+    const res = await toggleBoothActive(BOOTH_ID, true);
+
+    expect(res).toEqual({
+      success: false,
+      error: "We couldn't check your open booths. Please try again.",
+    });
+    expect(h.updateSpy).not.toHaveBeenCalled();
+  });
+
   it("allows turning on when under the active-booth cap, excluding itself via neq", async () => {
     h.state.count = 0;
     const res = await toggleBoothActive(BOOTH_ID, true);

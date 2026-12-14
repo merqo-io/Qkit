@@ -131,6 +131,14 @@ describe("WalkupMenuSection", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("marks cards in Manage stock mode with the warning tokens", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Manage stock" }));
+    const card = screen.getByRole("button", { name: "Teh: mark sold out" });
+    expect(card).toHaveClass("border-warning/60");
+    expect(document.body.innerHTML).not.toMatch(/amber/);
+  });
+
   it("flips sold out on tap in Manage stock mode instead of adding", async () => {
     const h = setup();
     await userEvent.click(screen.getByRole("button", { name: "Manage stock" }));
