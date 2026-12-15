@@ -14,6 +14,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Walk-up order dialog: the menu grid now sizes its columns to its own pane (2 to 8, about 8rem per tile) and the dialog widens at xl and 2xl, so a wide desktop shows 6 or more columns instead of 2.
 - Recent orders on the order page format the date with the shared `formatShortDate`; login error mapping now has tests for network failures and rate limits.
 - Aligned with `@merqo/ui` standards: walk-up stock mode uses the warning tokens instead of amber; login errors and weak-password copy come from `authErrorMessage` and `weakPasswordMessage`; board notices use the shared `Alert`; the admin order inspector uses the shared `Section`; the discount expiry date uses `formatDate`; the order status and queue display clocks use `usePolling`; order card style options are `ChoiceTile`s. No visible change beyond the board notice shape and the admin order section headings.
 
