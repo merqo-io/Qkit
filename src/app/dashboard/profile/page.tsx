@@ -1,5 +1,5 @@
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
-import { BackButton } from "@merqo/ui";
+import { BackButton, PageContainer } from "@merqo/ui";
 import { ProfileForm } from "./profile-form";
 import { PageHeader } from "@merqo/ui";
 
@@ -17,7 +17,7 @@ export default async function ProfilePage() {
   const avatarUrl = typeof rawAvatar === "string" ? rawAvatar : null;
 
   return (
-    <div className="mx-auto max-w-lg space-y-8 md:max-w-4xl">
+    <PageContainer width="form" className="space-y-8">
       <PageHeader
         eyebrow="Your account"
         title="Profile"
@@ -40,6 +40,6 @@ export default async function ProfilePage() {
         avatarUrl={avatarUrl}
         socialLinks={vendor.social_links}
       />
-    </div>
+    </PageContainer>
   );
 }

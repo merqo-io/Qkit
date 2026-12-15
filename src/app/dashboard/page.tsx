@@ -1,3 +1,4 @@
+import { PageContainer } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { effectiveCardTheme } from "@/lib/card-theme";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
@@ -173,29 +174,31 @@ export default async function DashboardPage() {
   const baselinesDayStart = sgtStartOfDayIso();
 
   return (
-    <>
-      {boothErr ? null : (
-        <SetupChecklist
-          booth={checklistBooth}
-          hasOrders={hasOrders}
-          ordersTourSeen={hasSeenOrdersTour(vendor.tours_seen)}
-        />
-      )}
-      <RealtimeOrderBoard
-        booths={boothViews}
-        initialOrders={orders}
-        boardSettings={vendor.board_settings}
-        loadError={loadError}
-        numbersDegraded={Boolean(degraded)}
-        dailyOrderNumberBaselines={dailyOrderNumberBaselines}
-        baselinesDayStart={baselinesDayStart}
-        serviceStarts={serviceStarts}
-        optionCodes={optionCodes}
-        cardTheme={effectiveCardTheme(
-          vendor.card_theme,
-          entitlement.cardThemes,
+    <PageContainer width="full">
+      <>
+        {boothErr ? null : (
+          <SetupChecklist
+            booth={checklistBooth}
+            hasOrders={hasOrders}
+            ordersTourSeen={hasSeenOrdersTour(vendor.tours_seen)}
+          />
         )}
-      />
-    </>
+        <RealtimeOrderBoard
+          booths={boothViews}
+          initialOrders={orders}
+          boardSettings={vendor.board_settings}
+          loadError={loadError}
+          numbersDegraded={Boolean(degraded)}
+          dailyOrderNumberBaselines={dailyOrderNumberBaselines}
+          baselinesDayStart={baselinesDayStart}
+          serviceStarts={serviceStarts}
+          optionCodes={optionCodes}
+          cardTheme={effectiveCardTheme(
+            vendor.card_theme,
+            entitlement.cardThemes,
+          )}
+        />
+      </>
+    </PageContainer>
   );
 }
