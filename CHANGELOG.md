@@ -14,6 +14,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Plan page: `/dashboard/plan` turns on `@merqo/ui` 0.77.0 paywall polish (default headline, monthly/yearly toggle, plan comparison table and FAQ). Repinned `@merqo/ui` from 0.76.0 to 0.77.0.
 - Dashboard widths: every signed-in dashboard page and its loading skeleton now use `@merqo/ui` 0.76.0's `PageContainer` (`full` or `form`), so Codes is as wide as Orders and skeletons no longer jump. Codes also gets its own loading skeleton, and `src/app/dashboard/page-width.test.ts` fails if a `max-w-*` cap returns to a page or loading file. Repinned `@merqo/ui` from 0.75.0 to 0.76.0.
 - Walk-up order dialog: the menu grid now sizes its columns to its own pane (2 to 8, about 8rem per tile) and the dialog widens at xl and 2xl, so a wide desktop shows 6 or more columns instead of 2.
 - Recent orders on the order page format the date with the shared `formatShortDate`; login error mapping now has tests for network failures and rate limits.

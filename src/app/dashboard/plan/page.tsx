@@ -72,6 +72,10 @@ export default async function PlanPage() {
             .map((plan) => plan.slug)
             .filter((slug) => slug !== "starter")}
           descriptions={describePlans(tier)}
+          headline
+          showBillingToggle
+          showComparison
+          showFaq
         />
       ) : (
         <p className="rounded-xl border border-border bg-card px-5 py-4 text-sm text-muted-foreground">
