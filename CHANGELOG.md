@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Insights day summary data functions (`src/lib/insights/day-summary.ts`): pure, tested view models for one business day (runs to 04:00 SGT) covering days out and month totals, comparison with the last day out or same weekday, money breakdown by payment state, what sold against the usual, and the rush by hour. Not wired into a page yet.
+
 - `supabase/seed/test-booths.sql`: an idempotent seed that creates the same 15 `TEST · <case>` booths on staging and production (each flow-changing booth setting, the payment, print, arrival and walk-up combinations, and every menu feature), so integrations and workflows test identically in both. Settings table and per-environment paykit and printkit steps are in `supabase/seed/README.md`.
 
 - Board settings: three louder new-order sounds, Pager, Queue call and Alarm (migration 0149 widens the allowed sound values; apply it before deploying or saving them is rejected). Ding, Horn and Triple beep are also louder. Each order card style option now shows a small preview of the card.
