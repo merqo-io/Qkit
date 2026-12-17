@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { DashboardTour } from "./dashboard-tour";
 import type { TourDefinition } from "@merqo/ui";
 
@@ -13,7 +13,8 @@ const mocks = vi.hoisted(() => {
   const state = { pathname: "/dashboard", lastProps: null as unknown };
   return {
     state,
-    markTourSeen: vi.fn(),
+    markTourSeen: vi.fn(() => Promise.resolve()),
+    refresh: vi.fn(),
     SharedDashboardTours: vi.fn((props: unknown) => {
       state.lastProps = props;
       return null;
@@ -30,6 +31,7 @@ vi.mock("@/app/dashboard/tour-actions", () => ({
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => mocks.state.pathname,
+  useRouter: () => ({ refresh: mocks.refresh }),
 }));
 
 type DashboardToursProps = {
@@ -37,6 +39,7 @@ type DashboardToursProps = {
   pathname: string;
   seenTourIds: string[];
   onFirstSeen: (tourId: string) => Promise<void>;
+  onDestroyed: (tourId: string) => void;
   scopeClassName: string;
 };
 const props = () => mocks.state.lastProps as DashboardToursProps;
@@ -55,7 +58,7 @@ describe("DashboardTour (QKit wrapper)", () => {
     expect(typeof orders.steps).toBe("function");
 
     const resolver = orders.steps as () => { element: string }[];
-    expect(resolver()).toHaveLength(7); // desktop list (jsdom matchMedia absent)
+    expect(resolver()).toHaveLength(6); // desktop list (jsdom matchMedia absent)
 
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({
@@ -99,9 +102,80 @@ describe("DashboardTour (QKit wrapper)", () => {
     expect(props().pathname).toBe("/dashboard/booths/abc123");
   });
 
-  it("onFirstSeen is wired to markTourSeen", () => {
+  it("onFirstSeen stamps the tour through markTourSeen", async () => {
     render(<DashboardTour toursSeen={{}} />);
-    expect(props().onFirstSeen).toBe(mocks.markTourSeen);
+    await props().onFirstSeen("booths");
+    expect(mocks.markTourSeen).toHaveBeenCalledWith("booths");
+  });
+
+  describe("refreshing the dashboard when the orders tour ends", () => {
+    it("does not refresh until the tour is destroyed", async () => {
+      render(<DashboardTour toursSeen={{}} />);
+      await act(async () => {
+        await props().onFirstSeen("orders");
+      });
+      expect(mocks.markTourSeen).toHaveBeenCalledWith("orders");
+      expect(mocks.refresh).not.toHaveBeenCalled();
+
+      await act(async () => {
+        props().onDestroyed("orders");
+        await Promise.resolve();
+      });
+      expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("refreshes only after the stamp has settled", async () => {
+      let resolveStamp: () => void = () => undefined;
+      mocks.markTourSeen.mockImplementationOnce(
+        () => new Promise<void>((r) => (resolveStamp = r)),
+      );
+      render(<DashboardTour toursSeen={{}} />);
+      void props().onFirstSeen("orders");
+      await act(async () => {
+        props().onDestroyed("orders");
+        await Promise.resolve();
+      });
+      expect(mocks.refresh).not.toHaveBeenCalled();
+
+      await act(async () => {
+        resolveStamp();
+        await Promise.resolve();
+      });
+      expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("still refreshes without an unhandled rejection when markTourSeen rejects", async () => {
+      const unhandled = vi.fn();
+      process.on("unhandledRejection", unhandled);
+      mocks.markTourSeen.mockImplementationOnce(() =>
+        Promise.reject(new Error("stamp failed")),
+      );
+      render(<DashboardTour toursSeen={{}} />);
+      await act(async () => {
+        await props()
+          .onFirstSeen("orders")
+          .catch(() => undefined);
+      });
+      await act(async () => {
+        props().onDestroyed("orders");
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      process.off("unhandledRejection", unhandled);
+      expect(mocks.refresh).toHaveBeenCalledTimes(1);
+      expect(unhandled).not.toHaveBeenCalled();
+    });
+
+    it("does not refresh for other tours", async () => {
+      render(<DashboardTour toursSeen={{}} />);
+      await act(async () => {
+        await props().onFirstSeen("booths");
+      });
+      await act(async () => {
+        props().onDestroyed("booths");
+        await Promise.resolve();
+      });
+      expect(mocks.refresh).not.toHaveBeenCalled();
+    });
   });
 
   it("scopeClassName is qkit-tour", () => {

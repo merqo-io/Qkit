@@ -1,6 +1,6 @@
 import { Sparkles, Ticket } from "lucide-react";
 import type { ReactNode } from "react";
-import { PricingLadder, fetchPlanCatalog } from "@merqo/ui";
+import { PricingLadder, fetchPlanCatalog, PageContainer } from "@merqo/ui";
 import { TIER_LABEL } from "@/lib/plan";
 import { merqoAuthHeaders } from "@/lib/merqo/customer-notify";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
@@ -28,7 +28,7 @@ export default async function PlanPage() {
   const currentListed = catalog?.plans.some((plan) => plan.slug === tier);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-7">
+    <PageContainer width="form" className="space-y-7">
       <div className="flex items-end justify-between gap-3">
         <PageHeader eyebrow="Billing" title="Plan" className="mb-0" />
         <span
@@ -72,6 +72,10 @@ export default async function PlanPage() {
             .map((plan) => plan.slug)
             .filter((slug) => slug !== "starter")}
           descriptions={describePlans(tier)}
+          headline
+          showBillingToggle
+          showComparison
+          showFaq
         />
       ) : (
         <p className="rounded-xl border border-border bg-card px-5 py-4 text-sm text-muted-foreground">
@@ -79,6 +83,6 @@ export default async function PlanPage() {
           now, please check back soon.
         </p>
       )}
-    </div>
+    </PageContainer>
   );
 }

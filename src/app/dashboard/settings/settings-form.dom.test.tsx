@@ -81,8 +81,8 @@ describe("SettingsForm hints", () => {
     const names = screen
       .getAllByRole("button", { name: /^About / })
       .map((b) => b.getAttribute("aria-label"));
-    expect(names).toHaveLength(10);
-    expect(new Set(names).size).toBe(10);
+    expect(names).toHaveLength(11);
+    expect(new Set(names).size).toBe(11);
   });
 });
 
@@ -679,10 +679,35 @@ describe("SettingsForm Ready column toggle", () => {
     ).not.toBeChecked();
   });
 
-  it("explains the two blues in a colour key", () => {
+  it("folds the two blues into the unpaid toggle help instead of a legend", () => {
     render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
-    const key = screen.getByRole("list", { name: /colour key/i });
-    expect(key).toHaveTextContent(/blue background.*review payment/i);
-    expect(key).toHaveTextContent(/blue border.*not paid yet/i);
+    expect(screen.queryByRole("list", { name: /colour key/i })).toBeNull();
+    const toggle = screen.getByRole("switch", {
+      name: /highlight unpaid orders/i,
+    });
+    const row = toggle.parentElement as HTMLElement;
+    expect(row).toHaveTextContent(/blue border.*not paid yet/i);
+    expect(row).toHaveTextContent(/blue background.*customer says they paid/i);
+    expect(
+      screen.getByRole("button", { name: /about highlight unpaid orders/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("places sections by the column rule", () => {
+    render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
+    const columns = (
+      screen.getByText(/^board timing$/i).closest("section")?.parentElement
+        ?.parentElement as HTMLElement
+    ).children;
+    const columnOf = (name: RegExp) =>
+      Array.from(columns).findIndex((col) =>
+        within(col as HTMLElement).queryByText(name),
+      ) + 1;
+    expect(columnOf(/^board timing$/i)).toBe(1);
+    expect(columnOf(/^board display$/i)).toBe(1);
+    expect(columnOf(/^order card style$/i)).toBe(1);
+    expect(columnOf(/^new-order sound$/i)).toBe(2);
+    expect(columnOf(/^notifications$/i)).toBe(2);
+    expect(columnOf(/^customer order screen$/i)).toBe(2);
   });
 });

@@ -161,7 +161,7 @@ export function OrderDetailView({
   const showPrint = hasPrintActivity(order.print_status);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <Link
         href={backHref}
         className="mb-4 inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline"

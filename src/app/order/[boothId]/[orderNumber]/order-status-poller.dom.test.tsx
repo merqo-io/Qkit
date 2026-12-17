@@ -411,6 +411,23 @@ describe("OrderStatusPoller — vendor-accept gate (no printer, no arrival confi
   });
 });
 
+describe("OrderStatusPoller: elapsed stamp", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("moves the placed stamp on as time passes", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-07-04T00:05:10Z"));
+    getOrderStatus.mockResolvedValue("preparing");
+    renderPoller("preparing");
+    expect(await screen.findByText("Placed 5 min ago")).toBeInTheDocument();
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await screen.findByText("Placed 6 min ago")).toBeInTheDocument();
+  });
+});
+
 describe("OrderStatusPoller: lost connection", () => {
   afterEach(() => {
     vi.useRealTimers();

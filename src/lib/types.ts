@@ -27,7 +27,16 @@ export type OrderStatus =
 // level (migration 0060) — every pre-existing order was.
 export type OrderSource = "qr" | "walkup";
 
-export type SoundId = "chime" | "bell" | "ding" | "horn" | "triple" | "none";
+export type SoundId =
+  | "chime"
+  | "bell"
+  | "ding"
+  | "horn"
+  | "triple"
+  | "pager"
+  | "queue_call"
+  | "alarm"
+  | "none";
 
 // Vendor live-order-board preferences (qkit.vendors.board_settings jsonb).
 // Defaults here must match the column default in migration 0050

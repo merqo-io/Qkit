@@ -34,6 +34,18 @@ describe("CardThemeSection", () => {
     expect(screen.getByRole("radio", { name: /ticket/i })).toBeChecked();
   });
 
+  it("saves a touch pick and keeps radio semantics, not toggle ones", async () => {
+    const user = userEvent.setup();
+    render(<CardThemeSection initial="clean" entitled />);
+    const ticket = screen.getByRole("radio", { name: /ticket/i });
+    await user.pointer({ keys: "[TouchA]", target: ticket });
+    await waitFor(() => expect(updateCardTheme).toHaveBeenCalledWith("ticket"));
+    expect(ticket).toBeChecked();
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).not.toHaveAttribute("aria-pressed");
+    }
+  });
+
   it("locks Ticket and Receipt for a free vendor and hints at the plan", async () => {
     const user = userEvent.setup();
     render(<CardThemeSection initial="clean" entitled={false} />);
@@ -67,5 +79,15 @@ describe("CardThemeSection", () => {
   it("shows no paused hint for Clean", () => {
     render(<CardThemeSection initial="clean" entitled={false} />);
     expect(screen.queryByText(/saved but paused/i)).toBeNull();
+  });
+
+  it("shows a mini preview carrying each theme's board hooks, locked or not", () => {
+    render(<CardThemeSection initial="clean" entitled={false} />);
+    for (const theme of ["clean", "ticket", "receipt"]) {
+      const preview = screen.getByTestId(`card-preview-${theme}`);
+      expect(preview).toHaveAttribute("data-card-theme", theme);
+      expect(preview.querySelector("[data-card-part='top']")).not.toBeNull();
+      expect(preview.querySelector("[data-card-part='bottom']")).not.toBeNull();
+    }
   });
 });

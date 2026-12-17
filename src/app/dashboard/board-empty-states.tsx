@@ -3,7 +3,7 @@ import { CalendarDays, Plus } from "lucide-react";
 import { EmptyState } from "@merqo/ui";
 import { Button } from "@merqo/ui/primitives";
 
-import { LoadErrorBanner } from "./board-sections";
+import { LoadErrorBanner, WarningNotice } from "./board-sections";
 
 function NoBoothsTicket() {
   return (
@@ -31,14 +31,11 @@ function NoBoothsTicket() {
 
 export function DisconnectedBanner({ offline = false }: { offline?: boolean }) {
   return (
-    <div
-      role="status"
-      className="mb-5 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning"
-    >
+    <WarningNotice role="status">
       {offline
         ? "You're offline. New orders won't appear and changes can't be saved until your signal is back; the board refreshes automatically."
         : "Live updates interrupted, reconnecting. New orders may be delayed; the board re-syncs automatically once it's back."}
-    </div>
+    </WarningNotice>
   );
 }
 

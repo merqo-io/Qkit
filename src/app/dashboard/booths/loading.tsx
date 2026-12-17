@@ -1,3 +1,4 @@
+import { PageContainer } from "@merqo/ui";
 import { LoadingRegion } from "@/components/skeletons/loading-region";
 import {
   PageHeaderSkeleton,
@@ -6,9 +7,11 @@ import {
 
 export default function Loading() {
   return (
-    <LoadingRegion>
-      <PageHeaderSkeleton />
-      <RowListSkeleton rows={3} rowClassName="h-24" />
-    </LoadingRegion>
+    <PageContainer width="full">
+      <LoadingRegion>
+        <PageHeaderSkeleton />
+        <RowListSkeleton rows={3} rowClassName="h-24" />
+      </LoadingRegion>
+    </PageContainer>
   );
 }
