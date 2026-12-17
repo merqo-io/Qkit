@@ -6,14 +6,19 @@ import {
   type ComponentProps,
   useContext,
   useMemo,
+  useState,
   useTransition,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@merqo/ui/primitives";
 
+type NavKind = "view" | "filter";
+
 type NavPending = {
   pending: boolean;
+  /** Filter navigations carry an optimistic update and dim only the results; the rest dim the whole view. */
+  kind: NavKind;
   /** Pushes inside a transition so the old content stays up, dimmed, until the new one is ready. */
   navigate: (href: string, optimistic?: () => void) => void;
 };
@@ -28,16 +33,20 @@ export function useNavPending(): NavPending | null {
 export function NavPendingProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [kind, setKind] = useState<NavKind>("view");
   const value = useMemo<NavPending>(
     () => ({
       pending,
-      navigate: (href, optimistic) =>
+      kind,
+      navigate: (href, optimistic) => {
+        setKind(optimistic ? "filter" : "view");
         startTransition(() => {
           optimistic?.();
           router.push(href);
-        }),
+        });
+      },
     }),
-    [pending, router],
+    [pending, kind, router],
   );
   return (
     <NavPendingContext.Provider value={value}>
@@ -47,8 +56,15 @@ export function NavPendingProvider({ children }: { children: ReactNode }) {
 }
 
 /** Dims its children while a navigation is in flight instead of blanking them to a skeleton. */
-export function PendingContent({ children }: { children: ReactNode }) {
-  const pending = useNavPending()?.pending ?? false;
+export function PendingContent({
+  scope,
+  children,
+}: {
+  scope: NavKind;
+  children: ReactNode;
+}) {
+  const nav = useNavPending();
+  const pending = Boolean(nav?.pending && nav.kind === scope);
   return (
     <div
       aria-busy={pending}

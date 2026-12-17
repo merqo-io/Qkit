@@ -16,7 +16,7 @@ structured so more sections can be added next to the existing views.
   (`src/lib/vendor-orders/drilldown.ts`), which keeps the booth and turns the
   Overview window into an exact `since` for History.
 - `view-switch.tsx`: client `SegmentedControl` that pushes the tab href inside a transition with an optimistic active value.
-- `nav-pending.tsx`: `NavPendingProvider` (one `useTransition` for the page), `PendingContent` (dims the current view while a navigation loads) and `PendingLink`. The view body sits in a `Suspense` keyed by view, so the header stays and only the content shows `insights-skeletons.tsx`; filter and date changes keep the old content dimmed rather than showing a skeleton. Overview tabs and the comparison basis are client state and never hit the server.
+- `nav-pending.tsx`: `NavPendingProvider` (one `useTransition` for the page), `PendingContent` (dims by scope: `view` dims the whole view for tab and Overview navigations, `filter` dims only the History results so the toolbar and search box stay solid) and `PendingLink`. The view body sits in a `Suspense` keyed by view, so the header stays and only the content shows `insights-skeletons.tsx`; filter and date changes keep the old content dimmed rather than showing a skeleton. Overview tabs and the comparison basis are client state and never hit the server.
 - `insights-skeletons.tsx`: `OverviewSkeleton` and `HistorySkeleton`, sized like the real layouts.
 - `overview-data.tsx`: server loader. Reads the vendor's booths and the last 90
   days of orders, starting at a 04:00 SGT business-day boundary so the oldest day is whole (clamped to the plan's widest stats range and an event pass's
@@ -41,7 +41,7 @@ structured so more sections can be added next to the existing views.
   `/dashboard/stats` and `/dashboard/completed` pages.
 - `redirect-target.test.ts`: tests for the redirect mapping.
 - `page.dom.test.tsx`: RTL tests for the header switch, view selection and that only the active view loads.
-- `loading.tsx`: route fallback: header skeleton plus `OverviewSkeleton`.
+- `loading.tsx`: route fallback: header skeleton plus a neutral switch-and-block skeleton that fits both views (it cannot read `searchParams`).
 
 ## Connectivity
 

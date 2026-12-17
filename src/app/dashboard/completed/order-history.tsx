@@ -13,6 +13,7 @@ import {
   paginateDays,
 } from "@/lib/vendor-orders/statement";
 import { NumbersDegradedBanner } from "../board-sections";
+import { PendingContent } from "../insights/nav-pending";
 import { HistoryControls } from "./history-controls";
 import { HistoryList, HistoryPagination } from "./history-table";
 import { loadStatement } from "./statement-data";
@@ -144,7 +145,7 @@ export async function OrderHistory({
         </div>
       )}
       <HistoryControls filters={filters} booths={data.booths} />
-      {body}
+      <PendingContent scope="filter">{body}</PendingContent>
     </div>
   );
 }

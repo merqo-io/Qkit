@@ -31,7 +31,7 @@ only redirects there, while `[orderId]` stays here.
   multi-booth vendors, the `DownloadButton`, and the chips as a value-mode
   `SegmentedControl` (full width under the row until 2xl). Changes go through
   `../insights/nav-pending` so the chip or select updates optimistically and
-  the list dims instead of blanking. An Overview drill-down shows its day or
+  the list dims instead of blanking. A pending search is cancelled and folded into any chip or select navigation, and the search box follows `filters.q` when it changes from outside (Back). An Overview drill-down shows its day or
   hour in the range control (`drilldownRangeLabel`) instead of "Custom dates".
   Chips replace status, payment and kind and return to page 1.
 - `history-table.tsx`: `HistoryList` (day sections; each row is a 56px link to

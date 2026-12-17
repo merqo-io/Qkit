@@ -39,7 +39,7 @@ export default async function InsightsPage({
             />
           }
         />
-        <PendingContent>
+        <PendingContent scope="view">
           <Suspense
             key={view}
             fallback={

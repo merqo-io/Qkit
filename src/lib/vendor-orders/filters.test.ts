@@ -322,6 +322,24 @@ describe("drilldownRangeLabel", () => {
       }),
     ).toBe("Thu 17 Dec, 7 pm");
   });
+  it("does not call an off-boundary 24h span a business day", () => {
+    expect(
+      drilldownRangeLabel({
+        ...base,
+        sinceIso: "2026-12-17T00:00:00.000Z",
+        untilIso: "2026-12-18T00:00:00.000Z",
+      }),
+    ).toBeNull();
+  });
+  it("does not call a short on-boundary span a business day", () => {
+    expect(
+      drilldownRangeLabel({
+        ...base,
+        sinceIso: "2026-12-16T20:00:00.000Z",
+        untilIso: "2026-12-17T08:00:00.000Z",
+      }),
+    ).toBeNull();
+  });
   it("returns null without a bounded drill-down", () => {
     expect(drilldownRangeLabel(base)).toBeNull();
     expect(

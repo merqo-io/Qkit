@@ -59,34 +59,66 @@ export function HistoryControls({
   const [shown, setShown] = useOptimistic(filters);
   const [q, setQ] = useState(filters.q ?? "");
   const lastSearched = useRef(filters.q ?? "");
+  const shownRef = useRef(shown);
+  const qRef = useRef(q);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    shownRef.current = shown;
+    qRef.current = q;
+  });
   const drilldownLabel = drilldownRangeLabel(shown);
   const customDates = Boolean(
     shown.fromDate || shown.toDate || shown.sinceIso || shown.untilIso,
   );
   const activeChip = chipOf(shown);
 
+  const propQ = filters.q ?? "";
+  const [seenPropQ, setSeenPropQ] = useState(propQ);
+  if (propQ !== seenPropQ) {
+    setSeenPropQ(propQ);
+    setQ(propQ);
+  }
+  useEffect(() => {
+    lastSearched.current = propQ;
+  }, [propQ]);
+
   function go(overrides: Partial<HistoryFilters>) {
-    const href = hrefFor(shown, overrides);
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    const current = shownRef.current;
+    const pendingQ = qRef.current.trim();
+    const merged: Partial<HistoryFilters> = {
+      q: pendingQ || undefined,
+      ...overrides,
+    };
+    lastSearched.current = (merged.q ?? "").trim();
+    const href = hrefFor(current, merged);
     if (!nav) {
       router.push(href);
       return;
     }
-    nav.navigate(href, () => setShown({ ...shown, page: 1, ...overrides }));
+    nav.navigate(href, () => setShown({ ...current, page: 1, ...merged }));
   }
 
   useEffect(() => {
     const next = q.trim();
     if (next === lastSearched.current) return;
-    const timer = setTimeout(() => {
-      lastSearched.current = next;
+    timer.current = setTimeout(() => {
+      timer.current = null;
       go({ q: next || undefined });
     }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a changed query should re-arm the debounce timer
   }, [q]);
 
   async function downloadStatement() {
-    const qs = historySearchParams(filters, { page: 1 }).toString();
+    const qs = historySearchParams(shown, { page: 1 }).toString();
     const res = await fetch(`/dashboard/completed/statement?${qs}`);
     const type = res.headers.get("content-type") ?? "";
     if (!res.ok || res.redirected || !type.startsWith("text/csv")) {
@@ -102,7 +134,6 @@ export function HistoryControls({
         className="w-full sm:max-w-xs sm:flex-1"
         onSubmit={(e) => {
           e.preventDefault();
-          lastSearched.current = q.trim();
           go({ q: q.trim() || undefined });
         }}
       >

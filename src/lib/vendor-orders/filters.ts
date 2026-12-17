@@ -352,6 +352,7 @@ export function chipOverrides(chip: StatementChip): Partial<HistoryFilters> {
 }
 
 const MS_PER_HOUR = 3_600_000;
+const MS_PER_DAY = 24 * MS_PER_HOUR;
 /** Business days start at 04:00 SGT, so a day link spans 24h from that instant. */
 const BUSINESS_DAY_OFFSET_MS = 4 * MS_PER_HOUR;
 
@@ -384,7 +385,14 @@ export function drilldownRangeLabel(filters: HistoryFilters): string | null {
       const sgt = new Date(sinceMs + SGT_OFFSET_MS);
       return `${dayText(sgt)}, ${LABEL_HOUR.format(sgt).toLowerCase()}`;
     }
-    if (spanMs > 0 && spanMs <= 25 * MS_PER_HOUR) {
+    const onBoundary =
+      (((sinceMs + SGT_OFFSET_MS) % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY ===
+      BUSINESS_DAY_OFFSET_MS;
+    if (
+      onBoundary &&
+      spanMs >= 23 * MS_PER_HOUR &&
+      spanMs <= 25 * MS_PER_HOUR
+    ) {
       const day = new Date(sinceMs + SGT_OFFSET_MS - BUSINESS_DAY_OFFSET_MS);
       return dayText(day);
     }
