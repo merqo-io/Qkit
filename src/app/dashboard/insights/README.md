@@ -21,6 +21,7 @@ structured so more sections can be added next to the existing views.
   start) through the RLS session client with only the `InsightOrder` columns,
   validates `day` (Zod) and `booth`, falls back to the latest business day with
   orders, and renders `Overview`.
+- `overview-orders.ts`: `fetchInsightOrders`, the order read in 1000-row pages (PostgREST max_rows) ordered by `created_at` then `id`; a failed page or more than 100k rows throws instead of understating totals. Tested in `overview-orders.test.ts`.
 - `overview-model.ts`: pure `buildOverview` that turns orders into serializable
   props (month-grouped days, hero, both comparisons, money rows, what sold, rush
   hours) plus `pickDay`, `dayBoundsMs` and `businessHourMs`. Every row links to

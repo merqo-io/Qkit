@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { listDaysOut, type InsightOrder } from "@/lib/insights/day-summary";
+import { listDaysOut } from "@/lib/insights/day-summary";
 import { rangeStartMs } from "@/lib/stats";
-import { parseMenuItems, parseOrderItems } from "@/lib/schemas";
+import { parseMenuItems } from "@/lib/schemas";
 import { readAllRows } from "@/lib/supabase/read-all";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import { createServerClient } from "@/lib/supabase/server";
 import { Overview } from "./overview";
+import { fetchInsightOrders } from "./overview-orders";
 import { alignToBusinessDay, buildOverview, pickDay } from "./overview-model";
 
 const UUID = z.string().uuid();
@@ -53,28 +54,11 @@ export async function OverviewData({
     ),
   );
 
-  const rows =
-    scope.length === 0
-      ? []
-      : await readAllRows((from, to) =>
-          supabase
-            .from("orders")
-            .select(
-              "id, order_number, status, total_cents, items, created_at, ready_at, payment_status, payment_method_kind",
-            )
-            .in(
-              "booth_id",
-              scope.map((b) => b.id),
-            )
-            .gte("created_at", new Date(sinceMs).toISOString())
-            .order("id")
-            .range(from, to),
-        );
-
-  const orders: InsightOrder[] = rows.map((r) => ({
-    ...r,
-    items: parseOrderItems(r.items),
-  }));
+  const orders = await fetchInsightOrders(
+    supabase,
+    scope.map((b) => b.id),
+    new Date(sinceMs).toISOString(),
+  );
   const days = listDaysOut(orders).map((d) => d.day);
   const selected = pickDay(day, days);
 
