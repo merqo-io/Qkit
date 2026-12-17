@@ -1,38 +1,23 @@
-import { redirect } from "next/navigation";
-import { createServerClient } from "@/lib/supabase/server";
-import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
-import { sgtStartOfDayIso, sgtYesterdayStartIso } from "@/lib/tz";
-import { numberingStateForOwnBooths } from "@/lib/own-booth-numbering";
+import { BackButton } from "@merqo/ui";
+import { Ticket } from "@/components/widgets/ticket";
 import {
+  HISTORY_PAGE_SIZE,
+  overviewBackHref,
   parseHistoryFilters,
-  historySearchParams,
   type HistoryFilters,
   type RawSearchParams,
 } from "@/lib/vendor-orders/filters";
-import { buildHistoryQuery } from "@/lib/vendor-orders/query";
-import { Ticket } from "@/components/widgets/ticket";
-import { NumbersDegradedBanner } from "../board-sections";
-import { HistoryFilterForm } from "./history-filters";
+import { STATEMENT_ROW_LIMIT } from "@/lib/vendor-orders/query";
 import {
-  HistoryPagination,
-  HistoryTable,
-  type HistoryOrderRow,
-} from "./history-table";
+  groupByBusinessDay,
+  paginateDays,
+} from "@/lib/vendor-orders/statement";
+import { NumbersDegradedBanner } from "../board-sections";
+import { HistoryControls } from "./history-controls";
+import { HistoryList, HistoryPagination } from "./history-table";
+import { loadStatement } from "./statement-data";
 
 export const revalidate = 0;
-
-const PAGE_OUT_OF_RANGE = "PGRST103";
-
-async function hasOlderOrders(boothIds: string[], beforeIso: string) {
-  const supabase = await createServerClient();
-  const { data } = await supabase
-    .from("orders")
-    .select("id")
-    .in("booth_id", boothIds)
-    .lt("created_at", beforeIso)
-    .limit(1);
-  return (data?.length ?? 0) > 0;
-}
 
 function hasActiveFilters(f: HistoryFilters): boolean {
   return Boolean(
@@ -40,6 +25,8 @@ function hasActiveFilters(f: HistoryFilters): boolean {
     f.fromDate ||
     f.toDate ||
     f.sinceIso ||
+    f.untilIso ||
+    f.kind ||
     f.status ||
     f.payment ||
     f.source ||
@@ -56,49 +43,6 @@ function OlderHiddenNote() {
   );
 }
 
-type HistoryBoothRow = { id: string; name: string; print_enabled: boolean };
-
-async function loadOrders(
-  supabase: Awaited<ReturnType<typeof createServerClient>>,
-  boothIds: string[],
-  filters: HistoryFilters,
-  windowFloorIso: string | null,
-) {
-  if (!boothIds.length) {
-    return {
-      orders: [] as HistoryOrderRow[],
-      total: 0,
-      failed: false,
-      olderHidden: false,
-    };
-  }
-  const { data, error, count } = await buildHistoryQuery(supabase, {
-    boothIds,
-    filters,
-    windowFloorIso,
-  });
-  if (error?.code === PAGE_OUT_OF_RANGE) {
-    const qs = historySearchParams(filters, { page: 1 }).toString();
-    redirect(
-      qs
-        ? `/dashboard/insights?view=orders&${qs}`
-        : "/dashboard/insights?view=orders",
-    );
-  }
-  if (error) console.error("order history read failed", error.message);
-  const orders = (data ?? []) as HistoryOrderRow[];
-  const olderHidden =
-    windowFloorIso && !error
-      ? await hasOlderOrders(boothIds, windowFloorIso)
-      : false;
-  return {
-    orders,
-    total: count ?? orders.length,
-    failed: Boolean(error),
-    olderHidden,
-  };
-}
-
 function EmptyState({
   filtered,
   olderHidden,
@@ -112,7 +56,7 @@ function EmptyState({
     "Orders show up here as they come in. Widen the date range to look back.";
   if (filtered) {
     title = "No matching orders";
-    hint = "Try a different order number, name, booth, status, or date range.";
+    hint = "Try a different order number, item, amount, or date range.";
   } else if (planLimited) {
     title = "No orders in your history window";
     hint = "Your plan shows today and yesterday.";
@@ -143,66 +87,51 @@ export async function OrderHistory({
   searchParams: RawSearchParams;
 }) {
   const filters = parseHistoryFilters(searchParams);
-  const { vendor, entitlement } = await requireEntitledVendor();
-  const windowFloorIso =
-    entitlement.statsRanges.length > 1 ? null : sgtYesterdayStartIso();
-  const supabase = await createServerClient();
-
-  const { data: booths, error: boothErr } = await supabase
-    .from("booths")
-    .select("id, name, print_enabled")
-    .eq("vendor_id", vendor.id)
-    .order("created_at", { ascending: true });
-  if (boothErr)
-    console.error("order history booths read failed", boothErr.message);
-
-  const boothList: HistoryBoothRow[] = booths ?? [];
-  const boothIds = boothList.map((b) => b.id);
-  const { orders, total, failed, olderHidden } = await loadOrders(
-    supabase,
-    boothIds,
-    filters,
-    windowFloorIso,
-  );
-
-  const { baselines, degraded: numbersDegraded } = vendor.board_settings
-    .daily_order_number_reset
-    ? await numberingStateForOwnBooths(boothIds)
-    : { baselines: {}, degraded: undefined };
+  const data = await loadStatement(filters);
+  const grouped = groupByBusinessDay(data.rows);
+  const lastPage = Math.max(1, Math.ceil(data.rows.length / HISTORY_PAGE_SIZE));
+  const page = Math.min(filters.page, lastPage);
+  const { days, total } = paginateDays(grouped, page, HISTORY_PAGE_SIZE);
 
   let body;
-  if (boothErr || failed) {
+  if (data.failed) {
     body = <LoadError />;
-  } else if (orders.length === 0) {
+  } else if (total === 0) {
     body = (
       <EmptyState
         filtered={hasActiveFilters(filters)}
-        olderHidden={olderHidden}
+        olderHidden={data.olderHidden}
       />
     );
   } else {
     body = (
       <>
-        {olderHidden && <OlderHiddenNote />}
-        <HistoryTable
-          orders={orders}
-          booths={boothList}
-          baselines={baselines}
-          todayStartIso={sgtStartOfDayIso()}
+        {data.olderHidden && <OlderHiddenNote />}
+        {data.truncated && (
+          <p className="mb-3 text-sm text-muted-foreground">
+            Showing the newest {STATEMENT_ROW_LIMIT} orders. Narrow the date
+            range to see older ones.
+          </p>
+        )}
+        <HistoryList
+          days={days}
+          booths={data.booths}
+          numberOf={data.numberOf}
         />
-        <HistoryPagination filters={filters} total={total} />
+        <HistoryPagination filters={{ ...filters, page }} total={total} />
       </>
     );
   }
 
   return (
     <div>
-      {numbersDegraded && <NumbersDegradedBanner />}
-      <HistoryFilterForm
-        filters={filters}
-        booths={boothList}
-        dailyNumbers={vendor.board_settings.daily_order_number_reset}
-      />
+      {data.numbersDegraded && <NumbersDegradedBanner />}
+      {filters.back === "overview" && (
+        <div className="mb-3">
+          <BackButton href={overviewBackHref(filters)} label="Overview" />
+        </div>
+      )}
+      <HistoryControls filters={filters} booths={data.booths} />
       {body}
     </div>
   );

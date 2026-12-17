@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Insights History is now a bank-style statement: orders grouped by business day with received and pending totals, unpaid and to-check orders pinned first, cancelled orders struck through, S$ amounts, search by number, item or amount, and PayNow / Not paid online / To check / Cancelled chips. "Download statement" saves a per-order CSV for the current filters. The list also reads `until`, `kind` and `back=overview` from the URL so the Overview can drill into it and offer a way back.
+
 - Insights day summary data functions (`src/lib/insights/day-summary.ts`): pure, tested view models for one business day (runs to 04:00 SGT) covering days out and month totals, comparison with the last day out or same weekday, money breakdown by payment state, what sold against the usual, and the rush by hour. Not wired into a page yet.
 
 - `supabase/seed/test-booths.sql`: an idempotent seed that creates the same 15 `TEST · <case>` booths on staging and production (each flow-changing booth setting, the payment, print, arrival and walk-up combinations, and every menu feature), so integrations and workflows test identically in both. Settings table and per-environment paykit and printkit steps are in `supabase/seed/README.md`.
@@ -32,6 +34,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Order history totals now show S$ with thousands separators instead of a bare `$`.
 - Walk-up order dialog: wider (`max-w-5xl`), and for vendors with several booths the Booth select now shares one row with Manage stock instead of stacking above an "Items" heading.
 - Walk-up order dialog: sections now show as a vertical side rail beside the items (chips on narrow screens) that highlights as you scroll, section headings are quieter labels with an item count, and scrolled items no longer show through the gap above the sticky Items bar.
 
