@@ -47,3 +47,12 @@ export function itemsSummary(items: unknown): string {
   if (parsed.length === 0) return "No items";
   return parsed.map((i) => `${i.quantity} x ${i.name}`).join(", ");
 }
+
+/** First item and a count of the rest, for a one-line list row. */
+export function shortItems(items: unknown): string {
+  const parsed = parseOrderItems(items);
+  if (parsed.length === 0) return "No items";
+  const [first, ...rest] = parsed;
+  const head = `${first.quantity} x ${first.name}`;
+  return rest.length === 0 ? head : `${head} +${rest.length} more`;
+}

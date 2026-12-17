@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StatsRange } from "@/lib/plan";
-import type { OrderStatus, PaymentStatus } from "@/lib/types";
+import type { OrderStatus, PaymentKind, PaymentStatus } from "@/lib/types";
 import { computeStats, rangeStartMs, type StatsOrder } from "@/lib/stats";
 import { ordersDrilldownHref } from "./drilldown";
 import {
@@ -28,7 +28,10 @@ const PAYMENTS: PaymentStatus[] = [
   "confirmed",
 ];
 
-type Row = StatsOrder & { payment_status: PaymentStatus };
+type Row = StatsOrder & {
+  payment_status: PaymentStatus;
+  payment_method_kind?: PaymentKind | null;
+};
 
 function buildOrders(): Row[] {
   const offsets: number[] = [];
@@ -114,5 +117,37 @@ describe("stats tiles and their drill-down lists agree", () => {
       ordersDrilldownHref({ sinceMs, status: "active" }),
     );
     expect(orders.count).toBe(summary.orderCount);
+  });
+});
+
+describe("since, until and kind in a hand-built href", () => {
+  const since = new Date(NOW - 2 * HOUR).toISOString();
+  const until = new Date(NOW - HOUR).toISOString();
+  const at = (offset: number, kind: PaymentKind | null): Row => ({
+    status: "completed",
+    total_cents: 500,
+    items: [],
+    created_at: new Date(NOW + offset).toISOString(),
+    payment_status: "confirmed",
+    payment_method_kind: kind,
+  });
+  const rows = [
+    at(-3 * HOUR, "paynow"),
+    at(-2 * HOUR, "paynow"),
+    at(-2 * HOUR + 1, null),
+    at(-HOUR - 1, "paynow"),
+    at(-HOUR, "paynow"),
+    at(-HOUR / 2, "paynow"),
+  ];
+
+  it("keeps the lower bound inclusive and the upper bound exclusive", () => {
+    const href = `/dashboard/insights?view=orders&since=${since}&until=${until}`;
+    expect(linkedCount(rows, href).count).toBe(3);
+  });
+
+  it("narrows to a payment kind", () => {
+    const base = `/dashboard/insights?view=orders&since=${since}&until=${until}`;
+    expect(linkedCount(rows, `${base}&kind=paynow`).count).toBe(2);
+    expect(linkedCount(rows, `${base}&kind=none`).count).toBe(1);
   });
 });

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  chipOf,
+  chipOverrides,
+  historyKindMatches,
   historySearchParams,
   historyWindow,
+  overviewBackHref,
   parseHistoryFilters,
   SEARCH_MAX_LENGTH,
 } from "@/lib/vendor-orders/filters";
@@ -51,6 +55,10 @@ describe("parseHistoryFilters", () => {
       fromDate: undefined,
       toDate: undefined,
       sinceIso: undefined,
+      untilIso: undefined,
+      kind: undefined,
+      back: undefined,
+      day: undefined,
       status: undefined,
       payment: undefined,
       source: undefined,
@@ -138,19 +146,19 @@ describe("parseHistoryFilters", () => {
 describe("historyWindow", () => {
   const base = parseHistoryFilters({});
 
-  it("today starts at SGT midnight", () => {
+  it("today starts at the 04:00 SGT business-day start", () => {
     expect(historyWindow(base, NOW)).toEqual({
-      fromIso: "2026-06-11T16:00:00.000Z",
+      fromIso: "2026-06-11T20:00:00.000Z",
       toExclusiveIso: null,
     });
   });
 
   it("7d and 30d count today as day one", () => {
     expect(historyWindow({ ...base, range: "7d" }, NOW).fromIso).toBe(
-      "2026-06-05T16:00:00.000Z",
+      "2026-06-05T20:00:00.000Z",
     );
     expect(historyWindow({ ...base, range: "30d" }, NOW).fromIso).toBe(
-      "2026-05-13T16:00:00.000Z",
+      "2026-05-13T20:00:00.000Z",
     );
   });
 
@@ -199,5 +207,96 @@ describe("historySearchParams", () => {
     const params = historySearchParams(f);
     expect(params.get("from")).toBe("2026-06-01");
     expect(params.has("range")).toBe(false);
+  });
+});
+
+describe("until, kind, back and day", () => {
+  it("parses and writes them back", () => {
+    const f = parseHistoryFilters({
+      since: "2026-06-10T03:00:00Z",
+      until: "2026-06-11T03:00:00Z",
+      kind: "none",
+      back: "overview",
+      day: "2026-06-10",
+    });
+    expect(f.untilIso).toBe("2026-06-11T03:00:00.000Z");
+    expect(f.kind).toBe("none");
+    expect(f.back).toBe("overview");
+    expect(f.day).toBe("2026-06-10");
+    expect(
+      parseHistoryFilters(Object.fromEntries(historySearchParams(f))),
+    ).toEqual(f);
+  });
+
+  it("ignores unparsable or unknown values", () => {
+    const f = parseHistoryFilters({
+      until: "later",
+      kind: "cash",
+      back: "elsewhere",
+      day: "2026-02-31",
+    });
+    expect(f.untilIso).toBeUndefined();
+    expect(f.kind).toBeUndefined();
+    expect(f.back).toBeUndefined();
+    expect(f.day).toBeUndefined();
+  });
+
+  it("lets until override the to date as the exclusive upper bound", () => {
+    const w = historyWindow(
+      parseHistoryFilters({
+        to: "2026-06-12",
+        until: "2026-06-11T03:00:00Z",
+      }),
+      NOW,
+    );
+    expect(w.toExclusiveIso).toBe("2026-06-11T03:00:00.000Z");
+  });
+
+  it("matches kind, with none meaning no method", () => {
+    expect(historyKindMatches(undefined, null)).toBe(true);
+    expect(historyKindMatches("none", null)).toBe(true);
+    expect(historyKindMatches("none", "paynow")).toBe(false);
+    expect(historyKindMatches("paynow", "paynow")).toBe(true);
+    expect(historyKindMatches("pointer", "paynow")).toBe(false);
+  });
+
+  it("links back to the overview with booth and day", () => {
+    expect(
+      overviewBackHref(
+        parseHistoryFilters({ booth: BOOTH, day: "2026-06-10" }),
+      ),
+    ).toBe(`/dashboard/insights?view=overview&booth=${BOOTH}&day=2026-06-10`);
+    expect(overviewBackHref(parseHistoryFilters({}))).toBe(
+      "/dashboard/insights?view=overview",
+    );
+  });
+});
+
+describe("statement chips", () => {
+  it("reads the closest chip from the filters", () => {
+    expect(chipOf(parseHistoryFilters({}))).toBe("all");
+    expect(chipOf(parseHistoryFilters({ kind: "paynow" }))).toBe("paynow");
+    expect(chipOf(parseHistoryFilters({ kind: "none" }))).toBe("counter");
+    expect(chipOf(parseHistoryFilters({ payment: "claimed" }))).toBe("check");
+    expect(chipOf(parseHistoryFilters({ status: "cancelled" }))).toBe("cancel");
+  });
+
+  it("replaces status, payment and kind and returns to page 1", () => {
+    const base = parseHistoryFilters({
+      status: "active",
+      payment: "paid",
+      kind: "paynow",
+      page: "3",
+    });
+    const next = historySearchParams(base, chipOverrides("check"));
+    expect(next.toString()).toBe("status=active&payment=claimed");
+    expect(historySearchParams(base, chipOverrides("all")).toString()).toBe("");
+  });
+
+  it("keeps Today on the previous business day before 04:00 SGT", () => {
+    const early = new Date("2026-06-11T19:30:00Z");
+    expect(
+      historyWindow(parseHistoryFilters({ range: "today" }), early).fromIso,
+    ).toBe("2026-06-10T20:00:00.000Z");
   });
 });

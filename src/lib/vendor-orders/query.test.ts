@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { parseHistoryFilters } from "@/lib/vendor-orders/filters";
 import {
-  buildHistoryQuery,
-  escapeLike,
-  historyRangeBounds,
-  searchOrFilter,
+  STATEMENT_CHUNK,
+  readStatementRows,
+  buildStatementQuery,
 } from "@/lib/vendor-orders/query";
 
 type Call = [string, ...unknown[]];
@@ -19,7 +18,7 @@ function recordingClient() {
     "lt",
     "eq",
     "neq",
-    "or",
+    "is",
     "order",
     "range",
   ]) {
@@ -41,58 +40,25 @@ const NOW = new Date("2026-06-12T05:00:00Z");
 const A = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 const B = "9b2e6679-7425-40de-944b-e07fc1f90ae7";
 
-describe("escapeLike", () => {
-  it("escapes %, _ and backslash", () => {
-    expect(escapeLike("50%_off\\")).toBe("50\\%\\_off\\\\");
-  });
-
-  it("neutralises the PostgREST * wildcard", () => {
-    expect(escapeLike("a*b")).toBe("a_b");
-  });
-});
-
-describe("searchOrFilter", () => {
-  it("matches customer name and stored order number, quoted", () => {
-    expect(searchOrFilter("ann")).toBe(
-      'customer_name.ilike."%ann%",order_number.ilike."%ann%"',
-    );
-  });
-
-  it("keeps commas, parentheses and quotes inside the value", () => {
-    const out = searchOrFilter('a,b)"c%');
-    expect(out).toBe(
-      'customer_name.ilike."%a,b)\\"c\\\\%%",order_number.ilike."%a,b)\\"c\\\\%%"',
-    );
-  });
-});
-
-describe("historyRangeBounds", () => {
-  it("is 25 rows per page", () => {
-    expect(historyRangeBounds(1)).toEqual({ from: 0, to: 24 });
-    expect(historyRangeBounds(3)).toEqual({ from: 50, to: 74 });
-  });
-});
-
-describe("buildHistoryQuery", () => {
-  it("scopes to own booths, counts exactly and orders newest first", () => {
+describe("buildStatementQuery", () => {
+  it("scopes to own booths and orders newest first up to the row cap", () => {
     const { client, calls } = recordingClient();
-    buildHistoryQuery(client, {
+    buildStatementQuery(client, {
       boothIds: [A, B],
-      filters: parseHistoryFilters({ range: "all", page: "2" }),
+      filters: parseHistoryFilters({ range: "all" }),
       windowFloorIso: null,
       now: NOW,
     });
     expect(calls[0]).toEqual(["from", "orders"]);
-    expect(calls[1][2]).toEqual({ count: "exact" });
     expect(calls).toContainEqual(["in", "booth_id", [A, B]]);
     expect(calls).toContainEqual(["order", "created_at", { ascending: false }]);
-    expect(calls).toContainEqual(["range", 25, 49]);
+    expect(calls).toContainEqual(["range", 0, STATEMENT_CHUNK - 1]);
     expect(calls.some((c) => c[0] === "gte")).toBe(false);
   });
 
   it("ignores a booth filter that is not the vendor's own", () => {
     const { client, calls } = recordingClient();
-    buildHistoryQuery(client, {
+    buildStatementQuery(client, {
       boothIds: [A],
       filters: parseHistoryFilters({ booth: B }),
       windowFloorIso: null,
@@ -103,7 +69,7 @@ describe("buildHistoryQuery", () => {
 
   it("narrows to one own booth", () => {
     const { client, calls } = recordingClient();
-    buildHistoryQuery(client, {
+    buildStatementQuery(client, {
       boothIds: [A, B],
       filters: parseHistoryFilters({ booth: B }),
       windowFloorIso: null,
@@ -112,15 +78,14 @@ describe("buildHistoryQuery", () => {
     expect(calls).toContainEqual(["in", "booth_id", [B]]);
   });
 
-  it("applies status, payment, source and search filters", () => {
+  it("applies status, payment and source filters", () => {
     const { client, calls } = recordingClient();
-    buildHistoryQuery(client, {
+    buildStatementQuery(client, {
       boothIds: [A],
       filters: parseHistoryFilters({
         status: "cancelled",
         payment: "pending",
         source: "qr",
-        q: "50%",
       }),
       windowFloorIso: null,
       now: NOW,
@@ -128,12 +93,11 @@ describe("buildHistoryQuery", () => {
     expect(calls).toContainEqual(["eq", "status", "cancelled"]);
     expect(calls).toContainEqual(["eq", "payment_status", "pending"]);
     expect(calls).toContainEqual(["eq", "source", "qr"]);
-    expect(calls).toContainEqual(["or", searchOrFilter("50%")]);
   });
 
   it("maps active to not cancelled, paid to collected payments and since to an exact bound", () => {
     const { client, calls } = recordingClient();
-    buildHistoryQuery(client, {
+    buildStatementQuery(client, {
       boothIds: [A],
       filters: parseHistoryFilters({
         status: "active",
@@ -158,7 +122,7 @@ describe("buildHistoryQuery", () => {
 
   it("applies SGT day bounds on created_at", () => {
     const { client, calls } = recordingClient();
-    buildHistoryQuery(client, {
+    buildStatementQuery(client, {
       boothIds: [A],
       filters: parseHistoryFilters({ from: "2026-06-01", to: "2026-06-03" }),
       windowFloorIso: null,
@@ -178,7 +142,7 @@ describe("buildHistoryQuery", () => {
 
   it("never reaches past the plan floor", () => {
     const { client, calls } = recordingClient();
-    buildHistoryQuery(client, {
+    buildStatementQuery(client, {
       boothIds: [A],
       filters: parseHistoryFilters({ range: "all" }),
       windowFloorIso: "2026-06-10T16:00:00.000Z",
@@ -193,7 +157,7 @@ describe("buildHistoryQuery", () => {
 
   it("keeps the later of the range start and the plan floor", () => {
     const { client, calls } = recordingClient();
-    buildHistoryQuery(client, {
+    buildStatementQuery(client, {
       boothIds: [A],
       filters: parseHistoryFilters({ range: "today" }),
       windowFloorIso: "2026-06-10T16:00:00.000Z",
@@ -202,7 +166,101 @@ describe("buildHistoryQuery", () => {
     expect(calls).toContainEqual([
       "gte",
       "created_at",
-      "2026-06-11T16:00:00.000Z",
+      "2026-06-11T20:00:00.000Z",
     ]);
+  });
+
+  it("maps kind=paynow to an equality and kind=none to IS NULL", () => {
+    const paynow = recordingClient();
+    buildStatementQuery(paynow.client, {
+      boothIds: [A],
+      filters: parseHistoryFilters({ kind: "paynow" }),
+      windowFloorIso: null,
+      now: NOW,
+    });
+    expect(paynow.calls).toContainEqual([
+      "eq",
+      "payment_method_kind",
+      "paynow",
+    ]);
+
+    const none = recordingClient();
+    buildStatementQuery(none.client, {
+      boothIds: [A],
+      filters: parseHistoryFilters({ kind: "none" }),
+      windowFloorIso: null,
+      now: NOW,
+    });
+    expect(none.calls).toContainEqual(["is", "payment_method_kind", null]);
+    expect(
+      none.calls.some((c) => c[0] === "eq" && c[1] === "payment_method_kind"),
+    ).toBe(false);
+  });
+
+  it("uses an exact until bound over the to date", () => {
+    const { client, calls } = recordingClient();
+    buildStatementQuery(client, {
+      boothIds: [A],
+      filters: parseHistoryFilters({
+        to: "2026-06-03",
+        until: "2026-06-02T01:00:00.000Z",
+      }),
+      windowFloorIso: null,
+      now: NOW,
+    });
+    expect(calls).toContainEqual([
+      "lt",
+      "created_at",
+      "2026-06-02T01:00:00.000Z",
+    ]);
+  });
+
+  it("never filters on search text, which is matched after the read", () => {
+    const { client, calls } = recordingClient();
+    buildStatementQuery(client, {
+      boothIds: [A],
+      filters: parseHistoryFilters({ q: "kopi" }),
+      windowFloorIso: null,
+      now: NOW,
+    });
+    expect(calls.some((c) => c[0] === "or")).toBe(false);
+  });
+});
+
+describe("readStatementRows", () => {
+  const chunkOf = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+  it("pages past the single-response cap and stops on a short chunk", async () => {
+    const offsets: number[] = [];
+    const out = await readStatementRows(
+      async (offset) => {
+        offsets.push(offset);
+        return { data: chunkOf(offset === 2000 ? 40 : 1000), error: null };
+      },
+      5000,
+      1000,
+    );
+    expect(offsets).toEqual([0, 1000, 2000]);
+    expect(out.rows).toHaveLength(2040);
+    expect(out.truncated).toBe(false);
+  });
+
+  it("reports truncation when the limit ends the read", async () => {
+    const out = await readStatementRows(
+      async () => ({ data: chunkOf(1000), error: null }),
+      3000,
+      1000,
+    );
+    expect(out.rows).toHaveLength(3000);
+    expect(out.truncated).toBe(true);
+  });
+
+  it("surfaces a read error", async () => {
+    const out = await readStatementRows(
+      async () => ({ data: null, error: { message: "boom" } }),
+      3000,
+      1000,
+    );
+    expect(out.error).toBe("boom");
   });
 });

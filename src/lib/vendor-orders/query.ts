@@ -1,6 +1,5 @@
 import type { createServerClient } from "@/lib/supabase/server";
 import {
-  HISTORY_PAGE_SIZE,
   historyWindow,
   PAID_PAYMENT_STATUSES,
   type HistoryFilters,
@@ -8,49 +7,19 @@ import {
 
 type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
 
-export const HISTORY_ORDER_COLUMNS =
-  "id, booth_id, order_number, customer_name, items, status, total_cents, payment_status, payment_method_kind, print_status, source, created_at, completed_at" as const;
+type HistoryQueryArgs = {
+  boothIds: string[];
+  filters: HistoryFilters;
+  windowFloorIso: string | null;
+  now?: Date;
+};
 
-/**
- * Escapes LIKE wildcards so a vendor typing "50%" or "a_b" searches for those
- * characters instead of matching everything. PostgREST also treats `*` as an
- * ilike wildcard and has no escape for it, so it becomes the single-character
- * wildcard `_`, which still matches a literal asterisk.
- */
-export function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`).replace(/\*/g, "_");
-}
-
-// Commas and parentheses would end a PostgREST or() condition early, so the
-// value is double-quoted with backslash and quote escaped.
-function quoteOrValue(value: string): string {
-  const escaped = value.replace(/[\\"]/g, (c) => "\\" + c);
-  return '"' + escaped + '"';
-}
-
-export function searchOrFilter(q: string): string {
-  const pattern = quoteOrValue(`%${escapeLike(q)}%`);
-  return `customer_name.ilike.${pattern},order_number.ilike.${pattern}`;
-}
-
-export function historyRangeBounds(page: number): { from: number; to: number } {
-  const from = (page - 1) * HISTORY_PAGE_SIZE;
-  return { from, to: from + HISTORY_PAGE_SIZE - 1 };
-}
-
-/**
- * One page of the vendor's orders, newest first, with the exact match count.
- * `windowFloorIso` is the plan's history floor and is applied here, in the
- * query, so a hand-edited URL cannot reach past it.
- */
-export function buildHistoryQuery(
+// The plan's history floor is applied in the query, so a hand-edited URL
+// cannot reach past it.
+function filteredOrders<C extends string>(
   supabase: ServerClient,
-  args: {
-    boothIds: string[];
-    filters: HistoryFilters;
-    windowFloorIso: string | null;
-    now?: Date;
-  },
+  columns: C,
+  args: HistoryQueryArgs,
 ) {
   const { boothIds, filters, windowFloorIso, now } = args;
   const window = historyWindow(filters, now);
@@ -61,7 +30,7 @@ export function buildHistoryQuery(
 
   let query = supabase
     .from("orders")
-    .select(HISTORY_ORDER_COLUMNS, { count: "exact" })
+    .select(columns)
     .in("booth_id", scopedBooths);
 
   const floor = [window.fromIso, windowFloorIso]
@@ -76,12 +45,60 @@ export function buildHistoryQuery(
   if (filters.payment === "paid")
     query = query.in("payment_status", PAID_PAYMENT_STATUSES);
   else if (filters.payment) query = query.eq("payment_status", filters.payment);
+  if (filters.kind === "none") query = query.is("payment_method_kind", null);
+  else if (filters.kind) query = query.eq("payment_method_kind", filters.kind);
   if (filters.source) query = query.eq("source", filters.source);
-  if (filters.q) query = query.or(searchOrFilter(filters.q));
+  return query;
+}
 
-  const { from, to } = historyRangeBounds(filters.page);
-  return query
+export const STATEMENT_COLUMNS =
+  "id, booth_id, order_number, customer_name, items, status, total_cents, payment_status, payment_method_kind, created_at" as const;
+
+/** Rows the day totals and the CSV read: far past one page, but bounded. */
+export const STATEMENT_ROW_LIMIT = 5000;
+
+// PostgREST caps one response at its max_rows setting (1000 by default), so a
+// larger range is silently cut short; the statement reads in chunks this size.
+export const STATEMENT_CHUNK = 1000;
+
+/**
+ * One chunk of the orders matching the filters (search text excluded: it
+ * matches item names and shown numbers, which only the app can compute),
+ * newest first, starting at `offset`.
+ */
+export function buildStatementQuery(
+  supabase: ServerClient,
+  args: HistoryQueryArgs,
+  offset = 0,
+) {
+  return filteredOrders(supabase, STATEMENT_COLUMNS, args)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
-    .range(from, to);
+    .range(offset, offset + STATEMENT_CHUNK - 1);
+}
+
+type ChunkResult<T> = {
+  data: T[] | null;
+  error: { message: string } | null;
+};
+
+/**
+ * Reads chunks until one comes back short or the row limit is reached.
+ * `truncated` is true only when the limit stopped the read with more rows
+ * possibly waiting.
+ */
+export async function readStatementRows<T>(
+  fetchChunk: (offset: number) => PromiseLike<ChunkResult<T>>,
+  limit = STATEMENT_ROW_LIMIT,
+  chunk = STATEMENT_CHUNK,
+): Promise<{ rows: T[]; truncated: boolean; error: string | null }> {
+  const rows: T[] = [];
+  for (let offset = 0; offset < limit; offset += chunk) {
+    const { data, error } = await fetchChunk(offset);
+    if (error) return { rows, truncated: false, error: error.message };
+    const got = data ?? [];
+    rows.push(...got);
+    if (got.length < chunk) return { rows, truncated: false, error: null };
+  }
+  return { rows, truncated: true, error: null };
 }
