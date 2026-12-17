@@ -7,6 +7,8 @@ import type {
 } from "./filters";
 
 export type InsightsTabView = "overview" | "orders";
+/** payment_method_kind filter for the order list; `none` means no kind recorded. */
+export type DrilldownPaymentKind = "paynow" | "pointer" | "none";
 
 const SGT_OFFSET_MS = 8 * 60 * 60 * 1000;
 const DEFAULT_STATS_RANGE = "7d";
@@ -43,21 +45,33 @@ function boothParam(value: string | undefined): string | undefined {
 export function ordersDrilldownHref({
   boothId,
   sinceMs,
+  untilMs,
   status,
   payment,
+  kind,
+  back,
 }: {
   boothId?: string;
   sinceMs: number;
+  /** Exclusive upper bound, so a business day or one hour can be opened exactly. */
+  untilMs?: number;
   status?: HistoryStatusFilter;
   payment?: HistoryPaymentFilter;
+  kind?: DrilldownPaymentKind;
+  /** Makes the order list show a back button to the Overview it came from. */
+  back?: "overview";
 }): string {
   const params = new URLSearchParams({ view: "orders" });
   const booth = boothParam(boothId);
   if (booth) params.set("booth", booth);
   params.set("from", sgtDateOf(sinceMs));
   params.set("since", new Date(sinceMs).toISOString());
+  if (untilMs !== undefined)
+    params.set("until", new Date(untilMs).toISOString());
   if (status) params.set("status", status);
   if (payment) params.set("payment", payment);
+  if (kind) params.set("kind", kind);
+  if (back) params.set("back", back);
   return `/dashboard/insights?${params.toString()}`;
 }
 
