@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InsightOrder } from "@/lib/insights/day-summary";
 import {
+  alignToBusinessDay,
   buildOverview,
   businessHourMs,
   dayBoundsMs,
@@ -109,6 +110,9 @@ describe("buildOverview", () => {
       expect(p.get("back")).toBe("overview");
       expect(p.get("booth")).toBe(BOOTH);
     }
+    for (const key of ["paynow", "offline", "check"]) {
+      expect(params(byKey[key]).get("status")).toBe("active");
+    }
     expect(params(byKey.paynow).get("payment")).toBe("confirmed");
     expect(params(byKey.paynow).get("kind")).toBe("paynow");
     expect(params(byKey.offline).get("payment")).toBe("not_required");
@@ -149,6 +153,71 @@ describe("buildOverview", () => {
   it("builds the day link without a booth", () => {
     expect(overviewHref("2026-12-12")).toBe(
       "/dashboard/insights?view=overview&day=2026-12-12",
+    );
+  });
+});
+
+describe("paid-another-way rows", () => {
+  const day = "2026-12-12";
+  const model = buildOverview({
+    orders: [
+      order({
+        created_at: "2026-12-12T04:00:00Z",
+        payment_method_kind: "pointer",
+      }),
+      order({ created_at: "2026-12-12T04:10:00Z", payment_method_kind: null }),
+      order({
+        created_at: "2026-12-12T04:20:00Z",
+        payment_method_kind: "pointer",
+        status: "cancelled",
+      }),
+    ],
+    day,
+    menuItemNames: [],
+  });
+  const row = (key: string) => model.money.find((r) => r.key === key);
+
+  it("counts exactly what each kind link filters on, leaving cancelled out", () => {
+    expect(row("pointer")).toMatchObject({ count: 1, cents: 500 });
+    expect(params(row("pointer")?.href ?? "").get("kind")).toBe("pointer");
+    expect(row("unrecorded")).toMatchObject({ count: 1 });
+    expect(params(row("unrecorded")?.href ?? "").get("kind")).toBe("none");
+    expect(row("paynow")?.count).toBe(0);
+  });
+});
+
+describe("alignToBusinessDay", () => {
+  it("moves a mid-day instant to the next 04:00 SGT start", () => {
+    const mid = Date.parse("2026-12-10T10:00:00+08:00");
+    expect(new Date(alignToBusinessDay(mid)).toISOString()).toBe(
+      "2026-12-10T20:00:00.000Z",
+    );
+  });
+  it("keeps an instant that already starts a business day", () => {
+    const start = Date.parse("2026-12-10T04:00:00+08:00");
+    expect(alignToBusinessDay(start)).toBe(start);
+  });
+  it("treats the small hours as the previous business day", () => {
+    const night = Date.parse("2026-12-10T01:00:00+08:00");
+    expect(new Date(alignToBusinessDay(night)).toISOString()).toBe(
+      "2026-12-09T20:00:00.000Z",
+    );
+  });
+});
+
+describe("a requested day that has no orders", () => {
+  it("builds the date button and links from the day actually shown", () => {
+    const days = ["2026-12-12", "2026-12-05"];
+    const picked = pickDay("2026-11-01", days);
+    const model = buildOverview({
+      orders: ORDERS,
+      day: picked ?? "",
+      menuItemNames: [],
+    });
+    expect(model.day).toBe("2026-12-12");
+    expect(model.dayLabel).toBe("Sat 12 Dec");
+    expect(params(model.money[0].href).get("since")).toBe(
+      new Date(dayBoundsMs("2026-12-12").sinceMs).toISOString(),
     );
   });
 });

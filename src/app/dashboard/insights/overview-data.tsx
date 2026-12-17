@@ -6,7 +6,7 @@ import { readAllRows } from "@/lib/supabase/read-all";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import { createServerClient } from "@/lib/supabase/server";
 import { Overview } from "./overview";
-import { buildOverview, pickDay } from "./overview-model";
+import { alignToBusinessDay, buildOverview, pickDay } from "./overview-model";
 
 const UUID = z.string().uuid();
 
@@ -46,9 +46,11 @@ export async function OverviewData({
     ? Date.parse(entitlement.statsSince)
     : 0;
   const widest = entitlement.statsRanges.at(-1) ?? "24h";
-  const sinceMs = Math.max(
-    rangeStartMs(widest, nowMs, floorMs),
-    nowMs - HISTORY_DAYS * MS_PER_DAY,
+  const sinceMs = alignToBusinessDay(
+    Math.max(
+      rangeStartMs(widest, nowMs, floorMs),
+      nowMs - HISTORY_DAYS * MS_PER_DAY,
+    ),
   );
 
   const rows =

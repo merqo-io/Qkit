@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   BUSINESS_DAY_CUTOFF_HOUR,
+  businessDayKey,
   addDays,
   comparison,
   listDaysOut,
@@ -10,6 +11,7 @@ import {
   whatSold,
   type Basis,
   type MoneyBreakdown,
+  type MoneyRow,
   type InsightOrder,
 } from "@/lib/insights/day-summary";
 import { hourLabel, monthLabel, shortDayLabel } from "@/lib/insights/format";
@@ -100,6 +102,13 @@ export function dayBoundsMs(day: string): { sinceMs: number; untilMs: number } {
   };
 }
 
+/** First instant at or after `ms` that starts a business day, so no fetched day is cut short. */
+export function alignToBusinessDay(ms: number): number {
+  const day = businessDayKey(new Date(ms).toISOString());
+  const start = dayBoundsMs(day).sinceMs;
+  return start >= ms ? start : dayBoundsMs(addDays(day, 1)).sinceMs;
+}
+
 function monthOf(day: string): string {
   return day.slice(0, 7);
 }
@@ -122,10 +131,34 @@ function rushSentence(busiest: number | null, longest: number | null): string {
     : `${base} Customers waited up to ${waitPhrase(longest)}.`;
 }
 
+type OtherPaid = { pointer: MoneyRow; unrecorded: MoneyRow };
+
+/** Confirmed, non-cancelled orders split by exactly the kind their link filters on. */
+function otherPaid(orders: InsightOrder[], day: string): OtherPaid {
+  const confirmed = orders.filter(
+    (o) =>
+      businessDayKey(o.created_at) === day &&
+      o.status !== "cancelled" &&
+      o.payment_status === "confirmed",
+  );
+  const row = (list: InsightOrder[]): MoneyRow => ({
+    count: list.length,
+    cents: list.reduce((sum, o) => sum + o.total_cents, 0),
+  });
+  return {
+    pointer: row(confirmed.filter((o) => o.payment_method_kind === "pointer")),
+    unrecorded: row(confirmed.filter((o) => !o.payment_method_kind)),
+  };
+}
+
 function moneyRows(
   mb: MoneyBreakdown,
+  other: OtherPaid,
   link: (extra: Partial<DrillArgs>) => string,
 ): MoneyRowView[] {
+  // The payment filter does not exclude cancelled orders, but these counts do.
+  const live = (extra: Partial<DrillArgs>) =>
+    link({ status: "active", ...extra });
   const rows: (MoneyRowView | null)[] = [
     {
       key: "paynow",
@@ -133,16 +166,26 @@ function moneyRows(
       note: orderCountLabel(mb.paidPayNow.count),
       ...mb.paidPayNow,
       tone: "success",
-      href: link({ payment: "confirmed", kind: "paynow" }),
+      href: live({ payment: "confirmed", kind: "paynow" }),
     },
-    mb.paidOther.count
+    other.pointer.count
       ? {
-          key: "other",
+          key: "pointer",
           label: "Paid another way",
-          note: orderCountLabel(mb.paidOther.count),
-          ...mb.paidOther,
+          note: orderCountLabel(other.pointer.count),
+          ...other.pointer,
           tone: "default",
-          href: link({ payment: "confirmed", kind: "pointer" }),
+          href: live({ payment: "confirmed", kind: "pointer" }),
+        }
+      : null,
+    other.unrecorded.count
+      ? {
+          key: "unrecorded",
+          label: "Paid, method not recorded",
+          note: orderCountLabel(other.unrecorded.count),
+          ...other.unrecorded,
+          tone: "default",
+          href: live({ payment: "confirmed", kind: "none" }),
         }
       : null,
     {
@@ -151,7 +194,7 @@ function moneyRows(
       note: `${orderCountLabel(mb.notPaidOnline.count)}, you collected these`,
       ...mb.notPaidOnline,
       tone: "default",
-      href: link({ payment: "not_required" }),
+      href: live({ payment: "not_required" }),
     },
     {
       key: "check",
@@ -160,7 +203,7 @@ function moneyRows(
       count: mb.toCheck.count,
       cents: mb.toCheck.cents,
       tone: "claimed",
-      href: link({ payment: "claimed" }),
+      href: live({ payment: "claimed" }),
     },
     mb.pending.count
       ? {
@@ -169,7 +212,7 @@ function moneyRows(
           note: orderCountLabel(mb.pending.count),
           ...mb.pending,
           tone: "default",
-          href: link({ payment: "pending" }),
+          href: live({ payment: "pending" }),
         }
       : null,
     {
@@ -241,10 +284,13 @@ export function buildOverview({
 
   const mb = moneyBreakdown(orders, day);
   const claimed = mb.toCheck.count
-    ? { count: mb.toCheck.count, href: link({ payment: "claimed" }) }
+    ? {
+        count: mb.toCheck.count,
+        href: link({ status: "active", payment: "claimed" }),
+      }
     : null;
 
-  const money = moneyRows(mb, link);
+  const money = moneyRows(mb, otherPaid(orders, day), link);
 
   const sold = whatSold(orders, day, menuItemNames);
   const r = rush(orders, day);

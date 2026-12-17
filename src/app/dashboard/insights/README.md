@@ -17,7 +17,7 @@ structured so more sections can be added next to the existing views.
   Overview window into an exact `since` for History.
 - `view-switch.tsx`: client `SegmentedControl` that pushes the tab href.
 - `overview-data.tsx`: server loader. Reads the vendor's booths and the last 90
-  days of orders (clamped to the plan's widest stats range and an event pass's
+  days of orders, starting at a 04:00 SGT business-day boundary so the oldest day is whole (clamped to the plan's widest stats range and an event pass's
   start) through the RLS session client with only the `InsightOrder` columns,
   validates `day` (Zod) and `booth`, falls back to the latest business day with
   orders, and renders `Overview`.
@@ -25,7 +25,7 @@ structured so more sections can be added next to the existing views.
   props (month-grouped days, hero, both comparisons, money rows, what sold, rush
   hours) plus `pickDay`, `dayBoundsMs` and `businessHourMs`. Every row links to
   History through `ordersDrilldownHref` with the exact `since`/`until` (day
-  04:00 SGT to 04:00 next day, or the hour) and `back=overview`.
+  04:00 SGT to 04:00 next day, or the hour) and `back=overview`. Payment rows also pass `status=active` because the payment filter alone would list cancelled orders their counts leave out.
 - `overview.tsx`: client UI. Ghost date button opening a month-grouped popover,
   the hero figure with a dollar comparison, then Money | What sold | Rush tabs.
   The "Change" button flips the comparison between last day out and the same
