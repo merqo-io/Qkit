@@ -30,8 +30,11 @@ export type StatementData = {
   numberOf: (row: StatementRow) => string | null;
 };
 
-async function hasOlderOrders(boothIds: string[], beforeIso: string) {
-  const supabase = await createServerClient();
+async function hasOlderOrders(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  boothIds: string[],
+  beforeIso: string,
+) {
   const { data } = await supabase
     .from("orders")
     .select("id")
@@ -50,10 +53,13 @@ async function hasOlderOrders(boothIds: string[], beforeIso: string) {
 export async function loadStatement(
   filters: HistoryFilters,
 ): Promise<StatementData> {
-  const { vendor, entitlement } = await requireEntitledVendor();
+  const [{ vendor, entitlement }, supabase] = await Promise.all([
+    requireEntitledVendor(),
+    createServerClient(),
+  ]);
   const windowFloorIso =
     entitlement.statsRanges.length > 1 ? null : sgtYesterdayStartIso();
-  const supabase = await createServerClient();
+  const dailyNumbers = vendor.board_settings.daily_order_number_reset;
 
   const { data: booths, error: boothErr } = await supabase
     .from("booths")
@@ -65,38 +71,44 @@ export async function loadStatement(
   const boothList: StatementBooth[] = booths ?? [];
   const boothIds = boothList.map((b) => b.id);
 
-  let rows: StatementRow[] = [];
-  let truncated = false;
-  let failed = Boolean(boothErr);
-  let olderHidden = false;
-  if (boothIds.length > 0 && !boothErr) {
-    const read = await readStatementRows<StatementRow>(
-      (offset) =>
-        buildStatementQuery(
-          supabase,
-          { boothIds, filters, windowFloorIso },
-          offset,
-        ) as unknown as PromiseLike<{
-          data: StatementRow[] | null;
-          error: { message: string } | null;
-        }>,
-    );
-    if (read.error) {
-      console.error("order history read failed", read.error);
-      failed = true;
-    }
-    truncated = read.truncated;
-    rows = truncated ? dropPartialOldestDay(read.rows) : read.rows;
-    olderHidden =
-      windowFloorIso && !read.error
-        ? await hasOlderOrders(boothIds, windowFloorIso)
-        : false;
-  }
+  const noRead = {
+    rows: [] as StatementRow[],
+    truncated: false,
+    error: null as string | null,
+  };
+  const canRead = boothIds.length > 0 && !boothErr;
+  // The three reads depend only on the booth ids, so they overlap instead of queueing.
+  const [read, older, numbering] = await Promise.all([
+    canRead
+      ? readStatementRows<StatementRow>(
+          (offset) =>
+            buildStatementQuery(
+              supabase,
+              { boothIds, filters, windowFloorIso },
+              offset,
+            ) as unknown as PromiseLike<{
+              data: StatementRow[] | null;
+              error: { message: string } | null;
+            }>,
+        )
+      : Promise.resolve(noRead),
+    canRead && windowFloorIso
+      ? hasOlderOrders(supabase, boothIds, windowFloorIso)
+      : Promise.resolve(false),
+    dailyNumbers
+      ? numberingStateForOwnBooths(boothIds)
+      : Promise.resolve({ baselines: {}, degraded: undefined }),
+  ]);
 
-  const dailyNumbers = vendor.board_settings.daily_order_number_reset;
-  const { baselines, degraded } = dailyNumbers
-    ? await numberingStateForOwnBooths(boothIds)
-    : { baselines: {}, degraded: undefined };
+  let failed = Boolean(boothErr);
+  if (read.error) {
+    console.error("order history read failed", read.error);
+    failed = true;
+  }
+  const truncated = read.truncated;
+  let rows = truncated ? dropPartialOldestDay(read.rows) : read.rows;
+  const olderHidden = !read.error && older;
+  const { baselines, degraded } = numbering;
   const todayStartIso = sgtStartOfDayIso();
   const numberOf = (row: StatementRow) =>
     shownOrderNumber(row, baselines, todayStartIso);

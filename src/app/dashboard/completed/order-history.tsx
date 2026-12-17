@@ -13,6 +13,7 @@ import {
   paginateDays,
 } from "@/lib/vendor-orders/statement";
 import { NumbersDegradedBanner } from "../board-sections";
+import { PendingContent } from "../insights/nav-pending";
 import { HistoryControls } from "./history-controls";
 import { HistoryList, HistoryPagination } from "./history-table";
 import { loadStatement } from "./statement-data";
@@ -37,7 +38,7 @@ function hasActiveFilters(f: HistoryFilters): boolean {
 
 function OlderHiddenNote() {
   return (
-    <p className="mt-2 text-sm text-muted-foreground">
+    <p className="mt-4 text-sm text-muted-foreground">
       Older orders are kept and show on Pro.
     </p>
   );
@@ -121,7 +122,6 @@ export async function OrderHistory({
   } else {
     body = (
       <>
-        {data.olderHidden && <OlderHiddenNote />}
         {data.truncated && (
           <TruncatedNote className="mb-3 text-sm text-muted-foreground" />
         )}
@@ -131,6 +131,7 @@ export async function OrderHistory({
           numberOf={data.numberOf}
         />
         <HistoryPagination filters={{ ...filters, page }} total={total} />
+        {data.olderHidden && <OlderHiddenNote />}
       </>
     );
   }
@@ -144,7 +145,7 @@ export async function OrderHistory({
         </div>
       )}
       <HistoryControls filters={filters} booths={data.booths} />
-      {body}
+      <PendingContent scope="filter">{body}</PendingContent>
     </div>
   );
 }

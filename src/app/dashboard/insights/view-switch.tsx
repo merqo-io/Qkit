@@ -1,7 +1,9 @@
 "use client";
 
+import { useOptimistic } from "react";
 import { useRouter } from "next/navigation";
 import { SegmentedControl } from "@merqo/ui";
+import { useNavPending } from "./nav-pending";
 
 export type ViewSwitchView = "overview" | "orders";
 
@@ -14,6 +16,8 @@ export function ViewSwitch({
   hrefs: Record<ViewSwitchView, string>;
 }) {
   const router = useRouter();
+  const nav = useNavPending();
+  const [shown, setShown] = useOptimistic(active);
   return (
     <SegmentedControl
       ariaLabel="Insights views"
@@ -21,9 +25,11 @@ export function ViewSwitch({
         { value: "overview", label: "Overview" },
         { value: "orders", label: "History" },
       ]}
-      value={active}
+      value={shown}
       onChange={(next: ViewSwitchView) => {
-        if (next !== active) router.push(hrefs[next]);
+        if (next === shown) return;
+        if (nav) nav.navigate(hrefs[next], () => setShown(next));
+        else router.push(hrefs[next]);
       }}
       optionClassName="pointer-coarse:min-h-11"
     />

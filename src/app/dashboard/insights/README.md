@@ -15,13 +15,15 @@ structured so more sections can be added next to the existing views.
   stays `orders`). Tab hrefs come from `insightsTabHref`
   (`src/lib/vendor-orders/drilldown.ts`), which keeps the booth and turns the
   Overview window into an exact `since` for History.
-- `view-switch.tsx`: client `SegmentedControl` that pushes the tab href.
+- `view-switch.tsx`: client `SegmentedControl` that pushes the tab href inside a transition with an optimistic active value.
+- `nav-pending.tsx`: `NavPendingProvider` (one `useTransition` for the page), `PendingContent` (dims by scope: `view` dims the whole view for tab and Overview navigations, `filter` dims only the History results so the toolbar and search box stay solid) and `PendingLink`. The view body sits in a `Suspense` keyed by view, so the header stays and only the content shows `insights-skeletons.tsx`; filter and date changes keep the old content dimmed rather than showing a skeleton. Overview tabs and the comparison basis are client state and never hit the server.
+- `insights-skeletons.tsx`: `OverviewSkeleton` and `HistorySkeleton`, sized like the real layouts.
 - `overview-data.tsx`: server loader. Reads the vendor's booths and the last 90
   days of orders, starting at a 04:00 SGT business-day boundary so the oldest day is whole (clamped to the plan's widest stats range and an event pass's
   start) through the RLS session client with only the `InsightOrder` columns,
   validates `day` (Zod) and `booth`, falls back to the latest business day with
   orders, and renders `Overview`.
-- `overview-orders.ts`: `fetchInsightOrders`, the order read in 1000-row pages (PostgREST max_rows) ordered by `created_at` then `id`; a failed page or more than 100k rows throws instead of understating totals. Tested in `overview-orders.test.ts`.
+- `overview-orders.ts`: `fetchInsightOrders`, the order read in 1000-row pages (PostgREST max_rows; the first alone, then four at a time) ordered by `created_at` then `id`; a failed page or more than 100k rows throws instead of understating totals. Tested in `overview-orders.test.ts`.
 - `overview-model.ts`: pure `buildOverview` that turns orders into serializable
   props (month-grouped days, hero, both comparisons, money rows, what sold, rush
   hours) plus `pickDay`, `dayBoundsMs` and `businessHourMs`. Every row links to
@@ -39,7 +41,7 @@ structured so more sections can be added next to the existing views.
   `/dashboard/stats` and `/dashboard/completed` pages.
 - `redirect-target.test.ts`: tests for the redirect mapping.
 - `page.dom.test.tsx`: RTL tests for the header switch, view selection and that only the active view loads.
-- `loading.tsx`: Suspense skeleton built from `src/components/skeletons/`.
+- `loading.tsx`: route fallback: header skeleton plus a neutral switch-and-block skeleton that fits both views (it cannot read `searchParams`).
 
 ## Connectivity
 

@@ -43,11 +43,12 @@ describe("fetchInsightOrders", () => {
     const { db, calls } = client(2500);
     const rows = await fetchInsightOrders(db, ["b"], "2026-09-01T00:00:00Z");
     expect(rows).toHaveLength(2500);
-    expect(calls).toEqual([
+    expect(calls.slice(0, 3)).toEqual([
       { from: 0, to: PAGE_SIZE - 1 },
       { from: 1000, to: 1999 },
       { from: 2000, to: 2999 },
     ]);
+    expect(calls).toHaveLength(5);
   });
 
   it("orders by created_at then id so pages never overlap", async () => {
@@ -62,12 +63,18 @@ describe("fetchInsightOrders", () => {
   it("stops after an exact-multiple page that is followed by an empty one", async () => {
     const { db, calls } = client(1000);
     expect(await fetchInsightOrders(db, ["b"], "x")).toHaveLength(1000);
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(5);
   });
 
   it("fails rather than returning partial data when a later page errors", async () => {
     const { db } = client(2500, 1000);
     await expect(fetchInsightOrders(db, ["b"], "x")).rejects.toThrow();
+  });
+
+  it("reads a single page when the first is short", async () => {
+    const { db, calls } = client(40);
+    expect(await fetchInsightOrders(db, ["b"], "x")).toHaveLength(40);
+    expect(calls).toHaveLength(1);
   });
 
   it("skips the read when there are no booths", async () => {
