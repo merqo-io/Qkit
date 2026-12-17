@@ -325,4 +325,19 @@ describe("OrderHistory", () => {
       "Order numbers may be off. Refresh to retry.",
     );
   });
+
+  it("notes in the empty state that a capped read left older orders unsearched", async () => {
+    result.orders = Array.from({ length: 1000 }, (_, i) =>
+      order({
+        id: `o${i}`,
+        order_number: String(i),
+        created_at: i < 800 ? "2026-06-12T03:00:00Z" : "2026-06-10T03:00:00Z",
+      }),
+    );
+    await renderPage({ q: "zzz" });
+    expect(screen.getByText("No matching orders")).toBeTruthy();
+    expect(
+      screen.getByText(/older ones are not listed or searched/),
+    ).toBeTruthy();
+  });
 });

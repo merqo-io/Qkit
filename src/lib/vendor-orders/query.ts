@@ -57,17 +57,48 @@ export const STATEMENT_COLUMNS =
 /** Rows the day totals and the CSV read: far past one page, but bounded. */
 export const STATEMENT_ROW_LIMIT = 5000;
 
+// PostgREST caps one response at its max_rows setting (1000 by default), so a
+// larger range is silently cut short; the statement reads in chunks this size.
+export const STATEMENT_CHUNK = 1000;
+
 /**
- * Every order matching the filters (search text excluded: it matches item
- * names and shown numbers, which only the app can compute), newest first, so
- * day headers total the whole day and the CSV covers the full filter set.
+ * One chunk of the orders matching the filters (search text excluded: it
+ * matches item names and shown numbers, which only the app can compute),
+ * newest first, starting at `offset`.
  */
 export function buildStatementQuery(
   supabase: ServerClient,
   args: HistoryQueryArgs,
+  offset = 0,
 ) {
   return filteredOrders(supabase, STATEMENT_COLUMNS, args)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
-    .range(0, STATEMENT_ROW_LIMIT - 1);
+    .range(offset, offset + STATEMENT_CHUNK - 1);
+}
+
+type ChunkResult<T> = {
+  data: T[] | null;
+  error: { message: string } | null;
+};
+
+/**
+ * Reads chunks until one comes back short or the row limit is reached.
+ * `truncated` is true only when the limit stopped the read with more rows
+ * possibly waiting.
+ */
+export async function readStatementRows<T>(
+  fetchChunk: (offset: number) => PromiseLike<ChunkResult<T>>,
+  limit = STATEMENT_ROW_LIMIT,
+  chunk = STATEMENT_CHUNK,
+): Promise<{ rows: T[]; truncated: boolean; error: string | null }> {
+  const rows: T[] = [];
+  for (let offset = 0; offset < limit; offset += chunk) {
+    const { data, error } = await fetchChunk(offset);
+    if (error) return { rows, truncated: false, error: error.message };
+    const got = data ?? [];
+    rows.push(...got);
+    if (got.length < chunk) return { rows, truncated: false, error: null };
+  }
+  return { rows, truncated: true, error: null };
 }

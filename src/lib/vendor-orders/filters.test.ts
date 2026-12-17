@@ -146,19 +146,19 @@ describe("parseHistoryFilters", () => {
 describe("historyWindow", () => {
   const base = parseHistoryFilters({});
 
-  it("today starts at SGT midnight", () => {
+  it("today starts at the 04:00 SGT business-day start", () => {
     expect(historyWindow(base, NOW)).toEqual({
-      fromIso: "2026-06-11T16:00:00.000Z",
+      fromIso: "2026-06-11T20:00:00.000Z",
       toExclusiveIso: null,
     });
   });
 
   it("7d and 30d count today as day one", () => {
     expect(historyWindow({ ...base, range: "7d" }, NOW).fromIso).toBe(
-      "2026-06-05T16:00:00.000Z",
+      "2026-06-05T20:00:00.000Z",
     );
     expect(historyWindow({ ...base, range: "30d" }, NOW).fromIso).toBe(
-      "2026-05-13T16:00:00.000Z",
+      "2026-05-13T20:00:00.000Z",
     );
   });
 
@@ -289,7 +289,14 @@ describe("statement chips", () => {
       page: "3",
     });
     const next = historySearchParams(base, chipOverrides("check"));
-    expect(next.toString()).toBe("payment=claimed");
+    expect(next.toString()).toBe("status=active&payment=claimed");
     expect(historySearchParams(base, chipOverrides("all")).toString()).toBe("");
+  });
+
+  it("keeps Today on the previous business day before 04:00 SGT", () => {
+    const early = new Date("2026-06-11T19:30:00Z");
+    expect(
+      historyWindow(parseHistoryFilters({ range: "today" }), early).fromIso,
+    ).toBe("2026-06-10T20:00:00.000Z");
   });
 });

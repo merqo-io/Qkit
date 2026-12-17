@@ -64,7 +64,10 @@ export function HistoryControls({
   async function downloadStatement() {
     const qs = historySearchParams(filters, { page: 1 }).toString();
     const res = await fetch(`/dashboard/completed/statement?${qs}`);
-    if (!res.ok) throw new Error(`statement export failed: ${res.status}`);
+    const type = res.headers.get("content-type") ?? "";
+    if (!res.ok || res.redirected || !type.startsWith("text/csv")) {
+      throw new Error(`statement export failed: ${res.status}`);
+    }
     downloadCsv("qkit-statement.csv", await res.text());
   }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PAYMENT_LABELS } from "@/lib/vendor-orders/display";
 import {
+  dropPartialOldestDay,
   groupByBusinessDay,
   matchesStatementSearch,
   paginateDays,
@@ -105,5 +106,19 @@ describe("statementCsv", () => {
     expect(line).toBe(
       `12,2026-06-11,02:30,"'=cmd,""x""",2 x Kopi,Not paid online,completed,No payment due,4.50`,
     );
+  });
+});
+
+describe("dropPartialOldestDay", () => {
+  it("leaves out the oldest, possibly cut, day", () => {
+    const a = row({ created_at: "2026-06-11T10:00:00.000Z" });
+    const b = row({ created_at: "2026-06-10T10:00:00.000Z" });
+    expect(dropPartialOldestDay([a, b])).toEqual([a]);
+  });
+
+  it("keeps a single day whole", () => {
+    const a = row();
+    expect(dropPartialOldestDay([a])).toEqual([a]);
+    expect(dropPartialOldestDay([])).toEqual([]);
   });
 });

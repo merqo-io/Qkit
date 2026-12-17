@@ -194,3 +194,16 @@ export function paginateDays(
   }
   return { days: out, total: flat.length };
 }
+
+/**
+ * When the read stopped at its row limit, the oldest business day is cut
+ * mid-way and its totals would be understated, so that day is left out. A
+ * read that is a single day is kept whole rather than emptied.
+ */
+export function dropPartialOldestDay(rows: StatementRow[]): StatementRow[] {
+  const last = rows.at(-1);
+  if (!last) return rows;
+  const oldest = businessDayKey(last.created_at);
+  const kept = rows.filter((r) => businessDayKey(r.created_at) !== oldest);
+  return kept.length === 0 ? rows : kept;
+}

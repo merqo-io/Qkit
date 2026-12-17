@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseHistoryFilters } from "@/lib/vendor-orders/filters";
 import {
-  STATEMENT_ROW_LIMIT,
+  STATEMENT_CHUNK,
+  readStatementRows,
   buildStatementQuery,
 } from "@/lib/vendor-orders/query";
 
@@ -51,7 +52,7 @@ describe("buildStatementQuery", () => {
     expect(calls[0]).toEqual(["from", "orders"]);
     expect(calls).toContainEqual(["in", "booth_id", [A, B]]);
     expect(calls).toContainEqual(["order", "created_at", { ascending: false }]);
-    expect(calls).toContainEqual(["range", 0, STATEMENT_ROW_LIMIT - 1]);
+    expect(calls).toContainEqual(["range", 0, STATEMENT_CHUNK - 1]);
     expect(calls.some((c) => c[0] === "gte")).toBe(false);
   });
 
@@ -165,7 +166,7 @@ describe("buildStatementQuery", () => {
     expect(calls).toContainEqual([
       "gte",
       "created_at",
-      "2026-06-11T16:00:00.000Z",
+      "2026-06-11T20:00:00.000Z",
     ]);
   });
 
@@ -223,5 +224,43 @@ describe("buildStatementQuery", () => {
       now: NOW,
     });
     expect(calls.some((c) => c[0] === "or")).toBe(false);
+  });
+});
+
+describe("readStatementRows", () => {
+  const chunkOf = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+  it("pages past the single-response cap and stops on a short chunk", async () => {
+    const offsets: number[] = [];
+    const out = await readStatementRows(
+      async (offset) => {
+        offsets.push(offset);
+        return { data: chunkOf(offset === 2000 ? 40 : 1000), error: null };
+      },
+      5000,
+      1000,
+    );
+    expect(offsets).toEqual([0, 1000, 2000]);
+    expect(out.rows).toHaveLength(2040);
+    expect(out.truncated).toBe(false);
+  });
+
+  it("reports truncation when the limit ends the read", async () => {
+    const out = await readStatementRows(
+      async () => ({ data: chunkOf(1000), error: null }),
+      3000,
+      1000,
+    );
+    expect(out.rows).toHaveLength(3000);
+    expect(out.truncated).toBe(true);
+  });
+
+  it("surfaces a read error", async () => {
+    const out = await readStatementRows(
+      async () => ({ data: null, error: { message: "boom" } }),
+      3000,
+      1000,
+    );
+    expect(out.error).toBe("boom");
   });
 });

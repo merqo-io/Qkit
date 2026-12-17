@@ -9,7 +9,9 @@ The CSV behind the History "Download statement" button.
 - `route.ts`: `GET` returns a per-order CSV (`text/csv`, not cached) for the
   History filters in the query string. It parses them with
   `parseHistoryFilters` and reads through `loadStatement`, so it sees exactly
-  the orders the list shows, under the vendor's RLS session and plan floor.
+  the orders the list shows, under the vendor's RLS session and plan floor. Without a session or
+  finished onboarding it answers 401 (no redirect), so the client never saves a
+  login page as a CSV.
 
 ## Connectivity
 

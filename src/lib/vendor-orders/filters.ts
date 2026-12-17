@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { sgtStartOfDayIso } from "@/lib/tz";
+import { businessDayKey } from "@/lib/insights/day-summary";
 import type {
   OrderSource,
   OrderStatus,
@@ -198,7 +198,11 @@ export function historyWindow(
         (toMs === null ? null : new Date(toMs + DAY_MS).toISOString()),
     };
   }
-  const todayMs = Date.parse(sgtStartOfDayIso(now));
+  // Presets count business days (to 04:00 SGT), the same days the list groups
+  // by, so "Today" never splits an evening shift in two.
+  const todayMs = Date.parse(
+    `${businessDayKey(now.toISOString())}T04:00:00+08:00`,
+  );
   const daysBack = { today: 0, "7d": 6, "30d": 29, all: null }[filters.range];
   return {
     fromIso:
@@ -339,7 +343,7 @@ export function chipOverrides(chip: StatementChip): Partial<HistoryFilters> {
     case "counter":
       return { ...cleared, kind: "none" };
     case "check":
-      return { ...cleared, payment: "claimed" };
+      return { ...cleared, status: "active", payment: "claimed" };
     case "cancel":
       return { ...cleared, status: "cancelled" };
     default:

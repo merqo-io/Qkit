@@ -6,10 +6,11 @@ import type { NumberingBaselines } from "@/lib/numbering-baselines";
 import { shownOrderNumber } from "@/lib/vendor-orders/display";
 import type { HistoryFilters } from "@/lib/vendor-orders/filters";
 import {
-  STATEMENT_ROW_LIMIT,
   buildStatementQuery,
+  readStatementRows,
 } from "@/lib/vendor-orders/query";
 import {
+  dropPartialOldestDay,
   matchesStatementSearch,
   type StatementRow,
 } from "@/lib/vendor-orders/statement";
@@ -65,21 +66,29 @@ export async function loadStatement(
   const boothIds = boothList.map((b) => b.id);
 
   let rows: StatementRow[] = [];
+  let truncated = false;
   let failed = Boolean(boothErr);
   let olderHidden = false;
   if (boothIds.length > 0 && !boothErr) {
-    const { data, error } = await buildStatementQuery(supabase, {
-      boothIds,
-      filters,
-      windowFloorIso,
-    });
-    if (error) {
-      console.error("order history read failed", error.message);
+    const read = await readStatementRows<StatementRow>(
+      (offset) =>
+        buildStatementQuery(
+          supabase,
+          { boothIds, filters, windowFloorIso },
+          offset,
+        ) as unknown as PromiseLike<{
+          data: StatementRow[] | null;
+          error: { message: string } | null;
+        }>,
+    );
+    if (read.error) {
+      console.error("order history read failed", read.error);
       failed = true;
     }
-    rows = (data ?? []) as unknown as StatementRow[];
+    truncated = read.truncated;
+    rows = truncated ? dropPartialOldestDay(read.rows) : read.rows;
     olderHidden =
-      windowFloorIso && !error
+      windowFloorIso && !read.error
         ? await hasOlderOrders(boothIds, windowFloorIso)
         : false;
   }
@@ -92,7 +101,6 @@ export async function loadStatement(
   const numberOf = (row: StatementRow) =>
     shownOrderNumber(row, baselines, todayStartIso);
 
-  const truncated = rows.length >= STATEMENT_ROW_LIMIT;
   if (filters.q) {
     const q = filters.q;
     rows = rows.filter((r) => matchesStatementSearch(r, q, numberOf(r)));

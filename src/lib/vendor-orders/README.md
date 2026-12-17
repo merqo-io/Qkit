@@ -22,8 +22,7 @@ grouping rows into the day-by-day statement and its CSV.
   and from kind, payment and status. `overviewBackHref` is the Overview link
   the back button uses.
 - `query.ts`: `buildStatementQuery(supabase, { boothIds, filters, windowFloorIso })`
-  applies the filters to `orders` (newest first, capped at
-  `STATEMENT_ROW_LIMIT` rows). `windowFloorIso` is the plan's history floor and
+  applies the filters to one `STATEMENT_CHUNK` (1000, PostgREST's response cap) of `orders`, newest first; `readStatementRows` pages through chunks up to `STATEMENT_ROW_LIMIT` and reports `truncated`. `windowFloorIso` is the plan's history floor and
   is applied in the query. A booth filter outside the vendor's own booths is
   ignored. Search text is not part of the query.
 - `statement.ts`: pure statement logic. `groupByBusinessDay` (days run to 04:00
@@ -42,7 +41,7 @@ grouping rows into the day-by-day statement and its CSV.
 Search runs in the app after the read, because it matches item names and the
 display number, neither of which is a column. The read is therefore capped at
 `STATEMENT_ROW_LIMIT` rows; the list says so when the cap is hit and the
-vendor narrows the date range. Day totals and the CSV cover every row read,
+vendor narrows the date range. When the cap is hit, the oldest (cut) business day is left out so no shown day total is understated (`dropPartialOldestDay`). Range presets start at the 04:00 SGT business-day start. Day totals and the CSV cover every row read,
 not just the page on screen.
 
 ## Connectivity

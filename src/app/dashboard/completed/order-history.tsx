@@ -43,12 +43,23 @@ function OlderHiddenNote() {
   );
 }
 
+function TruncatedNote({ className }: { className: string }) {
+  return (
+    <p className={className}>
+      Only the newest {STATEMENT_ROW_LIMIT} orders were read, so older ones are
+      not listed or searched. Narrow the date range to reach them.
+    </p>
+  );
+}
+
 function EmptyState({
   filtered,
   olderHidden,
+  truncated,
 }: {
   filtered: boolean;
   olderHidden: boolean;
+  truncated: boolean;
 }) {
   const planLimited = !filtered && olderHidden;
   let title = "No orders yet today";
@@ -66,6 +77,9 @@ function EmptyState({
       <p className="font-display text-xl font-semibold">{title}</p>
       <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
       {olderHidden && <OlderHiddenNote />}
+      {truncated && (
+        <TruncatedNote className="mt-2 text-sm text-muted-foreground" />
+      )}
     </Ticket>
   );
 }
@@ -101,6 +115,7 @@ export async function OrderHistory({
       <EmptyState
         filtered={hasActiveFilters(filters)}
         olderHidden={data.olderHidden}
+        truncated={data.truncated}
       />
     );
   } else {
@@ -108,10 +123,7 @@ export async function OrderHistory({
       <>
         {data.olderHidden && <OlderHiddenNote />}
         {data.truncated && (
-          <p className="mb-3 text-sm text-muted-foreground">
-            Showing the newest {STATEMENT_ROW_LIMIT} orders. Narrow the date
-            range to see older ones.
-          </p>
+          <TruncatedNote className="mb-3 text-sm text-muted-foreground" />
         )}
         <HistoryList
           days={days}
