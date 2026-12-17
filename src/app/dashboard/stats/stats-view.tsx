@@ -49,6 +49,7 @@ interface Props {
   trends: boolean;
   speed?: Speed;
   allTime?: AllTime;
+  drilldown?: { boothId: string; sinceMs: number };
 }
 
 /**
@@ -99,6 +100,7 @@ export function StatsView({
   trends,
   speed,
   allTime,
+  drilldown,
 }: Props) {
   if (summary.orderCount === 0) {
     return (
@@ -149,6 +151,7 @@ export function StatsView({
           trends={trends}
           rangeLabel={rangeCaption(range)}
           allTime={allTime ?? undefined}
+          drilldown={drilldown}
         />
 
         {(bestSeller || busiestHour !== null || !isNil(avgWait)) && (

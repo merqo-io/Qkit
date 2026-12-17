@@ -12,7 +12,17 @@ type Call = [string, ...unknown[]];
 function recordingClient() {
   const calls: Call[] = [];
   const chain: Record<string, unknown> = {};
-  for (const m of ["select", "in", "gte", "lt", "eq", "or", "order", "range"]) {
+  for (const m of [
+    "select",
+    "in",
+    "gte",
+    "lt",
+    "eq",
+    "neq",
+    "or",
+    "order",
+    "range",
+  ]) {
     chain[m] = (...args: unknown[]) => {
       calls.push([m, ...args]);
       return chain;
@@ -119,6 +129,31 @@ describe("buildHistoryQuery", () => {
     expect(calls).toContainEqual(["eq", "payment_status", "pending"]);
     expect(calls).toContainEqual(["eq", "source", "qr"]);
     expect(calls).toContainEqual(["or", searchOrFilter("50%")]);
+  });
+
+  it("maps active to not cancelled, paid to collected payments and since to an exact bound", () => {
+    const { client, calls } = recordingClient();
+    buildHistoryQuery(client, {
+      boothIds: [A],
+      filters: parseHistoryFilters({
+        status: "active",
+        payment: "paid",
+        since: "2026-06-10T03:04:05.000Z",
+      }),
+      windowFloorIso: null,
+      now: NOW,
+    });
+    expect(calls).toContainEqual(["neq", "status", "cancelled"]);
+    expect(calls).toContainEqual([
+      "in",
+      "payment_status",
+      ["confirmed", "not_required"],
+    ]);
+    expect(calls).toContainEqual([
+      "gte",
+      "created_at",
+      "2026-06-10T03:04:05.000Z",
+    ]);
   });
 
   it("applies SGT day bounds on created_at", () => {

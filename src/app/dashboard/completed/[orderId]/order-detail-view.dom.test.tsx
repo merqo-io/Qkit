@@ -134,4 +134,33 @@ describe("OrderDetailView", () => {
     );
     expect(screen.getByText("Customer did not collect")).toBeTruthy();
   });
+
+  it("shows the gap between steps and the total for a finished order", () => {
+    const d = detail();
+    d.timeline = [
+      { key: "placed", status: "placed", at: "2026-07-01T02:00:00.000Z" },
+      { key: "1", status: "preparing", at: "2026-07-01T02:04:20.000Z" },
+      { key: "2", status: "completed", at: "2026-07-01T03:05:20.000Z" },
+    ];
+    render(<OrderDetailView detail={d} numberLabel="1" printkitUrl={null} />);
+    expect(screen.getByText("4m 20s after previous")).toBeTruthy();
+    expect(screen.getByText("1h 1m after previous")).toBeTruthy();
+    expect(screen.getByText("1h 5m from placed to Completed")).toBeTruthy();
+  });
+
+  it("marks the cancelled step distinctly and omits the placed-to-done total", () => {
+    const d = detail({ status: "cancelled", cancel_reason: "vendor" });
+    d.timeline = [
+      { key: "placed", status: "placed", at: "2026-07-01T02:00:00.000Z" },
+      { key: "1", status: "cancelled", at: "2026-07-01T02:03:00.000Z" },
+    ];
+    const { container } = render(
+      <OrderDetailView detail={d} numberLabel="1" printkitUrl={null} />,
+    );
+    const marked = container.querySelectorAll('li[data-cancelled="true"]');
+    expect(marked).toHaveLength(1);
+    expect(marked[0].textContent).toContain("Cancelled");
+    expect(marked[0].textContent).toContain("3m after previous");
+    expect(screen.queryByText(/from placed to/)).toBeNull();
+  });
 });

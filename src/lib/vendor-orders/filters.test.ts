@@ -9,6 +9,40 @@ import {
 const BOOTH = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 const NOW = new Date("2026-06-12T05:00:00Z");
 
+describe("active, paid and since filters", () => {
+  it("parses them and writes them back", () => {
+    const f = parseHistoryFilters({
+      status: "active",
+      payment: "paid",
+      since: "2026-06-10T03:04:05Z",
+    });
+    expect(f).toMatchObject({
+      status: "active",
+      payment: "paid",
+      sinceIso: "2026-06-10T03:04:05.000Z",
+    });
+    expect(historySearchParams(f).toString()).toBe(
+      "since=2026-06-10T03%3A04%3A05.000Z&status=active&payment=paid",
+    );
+  });
+
+  it("ignores an unparsable since", () => {
+    expect(parseHistoryFilters({ since: "soon" }).sinceIso).toBeUndefined();
+  });
+
+  it("lets since override the from date as the lower bound", () => {
+    const f = parseHistoryFilters({
+      from: "2026-06-01",
+      to: "2026-06-12",
+      since: "2026-06-10T03:04:05Z",
+    });
+    expect(historyWindow(f, NOW)).toEqual({
+      fromIso: "2026-06-10T03:04:05.000Z",
+      toExclusiveIso: "2026-06-12T16:00:00.000Z",
+    });
+  });
+});
+
 describe("parseHistoryFilters", () => {
   it("defaults to today, page 1 and no other filter", () => {
     expect(parseHistoryFilters({})).toEqual({
@@ -16,6 +50,7 @@ describe("parseHistoryFilters", () => {
       range: "today",
       fromDate: undefined,
       toDate: undefined,
+      sinceIso: undefined,
       status: undefined,
       payment: undefined,
       source: undefined,

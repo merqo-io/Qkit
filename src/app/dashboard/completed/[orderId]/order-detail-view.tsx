@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Ticket } from "@/components/widgets/ticket";
 import { OrderStatusBadge } from "@/components/board/order-status-badge";
 import {
+  formatElapsed,
   formatMoney,
   hasPrintActivity,
   lineTotalCents,
@@ -86,20 +87,49 @@ function TimelineSection({
   timeline: OrderDetail["timeline"];
   eventsFailed: boolean;
 }) {
+  const first = timeline[0];
+  const last = timeline[timeline.length - 1];
+  const total =
+    timeline.length > 1 && last.status !== "cancelled"
+      ? formatElapsed(first.at, last.at)
+      : null;
   return (
     <Section title="Status timeline">
       <ol className="space-y-3">
-        {timeline.map((step) => (
-          <li key={step.key} className="flex flex-wrap justify-between gap-2">
-            <span className="text-sm font-medium">
-              {STEP_LABELS[step.status] ?? step.status}
-            </span>
-            <time dateTime={step.at} className="text-sm text-muted-foreground">
-              {sgtDateTime(step.at)} SGT
-            </time>
-          </li>
-        ))}
+        {timeline.map((step, i) => {
+          const cancelled = step.status === "cancelled";
+          const since =
+            i > 0 ? formatElapsed(timeline[i - 1].at, step.at) : null;
+          return (
+            <li
+              key={step.key}
+              data-cancelled={cancelled ? "true" : undefined}
+              className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-l-2 pl-3 ${
+                cancelled ? "border-status-cancelled" : "border-border"
+              }`}
+            >
+              <span
+                className={`text-sm font-medium ${
+                  cancelled ? "text-status-cancelled" : ""
+                }`}
+              >
+                {STEP_LABELS[step.status] ?? step.status}
+              </span>
+              <span className="text-right text-sm text-muted-foreground">
+                <time dateTime={step.at}>{sgtDateTime(step.at)} SGT</time>
+                {since && (
+                  <span className="block text-xs">{since} after previous</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
       </ol>
+      {total && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {total} from placed to {STEP_LABELS[last.status] ?? last.status}
+        </p>
+      )}
       {eventsFailed && (
         <p role="alert" className="mt-3 text-xs text-destructive">
           Could not load the status history. Refresh to try again.

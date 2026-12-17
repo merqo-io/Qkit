@@ -53,4 +53,21 @@ describe("InsightsPage", () => {
       "/dashboard/insights?view=orders",
     );
   });
+
+  it("keeps booth and range when switching tabs", async () => {
+    render(
+      await InsightsPage({
+        searchParams: Promise.resolve({ range: "30d", booth: "b1" }),
+      }),
+    );
+    expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
+      "href",
+      "/dashboard/insights?view=overview&booth=b1&range=30d",
+    );
+    const orders = screen.getByRole("link", { name: "Orders" });
+    const href = orders.getAttribute("href") ?? "";
+    expect(href).toMatch(
+      /^\/dashboard\/insights\?view=orders&booth=b1&from=\d{4}-\d{2}-\d{2}&since=[^&]+$/,
+    );
+  });
 });

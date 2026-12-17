@@ -2,6 +2,7 @@ import type { createServerClient } from "@/lib/supabase/server";
 import {
   HISTORY_PAGE_SIZE,
   historyWindow,
+  PAID_PAYMENT_STATUSES,
   type HistoryFilters,
 } from "@/lib/vendor-orders/filters";
 
@@ -70,8 +71,11 @@ export function buildHistoryQuery(
   if (floor) query = query.gte("created_at", floor);
   if (window.toExclusiveIso)
     query = query.lt("created_at", window.toExclusiveIso);
-  if (filters.status) query = query.eq("status", filters.status);
-  if (filters.payment) query = query.eq("payment_status", filters.payment);
+  if (filters.status === "active") query = query.neq("status", "cancelled");
+  else if (filters.status) query = query.eq("status", filters.status);
+  if (filters.payment === "paid")
+    query = query.in("payment_status", PAID_PAYMENT_STATUSES);
+  else if (filters.payment) query = query.eq("payment_status", filters.payment);
   if (filters.source) query = query.eq("source", filters.source);
   if (filters.q) query = query.or(searchOrFilter(filters.q));
 

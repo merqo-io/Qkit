@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { cn } from "@merqo/ui/primitives";
 
 import type { StatsSummary } from "@/lib/stats";
+import { ordersDrilldownHref } from "@/lib/vendor-orders/drilldown";
 import { StatTile as SharedStatTile, DeltaPill, formatMoney } from "@merqo/ui";
 import { StatBreakdownTile, type BreakdownRow } from "./stat-breakdown";
 import { WIDE_ON_PHONE } from "./tile-layout";
@@ -34,6 +36,8 @@ export function StatTile({
   delta,
   caption,
   hint,
+  href,
+  hrefLabel,
   primary,
   wide,
   index = 0,
@@ -44,34 +48,52 @@ export function StatTile({
   caption?: string;
   /** Hover tooltip (native title), e.g. the cancelled count behind Fulfilled. */
   hint?: string;
+  /** Makes the whole tile a link to the orders behind the number. */
+  href?: string;
+  /** What the link opens, for tiles whose number covers more than the list. */
+  hrefLabel?: string;
   primary?: boolean;
   /** Takes the whole row on a phone, where half a row cuts its value off. */
   wide?: boolean;
   index?: number;
 }) {
+  const tile = (
+    <SharedStatTile
+      card
+      label={label}
+      value={value}
+      className={cn(
+        "h-full rounded-xl shadow-none",
+        primary ? "border-primary/30" : "border-border",
+      )}
+      valueClassName="font-mono"
+      captionClassName="font-mono"
+      caption={caption}
+      hint={hint}
+      primary={primary}
+      delta={delta}
+      deltaTooltip="vs the previous period"
+      deltaDownClassName="bg-status-cancelled/12 text-status-cancelled"
+    />
+  );
   return (
     // The card takes no inline style, so the animation lives on this wrapper.
     <div
       className={cn("fade-rise", wide && WIDE_ON_PHONE)}
       style={{ animationDelay: `${index * 60}ms` }}
     >
-      <SharedStatTile
-        card
-        label={label}
-        value={value}
-        className={cn(
-          "h-full rounded-xl shadow-none",
-          primary ? "border-primary/30" : "border-border",
-        )}
-        valueClassName="font-mono"
-        captionClassName="font-mono"
-        caption={caption}
-        hint={hint}
-        primary={primary}
-        delta={delta}
-        deltaTooltip="vs the previous period"
-        deltaDownClassName="bg-status-cancelled/12 text-status-cancelled"
-      />
+      {href ? (
+        <Link
+          href={href}
+          aria-label={hrefLabel ? `${label}: ${hrefLabel}` : undefined}
+          title={hrefLabel}
+          className="block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {tile}
+        </Link>
+      ) : (
+        tile
+      )}
     </div>
   );
 }
@@ -84,6 +106,25 @@ function cancelReasonSuffix(summary: StatsSummary) {
     summary.expiredCount > 0 ? `${summary.expiredCount} expired` : null,
   ].filter((part) => part !== null);
   return parts.length > 0 ? ` (${parts.join(", ")})` : "";
+}
+
+function drilldownHrefs(drilldown?: { boothId: string; sinceMs: number }) {
+  if (!drilldown) {
+    return {
+      ordersHref: undefined,
+      revenueHref: undefined,
+      completedHref: undefined,
+    };
+  }
+  return {
+    ordersHref: ordersDrilldownHref({ ...drilldown, status: "active" }),
+    revenueHref: ordersDrilldownHref({
+      ...drilldown,
+      status: "active",
+      payment: "paid",
+    }),
+    completedHref: ordersDrilldownHref({ ...drilldown, status: "completed" }),
+  };
 }
 
 /**
@@ -99,13 +140,17 @@ export function KpiRow({
   trends,
   rangeLabel,
   allTime,
+  drilldown,
 }: {
   summary: StatsSummary;
   deltas: Deltas;
   trends: boolean;
   rangeLabel?: string;
   allTime?: { orders: number; revenue_cents: number };
+  /** Booth and window start behind the numbers; omit to render plain tiles. */
+  drilldown?: { boothId: string; sinceMs: number };
 }) {
+  const { ordersHref, revenueHref, completedHref } = drilldownHrefs(drilldown);
   const rl = rangeLabel ? ` · ${rangeLabel}` : "";
   const reasonSuffix = cancelReasonSuffix(summary);
   const cancelledHint =
@@ -152,6 +197,7 @@ export function KpiRow({
         caption={revenueCaption}
         rows={revenueRows}
         breakdownLabel="Revenue by item"
+        href={revenueHref}
         deltaSlot={<Delta pct={deltas?.revenue ?? null} />}
         primary
         wide
@@ -163,6 +209,7 @@ export function KpiRow({
         caption={ordersCaption}
         rows={orderRows}
         breakdownLabel="Orders by item"
+        href={ordersHref}
         deltaSlot={<Delta pct={deltas?.orders ?? null} />}
         index={1}
       />
@@ -179,6 +226,8 @@ export function KpiRow({
             value={fulfilledValue}
             caption={fulfilledCaption}
             hint={cancelledHint}
+            href={completedHref}
+            hrefLabel="View completed orders"
             index={3}
           />
           {summary.refundCount > 0 && (

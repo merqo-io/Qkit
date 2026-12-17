@@ -120,6 +120,7 @@ export function HistoryFilterForm({
           className={FIELD}
         >
           <option value="">All statuses</option>
+          <option value="active">Not cancelled</option>
           {HISTORY_STATUSES.map((s) => (
             <option key={s} value={s}>
               {STATUS_LABELS[s]}
@@ -135,6 +136,7 @@ export function HistoryFilterForm({
           className={FIELD}
         >
           <option value="">Any payment</option>
+          <option value="paid">Paid</option>
           {HISTORY_PAYMENT_STATUSES.map((s) => (
             <option key={s} value={s}>
               {PAYMENT_LABELS[s]}

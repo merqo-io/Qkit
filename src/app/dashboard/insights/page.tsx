@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader, PageContainer } from "@merqo/ui";
+import { insightsTabHref, requestTimeMs } from "@/lib/vendor-orders/drilldown";
 import type { RawSearchParams } from "@/lib/vendor-orders/filters";
 import { OrderHistory } from "../completed/order-history";
 import { StatsOverview } from "../stats/stats-overview";
@@ -16,13 +17,21 @@ function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function ViewTabs({ active }: { active: InsightsView }) {
+function ViewTabs({
+  active,
+  params,
+  nowMs,
+}: {
+  active: InsightsView;
+  params: RawSearchParams;
+  nowMs: number;
+}) {
   return (
     <nav aria-label="Insights views" className="mb-5 flex gap-2">
       {VIEWS.map(({ view, label }) => (
         <Link
           key={view}
-          href={`/dashboard/insights?view=${view}`}
+          href={insightsTabHref(view, active, params, nowMs)}
           aria-current={view === active ? "page" : undefined}
           className={`inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-medium ${
             view === active
@@ -44,12 +53,13 @@ export default async function InsightsPage({
 }) {
   const params = await searchParams;
   const view = parseInsightsView(params.view);
+  const nowMs = requestTimeMs();
 
   return (
     <PageContainer width="full">
       <div>
         <PageHeader eyebrow="Performance" title="Insights" />
-        <ViewTabs active={view} />
+        <ViewTabs active={view} params={params} nowMs={nowMs} />
         {view === "orders" ? (
           <OrderHistory searchParams={params} />
         ) : (

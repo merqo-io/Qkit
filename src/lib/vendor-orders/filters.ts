@@ -24,6 +24,16 @@ export const HISTORY_PAYMENT_STATUSES: PaymentStatus[] = [
 ];
 export const HISTORY_SOURCES: OrderSource[] = ["qr", "walkup"];
 
+/** Every status except cancelled: the orders the stats Orders tile counts. */
+export type HistoryStatusFilter = OrderStatus | "active";
+/** Payment that counts as revenue: collected, or no payment needed. */
+export type HistoryPaymentFilter = PaymentStatus | "paid";
+
+export const PAID_PAYMENT_STATUSES: PaymentStatus[] = [
+  "confirmed",
+  "not_required",
+];
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SGT_OFFSET_MS = 8 * 60 * 60 * 1000;
 
@@ -49,6 +59,7 @@ const rawParamsSchema = z.object({
   from: z.string().optional().catch(undefined),
   to: z.string().optional().catch(undefined),
   status: optionalEnum([
+    "active",
     "pending",
     "confirmed",
     "preparing",
@@ -56,7 +67,18 @@ const rawParamsSchema = z.object({
     "completed",
     "cancelled",
   ]),
-  payment: optionalEnum(["not_required", "pending", "claimed", "confirmed"]),
+  payment: optionalEnum([
+    "paid",
+    "not_required",
+    "pending",
+    "claimed",
+    "confirmed",
+  ]),
+  since: z
+    .string()
+    .refine((v) => !Number.isNaN(Date.parse(v)))
+    .optional()
+    .catch(undefined),
   source: optionalEnum(["qr", "walkup"]),
   q: z
     .string()
@@ -73,8 +95,10 @@ export type HistoryFilters = {
   range: HistoryRange;
   fromDate?: string;
   toDate?: string;
-  status?: OrderStatus;
-  payment?: PaymentStatus;
+  /** Exact lower bound on created_at (ISO); wins over fromDate and range. */
+  sinceIso?: string;
+  status?: HistoryStatusFilter;
+  payment?: HistoryPaymentFilter;
   source?: OrderSource;
   q?: string;
   page: number;
@@ -111,6 +135,7 @@ export function parseHistoryFilters(raw: RawSearchParams): HistoryFilters {
     range: parsed.range,
     fromDate,
     toDate,
+    sinceIso: parsed.since ? new Date(parsed.since).toISOString() : undefined,
     status: parsed.status,
     payment: parsed.payment,
     source: parsed.source,
@@ -128,11 +153,12 @@ export function historyWindow(
   filters: HistoryFilters,
   now: Date = new Date(),
 ): HistoryWindow {
-  if (filters.fromDate || filters.toDate) {
+  if (filters.sinceIso || filters.fromDate || filters.toDate) {
     const fromMs = filters.fromDate ? sgtDayStartMs(filters.fromDate) : null;
     const toMs = filters.toDate ? sgtDayStartMs(filters.toDate) : null;
+    const fromIso = fromMs === null ? null : new Date(fromMs).toISOString();
     return {
-      fromIso: fromMs === null ? null : new Date(fromMs).toISOString(),
+      fromIso: filters.sinceIso ?? fromIso,
       toExclusiveIso:
         toMs === null ? null : new Date(toMs + DAY_MS).toISOString(),
     };
@@ -146,6 +172,52 @@ export function historyWindow(
         : new Date(todayMs - daysBack * DAY_MS).toISOString(),
     toExclusiveIso: null,
   };
+}
+
+export function historyStatusMatches(
+  filter: HistoryStatusFilter | undefined,
+  status: OrderStatus,
+): boolean {
+  if (!filter) return true;
+  return filter === "active" ? status !== "cancelled" : status === filter;
+}
+
+export function historyPaymentMatches(
+  filter: HistoryPaymentFilter | undefined,
+  payment: PaymentStatus,
+): boolean {
+  if (!filter) return true;
+  return filter === "paid"
+    ? PAID_PAYMENT_STATUSES.includes(payment)
+    : payment === filter;
+}
+
+/**
+ * The status, payment and created_at conditions of the history query as a
+ * pure predicate, so the stats tiles' drill-down links can be checked against
+ * the stats numbers without a database.
+ */
+export function matchesHistoryFilters(
+  order: {
+    status: OrderStatus;
+    payment_status: PaymentStatus;
+    created_at: string;
+  },
+  filters: HistoryFilters,
+  window: HistoryWindow,
+): boolean {
+  const created = Date.parse(order.created_at);
+  if (window.fromIso !== null && created < Date.parse(window.fromIso))
+    return false;
+  if (
+    window.toExclusiveIso !== null &&
+    created >= Date.parse(window.toExclusiveIso)
+  )
+    return false;
+  return (
+    historyStatusMatches(filters.status, order.status) &&
+    historyPaymentMatches(filters.payment, order.payment_status)
+  );
 }
 
 /** Query string for a filter set, omitting defaults so URLs stay short. */
@@ -162,6 +234,7 @@ export function historySearchParams(
   } else if (f.range !== "today") {
     params.set("range", f.range);
   }
+  if (f.sinceIso) params.set("since", f.sinceIso);
   if (f.status) params.set("status", f.status);
   if (f.payment) params.set("payment", f.payment);
   if (f.source) params.set("source", f.source);

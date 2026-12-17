@@ -23,7 +23,8 @@ presenting rows.
   PostgREST `or()`.
 - `display.ts`: payment/print labels, `itemsSummary`, `shownOrderNumber`
   (the board's display number for today's orders).
-- `order-detail.ts`: single-order read for `completed/[orderId]` (Zod uuid id, column list without secrets, item parsing, status timeline, SGT formatting, printkit history link, history-window check).
+- `drilldown.ts`: `ordersDrilldownHref` (Insights Orders URL for a stats window, booth and optional `active`/`paid`/status filters; the window is an exact `since` instant plus a `from` date for the picker), `requestTimeMs` and `insightsTabHref` (tab links that keep booth and window), plus `sgtDateOf`. Tested in `drilldown.test.ts`; `drilldown-parity.test.ts` checks that each linked tile's number equals the list the link opens (via `matchesHistoryFilters` in `filters.ts`, the predicate form of the query's status, payment and window conditions).
+- `order-detail.ts`: single-order read for `completed/[orderId]` (Zod uuid id, column list without secrets, item parsing, status timeline, SGT formatting, `formatElapsed` for step gaps, printkit history link, history-window check).
 - `*.test.ts`: unit tests for parsing, windows and query construction.
 
 ## Limits
