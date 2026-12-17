@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { use } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -68,6 +69,21 @@ describe("InsightsPage", () => {
     expect(push.mock.calls[0][0]).toMatch(
       /^\/dashboard\/insights\?view=orders&booth=b1&from=\d{4}-\d{2}-\d{2}&since=[^&]+$/,
     );
+  });
+
+  it("shows the new view's skeleton while its data loads, with the header kept", async () => {
+    history.mockImplementationOnce(() => {
+      use(new Promise(() => undefined));
+    });
+    render(
+      await InsightsPage({
+        searchParams: Promise.resolve({ view: "orders" }),
+      }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Insights" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
   });
 
   it("does nothing when the active view is chosen again", async () => {

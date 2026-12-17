@@ -24,8 +24,10 @@ export async function OverviewData({
   booth?: string;
   nowMs: number;
 }) {
-  const { vendor, entitlement } = await requireEntitledVendor();
-  const supabase = await createServerClient();
+  const [{ vendor, entitlement }, supabase] = await Promise.all([
+    requireEntitledVendor(),
+    createServerClient(),
+  ]);
 
   const booths = await readAllRows((from, to) =>
     supabase

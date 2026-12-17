@@ -83,20 +83,31 @@ type ChunkResult<T> = {
 };
 
 /**
- * Reads chunks until one comes back short or the row limit is reached.
- * `truncated` is true only when the limit stopped the read with more rows
- * possibly waiting.
+ * Reads the first chunk alone (most days fit in it), then the rest at once,
+ * so a big range costs two round trips instead of one per chunk. Chunks are
+ * consumed in order and the read ends at the first short one. `truncated` is
+ * true only when the limit stopped the read with more rows possibly waiting.
  */
 export async function readStatementRows<T>(
   fetchChunk: (offset: number) => PromiseLike<ChunkResult<T>>,
   limit = STATEMENT_ROW_LIMIT,
   chunk = STATEMENT_CHUNK,
 ): Promise<{ rows: T[]; truncated: boolean; error: string | null }> {
-  const rows: T[] = [];
-  for (let offset = 0; offset < limit; offset += chunk) {
-    const { data, error } = await fetchChunk(offset);
-    if (error) return { rows, truncated: false, error: error.message };
-    const got = data ?? [];
+  const first = await fetchChunk(0);
+  if (first.error)
+    return { rows: [], truncated: false, error: first.error.message };
+  const rows: T[] = [...(first.data ?? [])];
+  if (rows.length < chunk) return { rows, truncated: false, error: null };
+
+  const offsets: number[] = [];
+  for (let offset = chunk; offset < limit; offset += chunk)
+    offsets.push(offset);
+  const rest = await Promise.all(offsets.map((o) => fetchChunk(o)));
+  for (const result of rest) {
+    if (result.error) {
+      return { rows, truncated: false, error: result.error.message };
+    }
+    const got = result.data ?? [];
     rows.push(...got);
     if (got.length < chunk) return { rows, truncated: false, error: null };
   }

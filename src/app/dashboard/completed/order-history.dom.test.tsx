@@ -148,9 +148,9 @@ describe("OrderHistory", () => {
       screen.getByRole("searchbox", { name: "Search orders" }),
     ).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Date range" })).toBeTruthy();
-    const chips = within(
-      screen.getByRole("navigation", { name: "Filter orders" }),
-    ).getAllByRole("link");
+    const chips = within(screen.getByLabelText("Filter orders")).getAllByRole(
+      "radio",
+    );
     expect(chips.map((c) => c.textContent)).toEqual([
       "All",
       "PayNow",
@@ -167,6 +167,16 @@ describe("OrderHistory", () => {
     expect(paid.textContent).toContain("S$4.50");
     expect(within(paid).getByText("Paid")).toBeTruthy();
     expect(paid.textContent).toContain("PayNow");
+  });
+
+  it("names the drilled-down day in the range control instead of Custom dates", async () => {
+    await renderPage({
+      since: "2026-12-16T20:00:00.000Z",
+      until: "2026-12-17T20:00:00.000Z",
+    });
+    const range = screen.getByRole("combobox", { name: "Date range" });
+    expect(range.textContent).toContain("Thu 17 Dec");
+    expect(range.textContent).not.toContain("Custom dates");
   });
 
   it("strikes cancelled rows and keeps them visible", async () => {

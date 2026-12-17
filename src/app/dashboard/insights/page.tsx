@@ -1,7 +1,10 @@
+import { Suspense } from "react";
 import { PageHeader, PageContainer } from "@merqo/ui";
 import { insightsTabHref, requestTimeMs } from "@/lib/vendor-orders/drilldown";
 import type { RawSearchParams } from "@/lib/vendor-orders/filters";
 import { OrderHistory } from "../completed/order-history";
+import { HistorySkeleton, OverviewSkeleton } from "./insights-skeletons";
+import { NavPendingProvider, PendingContent } from "./nav-pending";
 import { OverviewData } from "./overview-data";
 import { parseInsightsView } from "./redirect-target";
 import { ViewSwitch } from "./view-switch";
@@ -23,7 +26,7 @@ export default async function InsightsPage({
 
   return (
     <PageContainer width="full">
-      <div>
+      <NavPendingProvider>
         <PageHeader
           title="Insights"
           actions={
@@ -36,16 +39,25 @@ export default async function InsightsPage({
             />
           }
         />
-        {view === "orders" ? (
-          <OrderHistory searchParams={params} />
-        ) : (
-          <OverviewData
-            day={first(params.day)}
-            booth={first(params.booth)}
-            nowMs={nowMs}
-          />
-        )}
-      </div>
+        <PendingContent>
+          <Suspense
+            key={view}
+            fallback={
+              view === "orders" ? <HistorySkeleton /> : <OverviewSkeleton />
+            }
+          >
+            {view === "orders" ? (
+              <OrderHistory searchParams={params} />
+            ) : (
+              <OverviewData
+                day={first(params.day)}
+                booth={first(params.booth)}
+                nowMs={nowMs}
+              />
+            )}
+          </Suspense>
+        </PendingContent>
+      </NavPendingProvider>
     </PageContainer>
   );
 }

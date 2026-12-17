@@ -37,7 +37,7 @@ function hasActiveFilters(f: HistoryFilters): boolean {
 
 function OlderHiddenNote() {
   return (
-    <p className="mt-2 text-sm text-muted-foreground">
+    <p className="mt-4 text-sm text-muted-foreground">
       Older orders are kept and show on Pro.
     </p>
   );
@@ -121,7 +121,6 @@ export async function OrderHistory({
   } else {
     body = (
       <>
-        {data.olderHidden && <OlderHiddenNote />}
         {data.truncated && (
           <TruncatedNote className="mb-3 text-sm text-muted-foreground" />
         )}
@@ -131,6 +130,7 @@ export async function OrderHistory({
           numberOf={data.numberOf}
         />
         <HistoryPagination filters={{ ...filters, page }} total={total} />
+        {data.olderHidden && <OlderHiddenNote />}
       </>
     );
   }

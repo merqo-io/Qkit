@@ -350,3 +350,44 @@ export function chipOverrides(chip: StatementChip): Partial<HistoryFilters> {
       return cleared;
   }
 }
+
+const MS_PER_HOUR = 3_600_000;
+/** Business days start at 04:00 SGT, so a day link spans 24h from that instant. */
+const BUSINESS_DAY_OFFSET_MS = 4 * MS_PER_HOUR;
+
+const LABEL_DAY = new Intl.DateTimeFormat("en-SG", {
+  timeZone: "UTC",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+
+const dayText = (d: Date) => LABEL_DAY.format(d).replace(",", "");
+
+const LABEL_HOUR = new Intl.DateTimeFormat("en-SG", {
+  timeZone: "UTC",
+  hour: "numeric",
+  hour12: true,
+});
+
+/**
+ * The range control's text for a filter set. An Overview drill-down carries an
+ * exact since/until instant, so it reads as the day or hour that was clicked
+ * rather than "Custom dates". Returns null for the plain presets.
+ */
+export function drilldownRangeLabel(filters: HistoryFilters): string | null {
+  const { sinceIso, untilIso } = filters;
+  if (sinceIso && untilIso) {
+    const sinceMs = Date.parse(sinceIso);
+    const spanMs = Date.parse(untilIso) - sinceMs;
+    if (spanMs > 0 && spanMs <= MS_PER_HOUR) {
+      const sgt = new Date(sinceMs + SGT_OFFSET_MS);
+      return `${dayText(sgt)}, ${LABEL_HOUR.format(sgt).toLowerCase()}`;
+    }
+    if (spanMs > 0 && spanMs <= 25 * MS_PER_HOUR) {
+      const day = new Date(sinceMs + SGT_OFFSET_MS - BUSINESS_DAY_OFFSET_MS);
+      return dayText(day);
+    }
+  }
+  return null;
+}

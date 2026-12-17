@@ -8,6 +8,7 @@ import {
   overviewBackHref,
   parseHistoryFilters,
   SEARCH_MAX_LENGTH,
+  drilldownRangeLabel,
 } from "@/lib/vendor-orders/filters";
 
 const BOOTH = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
@@ -298,5 +299,33 @@ describe("statement chips", () => {
     expect(
       historyWindow(parseHistoryFilters({ range: "today" }), early).fromIso,
     ).toBe("2026-06-10T20:00:00.000Z");
+  });
+});
+
+describe("drilldownRangeLabel", () => {
+  const base = parseHistoryFilters({});
+  it("names a clicked business day", () => {
+    expect(
+      drilldownRangeLabel({
+        ...base,
+        sinceIso: "2026-12-16T20:00:00.000Z",
+        untilIso: "2026-12-17T20:00:00.000Z",
+      }),
+    ).toBe("Thu 17 Dec");
+  });
+  it("names a clicked hour", () => {
+    expect(
+      drilldownRangeLabel({
+        ...base,
+        sinceIso: "2026-12-17T11:00:00.000Z",
+        untilIso: "2026-12-17T12:00:00.000Z",
+      }),
+    ).toBe("Thu 17 Dec, 7 pm");
+  });
+  it("returns null without a bounded drill-down", () => {
+    expect(drilldownRangeLabel(base)).toBeNull();
+    expect(
+      drilldownRangeLabel({ ...base, sinceIso: "2026-12-16T20:00:00.000Z" }),
+    ).toBeNull();
   });
 });

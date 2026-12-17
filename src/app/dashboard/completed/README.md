@@ -17,7 +17,7 @@ only redirects there, while `[orderId]` stays here.
   loads the statement, groups and paginates it (25 rows per page), and renders
   the back button, controls and list. The "Overview" `BackButton` shows only
   when the URL has `back=overview`.
-- `statement-data.ts`: `loadStatement(filters)` reads the vendor's booths and
+- `statement-data.ts`: `loadStatement(filters)` (booths first, then the row read, the older-orders probe and numbering state in parallel) reads the vendor's booths and
   orders through the RLS-scoped `createServerClient`, applies the plan's history
   floor in the query (a `limit(1)` probe below it sets the "Older orders are
   kept and show on Pro." note), then runs the text search. When
@@ -26,10 +26,14 @@ only redirects there, while `[orderId]` stays here.
 - `statement/route.ts`: `GET /dashboard/completed/statement?<filters>` returns the
   per-order CSV for the same filters the list uses (same loader, so same RLS
   scope and plan floor). The Download statement button fetches it.
-- `history-controls.tsx` (client): `SearchField` (Enter to search), date range
-  `Select`, booth `Select` for multi-booth vendors, the chips as a link-mode
-  `SegmentedControl`, and the `DownloadButton`. Chips replace status, payment
-  and kind and return to page 1.
+- `history-controls.tsx` (client): one wrapping toolbar row: `SearchField`
+  (debounced, Enter searches at once), date range `Select`, booth `Select` for
+  multi-booth vendors, the `DownloadButton`, and the chips as a value-mode
+  `SegmentedControl` (full width under the row until 2xl). Changes go through
+  `../insights/nav-pending` so the chip or select updates optimistically and
+  the list dims instead of blanking. An Overview drill-down shows its day or
+  hour in the range control (`drilldownRangeLabel`) instead of "Custom dates".
+  Chips replace status, payment and kind and return to page 1.
 - `history-table.tsx`: `HistoryList` (day sections; each row is a 56px link to
   `/dashboard/completed/<id>` with number, short items, time, method, a
   `StatusBadge` for payment state, and the S$ amount; cancelled rows are struck

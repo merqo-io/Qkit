@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -29,6 +29,7 @@ import type {
   RushView,
   SoldView,
 } from "./overview-model";
+import { PendingLink } from "./nav-pending";
 import { useBasis } from "./use-basis";
 
 const money = (cents: number) => formatMoney(cents, { trimWholeDollars: true });
@@ -45,8 +46,9 @@ const ROW =
   "flex min-h-15 items-center gap-3 border-t border-border px-4 py-2.5 first:border-t-0";
 
 function DatePicker({ model }: { model: OverviewModel }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
@@ -73,9 +75,10 @@ function DatePicker({ model }: { model: OverviewModel }) {
               </p>
             </div>
             {m.days.map((d) => (
-              <Link
+              <PendingLink
                 key={d.day}
                 href={d.href}
+                onClick={() => setOpen(false)}
                 aria-current={d.day === model.day ? "date" : undefined}
                 className="flex min-h-11 items-center justify-between gap-3 rounded-sm px-2 text-sm hover:bg-accent aria-[current=date]:bg-accent"
               >
@@ -86,7 +89,7 @@ function DatePicker({ model }: { model: OverviewModel }) {
                     {money(d.madeCents)}
                   </span>
                 </span>
-              </Link>
+              </PendingLink>
             ))}
           </section>
         ))}
@@ -164,14 +167,16 @@ function MoneyTab({ model }: { model: OverviewModel }) {
           <AlertDescription>
             <p>Find the reference in your bank app, then confirm in PayKit.</p>
             <Button asChild className="mt-3 pointer-coarse:min-h-11">
-              <Link href={model.claimed.href}>Check these orders</Link>
+              <PendingLink href={model.claimed.href}>
+                Check these orders
+              </PendingLink>
             </Button>
           </AlertDescription>
         </Alert>
       )}
       <div className={GROUP}>
         {model.money.map((row) => (
-          <Link
+          <PendingLink
             key={row.key}
             href={row.href}
             className={cn(ROW, "hover:bg-muted/50")}
@@ -191,7 +196,7 @@ function MoneyTab({ model }: { model: OverviewModel }) {
               aria-hidden="true"
               className="size-4 text-muted-foreground"
             />
-          </Link>
+          </PendingLink>
         ))}
       </div>
     </div>
@@ -264,7 +269,7 @@ function SoldTab({ model }: { model: OverviewModel }) {
 function RushBar({ hour, max }: { hour: RushView; max: number }) {
   const width = max > 0 ? Math.round((hour.orders / max) * 100) : 0;
   return (
-    <Link
+    <PendingLink
       href={hour.href}
       aria-label={`${hour.label}, ${hour.orders} orders`}
       className="flex min-h-12 items-center gap-3 rounded-md hover:bg-muted/50"
@@ -295,7 +300,7 @@ function RushBar({ hour, max }: { hour: RushView; max: number }) {
           </span>
         )}
       </span>
-    </Link>
+    </PendingLink>
   );
 }
 

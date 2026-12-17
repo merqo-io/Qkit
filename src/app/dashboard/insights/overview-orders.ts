@@ -11,29 +11,56 @@ export const MAX_ROWS = 100_000;
 const COLUMNS =
   "id, order_number, status, total_cents, items, created_at, ready_at, payment_status, payment_method_kind";
 
+/** Pages fetched together after the first; most vendors fit in the first page alone. */
+const PARALLEL_PAGES = 4;
+
+type OrderRow = Awaited<ReturnType<typeof readPage>>[number];
+
+async function readPage(
+  supabase: SupabaseClient<Database>,
+  boothIds: string[],
+  sinceIso: string,
+  from: number,
+) {
+  const { data, error } = await supabase
+    .from("orders")
+    .select(COLUMNS)
+    .in("booth_id", boothIds)
+    .gte("created_at", sinceIso)
+    .order("created_at")
+    .order("id")
+    .range(from, from + PAGE_SIZE - 1);
+  if (error || !data) {
+    throw new Error("Could not load complete insight orders");
+  }
+  return data;
+}
+
 export async function fetchInsightOrders(
   supabase: SupabaseClient<Database>,
   boothIds: string[],
   sinceIso: string,
 ): Promise<InsightOrder[]> {
   if (boothIds.length === 0) return [];
-  const orders: InsightOrder[] = [];
-  while (orders.length < MAX_ROWS) {
-    const { data, error } = await supabase
-      .from("orders")
-      .select(COLUMNS)
-      .in("booth_id", boothIds)
-      .gte("created_at", sinceIso)
-      .order("created_at")
-      .order("id")
-      .range(orders.length, orders.length + PAGE_SIZE - 1);
-    if (error || !data) {
-      throw new Error("Could not load complete insight orders");
-    }
-    orders.push(
-      ...data.map((r) => ({ ...r, items: parseOrderItems(r.items) })),
+  const rows: OrderRow[] = [];
+  const toOrders = () =>
+    rows.map((r) => ({ ...r, items: parseOrderItems(r.items) }));
+  const first = await readPage(supabase, boothIds, sinceIso, 0);
+  rows.push(...first);
+  if (first.length < PAGE_SIZE) return toOrders();
+
+  while (rows.length < MAX_ROWS) {
+    const starts = Array.from(
+      { length: PARALLEL_PAGES },
+      (_, i) => rows.length + i * PAGE_SIZE,
     );
-    if (data.length < PAGE_SIZE) return orders;
+    const pages = await Promise.all(
+      starts.map((from) => readPage(supabase, boothIds, sinceIso, from)),
+    );
+    for (const page of pages) {
+      rows.push(...page);
+      if (page.length < PAGE_SIZE) return toOrders();
+    }
   }
   throw new Error("Too many orders to summarise");
 }

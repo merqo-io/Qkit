@@ -230,7 +230,7 @@ describe("buildStatementQuery", () => {
 describe("readStatementRows", () => {
   const chunkOf = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-  it("pages past the single-response cap and stops on a short chunk", async () => {
+  it("pages past the single-response cap, fetching later chunks together, and stops on a short chunk", async () => {
     const offsets: number[] = [];
     const out = await readStatementRows(
       async (offset) => {
@@ -240,7 +240,7 @@ describe("readStatementRows", () => {
       5000,
       1000,
     );
-    expect(offsets).toEqual([0, 1000, 2000]);
+    expect(offsets.sort((a, b) => a - b)).toEqual([0, 1000, 2000, 3000, 4000]);
     expect(out.rows).toHaveLength(2040);
     expect(out.truncated).toBe(false);
   });
