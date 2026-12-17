@@ -43,6 +43,39 @@ describe("ordersDrilldownHref", () => {
     ).searchParams;
     expect([...params.keys()]).toEqual(["view", "from", "since"]);
   });
+  it("adds an exact until bound, payment kind and the back marker after since", () => {
+    const params = new URL(
+      ordersDrilldownHref({
+        sinceMs: NOW,
+        untilMs: NOW + DAY,
+        payment: "confirmed",
+        kind: "paynow",
+        back: "overview",
+      }),
+      "http://x",
+    ).searchParams;
+    expect([...params.keys()]).toEqual([
+      "view",
+      "from",
+      "since",
+      "until",
+      "payment",
+      "kind",
+      "back",
+    ]);
+    expect(params.get("until")).toBe(new Date(NOW + DAY).toISOString());
+    expect(params.get("kind")).toBe("paynow");
+    expect(params.get("back")).toBe("overview");
+  });
+  it("carries kind none for orders with no payment method", () => {
+    const params = new URL(
+      ordersDrilldownHref({ sinceMs: NOW, kind: "none" }),
+      "http://x",
+    ).searchParams;
+    expect(params.get("kind")).toBe("none");
+    expect(params.has("until")).toBe(false);
+    expect(params.has("back")).toBe(false);
+  });
   it("parses back into filters whose lower bound is the exact instant", () => {
     const uuid = "123e4567-e89b-42d3-a456-426614174000";
     const sinceMs = NOW - DAY / 2;

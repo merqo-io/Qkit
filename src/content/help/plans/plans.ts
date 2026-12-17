@@ -16,7 +16,7 @@ export const article: HelpArticle = {
     "src/app/dashboard/booths/working-hours-editor.tsx",
     "src/app/dashboard/booths/menu-editor.tsx",
     "src/app/dashboard/booths/option-groups-editor.tsx",
-    "src/app/dashboard/stats/stats-overview.tsx",
+    "src/app/dashboard/insights/overview-data.tsx",
     "src/app/dashboard/insights/page.tsx",
   ],
   body: [

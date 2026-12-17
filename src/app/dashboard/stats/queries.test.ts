@@ -1,11 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types";
-import {
-  fetchAllTimeTotals,
-  fetchOrders,
-  fetchEventReviewRows,
-} from "./queries";
+import { fetchOrders } from "./queries";
 
 function database(rows: Record<string, unknown>[], failAfter?: number) {
   let start = 0;
@@ -50,67 +46,6 @@ function database(rows: Record<string, unknown>[], failAfter?: number) {
 }
 
 describe("stats database row limits", () => {
-  it("batches large vendor booth filters without losing or double-counting orders", async () => {
-    const ids = Array.from({ length: 201 }, (_, index) => `booth-${index}`);
-    const { client, query } = database(
-      ids.map((booth_id) => ({ booth_id, total_cents: 100 })),
-    );
-    await expect(fetchAllTimeTotals(client, [...ids, ids[0]])).resolves.toEqual(
-      { orders: 201, revenue_cents: 20100 },
-    );
-    const batches = query.in.mock.calls.map((call) => call[1]);
-    expect(batches.every((batch) => batch.length <= 100)).toBe(true);
-    expect(new Set(batches.flat()).size).toBe(201);
-  });
-  it("includes an event review older than the most recent lifetime reviews", async () => {
-    const reviews = Array.from({ length: 1201 }, (_, index) => ({
-      booth_id: "booth",
-      order_number: index === 1200 ? "event-order" : `other-${index}`,
-      rating: 5,
-      message: "Good",
-      created_at: "2026-01-01",
-    }));
-    const feedback = database(reviews);
-    const orders = database([
-      { booth_id: "booth", order_number: "event-order" },
-    ]);
-    const client = {
-      from: (table: string) => {
-        const query = table === "orders" ? orders.query : feedback.query;
-        return { ...query, eq: () => query };
-      },
-    } as unknown as SupabaseClient<Database>;
-    const result = await fetchEventReviewRows(
-      client,
-      ["booth"],
-      "2026-01-01",
-      "2026-01-02",
-    );
-    expect(result).toHaveLength(1);
-    expect(result[0].order_number).toBe("event-order");
-  });
-  it("leaves unpaid orders out of lifetime revenue", async () => {
-    const { client } = database([
-      { total_cents: 100, payment_status: "confirmed" },
-      { total_cents: 200, payment_status: "pending" },
-      { total_cents: 400, payment_status: "not_required" },
-    ]);
-    await expect(fetchAllTimeTotals(client, ["booth"])).resolves.toEqual({
-      orders: 3,
-      revenue_cents: 500,
-    });
-  });
-
-  it("includes orders beyond the API row cap in lifetime totals", async () => {
-    const { client } = database(
-      Array.from({ length: 1201 }, () => ({ total_cents: 100 })),
-    );
-    await expect(fetchAllTimeTotals(client, ["booth"])).resolves.toEqual({
-      orders: 1201,
-      revenue_cents: 120100,
-    });
-  });
-
   it("includes orders beyond the API row cap in date-window statistics", async () => {
     const { client, query } = database(
       Array.from({ length: 1201 }, () => ({
@@ -127,13 +62,5 @@ describe("stats database row limits", () => {
       await fetchOrders(client, ["booth"], "2026-10-01", "2026-11-01"),
     ).toHaveLength(1201);
     expect(query.lt).toHaveBeenCalledWith("created_at", "2026-11-01");
-  });
-
-  it("does not present partial totals when a later page fails", async () => {
-    const { client } = database(
-      Array.from({ length: 1201 }, () => ({ total_cents: 100 })),
-      1000,
-    );
-    await expect(fetchAllTimeTotals(client, ["booth"])).rejects.toThrow();
   });
 });
