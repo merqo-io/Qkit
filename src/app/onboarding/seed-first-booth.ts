@@ -57,11 +57,8 @@ export async function seedFirstBooth(
     }
 
     return booth.boothId;
-  } catch (err) {
-    console.error(
-      "seedFirstBooth failed",
-      err instanceof Error ? err.message : err,
-    );
+  } catch {
+    console.error("seedFirstBooth failed");
     return null;
   }
 }
