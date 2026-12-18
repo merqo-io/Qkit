@@ -179,7 +179,13 @@ function parseRowFields(line: string): ParsedRowFields {
   };
 }
 
-function looksLikeDecimalComma(fields: ParsedRowFields): boolean {
+function looksLikeDecimalComma(
+  fields: ParsedRowFields,
+  cellCount: number,
+  expectedColumns: number | undefined,
+): boolean {
+  if (expectedColumns === undefined || cellCount <= expectedColumns)
+    return false;
   return (
     /^\d+$/.test(fields.price.trim()) && /^\d{1,2}$/.test(fields.cost.trim())
   );
@@ -188,14 +194,18 @@ function looksLikeDecimalComma(fields: ParsedRowFields): boolean {
 function parseItemRow(
   fields: ParsedRowFields,
   rowNumber: number,
-  detectDecimalComma: boolean,
+  cellCount: number,
+  expectedColumns: number | undefined,
 ): CsvMenuRow {
   const parsedPrice = parseDollarField(fields.price, "price");
   const parsedCost = parseDollarField(fields.cost, "cost");
-  const decimalCommaError =
-    detectDecimalComma && looksLikeDecimalComma(fields)
-      ? `Price "${fields.price.trim()},${fields.cost.trim()}" uses a comma. Write it with a dot, like ${fields.price.trim()}.${fields.cost.trim()}`
-      : undefined;
+  const decimalCommaError = looksLikeDecimalComma(
+    fields,
+    cellCount,
+    expectedColumns,
+  )
+    ? `Price "${fields.price.trim()},${fields.cost.trim()}" uses a comma. Write it with a dot, like ${fields.price.trim()}.${fields.cost.trim()}`
+    : undefined;
   const error = decimalCommaError ?? parsedPrice.error ?? parsedCost.error;
   return {
     name: fields.name.trim(),
@@ -279,7 +289,7 @@ function csvRecords(text: string): string[] {
 /** Named rows start items; blank-name choice rows extend the preceding item. */
 export function csvToMenuItems(
   text: string,
-  options: { detectDecimalComma?: boolean } = {},
+  options: { decimalCommaExpectedColumns?: number } = {},
 ): CsvMenuRow[] {
   const lines = csvRecords(text);
   const [, ...dataLines] = lines;
@@ -295,7 +305,8 @@ export function csvToMenuItems(
       current = parseItemRow(
         fields,
         rowNumber,
-        options.detectDecimalComma ?? false,
+        parseCsvLine(line).length,
+        options.decimalCommaExpectedColumns,
       );
       items.push(current);
       return;
@@ -388,19 +399,40 @@ function tabRecordsToCsv(text: string): string {
  * without a header row gets one, otherwise the first item would be dropped.
  */
 export function pastedTextToCsv(text: string): string {
-  const trimmed = text.replace(/^﻿/, "");
-  if (trimmed.trim() === "") return "";
-  const csv = trimmed.includes("\t") ? tabRecordsToCsv(trimmed) : trimmed;
-  const firstLine = csv.trimStart().split(/\r\n|\r|\n/, 1)[0] ?? "";
-  const firstCell = parseCsvLine(firstLine)[0] ?? "";
-  const hasHeader = HEADER_NAMES.has(firstCell.trim().toLowerCase());
-  return hasHeader ? csv : `${CSV_HEADER}\n${csv}`;
+  const csv = pastedBody(text);
+  if (csv === "") return "";
+  return pastedHeaderColumns(csv) === null ? `${CSV_HEADER}\n${csv}` : csv;
 }
 
-/** Parses spreadsheet paste, flagging unquoted decimal commas that shift columns. */
+function pastedBody(text: string): string {
+  const trimmed = text.replace(/^\uFEFF/, "");
+  if (trimmed.trim() === "") return "";
+  return trimmed.includes("\t") ? tabRecordsToCsv(trimmed) : trimmed;
+}
+
+function pastedHeaderColumns(csv: string): number | null {
+  const firstLine = csv.trimStart().split(/\r\n|\r|\n/, 1)[0] ?? "";
+  const cells = parseCsvLine(firstLine);
+  const isHeader = HEADER_NAMES.has((cells[0] ?? "").trim().toLowerCase());
+  return isHeader ? cells.length : null;
+}
+
+const PASTE_DEFAULT_COLUMNS = 5;
+
+/**
+ * Parses spreadsheet paste. A comma-separated row with more cells than the
+ * header (or the five known columns) and a price like "4,50" is an unquoted
+ * decimal comma that shifted the columns, so it is flagged instead of guessed.
+ */
 export function pastedTextToMenuItems(text: string): CsvMenuRow[] {
+  const csv = pastedBody(text);
   return csvToMenuItems(pastedTextToCsv(text), {
-    detectDecimalComma: !text.includes("\t"),
+    ...(text.includes("\t")
+      ? {}
+      : {
+          decimalCommaExpectedColumns:
+            pastedHeaderColumns(csv) ?? PASTE_DEFAULT_COLUMNS,
+        }),
   });
 }
 

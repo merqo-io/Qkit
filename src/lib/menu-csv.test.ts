@@ -493,8 +493,26 @@ describe("pasted header, prices and cap", () => {
   });
 
   it("flags an unquoted decimal comma in comma-separated paste", () => {
-    const row = pastedTextToMenuItems("Tea,,4,50")[0]!;
+    const row = pastedTextToMenuItems("Latte,Hot,4,50,1,true")[0]!;
     expect(row.error).toMatch(/uses a comma/);
+  });
+
+  it.each([
+    ["Cookie,Choc chip,4,2", 400, 200],
+    ["Latte,,5,1", 500, 100],
+  ])("does not flag integer price and cost in %s", (line, price, cost) => {
+    const row = pastedTextToMenuItems(line)[0]!;
+    expect(row.error).toBeUndefined();
+    expect([row.price_cents, row.cost_cents]).toEqual([price, cost]);
+  });
+
+  it("uses the header column count when a header is present", () => {
+    const rows = pastedTextToMenuItems("name,description,price\nTea,Hot,4,50");
+    expect(rows[0]!.error).toMatch(/uses a comma/);
+    expect(
+      pastedTextToMenuItems("name,description,price,cost\nTea,Hot,4,2")[0]!
+        .error,
+    ).toBeUndefined();
   });
 
   it("round-trips the template", () => {
