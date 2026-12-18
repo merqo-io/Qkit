@@ -10,9 +10,9 @@ describe("paymentStepOf", () => {
     ["paynow", true, "ready"],
     ["link", true, "ready"],
     ["image", true, "ready"],
-    ["paynow", false, "notNeeded"],
-    ["link", false, "notNeeded"],
-    ["image", false, "notNeeded"],
+    ["paynow", false, "off"],
+    ["link", false, "off"],
+    ["image", false, "off"],
   ] as const)("maps %s with switch %s to %s", (state, takes, step) => {
     expect(paymentStepOf(state, takes)).toBe(step);
   });

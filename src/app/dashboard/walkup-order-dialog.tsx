@@ -340,7 +340,7 @@ export function WalkupOrderDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
-        className="flex max-h-[90dvh] w-full max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl md:h-[640px] md:max-h-[85vh]"
+        className="flex max-h-[90dvh] w-full max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl xl:max-w-[min(80rem,calc(100vw-2rem))] 2xl:max-w-[min(95vw,110rem)] md:h-[640px] md:max-h-[85vh]"
       >
         <DialogHeader className="border-b border-border px-6 py-4">
           <DialogTitle>

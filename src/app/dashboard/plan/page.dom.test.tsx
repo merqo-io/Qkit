@@ -89,6 +89,24 @@ describe("PlanPage", () => {
     expect(container.textContent).not.toContain("free during the pilot");
   });
 
+  it("renders the paywall headline, billing toggle, comparison and FAQ", async () => {
+    requireEntitledVendor.mockResolvedValue(entitlement("free"));
+    render(await PlanPage());
+
+    expect(
+      screen.getByText("Run busier events without the queue chaos"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Monthly" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Yearly/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: "Free compared with Pro" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Questions")).toBeInTheDocument();
+    expect(
+      screen.getByText("Do I need a card for the trial?"),
+    ).toBeInTheDocument();
+  });
+
   it("hides a legacy starter plan the catalog may still list", async () => {
     fetchPlanCatalog.mockResolvedValue({
       ...CATALOG,

@@ -6,15 +6,20 @@ import { Button } from "@merqo/ui/primitives";
 import { orderPath } from "@/lib/booth/code";
 import { EYEBROW_CLASS } from "@/lib/utils";
 import { OpenBoothButton } from "./open-booth-button";
+import { TestOrderButton } from "./test-order-button";
+import { TurnOnPaymentButton } from "./turn-on-payment-button";
 
 /**
- * `notNeeded` means this booth's Take payment switch is off, so orders are free.
+ * `notNeeded` means this booth's Take payment switch is off and paykit holds
+ * nothing, so orders are free. `off` is the same but details are on file, so
+ * a one-tap turn-on is offered.
  * `unknown` means paykit did not answer, so the step shows no tick either way.
  * `checking` is the placeholder shown while paykit is still being asked.
  */
 export type PaymentStep =
   | "ready"
   | "notNeeded"
+  | "off"
   | "missing"
   | "unknown"
   | "checking";
@@ -44,7 +49,7 @@ function Tick({ done }: { done: boolean }) {
 }
 
 const PAYMENT_LINK_TEXT: Record<
-  Exclude<PaymentStep, "checking" | "notNeeded">,
+  Exclude<PaymentStep, "checking" | "notNeeded" | "off">,
   string
 > = {
   ready: "Change payment",
@@ -57,9 +62,11 @@ const PAYMENT_LINK_TEXT: Record<
  * the vendor, and a second tab on a phone strands them in paykit.
  */
 export function PaymentRow({
+  boothId,
   payment,
   paymentUrl,
 }: {
+  boothId: string;
   payment: PaymentStep;
   paymentUrl: string;
 }) {
@@ -72,6 +79,8 @@ export function PaymentRow({
     );
   } else if (payment === "notNeeded") {
     action = null;
+  } else if (payment === "off") {
+    action = <TurnOnPaymentButton boothId={boothId} />;
   } else {
     action = (
       <a href={paymentUrl} className={LINK_CLASS}>
@@ -88,12 +97,12 @@ export function PaymentRow({
           aria-hidden="true"
         />
       ) : (
-        payment !== "unknown" && (
-          <Tick done={payment === "ready" || payment === "notNeeded"} />
-        )
+        payment !== "unknown" && <Tick done={payment !== "missing"} />
       )}
       <span className="flex-1">
-        {payment === "notNeeded" ? "Payment not needed" : "Payment set up"}
+        {payment === "notNeeded" || payment === "off"
+          ? "Payment not needed"
+          : "Payment set up"}
       </span>
       {action}
     </li>
@@ -137,7 +146,15 @@ export function GoLiveCard({
             <Tick done={hasOrder} />
             <span className="flex-1">Place a test order</span>
           </div>
-          <Button asChild size="lg" className="h-12 w-full rounded-xl">
+          {!takesPayment && isActive && menuReady && (
+            <TestOrderButton boothId={boothId} />
+          )}
+          <Button
+            asChild
+            size="lg"
+            variant={takesPayment ? "default" : "outline"}
+            className="h-12 w-full rounded-xl"
+          >
             <a href={orderPath(code)} target="_blank" rel="noopener noreferrer">
               Open my booth page
             </a>
@@ -145,7 +162,7 @@ export function GoLiveCard({
           <p className="text-sm text-muted-foreground">
             {takesPayment
               ? "Order from your phone to see how it looks. This booth takes payment, so a real payment is needed to finish the order. "
-              : "Order any item from your phone. It is free, so no payment is asked. Then watch it land on your board. "}
+              : "The test order is free, marked TEST on your board, and takes no payment. Cancel it once you have seen it. "}
             <Link href="/dashboard" className={LINK_CLASS}>
               Go to board
             </Link>

@@ -17,7 +17,7 @@ recorded for payment and printing, and every status change with its SGT time.
 - `order-detail-view.tsx`: presentational server component. Shows summary, items
   with options, discount and total, the payment mirror (`payment_method_kind`,
   `payment_status`, `paid_at`; qkit's local copy, paykit is not called), the
-  status timeline (with a load-failure note if the events read fails), the cancel reason for cancelled orders, and a Printing section. The Printing section is hidden when
+  status timeline (SGT time per step, elapsed time since the previous step, a total from placed to done, a distinct cancelled step, and a load-failure note if the events read fails), the cancel reason for cancelled orders, and a Printing section. The Printing section is hidden when
   `print_status` is `not_required`; its "Open in printkit" link is shown only when
   `NEXT_PUBLIC_PRINTKIT_URL` is set and goes to printkit's vendor job history. No printkit
   data is fetched.

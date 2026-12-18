@@ -2,40 +2,46 @@
 
 ## Purpose
 
-The vendor's order history: every order in every status, with server-side
-filters and pagination, so a vendor can find an order and troubleshoot it. It
-renders as the `?view=orders` tab of `/dashboard/insights`; the list route
-`/dashboard/completed` only redirects there, while `[orderId]` stays here.
+The vendor's order history, shown as a bank-statement list: orders grouped by
+business day (to 04:00 SGT), each day headed by what was received and what is
+still pending, so a vendor can reconcile and find an order. It renders as the
+`?view=orders` tab of `/dashboard/insights`; the list route `/dashboard/completed`
+only redirects there, while `[orderId]` stays here.
 
 ## Contents
 
 - `page.tsx`: redirects `/dashboard/completed` (query kept) to
   `/dashboard/insights?view=orders` via `insights/redirect-target.ts`.
 - `order-history.tsx`: `OrderHistory({ searchParams })` (server, rendered by the
-  Insights page's orders view).
-  Parses `searchParams` with `parseHistoryFilters` (`@/lib/vendor-orders`),
-  reads the vendor's booths (`id, name, print_enabled`) and one page of orders
-  via `buildHistoryQuery`, both through the RLS-scoped `createServerClient`.
-  The plan's history floor (`sgtYesterdayStartIso()` for Free and Starter;
-  none for Pro and a running Event Pass) is passed into the query, so a
-  hand-edited URL cannot reach past it. A `limit(1)` probe below the floor sets
-  the "Older orders are kept and show on Pro." note. A page past the end
-  (PostgREST `PGRST103`) redirects to page 1 of the same filters on Insights. When
-  `daily_order_number_reset` is on, today's rows show the same display number
-  as the board, from `numberingStateForOwnBooths`.
-- `history-filters.tsx`: `HistoryFilterForm`, a plain `GET` form to `/dashboard/insights` with a hidden `view=orders` (search, booth
-  for multi-booth vendors, date range, from/to dates, status, payment, source).
-  It works without client JS, reloads keep the filters, and submitting drops
-  `page`, so every filter change returns to page 1.
-- `history-table.tsx`: `HistoryTable` (semantic table inside a horizontal
-  scroll wrapper; the order cell is a 44px link to `/dashboard/completed/<id>`;
-  booth column for multi-booth only; print badge only when the booth has
-  `print_enabled` or the order's `print_status` is not `not_required`) and
-  `HistoryPagination` ("x-y of N", Previous/Next links keeping the filters).
-- `order-history.dom.test.tsx`: RTL tests for `OrderHistory`: rows and badges, all statuses,
-  multi-booth column, print badge rule, pagination and out-of-range redirect,
-  URL values restored into the form, empty/no-match/error states, the plan
-  window in the query, and the numbering baselines.
+  Insights page's orders view). Parses `searchParams` with `parseHistoryFilters`,
+  loads the statement, groups and paginates it (25 rows per page), and renders
+  the back button, controls and list. The "Overview" `BackButton` shows only
+  when the URL has `back=overview`.
+- `statement-data.ts`: `loadStatement(filters)` (booths first, then the row read, the older-orders probe and numbering state in parallel) reads the vendor's booths and
+  orders through the RLS-scoped `createServerClient`, applies the plan's history
+  floor in the query (a `limit(1)` probe below it sets the "Older orders are
+  kept and show on Pro." note), then runs the text search. When
+  `daily_order_number_reset` is on, today's rows show the board's number from
+  `numberingStateForOwnBooths`.
+- `statement/route.ts`: `GET /dashboard/completed/statement?<filters>` returns the
+  per-order CSV for the same filters the list uses (same loader, so same RLS
+  scope and plan floor). The Download statement button fetches it.
+- `history-controls.tsx` (client): one wrapping toolbar row: `SearchField`
+  (debounced, Enter searches at once), date range `Select`, booth `Select` for
+  multi-booth vendors, the `DownloadButton`, and the chips as a value-mode
+  `SegmentedControl` (full width under the row until 2xl). Changes go through
+  `../insights/nav-pending` so the chip or select updates optimistically and
+  the list dims instead of blanking. A pending search is cancelled and folded into any chip or select navigation, and the search box follows `filters.q` when it changes from outside (Back). An Overview drill-down shows its day or
+  hour in the range control (`drilldownRangeLabel`) instead of "Custom dates".
+  Chips replace status, payment and kind and return to page 1.
+- `history-table.tsx`: `HistoryList` (day sections; each row is a 56px link to
+  `/dashboard/completed/<id>` with number, short items, time, method, a
+  `StatusBadge` for payment state, and the S$ amount; cancelled rows are struck
+  through) and `HistoryPagination` ("x-y of N", Previous/Next keeping filters).
+- `order-history.dom.test.tsx`: RTL tests for `OrderHistory`: controls, rows and
+  badges, day grouping and totals, pinned pending, cancelled rows, back button,
+  kind and until in the query, item search, multi-booth, empty and error
+  states, the plan window and the numbering baselines.
 
 ## Connectivity
 

@@ -2,10 +2,17 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const { toggleBoothActive } = vi.hoisted(() => ({
-  toggleBoothActive: vi.fn(),
-}));
+const { toggleBoothActive, placeTestOrder, turnOnBoothPayment, toastError } =
+  vi.hoisted(() => ({
+    toggleBoothActive: vi.fn(),
+    placeTestOrder: vi.fn(),
+    turnOnBoothPayment: vi.fn(),
+    toastError: vi.fn(),
+  }));
 vi.mock("../../actions", () => ({ toggleBoothActive }));
+vi.mock("./place-test-order", () => ({ placeTestOrder }));
+vi.mock("../../turn-on-booth-payment", () => ({ turnOnBoothPayment }));
+vi.mock("sonner", () => ({ toast: { error: toastError, success: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 import { GoLiveCard, PaymentRow, type PaymentStep } from "./go-live-card";
 
@@ -41,7 +48,11 @@ function card(
       hasOrder={hasOrder}
       takesPayment={takesPayment}
       paymentRow={
-        <PaymentRow payment={payment} paymentUrl={props.paymentUrl} />
+        <PaymentRow
+          boothId={props.boothId}
+          payment={payment}
+          paymentUrl={props.paymentUrl}
+        />
       }
     />
   );
@@ -147,19 +158,50 @@ describe("GoLiveCard", () => {
     expect(screen.getAllByLabelText("Done")).toHaveLength(3);
     expect(screen.queryByRole("button", { name: /turn on/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /payment/i })).toBeNull();
-    expect(
-      screen.getByText(/It is free, so no payment is asked/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/The test order is free/)).toBeInTheDocument();
   });
 
   it("warns that a real payment is needed for the test order when the booth takes payment", () => {
     render(card("ready"));
     expect(screen.getByText(/a real payment is needed/)).toBeInTheDocument();
-    expect(screen.queryByText(/It is free/)).toBeNull();
+    expect(screen.queryByText(/The test order is free/)).toBeNull();
   });
 
   it("ticks the test order step once the booth has an order", () => {
     render(card("ready", { hasOrder: true }));
     expect(screen.getAllByLabelText("Done")).toHaveLength(4);
+  });
+
+  it("offers a turn-on beside Payment not needed when PayKit holds details", () => {
+    render(card("off", { takesPayment: false }));
+    expect(screen.getByText("Payment not needed")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Turn on payments" }),
+    ).toBeInTheDocument();
+  });
+
+  it("places a free test order in one tap on a free booth", async () => {
+    placeTestOrder.mockResolvedValue({ success: true, orderNumber: "A1" });
+    render(card("notNeeded", { takesPayment: false }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Place a free test order" }),
+    );
+    await waitFor(() => expect(placeTestOrder).toHaveBeenCalledWith("b-1"));
+  });
+
+  it("toasts the error when the test order fails", async () => {
+    placeTestOrder.mockResolvedValue({ success: false, error: "Nope" });
+    render(card("notNeeded", { takesPayment: false }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Place a free test order" }),
+    );
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Nope"));
+  });
+
+  it("hides the test order button on a booth that takes payment", () => {
+    render(card("ready"));
+    expect(
+      screen.queryByRole("button", { name: "Place a free test order" }),
+    ).toBeNull();
   });
 });
