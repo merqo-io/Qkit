@@ -140,6 +140,7 @@ export function HistoryControls({
         <SearchField
           aria-label="Search orders"
           placeholder="Order #, item or amount"
+          className="h-11 text-sm"
           maxLength={SEARCH_MAX_LENGTH}
           value={q}
           onValueChange={setQ}
@@ -159,7 +160,7 @@ export function HistoryControls({
       >
         <SelectTrigger
           aria-label="Date range"
-          className="min-h-11 flex-1 rounded-lg text-sm sm:w-auto sm:flex-none"
+          className="h-11 flex-1 rounded-lg text-sm sm:w-auto sm:flex-none"
         >
           <SelectValue />
         </SelectTrigger>
@@ -185,7 +186,7 @@ export function HistoryControls({
         >
           <SelectTrigger
             aria-label="Filter by booth"
-            className="min-h-11 flex-1 rounded-lg text-sm sm:w-auto sm:flex-none"
+            className="h-11 flex-1 rounded-lg text-sm sm:w-auto sm:flex-none"
           >
             <SelectValue />
           </SelectTrigger>
@@ -204,13 +205,13 @@ export function HistoryControls({
         pendingLabel="Preparing"
         onDownload={downloadStatement}
         onError={() => toast.error("Couldn't download the statement.")}
-        className="min-h-11 shrink-0"
+        className="h-11 shrink-0 text-sm"
       />
       <div className="w-full overflow-x-auto 2xl:w-auto">
         <SegmentedControl
           ariaLabel="Filter orders"
-          size="sm"
-          optionClassName="[@media(pointer:coarse)]:min-h-11"
+          size="md"
+          optionClassName="h-11 text-sm"
           options={STATEMENT_CHIPS.map((chip) => ({
             label: chip.label,
             value: chip.id,
