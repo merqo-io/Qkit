@@ -449,3 +449,14 @@ describe("pastedTextToCsv", () => {
     expect(pastedTextToCsv("  \n")).toBe("");
   });
 });
+
+describe("pastedTextToCsv rows", () => {
+  it("flags a bad price and skips empty lines", () => {
+    const rows = csvToMenuItems(
+      pastedTextToCsv("Tea\t\t2.50\n\n\t\t\nCake\t\tabc\n"),
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.error).toBeUndefined();
+    expect(rows[1]!.error).toBeTruthy();
+  });
+});
