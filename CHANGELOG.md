@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- PayNow QRs now carry a readable bank reference, the order number plus the Singapore date (for example `007-18DEC`), instead of the order's UUID. Typing that reference into Insights History finds the order. It takes effect once paykit accepts `payment_reference`; payment-first orders, which get their number only after payment, still go out without one.
+
 - Insights History is now a bank-style statement: orders grouped by business day with received and pending totals, unpaid and to-check orders pinned first, cancelled orders struck through, S$ amounts, search by number, item or amount, and PayNow / Not paid online / To check / Cancelled chips. "Download statement" saves a per-order CSV for the current filters. The list also reads `until`, `kind` and `back=overview` from the URL so the Overview can drill into it and offer a way back.
 
 - Insights day summary data functions (`src/lib/insights/day-summary.ts`): pure, tested view models for one business day (runs to 04:00 SGT) covering days out and month totals, comparison with the last day out or same weekday, money breakdown by payment state, what sold against the usual, and the rush by hour. Not wired into a page yet.

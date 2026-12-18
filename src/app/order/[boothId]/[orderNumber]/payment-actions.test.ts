@@ -1,3 +1,4 @@
+import { buildPaymentReference } from "@/lib/payment-reference";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   unclaimPayment,
@@ -249,6 +250,24 @@ describe("loadPreClaimContext", () => {
       title: "Kopi Cart",
     });
     expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("sends a readable reference once the order has a number, keeping order_ref the id", async () => {
+    const placed = new Date(Date.now() - 5 * 60_000).toISOString();
+    ordersMaybeSingle.mockResolvedValue(
+      pendingOrder({
+        order_number: "0007",
+        created_at: placed,
+      }),
+    );
+    createCheckoutMock.mockResolvedValueOnce(
+      checkoutAnswer("pending", "https://paykit.example/pay/tx-1?k=abc"),
+    );
+    await loadPreClaimContext(BOOTH, TOKEN, ORIGIN);
+    expect(createCheckoutMock.mock.calls[0][0]).toMatchObject({
+      orderRef: "order-1",
+      paymentReference: buildPaymentReference("0007", placed),
+    });
   });
 
   it("gives paykit the same expiry on a later reload, taken from created_at", async () => {

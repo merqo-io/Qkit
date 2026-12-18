@@ -24,6 +24,7 @@ export async function transactionIdForOrder(args: {
   amountCents: number;
   orderRef: string;
   expiresAt: string | null;
+  paymentReference?: string;
 }): Promise<PaykitResult<string>> {
   const found = await getCheckoutByOrderRef(args.orderRef);
   if (found.ok) {

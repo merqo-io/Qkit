@@ -13,6 +13,7 @@ import {
   type PlaceOrderInput,
   uuidSchema,
 } from "@/lib/schemas";
+import { paymentReferenceForOrder } from "@/lib/payment-reference";
 import { createCheckout } from "@/lib/paykit/client";
 import { notifyPrintkit } from "@/app/o/[code]/notify";
 import { paymentDeadline } from "@/lib/orders";
@@ -53,7 +54,7 @@ async function pendingPayment(
     // RPC handed back a moment ago, so it names exactly this order.
     const { data: order } = await supabase
       .from("orders")
-      .select("id, total_cents, payment_status, created_at")
+      .select("id, total_cents, payment_status, created_at, order_number")
       .eq("booth_id", boothId)
       .eq("access_token", accessToken)
       .maybeSingle();
@@ -66,11 +67,18 @@ async function pendingPayment(
 
     // order_ref is the idempotency key, so paykit's confirm screen finds this
     // same transaction by the order id.
+    const paymentReference = await paymentReferenceForOrder(
+      await createServiceClient(),
+      boothId,
+      user.id,
+      { orderNumber: order.order_number, createdAt: order.created_at },
+    );
     const checkout = await createCheckout({
       vendorId: user.id,
       amountCents: order.total_cents,
       orderRef: order.id,
       expiresAt: paymentDeadline(order.created_at),
+      paymentReference: paymentReference ?? undefined,
     });
     return {
       orderId: order.id,

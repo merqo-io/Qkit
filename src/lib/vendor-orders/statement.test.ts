@@ -78,6 +78,14 @@ describe("matchesStatementSearch", () => {
     expect(matchesStatementSearch(r, "S$4.5", null)).toBe(true);
   });
 
+  it("finds an order by its bank reference on the right SGT day only", () => {
+    const o = row({ created_at: "2026-12-17T16:30:00Z" });
+    for (const q of ["007-18DEC", "007-18dec", "#007 18DEC", "7-18dec"])
+      expect(matchesStatementSearch(o, q, "007")).toBe(true);
+    expect(matchesStatementSearch(o, "007-17DEC", "007")).toBe(false);
+    expect(matchesStatementSearch(o, "008-18DEC", "007")).toBe(false);
+  });
+
   it("rejects what is not there", () => {
     expect(matchesStatementSearch(r, "teh", "1")).toBe(false);
     expect(matchesStatementSearch(r, "9.99", "1")).toBe(false);
