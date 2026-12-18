@@ -58,6 +58,12 @@ select throws_ok(
      values ('01510000-0000-0000-0000-0000000000b1', 'Dup', '[]', 0, %L) $f$,
      (select pay_code from qkit.orders where idempotency_key = '01510000-0000-0000-0000-0000000000c1')),
   '23505', null, 'a code is unique per booth per Singapore day');
+select lives_ok(
+  format($f$ insert into qkit.orders (booth_id, customer_name, items, total_cents, pay_code, created_at)
+     values ('01510000-0000-0000-0000-0000000000b1', 'Other day', '[]', 0, %L,
+             now() - interval '2 days') $f$,
+     (select pay_code from qkit.orders where idempotency_key = '01510000-0000-0000-0000-0000000000c1')),
+  'the same code is allowed on a different Singapore day');
 select ok(not has_column_privilege('authenticated', 'qkit.orders', 'pay_code', 'UPDATE'),
   'authenticated cannot update pay_code');
 
