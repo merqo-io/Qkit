@@ -255,6 +255,11 @@ orderId, code)` opens its own service client, resolves the vendor from the
 - `order-alerts.test.ts` — tests permission gating, notification dispatch
   fallback, sound-preset scheduling and synchronous/rejected audio-resume
   failures against mocked WebAudio/Notification APIs.
+- `payment-reference.ts` — `buildPaymentReference(shownNumber, createdAt)` makes the
+  readable PayNow bank reference (`007-18DEC`: shown number plus SGT day, `^[A-Z0-9-]{1,25}$`, null
+  when none is valid); `paymentReferenceForOrder` resolves the shown number via
+  `resolveOrderDisplay`, or from the order's four-letter `pay_code` (`KTQD-18DEC`, assigned by `place_order`, migration 0151) while a payment-first order has no number; `isPayCode` and `PAY_CODE_ALPHABET` describe the code; `parseReferenceQuery` and
+  `matchesReference` let History search find an order by that reference.
 - `order-display.ts` — `resolveOrderDisplay(supabase, boothId, vendorId,
 orderNumber)`: the customer-facing order number (daily-reset number when the
   vendor turned it on, else the real one). Shared by the order-status page and

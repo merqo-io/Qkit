@@ -287,6 +287,24 @@ describe("createCheckout", () => {
     expect(body.expires_at).toBe("2026-10-14T01:45:00.000Z");
   });
 
+  it("sends payment_reference only when one is given", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        type: "qr",
+        transaction_id: TX,
+        status: "pending",
+        payload: "0002",
+      }),
+    );
+    await createCheckout({ ...args, paymentReference: "007-18DEC" });
+    await createCheckout(args);
+    const [first, second] = fetchMock.mock.calls.map((c) =>
+      JSON.parse(c[1].body),
+    );
+    expect(first.payment_reference).toBe("007-18DEC");
+    expect(second).not.toHaveProperty("payment_reference");
+  });
+
   it("sends the same expires_at when the checkout is asked for again later", async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, {

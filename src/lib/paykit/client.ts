@@ -270,7 +270,11 @@ export async function getBookingStatus(
  *
  *  `expiresAt` is when qkit gives up on the order (`paymentDeadline` in
  *  `@/lib/orders`). Required so no caller forgets it; paykit keeps the first
- *  value it stored for an order and ignores it on a replay. */
+ *  value it stored for an order and ignores it on a replay.
+ *
+ *  `paymentReference` is the readable bill reference a PayNow QR carries
+ *  (`^[A-Z0-9-]{1,25}$`, see `@/lib/payment-reference`); omitted, paykit
+ *  falls back to its own default. */
 export async function createCheckout(args: {
   vendorId: string;
   amountCents: number;
@@ -278,6 +282,7 @@ export async function createCheckout(args: {
   expiresAt: string | null;
   returnUrl?: string;
   title?: string;
+  paymentReference?: string;
 }): Promise<PaykitResult<CheckoutView>> {
   const result = await paykitRequest(
     "/api/v1/checkout",
@@ -292,6 +297,9 @@ export async function createCheckout(args: {
         ...(args.returnUrl === undefined
           ? {}
           : { return_url: args.returnUrl, title: args.title }),
+        ...(args.paymentReference === undefined
+          ? {}
+          : { payment_reference: args.paymentReference }),
       }),
     },
   );

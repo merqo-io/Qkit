@@ -52,7 +52,7 @@ function filteredOrders<C extends string>(
 }
 
 export const STATEMENT_COLUMNS =
-  "id, booth_id, order_number, customer_name, items, status, total_cents, payment_status, payment_method_kind, created_at" as const;
+  "id, booth_id, order_number, customer_name, items, status, total_cents, payment_status, payment_method_kind, created_at, pay_code" as const;
 
 /** Rows the day totals and the CSV read: far past one page, but bounded. */
 export const STATEMENT_ROW_LIMIT = 5000;

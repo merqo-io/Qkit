@@ -60,7 +60,7 @@ export function HistorySkeleton() {
           <Skeleton className="h-11 flex-1 rounded-lg sm:w-36 sm:flex-none" />
           <Skeleton className="h-11 w-28 shrink-0 rounded-lg" />
         </div>
-        <Skeleton className="h-9 w-full max-w-md rounded-lg pointer-coarse:h-11" />
+        <Skeleton className="h-11 w-full max-w-md rounded-lg" />
       </div>
       <div className="flex items-baseline justify-between gap-3 px-1 pb-1.5">
         <Skeleton className="h-3 w-24 rounded" />

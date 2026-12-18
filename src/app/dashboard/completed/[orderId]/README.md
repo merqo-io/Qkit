@@ -8,6 +8,9 @@ recorded for payment and printing, and every status change with its SGT time.
 
 ## Contents
 
+- Payment section also lists the "Pay ref" (the PayNow bank reference, e.g. `KTQD-18DEC`) for
+  payment-first orders that carry a `pay_code`.
+
 - `page.tsx`: validates `orderId` (Zod uuid) then reads through the user-session
   client only. An invalid id, a missing order, another vendor's order (RLS hides
   it) and an order older than the plan's history window all return `notFound()`.
