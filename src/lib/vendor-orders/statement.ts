@@ -1,5 +1,10 @@
 import { businessDayKey } from "@/lib/insights/day-summary";
 import { parseOrderItems } from "@/lib/schemas";
+import {
+  isPayCode,
+  matchesReference,
+  parseReferenceQuery,
+} from "@/lib/payment-reference";
 import type { OrderStatus, PaymentKind, PaymentStatus } from "@/lib/types";
 import { PAID_PAYMENT_STATUSES } from "@/lib/vendor-orders/filters";
 
@@ -14,6 +19,7 @@ export type StatementRow = {
   payment_status: PaymentStatus;
   payment_method_kind: PaymentKind | null;
   created_at: string;
+  pay_code?: string | null;
 };
 
 export type StatementDay = {
@@ -77,7 +83,8 @@ function amountText(cents: number): string {
 
 /**
  * Search over what a vendor reads in the list: the number they see, the
- * customer name, any item name, or the amount ("4.50", "$4.50", "S$4").
+ * customer name, any item name, the amount ("4.50", "$4.50", "S$4"), or the
+ * bank reference on a PayNow payment ("007-18DEC").
  */
 export function matchesStatementSearch(
   row: StatementRow,
@@ -93,6 +100,18 @@ export function matchesStatementSearch(
     ...parseOrderItems(row.items).map((i) => i.name),
   ];
   if (haystacks.some((h) => h.toLowerCase().includes(q))) return true;
+  const ref = parseReferenceQuery(q);
+  if (
+    ref &&
+    matchesReference(ref, shownNumber, row.created_at, row.pay_code ?? null)
+  )
+    return true;
+  if (
+    row.pay_code &&
+    isPayCode(row.pay_code) &&
+    q === row.pay_code.toLowerCase()
+  )
+    return true;
   const money = q.replace(/^s?\$/, "").replaceAll(",", "");
   return (
     /^\d+(\.\d{0,2})?$/.test(money) &&

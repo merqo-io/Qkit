@@ -6,6 +6,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { clientIp, rateLimit, rateLimitStrict } from "@/lib/rate-limit";
 import { parseOrderRef, parsePreClaimRef } from "@/lib/schemas";
 import { createCheckout, unclaimCheckout } from "@/lib/paykit/client";
+import { paymentReferenceForOrder } from "@/lib/payment-reference";
 import { transactionIdForOrder } from "@/lib/paykit/transaction-for-order";
 import { isAbandonedPayment, paymentDeadline } from "@/lib/orders";
 import { finalizePaidOrder } from "./finalize-paid-order";
@@ -107,7 +108,14 @@ const PAY_TITLE_MAX = 120;
 type PayStepInput = {
   vendorId: string;
   boothName: string;
-  order: { id: string; total_cents: number; created_at: string };
+  order: {
+    id: string;
+    total_cents: number;
+    created_at: string;
+    order_number: string | null;
+    pay_code?: string | null;
+  };
+  supabase: Awaited<ReturnType<typeof createServiceClient>>;
   boothId: string;
   token: string;
   origin: string;
@@ -117,6 +125,16 @@ type PayStepInput = {
 // pay page or, when paykit already holds the payment, finish the order.
 async function payStep(input: PayStepInput): Promise<PreClaimContext> {
   const { order, boothId, token } = input;
+  const paymentReference = await paymentReferenceForOrder(
+    input.supabase,
+    boothId,
+    input.vendorId,
+    {
+      orderNumber: order.order_number,
+      payCode: order.pay_code,
+      createdAt: order.created_at,
+    },
+  );
   const checkout = await createCheckout({
     vendorId: input.vendorId,
     amountCents: order.total_cents,
@@ -124,6 +142,7 @@ async function payStep(input: PayStepInput): Promise<PreClaimContext> {
     expiresAt: paymentDeadline(order.created_at),
     returnUrl: `${input.origin}/order/${boothId}/pay?t=${token}`,
     title: input.boothName.slice(0, PAY_TITLE_MAX),
+    paymentReference: paymentReference ?? undefined,
   });
   if (!checkout.ok) return { state: "unavailable" };
 
@@ -178,7 +197,9 @@ export async function loadPreClaimContext(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, total_cents, payment_status, status, order_number, created_at")
+    .select(
+      "id, total_cents, payment_status, status, order_number, pay_code, created_at",
+    )
     .eq("booth_id", boothId)
     .eq("access_token", token)
     .maybeSingle();
@@ -213,6 +234,7 @@ export async function loadPreClaimContext(
     vendorId: booth.vendor_id,
     boothName: booth.name,
     order,
+    supabase,
     boothId,
     token,
     origin,
@@ -251,11 +273,18 @@ export async function unclaimPayment(
   if (ctx.paymentStatus === "not_required")
     return fail("This order doesn't take payment.");
 
+  const paymentReference = await paymentReferenceForOrder(
+    supabase,
+    boothId,
+    ctx.vendorId,
+    { orderNumber, createdAt: ctx.createdAt },
+  );
   const transaction = await transactionIdForOrder({
     vendorId: ctx.vendorId,
     amountCents: ctx.totalCents,
     orderRef: ctx.orderId,
     expiresAt: paymentDeadline(ctx.createdAt),
+    paymentReference: paymentReference ?? undefined,
   });
   if (!transaction.ok) {
     console.error(

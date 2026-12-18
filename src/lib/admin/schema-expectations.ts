@@ -319,6 +319,13 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
     file: "0150_pro_gate_db_hardening",
     markers: [{ kind: "trigger", name: "booths_enforce_active_cap" }],
   },
+  "0151": {
+    file: "0151_order_pay_code",
+    markers: [
+      { kind: "column", table: "orders", column: "pay_code" },
+      { kind: "index", name: "orders_pay_code_day_uniq" },
+    ],
+  },
 };
 
 /**

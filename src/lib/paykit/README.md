@@ -15,7 +15,7 @@ tracks payment state locally end-to-end; this is the seam that replaced
   config as PayKit holds it; QKit never writes it, the vendor enters it in
   PayKit's own dashboard. `ok:false` means PayKit did not say, which is not
   the same as nothing on file), `createCheckout({vendorId,
-amountCents, orderRef, expiresAt, returnUrl?, title?})` (idempotent on `orderRef` — safe to call again for
+amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`paymentReference` is the readable PayNow bill reference, sent as `payment_reference` only when set; idempotent on `orderRef` — safe to call again for
   the same order and get back the same transaction; `expiresAt` is sent as
   `expires_at`, the time QKit gives up on the order (`paymentDeadline` in
   `@/lib/orders`, `created_at` + 30 minutes), required so no caller leaves it
