@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "plans",
   title: "Plans",
   summary: "What Free and Pro include and what Over plan limit means.",
-  reviewed: "2026-12-08",
+  reviewed: "2026-12-13",
   uiLabels: ["Event pass", "Over plan limit", "New booth"],
   covers: [
     "src/lib/plan.ts",
@@ -16,7 +16,8 @@ export const article: HelpArticle = {
     "src/app/dashboard/booths/working-hours-editor.tsx",
     "src/app/dashboard/booths/menu-editor.tsx",
     "src/app/dashboard/booths/option-groups-editor.tsx",
-    "src/app/dashboard/stats/page.tsx",
+    "src/app/dashboard/stats/stats-overview.tsx",
+    "src/app/dashboard/insights/page.tsx",
   ],
   body: [
     {
@@ -50,7 +51,7 @@ export const article: HelpArticle = {
         "Option groups: on Free, an item can carry 3 groups of choices such as size or toppings.",
         "Opening hours: Free shows a locked card instead of the hours editor. You open and pause by hand. Pro and an Event Pass can set hours so ordering stops automatically.",
         "Sold-out limit and Daily item limit: locked on Free, with a lock that links to the Plan page in place of the field.",
-        "Stats: Free shows today and yesterday (Singapore time), and the History page follows the same window. Older orders are kept, not deleted, and show on Pro. Pro adds 7, 30 and 90 day views.",
+        "Insights: Free shows today and yesterday (Singapore time) on both the Overview and Orders tabs. Older orders are kept, not deleted, and show on Pro. Pro adds 7, 30 and 90 day views.",
         "Powered by merqo: on Free, the customer order and status pages show a small Powered by merqo line. It is not shown on Pro or a running Event Pass.",
       ],
     },

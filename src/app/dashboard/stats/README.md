@@ -11,7 +11,6 @@ The live review list keeps its explicit 500-row recent limit.
 
 ## Contents
 
-- `loading.tsx`: Suspense skeleton mirroring this route's page layout, built from `src/components/skeletons/`.
 - `busy-heatmap.tsx` — `BusyHeatmap({ summary })`: a pure-CSS 7×24 day×hour
   grid coloured by order volume (opacity scaled to the max cell), with a
   computed "Peak <day> <hour>" caption; no chart library.
@@ -54,12 +53,17 @@ allTime })`: renders Revenue/Orders (as `StatBreakdownTile`s with a
 - `options-breakdown.tsx` — `OptionsBreakdown({ options })`: wraps labels to show the full customization choice in a horizontal bar
   list of the most-picked customization choices (e.g. "Iced", "Less sugar"),
   hidden when no item has options.
-- `page.tsx` — `StatsPage` (route entry, `revalidate=0`): resolves the
+- `page.tsx` — redirects `/dashboard/stats` (query kept) to the Insights
+  overview via `insights/redirect-target.ts`.
+- `stats-overview.tsx` — `StatsOverview({ range, booth })` (server, rendered by
+  the Insights page's overview view): resolves the
   vendor's booths, clamps the requested `range` to the
   entitlement's `statsRanges`, fetches range/prior-range orders + reviews +
   all-time totals in parallel via `queries.ts`, computes `StatsSummary`
   (`@/lib/stats`) and period deltas, and renders
   `StatsControls`/`StatsView`/`ReviewsCard`.
+- `stats-overview.dom.test.tsx` — RTL tests for `StatsOverview`: booth cap,
+  plan range clamp, foreign-booth filter, Pro period comparison.
 - `queries.ts` — Supabase read helpers: `fetchOrders` (windowed order rows,
   parsed items), `fetchAllTimeTotals` (lifetime order count + revenue,
   non-cancelled, unfiltered by range/booth), `fetchReviewRows` (up to 500
@@ -106,8 +110,8 @@ pro, speed, allTime })`: the main render — pinned KPI strip + best-seller/
 
 ## Connectivity
 
-`page.tsx` is the route entry for `/dashboard/stats`, reached from the
-dashboard nav. It computes everything server-side via `@/lib/stats` +
+`stats-overview.tsx` is the Insights overview view (`/dashboard/insights`),
+reached from the dashboard nav; `/dashboard/stats` only redirects there. It computes everything server-side via `@/lib/stats` +
 `queries.ts` and hands the result down through `StatsView` (which lazily
 imports the Recharts-based children) and `ReviewsCard`. Shared
 formatting (`chart-format.ts`) is imported by nearly every chart/tile in this
