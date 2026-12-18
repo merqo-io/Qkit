@@ -195,7 +195,7 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   turns a flat `CsvChoiceRow[]` (errored rows skipped) into `OptionGroup[]`
   with fresh ids — `menu-manager.tsx`'s `commitImport` calls it only when a
   row has at least one valid choice, otherwise leaving a name-matched
-  existing item's `option_groups` untouched. `menuCsvTemplate()` returns
+  existing item's `option_groups` untouched. `pastedTextToMenuItems` parses spreadsheet paste and `limitImportRows` applies the plan item cap to new names. `menuCsvTemplate()` returns
   the same header plus two example item rows (one with a blank price and
   cost, one with both set), no example customization rows — a vendor with
   no items yet had no way to see the expected column format before this,

@@ -133,7 +133,7 @@ type DollarField = { cents: number | undefined; error?: string };
 function parseDollarField(raw: string, label: string): DollarField {
   const trimmed = raw.trim();
   if (trimmed === "") return { cents: undefined };
-  const parsed = parseDollarsToCents(trimmed);
+  const parsed = parseDollarsToCents(trimmed.replace(/^(?:S\$|\$)\s*/i, ""));
   if (!parsed.ok)
     return { cents: undefined, error: `Invalid ${label} "${trimmed}"` };
   return { cents: parsed.cents };
@@ -179,10 +179,24 @@ function parseRowFields(line: string): ParsedRowFields {
   };
 }
 
-function parseItemRow(fields: ParsedRowFields, rowNumber: number): CsvMenuRow {
+function looksLikeDecimalComma(fields: ParsedRowFields): boolean {
+  return (
+    /^\d+$/.test(fields.price.trim()) && /^\d{1,2}$/.test(fields.cost.trim())
+  );
+}
+
+function parseItemRow(
+  fields: ParsedRowFields,
+  rowNumber: number,
+  detectDecimalComma: boolean,
+): CsvMenuRow {
   const parsedPrice = parseDollarField(fields.price, "price");
   const parsedCost = parseDollarField(fields.cost, "cost");
-  const error = parsedPrice.error ?? parsedCost.error;
+  const decimalCommaError =
+    detectDecimalComma && looksLikeDecimalComma(fields)
+      ? `Price "${fields.price.trim()},${fields.cost.trim()}" uses a comma. Write it with a dot, like ${fields.price.trim()}.${fields.cost.trim()}`
+      : undefined;
+  const error = decimalCommaError ?? parsedPrice.error ?? parsedCost.error;
   return {
     name: fields.name.trim(),
     description: fields.description.trim(),
@@ -263,7 +277,10 @@ function csvRecords(text: string): string[] {
 }
 
 /** Named rows start items; blank-name choice rows extend the preceding item. */
-export function csvToMenuItems(text: string): CsvMenuRow[] {
+export function csvToMenuItems(
+  text: string,
+  options: { detectDecimalComma?: boolean } = {},
+): CsvMenuRow[] {
   const lines = csvRecords(text);
   const [, ...dataLines] = lines;
 
@@ -275,7 +292,11 @@ export function csvToMenuItems(text: string): CsvMenuRow[] {
     const fields = parseRowFields(line);
 
     if (fields.name.trim()) {
-      current = parseItemRow(fields, rowNumber);
+      current = parseItemRow(
+        fields,
+        rowNumber,
+        options.detectDecimalComma ?? false,
+      );
       items.push(current);
       return;
     }
@@ -333,6 +354,8 @@ export function optionGroupsFromCsvChoices(
   return groups;
 }
 
+const HEADER_NAMES = new Set(["name", "item", "item name", "product"]);
+
 function quoteCsvField(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
@@ -368,7 +391,41 @@ export function pastedTextToCsv(text: string): string {
   const trimmed = text.replace(/^﻿/, "");
   if (trimmed.trim() === "") return "";
   const csv = trimmed.includes("\t") ? tabRecordsToCsv(trimmed) : trimmed;
-  const firstCell = csv.trimStart().split(/[,\r\n]/, 1)[0] ?? "";
-  const hasHeader = firstCell.replace(/"/g, "").trim().toLowerCase() === "name";
+  const firstLine = csv.trimStart().split(/\r\n|\r|\n/, 1)[0] ?? "";
+  const firstCell = parseCsvLine(firstLine)[0] ?? "";
+  const hasHeader = HEADER_NAMES.has(firstCell.trim().toLowerCase());
   return hasHeader ? csv : `${CSV_HEADER}\n${csv}`;
+}
+
+/** Parses spreadsheet paste, flagging unquoted decimal commas that shift columns. */
+export function pastedTextToMenuItems(text: string): CsvMenuRow[] {
+  return csvToMenuItems(pastedTextToCsv(text), {
+    detectDecimalComma: !text.includes("\t"),
+  });
+}
+
+/**
+ * Applies the plan's item cap to an import: rows that update an existing item
+ * are always kept, new names are kept only while room remains.
+ */
+export function limitImportRows(
+  rows: CsvMenuRow[],
+  existingNames: readonly string[],
+  maxItems: number | null,
+  existingCount: number,
+): { rows: CsvMenuRow[]; skipped: number } {
+  if (maxItems === null) return { rows, skipped: 0 };
+  const known = new Set(existingNames);
+  let count = existingCount;
+  const kept: CsvMenuRow[] = [];
+  for (const row of rows) {
+    if (known.has(row.name)) {
+      kept.push(row);
+    } else if (count < maxItems) {
+      known.add(row.name);
+      count++;
+      kept.push(row);
+    }
+  }
+  return { rows: kept, skipped: rows.length - kept.length };
 }

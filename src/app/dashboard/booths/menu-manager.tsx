@@ -15,7 +15,6 @@ import { ClipboardPaste, Download, Upload } from "lucide-react";
 import {
   BackButton,
   commitPendingImages,
-  formatMoney,
   PendingImageUploadError,
 } from "@merqo/ui";
 import { TouchInfoTooltip } from "./touch-info-tooltip";
@@ -23,7 +22,7 @@ import { Button } from "@merqo/ui/primitives";
 
 import { useAsyncAction, navigatingAway } from "@/hooks/use-async-action";
 import { MenuEditor } from "./menu-editor";
-import { MenuPasteImport } from "./menu-paste-import";
+import { ImportPreview, MenuPasteImport } from "./menu-paste-import";
 import { SampleMenuPrompt } from "./sample-menu-prompt";
 import {
   saveMenuCategories,
@@ -43,15 +42,14 @@ import { removeUnsavedImages } from "@/lib/image-upload-adapter";
 import { sanitizeOptionGroups, type MenuItemFormInput } from "@/lib/schemas";
 import {
   menuItemsToCsv,
+  limitImportRows,
   menuCsvTemplate,
   csvToMenuItems,
   optionGroupsFromCsvChoices,
   type CsvMenuRow,
-  type CsvChoiceRow,
 } from "@/lib/menu-csv";
 import type { Entitlement } from "@/lib/plan";
 import type { MenuCategory, OptionGroup } from "@/lib/types";
-import { isNil } from "@/lib/utils";
 
 interface Props {
   vendorId: string;
@@ -69,28 +67,6 @@ interface Props {
   // `?new=1` redirect) -- the vendor has no orderable booth without a menu, so
   // this is the true "you can go live now" moment, not the earlier bare-info save.
   isNewBooth?: boolean;
-}
-
-function formatImportRow(row: CsvMenuRow): string {
-  if (row.error) return row.error;
-  const parts = [row.name];
-  if (row.description) parts.push(`(${row.description})`);
-  if (!isNil(row.price_cents)) parts.push(formatMoney(row.price_cents));
-  if (!isNil(row.cost_cents))
-    parts.push(`(cost ${formatMoney(row.cost_cents)})`);
-  return parts.join(" ");
-}
-
-function formatChoiceRow(choice: CsvChoiceRow): string {
-  if (choice.error) return choice.error;
-  const parts = [`${choice.groupName}: ${choice.choiceLabel}`];
-  if (choice.groupType === "any") parts.push("(pick any)");
-  if (
-    choice.choicePrice_cents !== null &&
-    choice.choicePrice_cents !== undefined
-  )
-    parts.push(`+${formatMoney(choice.choicePrice_cents)}`);
-  return parts.join(" ");
 }
 
 export function MenuManager({
@@ -116,6 +92,7 @@ export function MenuManager({
   const libraryDirty = JSON.stringify(library) !== savedLibrary;
   const { pending: savingLibrary, run: runLibrarySave } = useAsyncAction();
   const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
   const [importPreview, setImportPreview] = useState<CsvMenuRow[] | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { pending: saving, run: runSave } = useAsyncAction();
@@ -165,11 +142,17 @@ export function MenuManager({
   // A name-matching row updates in place instead of duplicating.
   function commitImport() {
     if (!importPreview) return;
-    const valid = importPreview.filter((r) => !r.error);
-    if (valid.length === 0) {
+    const allValid = importPreview.filter((r) => !r.error);
+    if (allValid.length === 0) {
       toast.error("No valid rows to import");
       return;
     }
+    const { rows: valid, skipped } = limitImportRows(
+      allValid,
+      items.map((it) => it.name),
+      entitlement.maxMenuItems,
+      items.length,
+    );
 
     setItems((prev) => {
       const next = [...prev];
@@ -201,8 +184,12 @@ export function MenuManager({
       return next;
     });
     setImportPreview(null);
+    setPasteText("");
     toast.success(
-      `Imported ${valid.length} item${valid.length === 1 ? "" : "s"}`,
+      `Imported ${valid.length} item${valid.length === 1 ? "" : "s"}` +
+        (skipped > 0
+          ? `. ${skipped} skipped: your plan allows ${entitlement.maxMenuItems} items`
+          : ""),
     );
   }
 
@@ -382,6 +369,8 @@ export function MenuManager({
       </div>
       {pasteOpen && !importPreview && (
         <MenuPasteImport
+          text={pasteText}
+          onTextChange={setPasteText}
           onPreview={(rows) => {
             setImportPreview(rows);
             setPasteOpen(false);
@@ -391,58 +380,13 @@ export function MenuManager({
         />
       )}
       {importPreview && (
-        <div className="space-y-3 rounded-xl border border-border bg-card p-4">
-          <p className="text-sm font-medium">
-            {importPreview.filter((r) => !r.error).length} of{" "}
-            {importPreview.length} rows ready to import
-          </p>
-          <ul className="max-h-56 space-y-1 overflow-y-auto text-sm">
-            {importPreview.map((row, i) => (
-              <li key={i}>
-                <div
-                  className={row.error ? "text-destructive" : "text-foreground"}
-                >
-                  {formatImportRow(row)}
-                </div>
-                {row.choices.length > 0 && (
-                  <ul className="ml-4 space-y-0.5">
-                    {row.choices.map((choice, ci) => (
-                      <li
-                        key={ci}
-                        className={
-                          choice.error
-                            ? "text-destructive"
-                            : "text-muted-foreground"
-                        }
-                      >
-                        {formatChoiceRow(choice)}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              className="rounded-lg"
-              onClick={commitImport}
-            >
-              Add to menu
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-lg"
-              onClick={() => setImportPreview(null)}
-            >
-              Cancel
-            </Button>
-          </div>
-        </div>
+        <ImportPreview
+          rows={importPreview}
+          existingNames={items.map((it) => it.name)}
+          maxItems={entitlement.maxMenuItems}
+          onConfirm={commitImport}
+          onCancel={() => setImportPreview(null)}
+        />
       )}
 
       {items.length === 0 && (

@@ -131,4 +131,38 @@ describe("MenuManager paste import", () => {
     await user.click(buttons[buttons.length - 1]!);
     expect(URL.createObjectURL).toHaveBeenCalled();
   });
+
+  it("warns about the plan cap and imports only up to it", async () => {
+    const user = userEvent.setup();
+    renderManager();
+    await paste(
+      user,
+      ["A", "B", "C", "D", "E", "F", "G", "H"]
+        .map((n) => `${n}\t\t1`)
+        .join("\n"),
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /allows 6 items\. 2 new items will be skipped/,
+    );
+    expect(document.activeElement).toHaveTextContent(/8 of 8 rows ready/);
+    await user.click(screen.getByRole("button", { name: "Add to menu" }));
+    expect(toastSuccess).toHaveBeenCalledWith(
+      expect.stringContaining("Imported 6 items. 2 skipped"),
+    );
+    expect(screen.queryByText("H")).not.toBeInTheDocument();
+  });
+
+  it("keeps the pasted text after cancelling the preview", async () => {
+    const user = userEvent.setup();
+    renderManager();
+    await paste(user, "Teh\t\t1.20");
+    const cancels = screen.getAllByRole("button", { name: "Cancel" });
+    await user.click(cancels[0]!);
+    await user.click(
+      screen.getByRole("button", { name: "Paste from spreadsheet" }),
+    );
+    expect(screen.getByLabelText("Spreadsheet rows")).toHaveValue(
+      "Teh\t\t1.20",
+    );
+  });
 });
