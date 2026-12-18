@@ -6,17 +6,17 @@ type Fixture = {
   error?: { message: string; code?: string };
   failFrom?: number;
 };
-const { gate, fixtures, from, filters, rpc, board, serviceClient } = vi.hoisted(
-  () => ({
+const { gate, fixtures, from, filters, rpc, board, checklist, serviceClient } =
+  vi.hoisted(() => ({
     gate: vi.fn(),
     fixtures: {} as Record<string, Fixture>,
     from: vi.fn(),
     filters: vi.fn(),
     rpc: vi.fn(),
     board: vi.fn(),
+    checklist: vi.fn(),
     serviceClient: vi.fn(),
-  }),
-);
+  }));
 vi.mock("@/lib/supabase/get-entitlement", () => ({
   requireEntitledVendor: gate,
 }));
@@ -48,6 +48,12 @@ vi.mock("./realtime-order-board", () => ({
     return null;
   },
 }));
+vi.mock("./setup-checklist", () => ({
+  SetupChecklist: (props: unknown) => {
+    checklist(props);
+    return null;
+  },
+}));
 import DashboardPage from "./page";
 beforeEach(() => {
   vi.clearAllMocks();
@@ -55,6 +61,7 @@ beforeEach(() => {
     vendor: {
       id: "vendor-a",
       board_settings: { daily_order_number_reset: false },
+      tours_seen: {},
     },
     entitlement: { maxBooths: null },
   });
@@ -188,6 +195,7 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: false },
+        tours_seen: {},
       },
       entitlement: { maxBooths: 1 },
     });
@@ -320,6 +328,7 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: true },
+        tours_seen: {},
       },
       entitlement: { maxBooths: null },
     });
@@ -349,6 +358,7 @@ describe("dashboard initial load", () => {
         vendor: {
           id: "vendor-a",
           board_settings: { daily_order_number_reset: true },
+          tours_seen: {},
         },
         entitlement: { maxBooths: null },
       });
@@ -373,6 +383,7 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: true },
+        tours_seen: {},
       },
       entitlement: { maxBooths: null },
     });
@@ -384,6 +395,7 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: true },
+        tours_seen: {},
       },
       entitlement: { maxBooths: null },
     });
@@ -409,6 +421,7 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: true },
+        tours_seen: {},
       },
       entitlement: { maxBooths: null },
     });
@@ -428,10 +441,56 @@ describe("dashboard initial load", () => {
       vendor: {
         id: "vendor-a",
         board_settings: { daily_order_number_reset: true },
+        tours_seen: {},
       },
       entitlement: { maxBooths: null },
     });
     render(await DashboardPage());
     expect(from).not.toHaveBeenCalledWith("orders");
+  });
+
+  describe("setup checklist gating on the orders tour", () => {
+    const vendorWith = (toursSeen: unknown) => ({
+      vendor: {
+        id: "vendor-a",
+        board_settings: { daily_order_number_reset: false },
+        tours_seen: toursSeen,
+      },
+      entitlement: { maxBooths: null },
+    });
+
+    it("passes ordersTourSeen=false until the orders key exists", async () => {
+      fixtures.booths = { data: booths };
+      gate.mockResolvedValueOnce(vendorWith({ booths: NOW_ISO }));
+      render(await DashboardPage());
+      expect(checklist).toHaveBeenCalledWith(
+        expect.objectContaining({ ordersTourSeen: false }),
+      );
+    });
+
+    it("passes ordersTourSeen=true once the orders tour is stamped", async () => {
+      fixtures.booths = { data: booths };
+      gate.mockResolvedValueOnce(vendorWith({ orders: NOW_ISO }));
+      render(await DashboardPage());
+      expect(checklist).toHaveBeenCalledWith(
+        expect.objectContaining({ ordersTourSeen: true }),
+      );
+    });
+
+    it.each([
+      ["a string", "orders"],
+      ["a number", 7],
+      ["null", null],
+    ])(
+      "treats tours_seen as %s as not seen instead of throwing",
+      async (_label, malformed) => {
+        fixtures.booths = { data: booths };
+        gate.mockResolvedValueOnce(vendorWith(malformed));
+        render(await DashboardPage());
+        expect(checklist).toHaveBeenCalledWith(
+          expect.objectContaining({ ordersTourSeen: false }),
+        );
+      },
+    );
   });
 });

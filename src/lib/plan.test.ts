@@ -64,6 +64,13 @@ describe("resolveEntitlement: tier", () => {
       true,
     );
   });
+
+  it("drops the founder flag once valid_until has passed", () => {
+    const lapsed = stored({ founder: true, validUntil: at(-hour) });
+    expect(resolveEntitlement(lapsed, NOW).founder).toBe(false);
+    const live = stored({ founder: true, validUntil: at(hour) });
+    expect(resolveEntitlement(live, NOW).founder).toBe(true);
+  });
 });
 
 describe("resolveEntitlement: caps", () => {

@@ -127,6 +127,13 @@ describe("OrderDetail", () => {
     expect(screen.getByText("2 x Kopi")).toBeVisible();
   });
 
+  it("shows the payment note as the section description", () => {
+    render(<OrderDetail detail={detail()} nowMs={NOW} />);
+    expect(
+      screen.getByText(/Live paykit state is not checked here/),
+    ).toBeVisible();
+  });
+
   it("labels timeline gaps as elapsed time since the previous event", () => {
     const data = detail();
     data.events = [

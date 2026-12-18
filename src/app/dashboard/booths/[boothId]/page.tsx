@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { PageHeader } from "@merqo/ui";
+import { PageHeader, PageContainer } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import {
@@ -63,7 +63,7 @@ export default async function EditBoothPage({ params }: Props) {
   const takesPayment = expectsPayment(paymentKindOf(booth.payment));
 
   return (
-    <div className="mx-auto max-w-lg md:max-w-4xl">
+    <PageContainer width="form">
       <PageHeader title="Edit booth" className="mb-6" />
       <BoothForm
         vendorId={vendor.id}
@@ -92,6 +92,6 @@ export default async function EditBoothPage({ params }: Props) {
           bookingStatus,
         }}
       />
-    </div>
+    </PageContainer>
   );
 }

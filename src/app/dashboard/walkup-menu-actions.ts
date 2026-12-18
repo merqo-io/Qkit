@@ -1,8 +1,8 @@
 "use server";
 import { createServerClient } from "@/lib/supabase/server";
-import { parseMenuItems, uuidSchema } from "@/lib/schemas";
+import { parseMenuCategories, parseMenuItems, uuidSchema } from "@/lib/schemas";
 import { parseRemaining } from "@/lib/stock";
-import type { MenuItem, PaymentKind } from "@/lib/types";
+import type { MenuCategory, MenuItem, PaymentKind } from "@/lib/types";
 import type { Remaining } from "@/lib/stock";
 import { expectsPayment, paymentKindOf } from "@/lib/payment-marker";
 
@@ -17,6 +17,7 @@ import { expectsPayment, paymentKindOf } from "@/lib/payment-marker";
  */
 export async function getWalkupMenu(boothId: string): Promise<{
   menuItems: MenuItem[];
+  categories: MenuCategory[];
   remaining: Remaining;
   expectsPayment: boolean;
   paymentKind: PaymentKind | null;
@@ -28,7 +29,7 @@ export async function getWalkupMenu(boothId: string): Promise<{
   // foreign or nonexistent id returns null.
   const { data: booth } = await supabase
     .from("booths")
-    .select("id, menu_items, payment")
+    .select("id, menu_items, menu_categories, payment")
     .eq("id", boothId)
     .maybeSingle();
   if (!booth) return null;
@@ -41,6 +42,7 @@ export async function getWalkupMenu(boothId: string): Promise<{
 
   return {
     menuItems: parseMenuItems(booth.menu_items),
+    categories: parseMenuCategories(booth.menu_categories),
     remaining: parseRemaining(remainingData),
     expectsPayment: expectsPayment(paymentKind),
     paymentKind,

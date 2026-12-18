@@ -597,6 +597,7 @@ export type Database = {
           items: Json
           order_number: string | null
           paid_at: string | null
+          pay_code: string | null
           payment_method_kind: string | null
           payment_status: Database["qkit"]["Enums"]["payment_status"]
           print_status: Database["qkit"]["Enums"]["print_status"]
@@ -626,6 +627,7 @@ export type Database = {
           items: Json
           order_number?: string | null
           paid_at?: string | null
+          pay_code?: string | null
           payment_method_kind?: string | null
           payment_status?: Database["qkit"]["Enums"]["payment_status"]
           print_status?: Database["qkit"]["Enums"]["print_status"]
@@ -655,6 +657,7 @@ export type Database = {
           items?: Json
           order_number?: string | null
           paid_at?: string | null
+          pay_code?: string | null
           payment_method_kind?: string | null
           payment_status?: Database["qkit"]["Enums"]["payment_status"]
           print_status?: Database["qkit"]["Enums"]["print_status"]

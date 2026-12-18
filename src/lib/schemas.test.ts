@@ -246,6 +246,12 @@ describe("boardSettingsSchema", () => {
     }
   });
 
+  it.each(["pager", "queue_call", "alarm"])("accepts the %s preset", (id) => {
+    expect(
+      boardSettingsSchema.safeParse({ ...valid, sound_id: id }).success,
+    ).toBe(true);
+  });
+
   it("rejects an unknown sound_id", () => {
     expect(
       boardSettingsSchema.safeParse({ ...valid, sound_id: "airhorn" }).success,

@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Troubleshooting",
   summary:
     "Quick fixes for sign-up, the live board, payments, booths that will not take orders, QR codes, photos and stats.",
-  reviewed: "2026-12-06",
+  reviewed: "2026-12-13",
   uiLabels: [
     "Check your email",
     "Create account",
@@ -206,7 +206,7 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "The 7, 30 and 90 day ranges are part of the Pro plan and a running Event Pass. Free accounts see today and yesterday, and the History page follows the same window. Older orders are kept.",
+      text: "The 7, 30 and 90 day ranges are part of the Pro plan and a running Event Pass. Free accounts see today and yesterday, and the Orders tab of Insights follows the same window. Older orders are kept.",
     },
   ],
 };

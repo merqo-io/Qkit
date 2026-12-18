@@ -12,7 +12,6 @@ function CartLines({
   onDecrement,
   onIncrement,
   priced,
-  total,
   subtotal,
   discountCents,
   discountLabel,
@@ -21,7 +20,6 @@ function CartLines({
   onDecrement: (key: string) => void;
   onIncrement: (key: string) => void;
   priced: boolean;
-  total: number;
   subtotal: number;
   discountCents: number;
   discountLabel?: string;
@@ -39,13 +37,18 @@ function CartLines({
                   {options}
                 </p>
               )}
+              {item.price_cents !== null && item.price_cents !== undefined && (
+                <p className="font-mono text-xs text-muted-foreground">
+                  <Money cents={item.price_cents * item.quantity} />
+                </p>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <Button
                 type="button"
                 variant="outline"
                 size="icon"
-                className="size-7 rounded-lg"
+                className="size-8 rounded-lg pointer-coarse:size-11"
                 onClick={() => onDecrement(key)}
                 aria-label={`Decrease ${item.name}`}
               >
@@ -57,7 +60,7 @@ function CartLines({
               <Button
                 type="button"
                 size="icon"
-                className="size-7 rounded-lg"
+                className="size-8 rounded-lg pointer-coarse:size-11"
                 onClick={() => onIncrement(key)}
                 aria-label={`Increase ${item.name}`}
               >
@@ -81,16 +84,6 @@ function CartLines({
               -<Money cents={discountCents} />
             </span>
           </div>
-        </div>
-      )}
-      {priced && (
-        <div className="flex items-baseline justify-between border-t border-border pt-3">
-          <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            Total
-          </span>
-          <span className="font-mono text-lg font-bold">
-            <Money cents={total} />
-          </span>
         </div>
       )}
     </div>
@@ -212,8 +205,8 @@ export function WalkupOrderSummary({
 }: Props) {
   const hasItems = entries.length > 0;
   return (
-    <div className="flex flex-col border-t border-border md:w-72 md:shrink-0 md:overflow-y-auto md:border-t-0 md:border-l">
-      <div className="flex-1 space-y-4 p-4">
+    <div className="flex flex-col border-t border-border md:w-72 md:shrink-0 md:overflow-hidden md:border-t-0 md:border-l">
+      <div className="flex-1 space-y-4 p-4 md:overflow-y-auto">
         <h2 className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
           <ShoppingCart className="size-3.5" />
           Order{hasItems && ` (${count(itemCount, "item")})`}
@@ -225,15 +218,12 @@ export function WalkupOrderSummary({
             onDecrement={onDecrement}
             onIncrement={onIncrement}
             priced={priced}
-            total={total}
             subtotal={subtotal}
             discountCents={discountCents}
             discountLabel={discountLabel}
           />
         ) : (
-          <p className="text-sm text-muted-foreground">
-            No items yet. Add items from the menu to start the order.
-          </p>
+          <p className="text-sm text-muted-foreground">Tap items to add them</p>
         )}
 
         <div className="space-y-1.5">
@@ -273,7 +263,17 @@ export function WalkupOrderSummary({
         )}
       </div>
 
-      <div className="space-y-2 border-t border-border p-4">
+      <div className="sticky bottom-0 space-y-2 border-t border-border bg-background p-4">
+        {priced && hasItems && (
+          <div className="flex items-baseline justify-between">
+            <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              Total
+            </span>
+            <span className="font-mono text-lg font-bold">
+              <Money cents={total} />
+            </span>
+          </div>
+        )}
         {boothName && (
           <p className="text-center text-sm font-medium">
             For <span className="font-semibold">{boothName}</span>
@@ -282,7 +282,7 @@ export function WalkupOrderSummary({
         <Button
           type="button"
           size="lg"
-          className="h-12 w-full rounded-xl font-semibold"
+          className="h-12 w-full rounded-xl font-semibold pointer-coarse:h-14"
           disabled={submitDisabled}
           onClick={onSubmit}
         >

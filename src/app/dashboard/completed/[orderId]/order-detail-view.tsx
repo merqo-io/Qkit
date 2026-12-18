@@ -2,12 +2,14 @@ import Link from "next/link";
 import { Ticket } from "@/components/widgets/ticket";
 import { OrderStatusBadge } from "@/components/board/order-status-badge";
 import {
+  formatElapsed,
   formatMoney,
   hasPrintActivity,
   lineTotalCents,
   sgtDateTime,
   type OrderDetail,
 } from "@/lib/vendor-orders/order-detail";
+import { buildPaymentReference } from "@/lib/payment-reference";
 import type { PaymentStatus, PrintStatus } from "@/lib/types";
 
 const STEP_LABELS: Record<string, string> = {
@@ -49,6 +51,21 @@ const CANCEL_REASON_LABELS = {
 
 const SOURCE_LABELS = { qr: "QR order", walkup: "Walk-up order" } as const;
 
+function PayRefRow({
+  payCode,
+  createdAt,
+}: {
+  payCode: string | null | undefined;
+  createdAt: string;
+}) {
+  if (!payCode) return null;
+  return (
+    <Row label="Pay ref">
+      {buildPaymentReference(payCode, createdAt) ?? payCode}
+    </Row>
+  );
+}
+
 function Row({
   label,
   children,
@@ -86,20 +103,49 @@ function TimelineSection({
   timeline: OrderDetail["timeline"];
   eventsFailed: boolean;
 }) {
+  const first = timeline[0];
+  const last = timeline[timeline.length - 1];
+  const total =
+    timeline.length > 1 && last.status !== "cancelled"
+      ? formatElapsed(first.at, last.at)
+      : null;
   return (
     <Section title="Status timeline">
       <ol className="space-y-3">
-        {timeline.map((step) => (
-          <li key={step.key} className="flex flex-wrap justify-between gap-2">
-            <span className="text-sm font-medium">
-              {STEP_LABELS[step.status] ?? step.status}
-            </span>
-            <time dateTime={step.at} className="text-sm text-muted-foreground">
-              {sgtDateTime(step.at)} SGT
-            </time>
-          </li>
-        ))}
+        {timeline.map((step, i) => {
+          const cancelled = step.status === "cancelled";
+          const since =
+            i > 0 ? formatElapsed(timeline[i - 1].at, step.at) : null;
+          return (
+            <li
+              key={step.key}
+              data-cancelled={cancelled ? "true" : undefined}
+              className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-l-2 pl-3 ${
+                cancelled ? "border-status-cancelled" : "border-border"
+              }`}
+            >
+              <span
+                className={`text-sm font-medium ${
+                  cancelled ? "text-status-cancelled" : ""
+                }`}
+              >
+                {STEP_LABELS[step.status] ?? step.status}
+              </span>
+              <span className="text-right text-sm text-muted-foreground">
+                <time dateTime={step.at}>{sgtDateTime(step.at)} SGT</time>
+                {since && (
+                  <span className="block text-xs">{since} after previous</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
       </ol>
+      {total && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {total} from placed to {STEP_LABELS[last.status] ?? last.status}
+        </p>
+      )}
       {eventsFailed && (
         <p role="alert" className="mt-3 text-xs text-destructive">
           Could not load the status history. Refresh to try again.
@@ -120,7 +166,7 @@ export function OrderDetailView({
   detail,
   numberLabel,
   printkitUrl,
-  backHref = "/dashboard/completed",
+  backHref = "/dashboard/insights?view=orders",
 }: {
   detail: OrderDetail;
   numberLabel: string | null;
@@ -131,12 +177,12 @@ export function OrderDetailView({
   const showPrint = hasPrintActivity(order.print_status);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <Link
         href={backHref}
         className="mb-4 inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
       >
-        Back to History
+        Back to Insights
       </Link>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -220,6 +266,7 @@ export function OrderDetailView({
           <Row label="Status">
             {PAYMENT_STATUS_LABELS[order.payment_status]}
           </Row>
+          <PayRefRow payCode={order.pay_code} createdAt={order.created_at} />
           <Row label="Paid at">
             {order.paid_at ? `${sgtDateTime(order.paid_at)} SGT` : "Not paid"}
           </Row>

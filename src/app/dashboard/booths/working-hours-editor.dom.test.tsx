@@ -67,6 +67,52 @@ describe("WorkingHoursEditor", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("Done with all seven days identical collapses to the daily row and emits the daily value", () => {
+    const onChange = renderEditor({
+      mode: "weekly",
+      days: week({ sun: { open: "10:00", close: "17:00" } }),
+    } as BoothHours);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Sunday opens"), {
+      target: { value: "09:00" },
+    });
+    expect(screen.getByLabelText("Sunday opens")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByLabelText("Opens")).toBeTruthy();
+    expect(screen.queryByLabelText("Monday opens")).toBeNull();
+    expect(onChange).toHaveBeenLastCalledWith({
+      mode: "daily",
+      open: "09:00",
+      close: "17:00",
+    });
+    expect(
+      screen.getByRole("button", { name: "Set different hours per day" }),
+    ).toBeTruthy();
+  });
+
+  it("Done with differing days stays weekly", () => {
+    renderEditor({
+      mode: "weekly",
+      days: week({ sun: null }),
+    } as BoothHours);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByLabelText("Opens")).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("returns to per-day editing from the collapsed daily row", () => {
+    renderEditor({ mode: "weekly", days: week({ sun: null }) } as BoothHours);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sunday" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Set different hours per day" }),
+    );
+    expect(screen.getByLabelText("Monday opens")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+  });
+
   it("opens expanded after switching from daily mode", () => {
     const onChange = renderEditor({
       mode: "daily",
@@ -86,7 +132,7 @@ describe("WorkingHoursEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const row = screen
       .getByLabelText("Monday opens")
-      .closest("div.flex-nowrap") as HTMLElement;
+      .closest("div.flex-wrap") as HTMLElement;
     expect(within(row).getByRole("checkbox", { name: "Monday" })).toBeTruthy();
     expect(within(row).getByLabelText("Monday closes")).toBeTruthy();
     expect(within(row).getByText("Mon")).toBeTruthy();

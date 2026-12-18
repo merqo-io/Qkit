@@ -249,12 +249,17 @@ orderId, code)` opens its own service client, resolves the vendor from the
   `fireReadyNotification`/`fireNewOrderNotification` (service-worker
   `showNotification` with a page-level `Notification` fallback),
   `unlockAudio` + `playReadyChime`/`playSound` (a shared, gesture-unlocked
-  `AudioContext` playing one of five square-wave presets — chime/bell/ding/
-  horn/triple — via WebAudio oscillators). Audio unlock failures are contained
+  `AudioContext` playing one of eight square-wave presets — chime/bell/ding/
+  horn/triple/pager/queue_call/alarm — via WebAudio oscillators). Audio unlock failures are contained
   so browser restrictions cannot interrupt a customer or vendor gesture.
 - `order-alerts.test.ts` — tests permission gating, notification dispatch
   fallback, sound-preset scheduling and synchronous/rejected audio-resume
   failures against mocked WebAudio/Notification APIs.
+- `payment-reference.ts` — `buildPaymentReference(shownNumber, createdAt)` makes the
+  readable PayNow bank reference (`007-18DEC`: shown number plus SGT day, `^[A-Z0-9-]{1,25}$`, null
+  when none is valid); `paymentReferenceForOrder` resolves the shown number via
+  `resolveOrderDisplay`, or from the order's four-letter `pay_code` (`KTQD-18DEC`, assigned by `place_order`, migration 0151) while a payment-first order has no number; `isPayCode` and `PAY_CODE_ALPHABET` describe the code; `parseReferenceQuery` and
+  `matchesReference` let History search find an order by that reference.
 - `order-display.ts` — `resolveOrderDisplay(supabase, boothId, vendorId,
 orderNumber)`: the customer-facing order number (daily-reset number when the
   vendor turned it on, else the real one). Shared by the order-status page and
@@ -329,7 +334,7 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   `StoredEntitlement` (the cached merqo push), `resolveEntitlement(stored,
 nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   `storedFromRow`, `canAddBooth`, `canAddMenuItem`, `canHaveOptionGroups`.
-  The TS mirror of the SQL helpers in migration 0113.
+  The TS mirror of the SQL helpers in migration 0113; the founder flag, like the tier, reads false once `valid_until` has passed.
 - `card-theme.ts`, `CARD_THEMES`, `cardThemeSchema` and
   `effectiveCardTheme(stored, entitled)`: the vendor's stored order-card skin
   and the Clean fallback the board renders when the plan lacks `cardThemes`.
@@ -662,3 +667,5 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
 `discount.ts` holds the discount code Zod schema, `computeDiscountCents` (percent or fixed, clamped so a total never goes below zero), `describeDiscount` (also "Free: item" for the free_item kind), `previewLines` and `previewLinesSchema` (cart lines for `preview_discount`), `freeItemIssue` (a free item must be a priced item on the booth menu) and `expiryInstant` (end of the chosen Singapore day). The database re-checks everything at order placement.
 
 `orders.ts` also exports `MOVE_BACK` (the previous stage a card can step back to) and `overtakenOrderIds(orders, waitsForArrival)`, which ignores a bumped Ready or Completed order as the overtaker and never flags a pending order at a booth that waits for arrival. `ticket.ts`'s `ticketAttention` returns a headline, an optional subline and a `money`, `heads_up` or `problem` tone for the card's single attention band, including the Ready-too-long case.
+
+`weak-password.ts` re-exports `weakPasswordMessage` from `@merqo/ui`; only `PASSWORD_REQUIREMENTS_HINT` and `passwordErrorToast` stay local.

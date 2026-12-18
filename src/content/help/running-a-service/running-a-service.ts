@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Running a service",
   summary:
     "Work the live board, log walk-up orders, restart the count, use a second kitchen screen and show the TV screen.",
-  reviewed: "2026-12-06",
+  reviewed: "2026-12-13",
   uiLabels: [
     "Live orders",
     "Incoming",
@@ -118,7 +118,7 @@ export const article: HelpArticle = {
       items: [
         "Tap New order at the top of the board. A window titled New walk-up order opens.",
         "With more than one booth, pick the booth first.",
-        "Tap the items the customer wants. Items with options open a short picker.",
+        "Tap the items the customer wants. Items with options open a short picker. If your menu has sections, tap a section name at the top to jump to it.",
         "Optionally type a Customer name. If you leave it blank the order is called Walk-up.",
         "Tap the button at the bottom, which reads Add items to order until you add something, then shows the item count and total.",
         "If the booth takes payment, the window then shows the amount and an Open payment screen link to PayKit, where you take and confirm the payment. Tap Done to carry on; the ticket updates once PayKit confirms.",
@@ -130,7 +130,7 @@ export const article: HelpArticle = {
     },
     {
       type: "note",
-      text: "Orders you key in yourself are not held to the booth's per-order item limit. Items that are sold out cannot be added.",
+      text: "Orders you key in yourself are not held to the booth's per-order item limit. Items that are sold out cannot be added. To mark an item sold out or put it back, tap Manage stock in the window, then tap the item.",
     },
 
     { type: "heading", level: 2, text: "Finish many orders at once" },

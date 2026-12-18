@@ -3,7 +3,7 @@ allowBuilds:
   sharp: true
   supabase: true
   unrs-resolver: true
-  "@merqo/ui@https://codeload.github.com/merqo-io/merqo-ui/tar.gz/f8fe4f8c5e3b2e8c2d9728ae5082abe785067ff2": true
+  "@merqo/ui@https://codeload.github.com/merqo-io/merqo-ui/tar.gz/8b9149f3612431784ed3c973711b9dfc43434627": true
 
 # Scoped overrides retain patched floors and compatible major versions.
 overrides:

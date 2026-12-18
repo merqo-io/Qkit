@@ -1,3 +1,4 @@
+import { PageContainer } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { effectiveCardTheme } from "@/lib/card-theme";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
@@ -45,6 +46,16 @@ async function loadCupsToday(
     }
   }
   return counts;
+}
+
+// tours_seen is JSON, so a malformed row (string, number, array) must read as
+// "not seen" instead of throwing on the dashboard's main page.
+function hasSeenOrdersTour(toursSeen: unknown): boolean {
+  return (
+    typeof toursSeen === "object" &&
+    toursSeen !== null &&
+    Object.hasOwn(toursSeen, "orders")
+  );
 }
 
 export default async function DashboardPage() {
@@ -163,25 +174,31 @@ export default async function DashboardPage() {
   const baselinesDayStart = sgtStartOfDayIso();
 
   return (
-    <>
-      {boothErr ? null : (
-        <SetupChecklist booth={checklistBooth} hasOrders={hasOrders} />
-      )}
-      <RealtimeOrderBoard
-        booths={boothViews}
-        initialOrders={orders}
-        boardSettings={vendor.board_settings}
-        loadError={loadError}
-        numbersDegraded={Boolean(degraded)}
-        dailyOrderNumberBaselines={dailyOrderNumberBaselines}
-        baselinesDayStart={baselinesDayStart}
-        serviceStarts={serviceStarts}
-        optionCodes={optionCodes}
-        cardTheme={effectiveCardTheme(
-          vendor.card_theme,
-          entitlement.cardThemes,
+    <PageContainer width="full">
+      <>
+        {boothErr ? null : (
+          <SetupChecklist
+            booth={checklistBooth}
+            hasOrders={hasOrders}
+            ordersTourSeen={hasSeenOrdersTour(vendor.tours_seen)}
+          />
         )}
-      />
-    </>
+        <RealtimeOrderBoard
+          booths={boothViews}
+          initialOrders={orders}
+          boardSettings={vendor.board_settings}
+          loadError={loadError}
+          numbersDegraded={Boolean(degraded)}
+          dailyOrderNumberBaselines={dailyOrderNumberBaselines}
+          baselinesDayStart={baselinesDayStart}
+          serviceStarts={serviceStarts}
+          optionCodes={optionCodes}
+          cardTheme={effectiveCardTheme(
+            vendor.card_theme,
+            entitlement.cardThemes,
+          )}
+        />
+      </>
+    </PageContainer>
   );
 }

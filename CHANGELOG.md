@@ -8,13 +8,45 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- `supabase/seed/test-booths.sql`: an idempotent seed that creates the same 15 `TEST · <case>` booths on staging and production (each flow-changing booth setting, the payment, print, arrival and walk-up combinations, and every menu feature), so integrations and workflows test identically in both. Settings table and per-environment paykit and printkit steps are in `supabase/seed/README.md`.
+- PayNow QRs now carry a readable bank reference, the order number plus the Singapore date (for example `007-18DEC`), instead of the order's UUID. Typing that reference into Insights History finds the order. Payment-first orders, which get their number only after payment, carry a four-letter pay code instead (for example `KTQD-18DEC`), set when the order is placed and shown as "Pay ref" in Insights order detail; History search finds it with or without the date. Needs migration 0151 applied before deploy, and takes effect once paykit accepts `payment_reference`.
+
+- Insights History is now a bank-style statement: orders grouped by business day with received and pending totals, unpaid and to-check orders pinned first, cancelled orders struck through, S$ amounts, search by number, item or amount, and PayNow / Not paid online / To check / Cancelled chips. "Download statement" saves a per-order CSV for the current filters. The list also reads `until`, `kind` and `back=overview` from the URL so the Overview can drill into it and offer a way back.
+
+- Insights day summary data functions (`src/lib/insights/day-summary.ts`): pure, tested view models for one business day (runs to 04:00 SGT) covering days out and month totals, comparison with the last day out or same weekday, money breakdown by payment state, what sold against the usual, and the rush by hour. Not wired into a page yet.
+
+- `supabase/seed/test-booths.sql`: an idempotent seed that creates the same 11 `TEST · <case>` booths on staging and production (each flow-changing booth setting, the payment, print, arrival and walk-up combinations, and every menu feature), so integrations and workflows test identically in both. Settings table and per-environment paykit and printkit steps are in `supabase/seed/README.md`.
+
+- Board settings: three louder new-order sounds, Pager, Queue call and Alarm (migration 0149 widens the allowed sound values; apply it before deploying or saving them is rejected). Ding, Horn and Triple beep are also louder. Each order card style option now shows a small preview of the card.
 
 ### Changed
 
+- `supabase/seed/test-booths.sql`: the TEST booth matrix shrinks from 15 to 11 booths (Walk-up merged into PayNow, Pickup Scan into Arrival, Max Per Order into Stock as Limits), retiring four old booths (deleted when empty, otherwise paused and renamed `RETIRED · ...`, never deleting orders). Counter gains photos, a booth image, social links and all-day hours, the PayNow, printing booths get the full menu, and six `TEST*` discount codes (percent, fixed, free item, free total, expired, used up) are upserted on the PayNow + Walk-up booth. The owner re-runs it by hand on staging and production.
+
+- Plan page: `/dashboard/plan` turns on `@merqo/ui` 0.77.0 paywall polish (default headline, monthly/yearly toggle, plan comparison table and FAQ). Repinned `@merqo/ui` from 0.76.0 to 0.77.0.
+- Dashboard widths: every signed-in dashboard page and its loading skeleton now use `@merqo/ui` 0.76.0's `PageContainer` (`full` or `form`), so Codes is as wide as Orders and skeletons no longer jump. Codes also gets its own loading skeleton, and `src/app/dashboard/page-width.test.ts` fails if a `max-w-*` cap returns to a page or loading file. Repinned `@merqo/ui` from 0.75.0 to 0.76.0.
+- Walk-up order dialog: the menu grid now sizes its columns to its own pane (2 to 8, about 8rem per tile) and the dialog widens at xl and 2xl, so a wide desktop shows 6 or more columns instead of 2.
+- Recent orders on the order page format the date with the shared `formatShortDate`; login error mapping now has tests for network failures and rate limits.
+- Aligned with `@merqo/ui` standards: walk-up stock mode uses the warning tokens instead of amber; login errors and weak-password copy come from `authErrorMessage` and `weakPasswordMessage`; board notices use the shared `Alert`; the admin order inspector uses the shared `Section`; the discount expiry date uses `formatDate`; the order status and queue display clocks use `usePolling`; order card style options are `ChoiceTile`s. No visible change beyond the board notice shape and the admin order section headings.
+
+- Adopted `@merqo/ui` v0.75.0 and replaced the `body.driver-active` MutationObserver in the dashboard tour wrapper with the shared `onDestroyed` tour-end callback; the setup checklist still appears right after the orders tour ends.
+- Walk-up order dialog: items are grouped into the booth's menu sections with a sticky chip row that jumps to a section, a name search appears above 12 items, and tapping a card adds it (quantity badge and minus on the card). The per-card "Mark sold out" button is replaced by a "Manage stock" mode, and the order pane is a stepper list with a sticky total and confirm button.
+- Dashboard: the setup checklist now waits until the order board tour has been seen, and the tour no longer repeats setup instructions (Start here: Booths step and optional-section copy removed). The checklist card is redesigned for mobile: header with an X to hide, a progress bar, a full-width next-step button and a quiet skip-payment link. The checklist appears as soon as the tour closes, without a reload.
+- Board settings: the colour legend under Board display is gone, its meaning now lives in the Highlight unpaid orders help. The two columns are rebalanced so the page no longer leaves a gap on the right.
+- Vendor dashboard: History and Stats are merged into one Insights page (Overview and Orders tabs) and the nav is now Orders, Booths, Codes, Insights. `/dashboard/stats` and `/dashboard/completed` redirect to it with their query kept; the order detail page links back to Insights.
+- The Customer screen dialog's booth picker is a dropdown from 6 booths (pills stay for 2 to 5), and the booth chosen is remembered on this device and preselected next time.
 - Vendor board: each order card is one clear tap. One primary button names the next step (Start, Mark ready, Complete, Check payment), the undo window and Start anyway are gone, and the "..." menu holds Move back, Reprint label, Bump to front, Not collected and a red Cancel order. Cards show a full-width attention band, a stage pill, and a timer that starts when the customer checks in (migration 0147 adds `orders.arrived_at`). Deploy order: apply 0147_order_arrived_at before merging or deploying, or the board and the customer's I'm here check-in break. Clean card theme only for now.
 
 ### Fixed
+
+- Order history totals now show S$ with thousands separators instead of a bare `$`.
+- Walk-up order dialog: wider (`max-w-5xl`), and for vendors with several booths the Booth select now shares one row with Manage stock instead of stacking above an "Items" heading.
+- Walk-up order dialog: sections now show as a vertical side rail beside the items (chips on narrow screens) that highlights as you scroll, section headings are quieter labels with an item count, and scrolled items no longer show through the gap above the sticky Items bar.
+
+- Dashboard setup checklist: from the medium breakpoint up the card is a compact, width-capped two-zone layout (title and slim progress bar on the left, next step, actions and steps toggle grouped on the right) instead of stretching edge to edge. The mobile card is unchanged.
+
+- Opening hours editor: the time inputs are now 16px on every screen size (they dropped to 14px from the medium breakpoint up), matching the rest of the editor.
+
+- Booth opening hours editor: pressing Done with the same hours on all seven days now collapses to the single "same hours every day" row, and the per-day editor has a clear gap above its buttons with body-size text and 44px touch targets.
 
 - Booth form opening hours (daily mode): empty times read "No limit" instead of `--:-- --`, the help text is one line, an overnight window shows "Closes 2:00 AM the next day", and "Set different hours per day" is a quiet text link.
 - The vendor board no longer opens the walk-up order dialog on every load just because one booth is walk-up. It auto-opens only when every active booth is walk-up (all-booths view) or when the board is filtered to a walk-up booth, so a QR booth next to a walk-up booth is never covered.

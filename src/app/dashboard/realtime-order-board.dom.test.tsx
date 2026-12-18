@@ -960,6 +960,7 @@ describe("RealtimeOrderBoard walk-up order button", () => {
     vi.mocked(getWalkupMenu).mockResolvedValue({
       menuItems: [],
       remaining: {},
+      categories: [],
       expectsPayment: false,
       paymentKind: null,
     });
@@ -1007,6 +1008,7 @@ describe("RealtimeOrderBoard event-mode (walkup_default)", () => {
     vi.mocked(getWalkupMenu).mockResolvedValue({
       menuItems: [],
       remaining: {},
+      categories: [],
       expectsPayment: false,
       paymentKind: null,
     });
@@ -1058,6 +1060,7 @@ describe("RealtimeOrderBoard event-mode (walkup_default)", () => {
     vi.mocked(getWalkupMenu).mockResolvedValue({
       menuItems: [],
       remaining: {},
+      categories: [],
       expectsPayment: false,
       paymentKind: null,
     });
@@ -1125,6 +1128,7 @@ describe("RealtimeOrderBoard event-mode (walkup_default)", () => {
           },
         ],
         remaining: {},
+        categories: [],
         expectsPayment: false,
         paymentKind: null,
       });
@@ -1156,7 +1160,7 @@ describe("RealtimeOrderBoard event-mode (walkup_default)", () => {
         { wrapper: TooltipProvider },
       );
 
-      await user.click(await screen.findByRole("button", { name: "Add" }));
+      await user.click(await screen.findByRole("button", { name: "Kopi" }));
       await user.click(
         screen.getByRole("button", { name: /add order · 1 item/i }),
       );
@@ -1982,6 +1986,7 @@ describe("RealtimeOrderBoard own walk-up alert", () => {
         },
       ],
       remaining: {},
+      categories: [],
       expectsPayment: false,
       paymentKind: null,
     });
@@ -2010,7 +2015,7 @@ describe("RealtimeOrderBoard own walk-up alert", () => {
       />,
       { wrapper: TooltipProvider },
     );
-    await user.click(await screen.findByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Kopi" }));
     await user.click(
       screen.getByRole("button", { name: /add order · 1 item/i }),
     );
@@ -2256,6 +2261,7 @@ describe("RealtimeOrderBoard booth dialog default on the All tab", () => {
     vi.mocked(getWalkupMenu).mockResolvedValue({
       menuItems: [],
       remaining: {},
+      categories: [],
       expectsPayment: false,
       paymentKind: null,
     });

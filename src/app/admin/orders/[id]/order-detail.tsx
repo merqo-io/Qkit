@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EmptyState, formatMoney } from "@merqo/ui";
+import { EmptyState, Section as SharedSection, formatMoney } from "@merqo/ui";
 import { OrderStatusBadge } from "@/components/board/order-status-badge";
 import {
   boothPaymentKind,
@@ -26,6 +26,8 @@ export type OrderDetailData = NonNullable<
   Awaited<ReturnType<typeof loadOrderDetail>>
 >;
 
+// The shared Section spaces its children with gap-4, which would spread the
+// dense label/value rows apart; the single inner div keeps them tight.
 function Section({
   title,
   note,
@@ -36,13 +38,13 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-2">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {title}
-      </h2>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
-      <div className="rounded-xl border px-4 py-3 text-sm">{children}</div>
-    </section>
+    <SharedSection
+      title={title}
+      description={note}
+      className="gap-3 p-4 text-sm"
+    >
+      <div>{children}</div>
+    </SharedSection>
   );
 }
 
