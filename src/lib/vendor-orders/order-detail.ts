@@ -9,7 +9,7 @@ export const orderIdSchema = z.string().uuid();
 // Explicit list so access_token (the customer's status-page secret) and
 // idempotency_key never leave the database for this page.
 export const ORDER_DETAIL_COLUMNS =
-  "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_label, discount_cents, payment_status, payment_method_kind, paid_at, print_status, print_status_updated_at, created_at, ready_at, completed_at, source, cancel_reason" as const;
+  "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_label, discount_cents, payment_status, payment_method_kind, paid_at, print_status, print_status_updated_at, created_at, ready_at, completed_at, source, cancel_reason, pay_code" as const;
 
 type OrdersRow = Database["qkit"]["Tables"]["orders"]["Row"];
 
@@ -35,6 +35,7 @@ export type OrderDetailRow = Pick<
   | "completed_at"
   | "source"
   | "cancel_reason"
+  | "pay_code"
 >;
 
 export type StatusEvent = {

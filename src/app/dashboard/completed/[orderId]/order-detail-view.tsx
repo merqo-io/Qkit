@@ -9,6 +9,7 @@ import {
   sgtDateTime,
   type OrderDetail,
 } from "@/lib/vendor-orders/order-detail";
+import { buildPaymentReference } from "@/lib/payment-reference";
 import type { PaymentStatus, PrintStatus } from "@/lib/types";
 
 const STEP_LABELS: Record<string, string> = {
@@ -49,6 +50,21 @@ const CANCEL_REASON_LABELS = {
 } as const;
 
 const SOURCE_LABELS = { qr: "QR order", walkup: "Walk-up order" } as const;
+
+function PayRefRow({
+  payCode,
+  createdAt,
+}: {
+  payCode: string | null | undefined;
+  createdAt: string;
+}) {
+  if (!payCode) return null;
+  return (
+    <Row label="Pay ref">
+      {buildPaymentReference(payCode, createdAt) ?? payCode}
+    </Row>
+  );
+}
 
 function Row({
   label,
@@ -250,6 +266,7 @@ export function OrderDetailView({
           <Row label="Status">
             {PAYMENT_STATUS_LABELS[order.payment_status]}
           </Row>
+          <PayRefRow payCode={order.pay_code} createdAt={order.created_at} />
           <Row label="Paid at">
             {order.paid_at ? `${sgtDateTime(order.paid_at)} SGT` : "Not paid"}
           </Row>
