@@ -63,7 +63,7 @@ function item(
   };
 }
 
-const BUILDERS: Record<StarterTemplateKey, () => MenuItem[]> = {
+const BUILDERS = {
   drinks: () =>
     sampleMenuItems().map((sample) => ({
       ...sample,
@@ -123,12 +123,27 @@ const BUILDERS: Record<StarterTemplateKey, () => MenuItem[]> = {
       group("Option", [["Standard"], ["Large", 200]]),
     ]),
   ],
-};
+} satisfies Record<StarterTemplateKey, () => MenuItem[]>;
 
 /**
  * The starter menu for a booth type. Ids are fresh on every call so two
  * booths never share item or option ids.
  */
 export function starterMenuItems(key: StarterTemplateKey): MenuItem[] {
-  return BUILDERS[key]();
+  switch (key) {
+    case "drinks":
+      return BUILDERS.drinks();
+    case "food":
+      return BUILDERS.food();
+    case "services":
+      return BUILDERS.services();
+    case "merch":
+      return BUILDERS.merch();
+    case "other":
+      return BUILDERS.other();
+    default: {
+      const unreachable: never = key;
+      throw new Error(`Unknown starter template: ${String(unreachable)}`);
+    }
+  }
 }

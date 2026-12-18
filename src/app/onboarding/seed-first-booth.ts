@@ -52,7 +52,7 @@ export async function seedFirstBooth(
       starterMenuItems(boothType),
     );
     if (!menu.success) {
-      console.error("seedFirstBooth: starter menu failed", menu.error);
+      console.error("seedFirstBooth: starter menu failed");
       return null;
     }
 
