@@ -16,7 +16,7 @@ shadcn primitive (`ui/`) or ordering-flow-specific (`order/`).
 - `ui/` — the shadcn/ui primitive library everything else in this tree is
   built from. See its own README.
 - `board/` — the vendor's order ticket (`OrderCard`), its status badge and the payment-proof viewer. See its own README.
-- `layout/` — app-shell pieces mounted once in the root layout (providers, service-worker registrar, maintenance banner). See its own README.
+- `layout/` — app-shell pieces mounted once in the root layout (providers, service-worker registrar, maintenance banner), plus `ReadableColumn`, the line-length caps that dashboard pages cannot carry as literal `max-w-*` classes. See its own README.
 - `tour/` — the dashboard's guided tours and their step config. See its own README.
 - `skeletons/` — shaped loading placeholders (board, queue display, page building blocks) used by the `loading.tsx` files. See its own README.
 - `widgets/` — presentational pieces used by more than one feature (ticket shell, hints, pagination, images, ...). See its own README.

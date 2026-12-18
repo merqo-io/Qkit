@@ -40,6 +40,7 @@ const {
 
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: createServerClientMock,
+  createServiceClient: createServerClientMock,
 }));
 vi.mock("@/lib/paykit/client", () => ({ createCheckout: createCheckoutMock }));
 
@@ -77,6 +78,7 @@ const PENDING_ORDER = {
     total_cents: 550,
     payment_status: "pending",
     created_at: "2026-10-14T01:15:00.000Z",
+    order_number: "0007",
   },
 };
 
@@ -189,6 +191,7 @@ describe("placeWalkupOrder", () => {
       amountCents: 550,
       orderRef: "order-1",
       expiresAt: "2026-10-14T01:45:00.000Z",
+      paymentReference: "0007-14OCT",
     });
     expect(res).toMatchObject({
       success: true,

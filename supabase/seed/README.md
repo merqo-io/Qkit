@@ -69,8 +69,8 @@ vendors with existing booths and never delete their orders.
 - `test-booths.sql` — the TEST booth matrix for staging and production, so
   integrations and workflows are exercised the same way in both. The operator
   replaces `__VENDOR_ID__` (both places) with the owning vendor's auth UID and
-  runs it in the Supabase SQL Editor. Idempotent: it upserts 15 `TEST · <case>`
-  booths, updates a matrix UUID only when it already belongs to that vendor
+  runs it in the Supabase SQL Editor. Idempotent: it upserts 11 `TEST · <case>`
+  booths, retires 4 older ones (see Retired below), upserts six `TEST*` discount codes, updates a matrix UUID only when it already belongs to that vendor
   (another vendor's booth is skipped with a NOTICE, never transferred), keeps
   existing short codes, never deletes orders and never writes
   `paykit_booking_id` or `printkit_location_id`. It refuses to run for a vendor
@@ -82,50 +82,86 @@ vendors with existing booths and never delete their orders.
 
 Created by `test-booths.sql`. Unless noted, a booth uses a basic priced menu
 (Kopi with a Temperature group, Teh, Kaya Toast) and every other setting off.
+"Full menu" means the feature-coverage menu described below.
 
-| Booth                    | UUID                                   | Settings                                            | Tests                                                          |
-| ------------------------ | -------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------- |
-| TEST · PayNow            | `c0ffee01-0000-4000-8000-000000000001` | payment `paynow`                                    | Orders start owing payment; PayNow checkout, claim and confirm |
-| TEST · Payment Link      | `7e570000-0000-4000-8000-000000000007` | payment `pointer`                                   | Payment link or QR image flow                                  |
-| TEST · Arrival           | `1ce01ce0-0000-4000-8000-000000000002` | `requires_arrival_confirm`                          | Prep held until the customer taps "I'm here"                   |
-| TEST · Printing          | `b979f487-c1a4-4208-a128-6e4d7afb6fde` | `print_enabled`                                     | Label print on accept (printkit)                               |
-| TEST · Stock             | `6ef59298-8fb6-4562-ade7-ca28cb17b3c1` | items with `stock` 3 and 1, plus one unlimited      | Per-item sold-out limits, cart holds                           |
-| TEST · Walk-up           | `c961ccdf-f2fa-41d4-8a28-55cca4c1eba5` | `walkup_default`                                    | Vendor-entered walk-up orders default                          |
-| TEST · Counter           | `74cf8da8-09d8-48c4-ba45-efc14458de8f` | no payment, no print; full menu                     | Plain counter flow and every menu feature (see below)          |
-| TEST · Daily Limit       | `7e570000-0000-4000-8000-000000000008` | `daily_cup_cap` 5; one `excludeFromBoothLimit` item | Booth-wide daily limit and the exempt item                     |
-| TEST · Max Per Order     | `7e570000-0000-4000-8000-000000000009` | `max_items_per_order` 2                             | Per-order item cap (walk-up orders exempt)                     |
-| TEST · Pickup Scan       | `7e570000-0000-4000-8000-000000000010` | `pickup_scan_enabled`                               | Scan-to-collect at pickup                                      |
-| TEST · Paused            | `7e570000-0000-4000-8000-000000000011` | `is_active` false                                   | Customer page refuses ordering                                 |
-| TEST · Closed Hours      | `7e570000-0000-4000-8000-000000000012` | weekly `hours`, every day closed                    | Closed-by-hours behaviour, always closed                       |
-| TEST · Walk-up + PayNow  | `7e570000-0000-4000-8000-000000000013` | `walkup_default`, payment `paynow`                  | Walk-up order that owes payment                                |
-| TEST · Printing + PayNow | `7e570000-0000-4000-8000-000000000014` | `print_enabled`, payment `paynow`                   | Payment-first: prints only after payment is confirmed          |
-| TEST · Arrival + PayNow  | `7e570000-0000-4000-8000-000000000015` | `requires_arrival_confirm`, payment `paynow`        | Arrival hold combined with payment                             |
+| Booth                        | UUID                                   | Settings                                                                                         | Tests                                                                            |
+| ---------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| TEST · Counter               | `74cf8da8-09d8-48c4-ba45-efc14458de8f` | no payment, no print; full menu with photos; booth image, social links, daily hours open all day | Plain counter flow, every menu feature, photo and no-photo items, booth header   |
+| TEST · PayNow + Walk-up      | `c0ffee01-0000-4000-8000-000000000001` | payment `paynow`, `walkup_default`; full menu                                                    | PayNow checkout, claim and confirm; walk-up that owes payment; discount codes    |
+| TEST · Payment Link          | `7e570000-0000-4000-8000-000000000007` | payment `pointer`                                                                                | Payment link or QR image flow                                                    |
+| TEST · Arrival + Pickup Scan | `1ce01ce0-0000-4000-8000-000000000002` | `requires_arrival_confirm`, `pickup_scan_enabled`                                                | Prep held until "I'm here"; scan-to-collect at pickup                            |
+| TEST · Arrival + PayNow      | `7e570000-0000-4000-8000-000000000015` | `requires_arrival_confirm`, payment `paynow`                                                     | Arrival hold combined with payment                                               |
+| TEST · Printing              | `b979f487-c1a4-4208-a128-6e4d7afb6fde` | `print_enabled`; full menu                                                                       | Label print on accept (printkit); labels show option short codes                 |
+| TEST · Printing + PayNow     | `7e570000-0000-4000-8000-000000000014` | `print_enabled`, payment `paynow`; full menu                                                     | Payment-first: prints only after payment is confirmed                            |
+| TEST · Limits                | `6ef59298-8fb6-4562-ade7-ca28cb17b3c1` | items with `stock` 3 and 1, one unlimited; `max_items_per_order` 2                               | Per-item sold-out limits, cart holds, per-order item cap (walk-up orders exempt) |
+| TEST · Daily Limit           | `7e570000-0000-4000-8000-000000000008` | `daily_cup_cap` 5; one `excludeFromBoothLimit` item                                              | Booth-wide daily limit and the exempt item                                       |
+| TEST · Paused                | `7e570000-0000-4000-8000-000000000011` | `is_active` false                                                                                | Customer page refuses ordering                                                   |
+| TEST · Closed Hours          | `7e570000-0000-4000-8000-000000000012` | weekly `hours`, every day closed                                                                 | Closed-by-hours behaviour, always closed                                         |
 
-TEST · Counter menu coverage: priced items, a free item, a free item with paid
+Menu coverage: the full menu has priced items, a free item, a free item with paid
 options (Build-a-toast), single-select and multi-select groups with
 `price_delta_cents` / `cost_delta_cents`, a booth modifier library group
 (`Sugar`, linked by `shared_id`) beside inline-only groups, two menu sections
 plus an uncategorised item, item-level allergens (Milo) and choice-level
 allergens, short codes on options, a sold-out item, and a minimum order
-quantity (Kueh). Stock limits live on TEST · Stock and the daily-limit exempt
-item on TEST · Daily Limit.
+quantity (Kueh). It is on TEST · Counter, TEST · PayNow + Walk-up, TEST ·
+Printing and TEST · Printing + PayNow. Only TEST · Counter has photos (Kopi,
+Teh and Milo use `/seed/*.svg`; the other items have none, so both renderings
+show), plus a booth image and social links. Stock limits live on TEST · Limits
+and the daily-limit exempt item on TEST · Daily Limit.
+
+### Discount codes
+
+All six are pinned to TEST · PayNow + Walk-up, so they never apply to the
+vendor's other booths. A re-run resets `uses`, `active` and expiry.
+
+| Code           | Kind      | Value           | Expected                                                |
+| -------------- | --------- | --------------- | ------------------------------------------------------- |
+| `TEST10`       | percent   | 10              | 10% off the order                                       |
+| `TESTOFF1`     | fixed     | 1 (dollars)     | S$1 off                                                 |
+| `TESTFREEKOPI` | free_item | item `kopi`     | One Kopi free at its base price (options still charged) |
+| `TEST100`      | percent   | 100             | Total 0, so payment is skipped                          |
+| `TESTEXPIRED`  | percent   | 10, expired     | Rejected as expired                                     |
+| `TESTUSEDUP`   | percent   | 10, 1 of 1 used | Rejected as used up                                     |
+
+### Retired
+
+Four earlier booths were folded into the others. For each, when it belongs to
+the vendor: with zero orders it is deleted; with orders it is paused and renamed
+`RETIRED · <old case>`, and no order is ever deleted (the order FK cascades, so
+the script checks first). Each outcome is a NOTICE.
+
+| Old booth               | UUID                                   | Now covered by               |
+| ----------------------- | -------------------------------------- | ---------------------------- |
+| TEST · Walk-up          | `c961ccdf-f2fa-41d4-8a28-55cca4c1eba5` | TEST · PayNow + Walk-up      |
+| TEST · Walk-up + PayNow | `7e570000-0000-4000-8000-000000000013` | TEST · PayNow + Walk-up      |
+| TEST · Pickup Scan      | `7e570000-0000-4000-8000-000000000010` | TEST · Arrival + Pickup Scan |
+| TEST · Max Per Order    | `7e570000-0000-4000-8000-000000000009` | TEST · Limits                |
+
+Behaviours testers need: a free-only cart, or TEST100 on a PayNow booth, owes
+nothing and skips payment (payment is only expected when the total is above 0).
+Print booths auto-start orders; other booths wait for the vendor to accept.
+`walkup_default` only changes the vendor board's default order type.
 
 Not covered here: the customer Telegram notify toggle (a vendor-level setting,
-not a booth column) and discount codes.
+not a booth column).
 
 ### Per-environment manual steps
 
 The script sets only the `{kind}` payment marker. After running it on each
 environment:
 
-1. Paykit: set up the vendor's payment method in paykit (PayNow, and a payment
-   link or QR image for TEST · Payment Link). Without it the payment booths
-   take no real checkout.
+1. Paykit: set up the vendor's payment method in paykit (PayNow for TEST ·
+   PayNow + Walk-up, Arrival + PayNow and Printing + PayNow, and a payment link
+   or QR image for TEST · Payment Link). Without it the payment booths take no
+   real checkout.
 2. Printkit: bind a printer to the printing booths (TEST · Printing and
    TEST · Printing + PayNow) through their `printkit_location_id`. Staging uses
    a virtual printer; production uses the real one, so QR orders on the printing
    booths print for real there.
-3. Re-running the script later refreshes menus and settings but leaves both
+3. Retired booths that were kept (they had orders) keep any old paykit or
+   printkit binding: unbind it by hand.
+4. Re-running the script later refreshes menus and settings but leaves both
    bindings and short codes alone.
 
 ## Connectivity

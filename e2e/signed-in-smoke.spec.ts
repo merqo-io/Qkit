@@ -24,12 +24,12 @@ test("every dashboard page renders signed in", async ({ browser, baseURL }) => {
     `/dashboard/booths/${BOOTH}`,
     `/dashboard/booths/${BOOTH}/menu`,
     `/dashboard/booths/${BOOTH}/qr`,
-    "/dashboard/completed",
+    "/dashboard/insights",
+    "/dashboard/insights?view=orders",
     "/dashboard/feedback",
     "/dashboard/plan",
     "/dashboard/profile",
     "/dashboard/settings",
-    "/dashboard/stats",
   ]);
 
   expect(failures).toEqual([]);

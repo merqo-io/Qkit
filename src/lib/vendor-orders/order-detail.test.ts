@@ -3,6 +3,7 @@ import {
   ORDER_DETAIL_COLUMNS,
   buildTimeline,
   fetchOrderDetail,
+  formatElapsed,
   formatMoney,
   hasPrintActivity,
   lineTotalCents,
@@ -224,5 +225,24 @@ describe("fetchOrderDetail", () => {
     );
     spy.mockRestore();
     expect(res.kind === "ok" && res.detail.eventsFailed).toBe(true);
+  });
+});
+
+describe("formatElapsed", () => {
+  const t = (s: string) => `2026-07-01T02:${s}.000Z`;
+  it("formats seconds, minutes and hours compactly", () => {
+    expect(formatElapsed(t("00:00"), t("00:45"))).toBe("45s");
+    expect(formatElapsed(t("00:00"), t("04:20"))).toBe("4m 20s");
+    expect(formatElapsed(t("00:00"), t("05:00"))).toBe("5m");
+    expect(
+      formatElapsed("2026-07-01T02:00:00.000Z", "2026-07-01T03:05:00.000Z"),
+    ).toBe("1h 5m");
+    expect(
+      formatElapsed("2026-07-01T02:00:00.000Z", "2026-07-01T04:00:00.000Z"),
+    ).toBe("2h");
+  });
+  it("returns null for a negative or invalid gap", () => {
+    expect(formatElapsed(t("05:00"), t("00:00"))).toBeNull();
+    expect(formatElapsed("nope", t("00:00"))).toBeNull();
   });
 });

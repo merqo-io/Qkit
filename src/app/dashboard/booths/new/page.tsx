@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { PageHeader } from "@merqo/ui";
+import { PageHeader, PageContainer } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import { canAddBooth } from "@/lib/plan";
@@ -34,7 +34,7 @@ export default async function NewBoothPage({ searchParams }: Props) {
   const paymentSetup = await vendorPaymentSetup(vendor.id);
 
   return (
-    <div className="mx-auto max-w-lg md:max-w-4xl">
+    <PageContainer width="form">
       {eventMode ? (
         <PageHeader
           title="Set up for an event"
@@ -52,6 +52,6 @@ export default async function NewBoothPage({ searchParams }: Props) {
         defaultName={count ? undefined : vendor.name}
         eventMode={eventMode}
       />
-    </div>
+    </PageContainer>
   );
 }

@@ -15,14 +15,19 @@ import { submitSupportMessage } from "@/app/actions/support";
 
 const LINKS = [
   { href: "/dashboard", label: "Orders" },
-  { href: "/dashboard/completed", label: "History" },
   { href: "/dashboard/booths", label: "Booths" },
-  { href: "/dashboard/stats", label: "Stats" },
   { href: "/dashboard/discounts", label: "Codes" },
+  { href: "/dashboard/insights", label: "Insights" },
 ];
 
+const INSIGHTS_PREFIXES = ["/dashboard/insights", "/dashboard/completed/"];
+
 function isActive(path: string, href: string): boolean {
-  return href === "/dashboard" ? path === "/dashboard" : path.startsWith(href);
+  if (href === "/dashboard") return path === "/dashboard";
+  if (href === "/dashboard/insights") {
+    return INSIGHTS_PREFIXES.some((p) => path.startsWith(p));
+  }
+  return path.startsWith(href);
 }
 
 /** Stable anchor id for the onboarding tour, e.g. "/dashboard/booths" → "nav-booths". */

@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useCallback, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { DashboardTours, type TourDefinition } from "@merqo/ui";
 import { ordersTourSteps, boothsTourSteps } from "./tour-steps";
 import { markTourSeen } from "@/app/dashboard/tour-actions";
@@ -40,13 +41,35 @@ const TOURS: TourDefinition[] = [
  */
 export function DashboardTour({ toursSeen }: { toursSeen: ToursSeen }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const ordersStamped = useRef<Promise<void> | null>(null);
+
+  const onFirstSeen = useCallback(async (tourId: string) => {
+    const stamped = markTourSeen(tourId);
+    if (tourId === ("orders" satisfies TourId)) ordersStamped.current = stamped;
+    await stamped;
+  }, []);
+
+  // @merqo/ui stamps "seen" when the tour STARTS, so refreshing there would
+  // show the setup checklist mid-tour. The refresh waits for the tour to end
+  // and for the stamp to settle, so the refetch sees the stamped value.
+  const onDestroyed = useCallback(
+    (tourId: string) => {
+      if (tourId !== ("orders" satisfies TourId)) return;
+      const stamped = ordersStamped.current ?? Promise.resolve();
+      ordersStamped.current = null;
+      void stamped.catch(() => undefined).then(() => router.refresh());
+    },
+    [router],
+  );
 
   return (
     <DashboardTours
       tours={TOURS}
       pathname={pathname}
       seenTourIds={Object.keys(toursSeen)}
-      onFirstSeen={markTourSeen}
+      onFirstSeen={onFirstSeen}
+      onDestroyed={onDestroyed}
       scopeClassName="qkit-tour"
     />
   );

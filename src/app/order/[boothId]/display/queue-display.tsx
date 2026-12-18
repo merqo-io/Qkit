@@ -187,12 +187,9 @@ export function QueueDisplay({
     return () => window.removeEventListener("keydown", onKey);
   }, [qrOpen, boothId]);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock is only readable after mount
-    setNowMs(Date.now());
-    const id = setInterval(() => setNowMs(Date.now()), 30_000);
-    return () => clearInterval(id);
-  }, []);
+  // usePolling ticks once on mount, which is when the clock first becomes
+  // readable, and rests while the tab is hidden.
+  usePolling(() => setNowMs(Date.now()), { intervalMs: 30_000, enabled: true });
 
   async function tick() {
     const startedGen = openGenRef.current;

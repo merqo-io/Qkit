@@ -1,4 +1,4 @@
-import { BackButton, PageHeader } from "@merqo/ui";
+import { BackButton, PageHeader, PageContainer } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import { parseMenuItems } from "@/lib/schemas";
@@ -41,7 +41,7 @@ export default async function DiscountsPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-lg space-y-8 md:max-w-4xl">
+    <PageContainer width="full" className="space-y-8">
       <PageHeader
         eyebrow="Sales"
         title="Discount codes"
@@ -60,6 +60,6 @@ export default async function DiscountsPage() {
         booths={booths}
         canCreate={entitlement.discountCodes}
       />
-    </div>
+    </PageContainer>
   );
 }

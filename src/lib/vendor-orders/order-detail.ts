@@ -9,7 +9,7 @@ export const orderIdSchema = z.string().uuid();
 // Explicit list so access_token (the customer's status-page secret) and
 // idempotency_key never leave the database for this page.
 export const ORDER_DETAIL_COLUMNS =
-  "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_label, discount_cents, payment_status, payment_method_kind, paid_at, print_status, print_status_updated_at, created_at, ready_at, completed_at, source, cancel_reason" as const;
+  "id, booth_id, order_number, customer_name, items, status, total_cents, discount_code, discount_label, discount_cents, payment_status, payment_method_kind, paid_at, print_status, print_status_updated_at, created_at, ready_at, completed_at, source, cancel_reason, pay_code" as const;
 
 type OrdersRow = Database["qkit"]["Tables"]["orders"]["Row"];
 
@@ -35,6 +35,7 @@ export type OrderDetailRow = Pick<
   | "completed_at"
   | "source"
   | "cancel_reason"
+  | "pay_code"
 >;
 
 export type StatusEvent = {
@@ -127,6 +128,25 @@ const SGT_DATE_TIME = new Intl.DateTimeFormat("en-SG", {
 /** SGT date and time with seconds, in a fixed zone so server and client agree. */
 export function sgtDateTime(iso: string): string {
   return SGT_DATE_TIME.format(new Date(iso));
+}
+
+/**
+ * Compact gap between two instants for the timeline ("45s", "4m 20s", "1h 5m").
+ * Returns null when the clock order is inverted so a skewed row never shows a
+ * negative wait.
+ */
+export function formatElapsed(fromIso: string, toIso: string): string | null {
+  const seconds = Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 1000);
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) {
+    const rest = seconds % 60;
+    return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const restMinutes = minutes % 60;
+  return restMinutes ? `${hours}h ${restMinutes}m` : `${hours}h`;
 }
 
 export function formatMoney(cents: number): string {

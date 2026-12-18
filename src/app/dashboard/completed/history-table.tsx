@@ -1,187 +1,175 @@
 import Link from "next/link";
+import { StatusBadge, formatMoney } from "@merqo/ui";
 import { OrderStatusBadge } from "@/components/board/order-status-badge";
-import type { NumberingBaselines } from "@/lib/numbering-baselines";
 import { parseOrderItems } from "@/lib/schemas";
+import type { PaymentStatus } from "@/lib/types";
 import { orderHasPricing } from "@/lib/utils";
-import {
-  PAYMENT_LABELS,
-  PRINT_LABELS,
-  itemsSummary,
-  shownOrderNumber,
-} from "@/lib/vendor-orders/display";
+import { shortItems } from "@/lib/vendor-orders/display";
 import {
   HISTORY_PAGE_SIZE,
   historySearchParams,
   type HistoryFilters,
 } from "@/lib/vendor-orders/filters";
-import type { OrderStatus, PaymentStatus, PrintStatus } from "@/lib/types";
+import {
+  isCancelled,
+  methodLabel,
+  type StatementDay,
+  type StatementRow,
+} from "@/lib/vendor-orders/statement";
 
-export interface HistoryOrderRow {
-  id: string;
-  booth_id: string;
-  order_number: string | null;
-  customer_name: string;
-  items: unknown;
-  status: OrderStatus;
-  total_cents: number;
-  payment_status: PaymentStatus;
-  print_status: PrintStatus;
-  source: "qr" | "walkup";
-  created_at: string;
-}
+const PAYMENT_BADGE: Record<
+  PaymentStatus,
+  { label: string; className: string }
+> = {
+  confirmed: {
+    label: "Paid",
+    className:
+      "text-status-payment-confirmed border-status-payment-confirmed/35 bg-status-payment-confirmed/12",
+  },
+  not_required: {
+    label: "Collected",
+    className:
+      "text-status-completed border-status-completed/35 bg-status-completed/12",
+  },
+  pending: {
+    label: "Unpaid",
+    className:
+      "text-status-pending border-status-pending/35 bg-status-pending/12",
+  },
+  claimed: {
+    label: "To check",
+    className:
+      "text-status-payment-claimed border-status-payment-claimed/35 bg-status-payment-claimed/12",
+  },
+};
 
-export interface HistoryBooth {
-  id: string;
-  name: string;
-  print_enabled: boolean;
-}
+const DAY_FORMAT = new Intl.DateTimeFormat("en-SG", {
+  timeZone: "UTC",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
 
 const TIME_FORMAT = new Intl.DateTimeFormat("en-SG", {
   timeZone: "Asia/Singapore",
-  day: "numeric",
-  month: "short",
   hour: "numeric",
   minute: "2-digit",
 });
 
-function formatTotal(order: HistoryOrderRow): string {
-  if (!orderHasPricing(parseOrderItems(order.items))) return "-";
-  return `$${(order.total_cents / 100).toFixed(2)}`;
+function dayLabel(day: string): string {
+  return DAY_FORMAT.format(new Date(`${day}T00:00:00Z`));
 }
 
-function Pill({ children, tone }: { children: string; tone?: "warn" }) {
+function amountOf(row: StatementRow): string {
+  if (!orderHasPricing(parseOrderItems(row.items))) return "-";
+  return formatMoney(row.total_cents);
+}
+
+function DayHeader({ day }: { day: StatementDay }) {
   return (
-    <span
-      className={
-        tone === "warn"
-          ? "inline-flex whitespace-nowrap rounded-full border border-warning/35 bg-warning/12 px-2 py-0.5 text-xs font-medium text-warning"
-          : "inline-flex whitespace-nowrap rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
-      }
-    >
-      {children}
-    </span>
+    <div className="flex items-baseline justify-between gap-3 px-1 pb-1.5">
+      <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {dayLabel(day.day)}
+      </h2>
+      <p className="font-mono text-sm tabular-nums text-muted-foreground">
+        {formatMoney(day.receivedCents)} received
+        {day.pendingCents > 0 && (
+          <span className="text-status-payment-claimed">
+            {" "}
+            · {formatMoney(day.pendingCents)} pending
+          </span>
+        )}
+      </p>
+    </div>
   );
 }
 
-function PaymentPill({ status }: { status: PaymentStatus }) {
-  return (
-    <Pill tone={status === "pending" ? "warn" : undefined}>
-      {PAYMENT_LABELS[status]}
-    </Pill>
-  );
-}
-
-export function HistoryTable({
-  orders,
-  booths,
-  baselines,
-  todayStartIso,
+function StatementRowItem({
+  row,
+  number,
+  boothName,
 }: {
-  orders: HistoryOrderRow[];
-  booths: HistoryBooth[];
-  baselines: Record<string, NumberingBaselines>;
-  todayStartIso: string;
+  row: StatementRow;
+  number: string | null;
+  boothName?: string;
 }) {
-  const boothById = new Map(booths.map((b) => [b.id, b]));
-  const multiBooth = booths.length > 1;
-
+  const cancelled = isCancelled(row);
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full min-w-[44rem] text-left text-sm">
-        <caption className="sr-only">Order history</caption>
-        <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Order
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Time (SGT)
-            </th>
-            {multiBooth && (
-              <th scope="col" className="px-3 py-2 font-medium">
-                Booth
-              </th>
+    <li>
+      <Link
+        href={`/dashboard/completed/${row.id}`}
+        className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5 hover:bg-muted/50"
+      >
+        <div className="min-w-0">
+          <p
+            className={`truncate text-sm font-medium ${cancelled ? "line-through text-muted-foreground" : ""}`}
+          >
+            <span className="font-mono">#{number ?? "No number"}</span>
+            {" · "}
+            {shortItems(row.items)}
+          </p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>{TIME_FORMAT.format(new Date(row.created_at))}</span>
+            <span>{methodLabel(row.payment_method_kind)}</span>
+            {boothName && <span>{boothName}</span>}
+            {cancelled ? (
+              <OrderStatusBadge status="cancelled" />
+            ) : (
+              <StatusBadge status={row.payment_status} config={PAYMENT_BADGE} />
             )}
-            <th scope="col" className="px-3 py-2 font-medium">
-              Items
-            </th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">
-              Total
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Status
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Payment
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Print
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {orders.map((order) => {
-            const booth = boothById.get(order.booth_id);
-            const number =
-              shownOrderNumber(order, baselines, todayStartIso) ?? "No number";
-            const showPrint =
-              booth?.print_enabled === true ||
-              order.print_status !== "not_required";
-            return (
-              <tr key={order.id}>
-                <td className="px-3 py-1">
-                  <Link
-                    href={`/dashboard/completed/${order.id}`}
-                    className="flex min-h-11 flex-col justify-center font-semibold hover:underline"
-                  >
-                    <span>#{number}</span>
-                    <span className="max-w-40 truncate text-xs font-normal text-muted-foreground">
-                      {order.customer_name}
-                      {order.source === "walkup" ? " (walk-up)" : ""}
-                    </span>
-                  </Link>
-                </td>
-                <td className="whitespace-nowrap px-3 py-2">
-                  {TIME_FORMAT.format(new Date(order.created_at))}
-                </td>
-                {multiBooth && (
-                  <td className="px-3 py-2">{booth?.name ?? "Unknown"}</td>
-                )}
-                <td className="max-w-56 truncate px-3 py-2">
-                  {itemsSummary(order.items)}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
-                  {formatTotal(order)}
-                </td>
-                <td className="px-3 py-2">
-                  <OrderStatusBadge status={order.status} />
-                </td>
-                <td className="px-3 py-2">
-                  <PaymentPill status={order.payment_status} />
-                </td>
-                <td className="px-3 py-2">
-                  {showPrint ? (
-                    <Pill
-                      tone={
-                        order.print_status === "failed" ? "warn" : undefined
-                      }
-                    >
-                      {PRINT_LABELS[order.print_status]}
-                    </Pill>
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+          </p>
+        </div>
+        <p
+          className={`shrink-0 text-right font-mono text-sm tabular-nums ${cancelled ? "line-through text-muted-foreground" : "font-medium"}`}
+        >
+          {amountOf(row)}
+        </p>
+      </Link>
+    </li>
+  );
+}
+
+export function HistoryList({
+  days,
+  booths,
+  numberOf,
+}: {
+  days: StatementDay[];
+  booths: { id: string; name: string }[];
+  numberOf: (row: StatementRow) => string | null;
+}) {
+  const boothById = new Map(booths.map((b) => [b.id, b.name]));
+  const multiBooth = booths.length > 1;
+  return (
+    <div className="flex flex-col gap-5">
+      {days.map((day) => (
+        <section key={day.day} aria-label={dayLabel(day.day)}>
+          <DayHeader day={day} />
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+            {day.rows.map((row) => (
+              <StatementRowItem
+                key={row.id}
+                row={row}
+                number={numberOf(row)}
+                boothName={
+                  multiBooth
+                    ? (boothById.get(row.booth_id) ?? "Unknown")
+                    : undefined
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
 
 function pageHref(filters: HistoryFilters, page: number): string {
   const qs = historySearchParams(filters, { page }).toString();
-  return qs ? `/dashboard/completed?${qs}` : "/dashboard/completed";
+  return qs
+    ? `/dashboard/insights?view=orders&${qs}`
+    : "/dashboard/insights?view=orders";
 }
 
 export function HistoryPagination({

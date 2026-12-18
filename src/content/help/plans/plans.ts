@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "plans",
   title: "Plans",
   summary: "What Free and Pro include and what Over plan limit means.",
-  reviewed: "2026-12-08",
+  reviewed: "2026-12-17",
   uiLabels: ["Event pass", "Over plan limit", "New booth"],
   covers: [
     "src/lib/plan.ts",
@@ -16,7 +16,8 @@ export const article: HelpArticle = {
     "src/app/dashboard/booths/working-hours-editor.tsx",
     "src/app/dashboard/booths/menu-editor.tsx",
     "src/app/dashboard/booths/option-groups-editor.tsx",
-    "src/app/dashboard/stats/page.tsx",
+    "src/app/dashboard/insights/overview-data.tsx",
+    "src/app/dashboard/insights/page.tsx",
   ],
   body: [
     {
@@ -29,7 +30,7 @@ export const article: HelpArticle = {
       type: "bullets",
       items: [
         "Free (S$0): the whole order flow, including order-ready alerts, one booth, up to 6 menu items, up to 3 option groups on an item, and stats and completed orders for today and yesterday (Singapore time). Free never blocks a sale.",
-        "Pro (S$19.90 a month or S$199 a year, covering QKit, PrintKit and PayKit): unlimited items and customization, extra booths, opening hours, sold-out stock limits, daily item limits, order labels, the customer queue display on the TV and 7, 30 and 90 day stats. Founders pay S$14.90 a month or S$149 a year while they stay subscribed.",
+        "Pro (S$19.90 a month or S$199 a year, covering QKit, PrintKit and PayKit): unlimited items and customization, extra booths, opening hours, sold-out stock limits, daily item limits, order labels, the customer queue display on the TV and 90 days of Insights history. Founders pay S$14.90 a month or S$149 a year while they stay subscribed.",
         "Event Pass (flat S$14 per event): up to 3 consecutive days of the Pro plan's features, bought before the event starts, with stats from the day it starts. The Plan page shows the countdown.",
       ],
     },
@@ -50,7 +51,7 @@ export const article: HelpArticle = {
         "Option groups: on Free, an item can carry 3 groups of choices such as size or toppings.",
         "Opening hours: Free shows a locked card instead of the hours editor. You open and pause by hand. Pro and an Event Pass can set hours so ordering stops automatically.",
         "Sold-out limit and Daily item limit: locked on Free, with a lock that links to the Plan page in place of the field.",
-        "Stats: Free shows today and yesterday (Singapore time), and the History page follows the same window. Older orders are kept, not deleted, and show on Pro. Pro adds 7, 30 and 90 day views.",
+        "Insights: Free shows today and yesterday (Singapore time) on both the Overview and History tabs. Older orders are kept, not deleted, and show on Pro. Pro lists every day out from the last 90 days in the date picker.",
         "Powered by merqo: on Free, the customer order and status pages show a small Powered by merqo line. It is not shown on Pro or a running Event Pass.",
       ],
     },

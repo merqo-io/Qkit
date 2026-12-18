@@ -24,7 +24,7 @@ import { useOrderCardTiming } from "./use-order-card-timing";
 // outline so a notch or zigzag cut leaves no border line across it.
 export type OrderCardTheme = CardTheme;
 
-const ROOT_CLASS: Record<OrderCardTheme, string> = {
+export const ROOT_CLASS: Record<OrderCardTheme, string> = {
   clean:
     "overflow-hidden rounded-xl border border-border bg-card text-card-foreground",
   ticket: "text-card-foreground",
