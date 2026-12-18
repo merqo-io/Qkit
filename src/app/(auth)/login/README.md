@@ -27,3 +27,5 @@ Imports `loginSchema`/`LoginInput` from `src/lib/schemas.ts`, the browser Supaba
 [(auth)](../README.md)
 
 The `Wordmark` passes `size="xl"` so the shared wordmark shell keeps the previous text size.
+
+`auth-errors.ts` now classifies errors with `authErrorMessage` from `@merqo/ui`; the only qkit copy kept is the shorter "Wrong email or password." for `invalid_credentials`, and `userMessage` validation text passes through untouched.

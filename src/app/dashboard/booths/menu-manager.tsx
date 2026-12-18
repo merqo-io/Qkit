@@ -315,7 +315,7 @@ export function MenuManager({
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 pb-20 md:max-w-2xl md:pb-0">
+    <div className="space-y-6 pb-20 md:pb-0">
       <BackButton
         href={`/dashboard/booths/${boothId}`}
         label={`Back to ${boothName}`}

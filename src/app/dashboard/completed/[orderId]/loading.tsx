@@ -1,3 +1,4 @@
+import { PageContainer } from "@merqo/ui";
 import { LoadingRegion } from "@/components/skeletons/loading-region";
 import {
   CardSkeleton,
@@ -6,10 +7,12 @@ import {
 
 export default function Loading() {
   return (
-    <LoadingRegion>
-      <PageHeaderSkeleton />
-      <CardSkeleton />
-      <CardSkeleton />
-    </LoadingRegion>
+    <PageContainer width="form">
+      <LoadingRegion>
+        <PageHeaderSkeleton />
+        <CardSkeleton />
+        <CardSkeleton />
+      </LoadingRegion>
+    </PageContainer>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Lock, Palette } from "lucide-react";
+import { ChoiceTile } from "@merqo/ui";
 import { cn } from "@merqo/ui/primitives";
 
 import { Section } from "@/components/widgets/ticket-section";
@@ -86,16 +87,18 @@ export function CardThemeSection({
         {CARD_THEMES.map((id) => {
           const locked = id !== "clean" && !entitled;
           return (
-            <button
+            // The group is a radiogroup, so the tile carries role and
+            // aria-checked itself; leaving `selected` unset keeps ChoiceTile
+            // from adding the aria-pressed that a radio must not have.
+            <ChoiceTile
               key={id}
-              type="button"
               role="radio"
               aria-checked={theme === id}
               aria-disabled={locked || saving}
               onClick={() => choose(id)}
               className={cn(
-                "flex min-h-11 flex-col items-stretch gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-left",
-                theme === id && "border-primary ring-1 ring-primary",
+                "min-h-11 items-stretch gap-2 rounded-lg px-3 py-2.5",
+                theme === id && "border-primary bg-card ring-1 ring-primary",
                 locked && "cursor-not-allowed text-muted-foreground",
               )}
             >
@@ -109,7 +112,7 @@ export function CardThemeSection({
                   {THEME_HELP[id]}
                 </span>
               </span>
-            </button>
+            </ChoiceTile>
           );
         })}
       </div>

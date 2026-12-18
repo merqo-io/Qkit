@@ -1,40 +1,18 @@
-import Link from "next/link";
-import { PageHeader } from "@merqo/ui";
+import { Suspense } from "react";
+import { PageHeader, PageContainer } from "@merqo/ui";
+import { insightsTabHref, requestTimeMs } from "@/lib/vendor-orders/drilldown";
 import type { RawSearchParams } from "@/lib/vendor-orders/filters";
 import { OrderHistory } from "../completed/order-history";
-import { StatsOverview } from "../stats/stats-overview";
-import { parseInsightsView, type InsightsView } from "./redirect-target";
+import { HistorySkeleton, OverviewSkeleton } from "./insights-skeletons";
+import { NavPendingProvider, PendingContent } from "./nav-pending";
+import { OverviewData } from "./overview-data";
+import { parseInsightsView } from "./redirect-target";
+import { ViewSwitch } from "./view-switch";
 
 export const revalidate = 0;
 
-const VIEWS: { view: InsightsView; label: string }[] = [
-  { view: "overview", label: "Overview" },
-  { view: "orders", label: "Orders" },
-];
-
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
-}
-
-function ViewTabs({ active }: { active: InsightsView }) {
-  return (
-    <nav aria-label="Insights views" className="mb-5 flex gap-2">
-      {VIEWS.map(({ view, label }) => (
-        <Link
-          key={view}
-          href={`/dashboard/insights?view=${view}`}
-          aria-current={view === active ? "page" : undefined}
-          className={`inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-medium ${
-            view === active
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border hover:bg-muted"
-          }`}
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
 }
 
 export default async function InsightsPage({
@@ -44,19 +22,42 @@ export default async function InsightsPage({
 }) {
   const params = await searchParams;
   const view = parseInsightsView(params.view);
+  const nowMs = requestTimeMs();
 
   return (
-    <div>
-      <PageHeader eyebrow="Performance" title="Insights" />
-      <ViewTabs active={view} />
-      {view === "orders" ? (
-        <OrderHistory searchParams={params} />
-      ) : (
-        <StatsOverview
-          range={first(params.range)}
-          booth={first(params.booth)}
+    <PageContainer width="full">
+      <NavPendingProvider>
+        <PageHeader
+          title="Insights"
+          actions={
+            <ViewSwitch
+              active={view}
+              hrefs={{
+                overview: insightsTabHref("overview", view, params, nowMs),
+                orders: insightsTabHref("orders", view, params, nowMs),
+              }}
+            />
+          }
         />
-      )}
-    </div>
+        <PendingContent scope="view">
+          <Suspense
+            key={view}
+            fallback={
+              view === "orders" ? <HistorySkeleton /> : <OverviewSkeleton />
+            }
+          >
+            {view === "orders" ? (
+              <OrderHistory searchParams={params} />
+            ) : (
+              <OverviewData
+                day={first(params.day)}
+                booth={first(params.booth)}
+                nowMs={nowMs}
+              />
+            )}
+          </Suspense>
+        </PendingContent>
+      </NavPendingProvider>
+    </PageContainer>
   );
 }

@@ -42,7 +42,7 @@ function cardLabel(
 }
 
 function cardTone(soldOut: boolean, stockMode: boolean, qty: number) {
-  if (stockMode) return "border-dashed border-amber-500/60 bg-amber-500/[0.06]";
+  if (stockMode) return "border-dashed border-warning/60 bg-warning/[0.06]";
   if (soldOut) return "border-border bg-muted/40";
   if (qty > 0) return "border-primary/40 bg-primary/[0.04]";
   return "border-border";
@@ -77,7 +77,7 @@ function CardStatus({
       {soldOut && "Sold out"}
       {!soldOut && left !== null && `${left} left`}
       {stockMode && (
-        <span className="block text-amber-700 dark:text-amber-400">
+        <span className="block text-warning-text">
           {stockHint(available, countSoldOut)}
         </span>
       )}
@@ -431,7 +431,7 @@ function MenuBody({
           </Button>
         </div>
         {stockMode && (
-          <p className="text-xs text-amber-700 dark:text-amber-400">
+          <p className="text-xs text-warning-text">
             Tap an item to mark it sold out or back in stock.
           </p>
         )}
@@ -467,7 +467,7 @@ function MenuBody({
             onJump={jumpTo}
           />
         )}
-        <div className="min-w-0 flex-1 space-y-5">
+        <div className="@container min-w-0 flex-1 space-y-5">
           {sections.map((section) => (
             <section key={section.id} aria-label={section.label}>
               {multiSection && (
@@ -477,7 +477,7 @@ function MenuBody({
                   count={section.items.length}
                 />
               )}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 @[26rem]:grid-cols-3 @[34rem]:grid-cols-4 @[43rem]:grid-cols-5 @[51.5rem]:grid-cols-6 @[60rem]:grid-cols-7 @[69rem]:grid-cols-8">
                 {section.items.map((item) => {
                   const hasOptions = itemHasChoices(item);
                   const plainKey = cartKey(item.id);

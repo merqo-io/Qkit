@@ -1,3 +1,4 @@
+import { PageContainer } from "@merqo/ui";
 import { LoadingRegion } from "@/components/skeletons/loading-region";
 import {
   FormSkeleton,
@@ -6,9 +7,11 @@ import {
 
 export default function Loading() {
   return (
-    <LoadingRegion className="mx-auto block max-w-lg md:max-w-4xl">
-      <PageHeaderSkeleton back className="mb-6" />
-      <FormSkeleton fields={5} />
-    </LoadingRegion>
+    <PageContainer width="form">
+      <LoadingRegion className="block">
+        <PageHeaderSkeleton back className="mb-6" />
+        <FormSkeleton fields={5} />
+      </LoadingRegion>
+    </PageContainer>
   );
 }

@@ -10,7 +10,7 @@ import { servableBoothIds, isBoothPaused } from "@/lib/booth/access";
 import { ProLock } from "@/components/widgets/pro-lock";
 import { Ticket } from "@/components/widgets/ticket";
 import { BoothList } from "./booth-list";
-import { PageHeader } from "@merqo/ui";
+import { PageHeader, PageContainer } from "@merqo/ui";
 
 export const revalidate = 0;
 
@@ -43,7 +43,7 @@ export default async function BoothsPage() {
   const limit = entitlement.maxBooths ?? 0;
 
   return (
-    <div>
+    <PageContainer width="full">
       <PageHeader
         eyebrow="Your stalls"
         title="Booths"
@@ -102,6 +102,6 @@ export default async function BoothsPage() {
       ) : (
         <BoothList booths={rows} maxBooths={entitlement.maxBooths} />
       )}
-    </div>
+    </PageContainer>
   );
 }

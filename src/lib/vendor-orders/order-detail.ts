@@ -129,6 +129,25 @@ export function sgtDateTime(iso: string): string {
   return SGT_DATE_TIME.format(new Date(iso));
 }
 
+/**
+ * Compact gap between two instants for the timeline ("45s", "4m 20s", "1h 5m").
+ * Returns null when the clock order is inverted so a skewed row never shows a
+ * negative wait.
+ */
+export function formatElapsed(fromIso: string, toIso: string): string | null {
+  const seconds = Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 1000);
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) {
+    const rest = seconds % 60;
+    return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const restMinutes = minutes % 60;
+  return restMinutes ? `${hours}h ${restMinutes}m` : `${hours}h`;
+}
+
 export function formatMoney(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }

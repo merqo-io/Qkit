@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 
 type Call = [string, ...unknown[]];
 
@@ -18,7 +18,10 @@ const { gate, ownBooths, calls, result, redirectMock } = vi.hoisted(() => ({
   },
   redirectMock: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ redirect: redirectMock }));
+vi.mock("next/navigation", () => ({
+  redirect: redirectMock,
+  useRouter: () => ({ push: vi.fn() }),
+}));
 vi.mock("@/lib/supabase/get-entitlement", () => ({
   requireEntitledVendor: gate,
 }));
@@ -31,9 +34,10 @@ vi.mock("@/lib/supabase/server", () => ({
         "select",
         "eq",
         "in",
+        "is",
+        "neq",
         "gte",
         "lt",
-        "or",
         "order",
         "range",
         "limit",
@@ -126,199 +130,181 @@ beforeEach(() => {
 });
 
 describe("OrderHistory", () => {
-  it("renders a row per order with the status and payment badges", async () => {
-    await renderPage({ status: "cancelled" });
-    expect(
-      screen.getByRole("form", { name: "Filter order history" }),
-    ).toBeTruthy();
-    const row = screen.getByRole("link", { name: /#0042/ }).closest("tr")!;
-    expect(row.textContent).toContain("2 x Kopi");
-    expect(row.textContent).toContain("$3.00");
-    expect(within(row).getByText("Cancelled")).toBeTruthy();
-    expect(within(row).getByText("Unpaid")).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: /#0042/ }).getAttribute("href"),
-    ).toBe("/dashboard/completed/o1");
-    expect(callsOf("eq")).toContainEqual(["eq", "status", "cancelled"]);
-  });
-
-  it("shows every status, not just completed", async () => {
-    await renderPage();
-    expect(callsOf("eq").some((c) => c[1] === "status")).toBe(false);
-    const options = within(
-      screen.getByRole("combobox", { name: "Status" }),
-    ).getAllByRole("option");
-    expect(options.map((o) => o.textContent)).toEqual([
-      "All statuses",
-      "Waiting",
-      "Confirmed",
-      "Preparing",
-      "Ready",
-      "Completed",
-      "Cancelled",
-    ]);
-  });
-
-  it("hides the booth column and filter for a single booth", async () => {
-    await renderPage();
-    expect(screen.queryByRole("columnheader", { name: "Booth" })).toBeNull();
-    expect(screen.queryByRole("combobox", { name: "Booth" })).toBeNull();
-  });
-
-  it("shows booth name and filter for a multi-booth vendor", async () => {
-    result.booths = [
-      { id: BOOTH_A, name: "Coffee", print_enabled: false },
-      { id: BOOTH_B, name: "Tea", print_enabled: false },
+  it("renders the statement controls and a row per order", async () => {
+    result.orders = [
+      order({
+        id: "o2",
+        order_number: "0043",
+        status: "completed",
+        payment_status: "confirmed",
+        payment_method_kind: "paynow",
+        total_cents: 450,
+      }),
+      order(),
     ];
     await renderPage();
-    expect(screen.getByRole("columnheader", { name: "Booth" })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: "Booth" })).toBeTruthy();
-    expect(callsOf("in")).toContainEqual([
-      "in",
-      "booth_id",
-      [BOOTH_A, BOOTH_B],
+    expect(screen.getByRole("search")).toBeTruthy();
+    expect(
+      screen.getByRole("searchbox", { name: "Search orders" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Date range" })).toBeTruthy();
+    const chips = within(screen.getByLabelText("Filter orders")).getAllByRole(
+      "radio",
+    );
+    expect(chips.map((c) => c.textContent)).toEqual([
+      "All",
+      "PayNow",
+      "Not paid online",
+      "To check",
+      "Cancelled",
+    ]);
+    expect(
+      screen.getByRole("button", { name: /Download statement/ }),
+    ).toBeTruthy();
+
+    const paid = screen.getByRole("link", { name: /#0043/ });
+    expect(paid.getAttribute("href")).toBe("/dashboard/completed/o2");
+    expect(paid.textContent).toContain("S$4.50");
+    expect(within(paid).getByText("Paid")).toBeTruthy();
+    expect(paid.textContent).toContain("PayNow");
+  });
+
+  it("names the drilled-down day in the range control instead of Custom dates", async () => {
+    await renderPage({
+      since: "2026-12-16T20:00:00.000Z",
+      until: "2026-12-17T20:00:00.000Z",
+    });
+    const range = screen.getByRole("combobox", { name: "Date range" });
+    expect(range.textContent).toContain("Thu 17 Dec");
+    expect(range.textContent).not.toContain("Custom dates");
+  });
+
+  it("strikes cancelled rows and keeps them visible", async () => {
+    await renderPage();
+    const row = screen.getByRole("link", { name: /#0042/ });
+    expect(within(row).getByText("Cancelled")).toBeTruthy();
+    expect(row.textContent).toContain("S$3.00");
+    expect(row.querySelector(".line-through")).toBeTruthy();
+  });
+
+  it("groups by business day with received and pending totals, pending first", async () => {
+    result.orders = [
+      order({
+        id: "o1",
+        order_number: "1",
+        status: "completed",
+        payment_status: "confirmed",
+        total_cents: 1000,
+        created_at: "2026-06-12T03:00:00Z",
+      }),
+      order({
+        id: "o2",
+        order_number: "2",
+        status: "pending",
+        payment_status: "claimed",
+        total_cents: 250,
+        created_at: "2026-06-12T02:00:00Z",
+      }),
+      order({
+        id: "o3",
+        order_number: "3",
+        status: "completed",
+        payment_status: "confirmed",
+        total_cents: 500,
+        created_at: "2026-06-11T10:00:00Z",
+      }),
+    ];
+    await renderPage();
+    const sections = screen.getAllByRole("region");
+    expect(sections).toHaveLength(2);
+    expect(sections[0].textContent).toContain("S$10.00 received");
+    expect(sections[0].textContent).toContain("S$2.50 pending");
+    const links = within(sections[0]).getAllByRole("link");
+    expect(links[0].textContent).toContain("#2");
+    expect(links[0].textContent).toContain("To check");
+    expect(sections[1].textContent).toContain("S$5.00 received");
+  });
+
+  it("shows the Overview back button only for back=overview", async () => {
+    await renderPage({ back: "overview", booth: BOOTH_A });
+    const back = screen.getByRole("link", { name: /Overview/ });
+    expect(back.getAttribute("href")).toBe(
+      `/dashboard/insights?view=overview&booth=${BOOTH_A}`,
+    );
+  });
+
+  it("has no back button by default", async () => {
+    await renderPage();
+    expect(screen.queryByRole("link", { name: /Overview/ })).toBeNull();
+  });
+
+  it("applies kind and until in the query", async () => {
+    await renderPage({ kind: "none", until: "2026-06-12T04:00:00Z" });
+    expect(callsOf("is")).toContainEqual(["is", "payment_method_kind", null]);
+    expect(callsOf("lt")).toContainEqual([
+      "lt",
+      "created_at",
+      "2026-06-12T04:00:00.000Z",
     ]);
   });
 
-  it("shows the print badge only for printing booths or printed orders", async () => {
+  it("searches item names after the read", async () => {
+    result.orders = [
+      order({
+        id: "o1",
+        order_number: "1",
+        items: [
+          { menuItemId: "m", name: "Teh", price_cents: 100, quantity: 1 },
+        ],
+      }),
+      order({ id: "o2", order_number: "2" }),
+    ];
+    await renderPage({ q: "teh" });
+    expect(screen.queryByRole("link", { name: /#2/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /#1/ })).toBeTruthy();
+  });
+
+  it("shows the booth name on rows for multi-booth vendors", async () => {
+    result.booths = [
+      { id: BOOTH_A, name: "Coffee" },
+      { id: BOOTH_B, name: "Tea" },
+    ];
     await renderPage();
-    expect(screen.queryByText("Not printed")).toBeNull();
-  });
-
-  it("shows the print badge when the booth has printing set up", async () => {
-    result.booths = [{ id: BOOTH_A, name: "Coffee", print_enabled: true }];
-    result.orders = [order({ print_status: "failed" })];
-    await renderPage();
-    expect(screen.getByText("Print failed")).toBeTruthy();
-  });
-
-  it("shows a range of the total and pagination links", async () => {
-    result.orders = [order()];
-    result.count = 60;
-    await renderPage({ page: "2", status: "ready" });
-    expect(screen.getByText("26-50 of 60")).toBeTruthy();
-    expect(callsOf("range")).toContainEqual(["range", 25, 49]);
-    expect(
-      screen.getByRole("link", { name: "Previous" }).getAttribute("href"),
-    ).toBe("/dashboard/insights?view=orders&status=ready");
-    expect(
-      screen.getByRole("link", { name: "Next" }).getAttribute("href"),
-    ).toBe("/dashboard/insights?view=orders&status=ready&page=3");
-  });
-
-  it("disables Next on the last page", async () => {
-    result.count = 1;
-    await renderPage();
-    expect(screen.getByText("1-1 of 1")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Next" })).toBeNull();
-  });
-
-  it("restores filter values from the URL into the form", async () => {
-    await renderPage({ q: "ann", status: "ready", payment: "claimed" });
-    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe(
-      "ann",
+    expect(screen.getByRole("link", { name: /#0042/ }).textContent).toContain(
+      "Coffee",
     );
-    expect(
-      (screen.getByRole("combobox", { name: "Status" }) as HTMLSelectElement)
-        .value,
-    ).toBe("ready");
-    expect(
-      (screen.getByRole("combobox", { name: "Payment" }) as HTMLSelectElement)
-        .value,
-    ).toBe("claimed");
   });
 
-  it("shows the empty state when there are no orders and no filters", async () => {
+  it("explains an empty day and a no-match search", async () => {
     result.orders = [];
-    result.count = 0;
     await renderPage();
     expect(screen.getByText("No orders yet today")).toBeTruthy();
-  });
-
-  it("explains the plan window when older orders exist and nothing else does", async () => {
-    signIn("free");
-    result.orders = [];
-    result.count = 0;
-    result.older = [{ id: "old" }];
-    await renderPage();
-    expect(screen.getByText("No orders in your history window")).toBeTruthy();
-    expect(
-      screen.getByText("Older orders are kept and show on Pro."),
-    ).toBeTruthy();
-  });
-
-  it("asks for a customer name when daily numbers are on", async () => {
-    gate.mockResolvedValue({
-      vendor: {
-        id: "vendor-a",
-        board_settings: { daily_order_number_reset: true },
-      },
-      entitlement: ENTITLEMENTS.qkit,
-    });
-    await renderPage();
-    expect(screen.getByPlaceholderText("Customer name")).toBeTruthy();
-  });
-
-  it("shows the no-match state when filters exclude everything", async () => {
-    result.orders = [];
-    result.count = 0;
-    await renderPage({ status: "cancelled" });
+    cleanup();
+    await renderPage({ q: "zzz" });
     expect(screen.getByText("No matching orders")).toBeTruthy();
   });
 
-  it("shows a retry banner on a load error", async () => {
+  it("shows an error when the read fails", async () => {
     result.ordersErr = { message: "boom" };
-    vi.spyOn(console, "error").mockImplementation(() => {});
     await renderPage();
-    expect(screen.getByRole("alert").textContent).toContain(
-      "Couldn't load your orders",
-    );
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load");
   });
 
-  it("redirects to page one when the page is past the end", async () => {
-    result.ordersErr = { code: "PGRST103", message: "range" };
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    await renderPage({ page: "9", status: "ready" });
-    expect(redirectMock).toHaveBeenCalledWith(
-      "/dashboard/insights?view=orders&status=ready",
-    );
-  });
-});
-
-describe("OrderHistory history window", () => {
-  it("limits Free to 00:00 SGT yesterday in the query", async () => {
+  it("applies the plan window and notes hidden older orders on Free", async () => {
     signIn("free");
+    result.older = [{ id: "old" }];
     await renderPage({ range: "all" });
     expect(callsOf("gte")).toContainEqual([
       "gte",
       "created_at",
       "2026-06-10T16:00:00.000Z",
     ]);
-  });
-
-  it("leaves Pro unbounded for All time", async () => {
-    await renderPage({ range: "all" });
-    expect(callsOf("gte")).toHaveLength(0);
-    expect(screen.queryByText(/Older orders are kept/)).toBeNull();
-  });
-
-  it("flags hidden older orders for Free", async () => {
-    signIn("free");
-    result.older = [{ id: "old" }];
-    await renderPage();
-    expect(callsOf("lt")).toContainEqual([
-      "lt",
-      "created_at",
-      "2026-06-10T16:00:00.000Z",
-    ]);
     expect(
       screen.getByText("Older orders are kept and show on Pro."),
     ).toBeTruthy();
   });
-});
 
-describe("OrderHistory numbering", () => {
-  beforeEach(() => {
+  it("ranks today's orders from the baselines for the vendor's own booth ids", async () => {
     gate.mockResolvedValue({
       vendor: {
         id: "vendor-a",
@@ -326,9 +312,6 @@ describe("OrderHistory numbering", () => {
       },
       entitlement: ENTITLEMENTS.qkit,
     });
-  });
-
-  it("ranks today's orders from the baselines for the vendor's own booth ids", async () => {
     ownBooths.mockResolvedValue({
       baselines: { [BOOTH_A]: { day: "0040", services: [] } },
       starts: {},
@@ -336,14 +319,35 @@ describe("OrderHistory numbering", () => {
     await renderPage();
     expect(ownBooths).toHaveBeenCalledWith([BOOTH_A]);
     expect(screen.getByRole("link", { name: /#003/ })).toBeTruthy();
-    expect(screen.queryByText(/Order numbers may be off/)).toBeNull();
   });
 
   it("warns when the numbering read was degraded", async () => {
+    gate.mockResolvedValue({
+      vendor: {
+        id: "vendor-a",
+        board_settings: { daily_order_number_reset: true },
+      },
+      entitlement: ENTITLEMENTS.qkit,
+    });
     ownBooths.mockResolvedValue({ baselines: {}, starts: {}, degraded: true });
     await renderPage();
     expect(screen.getAllByRole("alert")[0].textContent).toBe(
       "Order numbers may be off. Refresh to retry.",
     );
+  });
+
+  it("notes in the empty state that a capped read left older orders unsearched", async () => {
+    result.orders = Array.from({ length: 1000 }, (_, i) =>
+      order({
+        id: `o${i}`,
+        order_number: String(i),
+        created_at: i < 800 ? "2026-06-12T03:00:00Z" : "2026-06-10T03:00:00Z",
+      }),
+    );
+    await renderPage({ q: "zzz" });
+    expect(screen.getByText("No matching orders")).toBeTruthy();
+    expect(
+      screen.getByText(/older ones are not listed or searched/),
+    ).toBeTruthy();
   });
 });

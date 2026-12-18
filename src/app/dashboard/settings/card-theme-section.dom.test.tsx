@@ -34,6 +34,18 @@ describe("CardThemeSection", () => {
     expect(screen.getByRole("radio", { name: /ticket/i })).toBeChecked();
   });
 
+  it("saves a touch pick and keeps radio semantics, not toggle ones", async () => {
+    const user = userEvent.setup();
+    render(<CardThemeSection initial="clean" entitled />);
+    const ticket = screen.getByRole("radio", { name: /ticket/i });
+    await user.pointer({ keys: "[TouchA]", target: ticket });
+    await waitFor(() => expect(updateCardTheme).toHaveBeenCalledWith("ticket"));
+    expect(ticket).toBeChecked();
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).not.toHaveAttribute("aria-pressed");
+    }
+  });
+
   it("locks Ticket and Receipt for a free vendor and hints at the plan", async () => {
     const user = userEvent.setup();
     render(<CardThemeSection initial="clean" entitled={false} />);

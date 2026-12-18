@@ -1,3 +1,4 @@
+import { PageContainer } from "@merqo/ui";
 import { notFound } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
@@ -50,19 +51,21 @@ export default async function BoothMenuPage({ params, searchParams }: Props) {
   const library = parseModifierGroups(booth.modifier_groups);
 
   return (
-    <MenuManager
-      vendorId={vendor.id}
-      boothId={booth.id}
-      boothName={booth.name}
-      entitlement={entitlement}
-      hasBoothLimit={
-        booth.daily_cup_cap !== null && booth.daily_cup_cap !== undefined
-      }
-      maxItemsPerOrder={booth.max_items_per_order ?? null}
-      initialItems={items}
-      initialCategories={categories}
-      initialLibrary={library}
-      isNewBooth={isNewParam === "1"}
-    />
+    <PageContainer width="form">
+      <MenuManager
+        vendorId={vendor.id}
+        boothId={booth.id}
+        boothName={booth.name}
+        entitlement={entitlement}
+        hasBoothLimit={
+          booth.daily_cup_cap !== null && booth.daily_cup_cap !== undefined
+        }
+        maxItemsPerOrder={booth.max_items_per_order ?? null}
+        initialItems={items}
+        initialCategories={categories}
+        initialLibrary={library}
+        isNewBooth={isNewParam === "1"}
+      />
+    </PageContainer>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { SegmentedControl } from "@merqo/ui";
-import { cn } from "@merqo/ui/primitives";
+import { Alert, AlertDescription, cn } from "@merqo/ui/primitives";
 import type { ReactNode } from "react";
 
 import type { BoardOrder } from "@/lib/types";
@@ -86,25 +86,36 @@ export function SectionSwitcher({
   );
 }
 
+// Alert's grid puts bare text in a zero-width column, so the copy sits in an
+// AlertDescription; its muted colour is overridden to read as a warning.
+export function WarningNotice({
+  role = "alert",
+  children,
+}: {
+  role?: "alert" | "status";
+  children: ReactNode;
+}) {
+  return (
+    <Alert
+      role={role}
+      className="mb-5 rounded-xl border-warning/30 bg-warning/10 text-warning"
+    >
+      <AlertDescription className="text-warning">{children}</AlertDescription>
+    </Alert>
+  );
+}
+
 export function NumbersDegradedBanner() {
   return (
-    <div
-      role="alert"
-      className="mb-5 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning"
-    >
-      Order numbers may be off. Refresh to retry.
-    </div>
+    <WarningNotice>Order numbers may be off. Refresh to retry.</WarningNotice>
   );
 }
 
 export function LoadErrorBanner() {
   return (
-    <div
-      role="alert"
-      className="mb-5 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning"
-    >
+    <WarningNotice>
       Couldn&apos;t load your current orders. Some in-flight orders may be
       missing. Refresh to try again.
-    </div>
+    </WarningNotice>
   );
 }
