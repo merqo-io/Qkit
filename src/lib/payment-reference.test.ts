@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  PAY_CODE_ALPHABET,
+  PAY_CODE_LENGTH,
   buildPaymentReference,
+  isPayCode,
   matchesReference,
   parseReferenceQuery,
   paymentReferenceForOrder,
@@ -102,6 +105,67 @@ describe("paymentReferenceForOrder", () => {
         createdAt: "2026-12-18T03:00:00Z",
       }),
     ).toBe("0042-18DEC");
+  });
+});
+
+describe("pay codes", () => {
+  it("uses 4 letters without I, O or digits", () => {
+    expect(PAY_CODE_LENGTH).toBe(4);
+    expect(PAY_CODE_ALPHABET).toMatch(/^[A-Z]{24}$/);
+    expect(PAY_CODE_ALPHABET).not.toMatch(/[IO0-9]/);
+    expect(isPayCode("KTQD")).toBe(true);
+    for (const bad of ["KTQ", "KTQDA", "KTQI", "KT0D", "ktqd", null])
+      expect(isPayCode(bad)).toBe(false);
+  });
+
+  it("builds the reference from the code when the order has no number", async () => {
+    expect(
+      await paymentReferenceForOrder(fakeSupabase(null), "b", "v", {
+        orderNumber: null,
+        payCode: "KTQD",
+        createdAt: "2026-12-17T16:30:00Z",
+      }),
+    ).toBe("KTQD-18DEC");
+  });
+
+  it("prefers the number once the order has one", async () => {
+    expect(
+      await paymentReferenceForOrder(
+        fakeSupabase({ daily_order_number_reset: false }),
+        "b",
+        "v",
+        {
+          orderNumber: "0042",
+          payCode: "KTQD",
+          createdAt: "2026-12-18T03:00:00Z",
+        },
+      ),
+    ).toBe("0042-18DEC");
+  });
+
+  it("ignores a malformed code", async () => {
+    expect(
+      await paymentReferenceForOrder(fakeSupabase(null), "b", "v", {
+        orderNumber: null,
+        payCode: "KT1D",
+        createdAt: "2026-12-18T03:00:00Z",
+      }),
+    ).toBeNull();
+  });
+
+  it("matches a code reference on its own SGT day only", () => {
+    const ref = parseReferenceQuery("ktqd-18dec");
+    expect(ref).not.toBeNull();
+    if (!ref) return;
+    expect(matchesReference(ref, null, "2026-12-17T16:30:00Z", "KTQD")).toBe(
+      true,
+    );
+    expect(matchesReference(ref, null, "2026-12-17T10:00:00Z", "KTQD")).toBe(
+      false,
+    );
+    expect(matchesReference(ref, null, "2026-12-18T03:00:00Z", "ABCD")).toBe(
+      false,
+    );
   });
 });
 

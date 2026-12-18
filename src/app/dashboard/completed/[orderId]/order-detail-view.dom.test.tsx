@@ -80,6 +80,27 @@ describe("OrderDetailView", () => {
     ).toBe("https://print.example.com/dashboard/history");
   });
 
+  it("shows the pay ref only for an order that has a pay code", () => {
+    const { unmount } = render(
+      <OrderDetailView
+        detail={detail({ order_number: null, pay_code: "KTQD" })}
+        numberLabel={null}
+        printkitUrl={null}
+      />,
+    );
+    expect(screen.getByText("Pay ref")).toBeTruthy();
+    expect(screen.getByText("KTQD-01JUL")).toBeTruthy();
+    unmount();
+    render(
+      <OrderDetailView
+        detail={detail()}
+        numberLabel="007"
+        printkitUrl={null}
+      />,
+    );
+    expect(screen.queryByText("Pay ref")).toBeNull();
+  });
+
   it("shows print status but no link without a printkit url", () => {
     render(
       <OrderDetailView

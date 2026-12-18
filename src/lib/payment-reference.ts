@@ -63,20 +63,40 @@ export function buildPaymentReference(
 /**
  * Reference for an order at checkout time. The shown number is resolved the
  * way the board and status page do (daily-reset rank or raw number); an order
- * without a number yet (payment-first, numbered on payment) gets none.
+ * without a number yet (payment-first, numbered on payment) uses its pay code.
  */
 export async function paymentReferenceForOrder(
   supabase: Awaited<ReturnType<typeof createServiceClient>>,
   boothId: string,
   vendorId: string,
-  order: { orderNumber: string | null; createdAt: string },
+  order: {
+    orderNumber: string | null;
+    payCode?: string | null;
+    createdAt: string;
+  },
 ): Promise<string | null> {
-  if (!order.orderNumber) return null;
+  if (!order.orderNumber)
+    return isPayCode(order.payCode)
+      ? buildPaymentReference(order.payCode, order.createdAt)
+      : null;
   const shown = await resolveOrderDisplay(supabase, boothId, vendorId, {
     orderNumber: order.orderNumber,
     createdAt: order.createdAt,
   });
   return buildPaymentReference(shown, order.createdAt);
+}
+
+// Letters only, without I and O, so a pay code is never read as an order
+// number or confused with 1 and 0 in a bank app. Must match place_order (0151).
+export const PAY_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+export const PAY_CODE_LENGTH = 4;
+
+export function isPayCode(value: string | null | undefined): value is string {
+  return (
+    typeof value === "string" &&
+    value.length === PAY_CODE_LENGTH &&
+    [...value].every((c) => PAY_CODE_ALPHABET.includes(c))
+  );
 }
 
 export type ReferenceQuery = { number: string; day: number; month: number };
@@ -103,17 +123,22 @@ function sameNumber(a: string, b: string): boolean {
   return x === y;
 }
 
-/** True when the order's shown number and SGT created date match the reference. */
+/**
+ * True when the order's shown number or pay code and its SGT created date
+ * match the reference.
+ */
 export function matchesReference(
   ref: ReferenceQuery,
   shownNumber: string | null,
   createdAt: string,
+  payCode: string | null = null,
 ): boolean {
   const dm = sgtDayMonth(createdAt);
   return (
     dm !== null &&
     dm.day === ref.day &&
     dm.month === ref.month &&
-    sameNumber(ref.number, shownNumber ?? "")
+    (sameNumber(ref.number, shownNumber ?? "") ||
+      (payCode !== null && ref.number.toUpperCase() === payCode))
   );
 }

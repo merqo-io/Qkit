@@ -270,6 +270,21 @@ describe("loadPreClaimContext", () => {
     });
   });
 
+  it("sends the pay code reference for an order that has no number yet", async () => {
+    const placed = new Date(Date.now() - 5 * 60_000).toISOString();
+    ordersMaybeSingle.mockResolvedValue(
+      pendingOrder({ pay_code: "KTQD", created_at: placed }),
+    );
+    createCheckoutMock.mockResolvedValueOnce(
+      checkoutAnswer("pending", "https://paykit.example/pay/tx-1?k=abc"),
+    );
+    await loadPreClaimContext(BOOTH, TOKEN, ORIGIN);
+    expect(createCheckoutMock.mock.calls[0][0]).toMatchObject({
+      orderRef: "order-1",
+      paymentReference: buildPaymentReference("KTQD", placed),
+    });
+  });
+
   it("gives paykit the same expiry on a later reload, taken from created_at", async () => {
     const placed = "2026-10-14T01:15:00.000Z";
     ordersMaybeSingle.mockResolvedValue(pendingOrder({ created_at: placed }));

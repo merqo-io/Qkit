@@ -113,6 +113,7 @@ type PayStepInput = {
     total_cents: number;
     created_at: string;
     order_number: string | null;
+    pay_code?: string | null;
   };
   supabase: Awaited<ReturnType<typeof createServiceClient>>;
   boothId: string;
@@ -128,7 +129,11 @@ async function payStep(input: PayStepInput): Promise<PreClaimContext> {
     input.supabase,
     boothId,
     input.vendorId,
-    { orderNumber: order.order_number, createdAt: order.created_at },
+    {
+      orderNumber: order.order_number,
+      payCode: order.pay_code,
+      createdAt: order.created_at,
+    },
   );
   const checkout = await createCheckout({
     vendorId: input.vendorId,
@@ -192,7 +197,9 @@ export async function loadPreClaimContext(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, total_cents, payment_status, status, order_number, created_at")
+    .select(
+      "id, total_cents, payment_status, status, order_number, pay_code, created_at",
+    )
     .eq("booth_id", boothId)
     .eq("access_token", token)
     .maybeSingle();

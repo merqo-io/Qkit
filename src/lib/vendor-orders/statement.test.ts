@@ -86,6 +86,19 @@ describe("matchesStatementSearch", () => {
     expect(matchesStatementSearch(o, "008-18DEC", "007")).toBe(false);
   });
 
+  it("finds a payment-first order by its pay code, with or without the date", () => {
+    const o = row({
+      order_number: null,
+      pay_code: "KTQD",
+      created_at: "2026-12-17T16:30:00Z",
+    });
+    for (const q of ["KTQD", "ktqd", "KTQD-18DEC", "ktqd-18dec", "#ktqd 18Dec"])
+      expect(matchesStatementSearch(o, q, null)).toBe(true);
+    expect(matchesStatementSearch(o, "KTQD-17DEC", null)).toBe(false);
+    expect(matchesStatementSearch(o, "ktq", null)).toBe(false);
+    expect(matchesStatementSearch(o, "ABCD", null)).toBe(false);
+  });
+
   it("rejects what is not there", () => {
     expect(matchesStatementSearch(r, "teh", "1")).toBe(false);
     expect(matchesStatementSearch(r, "9.99", "1")).toBe(false);

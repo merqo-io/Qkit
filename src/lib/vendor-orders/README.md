@@ -27,7 +27,7 @@ grouping rows into the day-by-day statement and its CSV.
   ignored. Search text is not part of the query.
 - `statement.ts`: pure statement logic. `groupByBusinessDay` (days run to 04:00
   SGT; unpaid and to-check orders pinned first; received and pending totals),
-  `paginateDays` (a split day keeps whole-day totals), `matchesStatementSearch` (also a bank reference such as `007-18DEC`, see `@/lib/payment-reference`)
+  `paginateDays` (a split day keeps whole-day totals), `matchesStatementSearch` (also a bank reference such as `007-18DEC`, see `@/lib/payment-reference`; a payment-first order's four-letter `pay_code` matches too, alone or with the date)
   (shown number, customer, item names, amount) and `statementCsv` (one line per
   order, SGT time, formula-safe cells).
 - `display.ts`: payment/print labels, `itemsSummary`, `shortItems`, `shownOrderNumber`
