@@ -139,7 +139,7 @@ export function resolveEntitlement(
 
   return {
     tier,
-    founder: stored?.founder ?? false,
+    founder: !isLapsed(stored, nowMs) && (stored?.founder ?? false),
     eventPass,
     ...capsFor(tier, qkitCapable),
     counterOps: qkitCapable,
@@ -149,12 +149,16 @@ export function resolveEntitlement(
   };
 }
 
+function isLapsed(stored: StoredEntitlement | null, nowMs: number): boolean {
+  const validUntilMs = parseMs(stored?.validUntil ?? null);
+  return validUntilMs !== null && validUntilMs <= nowMs;
+}
+
 function liveTier(
   stored: StoredEntitlement | null,
   nowMs: number,
 ): { tier: Tier; statsWindow: "24h" | "90d" } {
-  const validUntilMs = parseMs(stored?.validUntil ?? null);
-  if (!stored || (validUntilMs !== null && validUntilMs <= nowMs)) {
+  if (!stored || isLapsed(stored, nowMs)) {
     return { tier: "free", statsWindow: "24h" };
   }
   return { tier: stored.tier, statsWindow: stored.statsWindow };

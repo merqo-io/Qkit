@@ -205,3 +205,5 @@ The "Board display" card (`board-display-section.tsx`, right after Board timing)
 `show_unpaid_border` (blue border on open unpaid cards; the says-paid wash is
 never toggleable). It saves the moment it is flipped through `saveSwitch`, and
 reads `?? true` so a vendor row without the key keeps the border.
+
+`card-theme-section.tsx` renders each style option as a `ChoiceTile` that keeps `role="radio"` and `aria-checked`; `selected` is left unset so no `aria-pressed` is added to a radio.

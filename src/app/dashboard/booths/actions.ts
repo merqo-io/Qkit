@@ -187,8 +187,7 @@ async function upsertBoothRow(
 /**
  * Free-plan single-active-booth cap, shared by saveBooth (activating via the
  * full edit form) and toggleBoothActive (the quick pause/resume toggle).
- * Fails open on a count-read error (the DB booth_servable RLS rule is the
- * real backstop) but logs so a persistently-failing count isn't invisible.
+ * Fails closed on a count-read error so a flaky read cannot open a second booth.
  * Returns an error message, or null when the save/toggle may proceed.
  */
 async function checkActiveBoothCap(
@@ -211,7 +210,10 @@ async function checkActiveBoothCap(
     .eq("is_active", true);
   if (excludeBoothId) q = q.neq("id", excludeBoothId);
   const { count, error } = await q;
-  if (error) console.error(`${context} active-cap count failed`, error.message);
+  if (error) {
+    console.error(`${context} active-cap count failed`, error.message);
+    return "We couldn't check your open booths. Please try again.";
+  }
   if ((count ?? 0) >= maxBooths)
     return `Your plan serves ${maxBooths} open booth at a time. Pause another booth first.`;
   return null;
