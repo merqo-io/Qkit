@@ -12,11 +12,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Insights day summary data functions (`src/lib/insights/day-summary.ts`): pure, tested view models for one business day (runs to 04:00 SGT) covering days out and month totals, comparison with the last day out or same weekday, money breakdown by payment state, what sold against the usual, and the rush by hour. Not wired into a page yet.
 
-- `supabase/seed/test-booths.sql`: an idempotent seed that creates the same 15 `TEST · <case>` booths on staging and production (each flow-changing booth setting, the payment, print, arrival and walk-up combinations, and every menu feature), so integrations and workflows test identically in both. Settings table and per-environment paykit and printkit steps are in `supabase/seed/README.md`.
+- `supabase/seed/test-booths.sql`: an idempotent seed that creates the same 11 `TEST · <case>` booths on staging and production (each flow-changing booth setting, the payment, print, arrival and walk-up combinations, and every menu feature), so integrations and workflows test identically in both. Settings table and per-environment paykit and printkit steps are in `supabase/seed/README.md`.
 
 - Board settings: three louder new-order sounds, Pager, Queue call and Alarm (migration 0149 widens the allowed sound values; apply it before deploying or saving them is rejected). Ding, Horn and Triple beep are also louder. Each order card style option now shows a small preview of the card.
 
 ### Changed
+
+- `supabase/seed/test-booths.sql`: the TEST booth matrix shrinks from 15 to 11 booths (Walk-up merged into PayNow, Pickup Scan into Arrival, Max Per Order into Stock as Limits), retiring four old booths (deleted when empty, otherwise paused and renamed `RETIRED · ...`, never deleting orders). Counter gains photos, a booth image, social links and all-day hours, the PayNow, printing booths get the full menu, and six `TEST*` discount codes (percent, fixed, free item, free total, expired, used up) are upserted on the PayNow + Walk-up booth. The owner re-runs it by hand on staging and production.
 
 - Plan page: `/dashboard/plan` turns on `@merqo/ui` 0.77.0 paywall polish (default headline, monthly/yearly toggle, plan comparison table and FAQ). Repinned `@merqo/ui` from 0.76.0 to 0.77.0.
 - Dashboard widths: every signed-in dashboard page and its loading skeleton now use `@merqo/ui` 0.76.0's `PageContainer` (`full` or `form`), so Codes is as wide as Orders and skeletons no longer jump. Codes also gets its own loading skeleton, and `src/app/dashboard/page-width.test.ts` fails if a `max-w-*` cap returns to a page or loading file. Repinned `@merqo/ui` from 0.75.0 to 0.76.0.
