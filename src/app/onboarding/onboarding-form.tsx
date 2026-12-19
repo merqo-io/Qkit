@@ -77,7 +77,7 @@ export function OnboardingForm() {
                 </Label>
                 <Input
                   id="name"
-                  placeholder="Mama's Kitchen"
+                  placeholder="Sunny Corner"
                   autoFocus
                   className="h-12 rounded-xl text-base"
                   aria-invalid={!!errors.name}

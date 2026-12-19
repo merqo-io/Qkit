@@ -21,6 +21,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Neutral item wording: the booth-name placeholder is "Sunny Corner", the sample-menu prompt says "sample items", the booth form mentions pasting from a spreadsheet, and the Help article calls the second screen a prep display instead of a kitchen display.
+
 - `supabase/seed/test-booths.sql`: the TEST booth matrix shrinks from 15 to 11 booths (Walk-up merged into PayNow, Pickup Scan into Arrival, Max Per Order into Stock as Limits), retiring four old booths (deleted when empty, otherwise paused and renamed `RETIRED · ...`, never deleting orders). Counter gains photos, a booth image, social links and all-day hours, the PayNow, printing booths get the full menu, and six `TEST*` discount codes (percent, fixed, free item, free total, expired, used up) are upserted on the PayNow + Walk-up booth. The owner re-runs it by hand on staging and production.
 
 - Plan page: `/dashboard/plan` turns on `@merqo/ui` 0.77.0 paywall polish (default headline, monthly/yearly toggle, plan comparison table and FAQ). Repinned `@merqo/ui` from 0.76.0 to 0.77.0.

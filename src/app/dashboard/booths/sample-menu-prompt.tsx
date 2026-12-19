@@ -48,7 +48,8 @@ export function SampleMenuPrompt({
         {pending ? "Adding…" : "Start with a sample menu"}
       </Button>
       <p className="text-sm text-muted-foreground">
-        Three drinks to start. Change names and prices, or delete them.
+        Three sample items (drinks) to start. Rename them, change prices, or
+        delete them.
       </p>
     </div>
   );
