@@ -133,7 +133,7 @@ type DollarField = { cents: number | undefined; error?: string };
 function parseDollarField(raw: string, label: string): DollarField {
   const trimmed = raw.trim();
   if (trimmed === "") return { cents: undefined };
-  const parsed = parseDollarsToCents(trimmed);
+  const parsed = parseDollarsToCents(trimmed.replace(/^(?:S\$|\$)\s*/i, ""));
   if (!parsed.ok)
     return { cents: undefined, error: `Invalid ${label} "${trimmed}"` };
   return { cents: parsed.cents };
@@ -179,10 +179,34 @@ function parseRowFields(line: string): ParsedRowFields {
   };
 }
 
-function parseItemRow(fields: ParsedRowFields, rowNumber: number): CsvMenuRow {
+function looksLikeDecimalComma(
+  fields: ParsedRowFields,
+  cellCount: number,
+  expectedColumns: number | undefined,
+): boolean {
+  if (expectedColumns === undefined || cellCount <= expectedColumns)
+    return false;
+  return (
+    /^\d+$/.test(fields.price.trim()) && /^\d{1,2}$/.test(fields.cost.trim())
+  );
+}
+
+function parseItemRow(
+  fields: ParsedRowFields,
+  rowNumber: number,
+  cellCount: number,
+  expectedColumns: number | undefined,
+): CsvMenuRow {
   const parsedPrice = parseDollarField(fields.price, "price");
   const parsedCost = parseDollarField(fields.cost, "cost");
-  const error = parsedPrice.error ?? parsedCost.error;
+  const decimalCommaError = looksLikeDecimalComma(
+    fields,
+    cellCount,
+    expectedColumns,
+  )
+    ? `Price "${fields.price.trim()},${fields.cost.trim()}" uses a comma. Write it with a dot, like ${fields.price.trim()}.${fields.cost.trim()}`
+    : undefined;
+  const error = decimalCommaError ?? parsedPrice.error ?? parsedCost.error;
   return {
     name: fields.name.trim(),
     description: fields.description.trim(),
@@ -263,7 +287,10 @@ function csvRecords(text: string): string[] {
 }
 
 /** Named rows start items; blank-name choice rows extend the preceding item. */
-export function csvToMenuItems(text: string): CsvMenuRow[] {
+export function csvToMenuItems(
+  text: string,
+  options: { decimalCommaExpectedColumns?: number } = {},
+): CsvMenuRow[] {
   const lines = csvRecords(text);
   const [, ...dataLines] = lines;
 
@@ -275,7 +302,12 @@ export function csvToMenuItems(text: string): CsvMenuRow[] {
     const fields = parseRowFields(line);
 
     if (fields.name.trim()) {
-      current = parseItemRow(fields, rowNumber);
+      current = parseItemRow(
+        fields,
+        rowNumber,
+        parseCsvLine(line).length,
+        options.decimalCommaExpectedColumns,
+      );
       items.push(current);
       return;
     }
@@ -331,4 +363,101 @@ export function optionGroupsFromCsvChoices(
     });
   }
   return groups;
+}
+
+const HEADER_NAMES = new Set(["name", "item", "item name", "product"]);
+
+function quoteCsvField(value: string): string {
+  return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+// A quoted cell (Sheets quotes cells holding tabs, quotes or line breaks) must
+// end at a delimiter; otherwise the quote is literal text such as 12" pizza.
+const TAB_CELL = /(?:"((?:[^"]|"")*)"|([^\t\r\n]*))(\t|\r\n|\r|\n|$)/y;
+
+function tabRecordsToCsv(text: string): string {
+  const records: string[][] = [[]];
+  TAB_CELL.lastIndex = 0;
+  while (TAB_CELL.lastIndex < text.length) {
+    const match = TAB_CELL.exec(text);
+    if (!match) break;
+    const [, quoted, plain, delimiter] = match;
+    records[records.length - 1]!.push(
+      quoted === undefined ? (plain ?? "") : quoted.replaceAll('""', '"'),
+    );
+    if (delimiter !== "\t") records.push([]);
+  }
+  return records
+    .filter((r) => r.some((cell) => cell.trim() !== ""))
+    .map((r) => r.map(quoteCsvField).join(","))
+    .join("\n");
+}
+
+/**
+ * Normalises text pasted from a spreadsheet (tab-separated) or a CSV file into
+ * CSV with a header line, so csvToMenuItems can treat both the same. A paste
+ * without a header row gets one, otherwise the first item would be dropped.
+ */
+export function pastedTextToCsv(text: string): string {
+  const csv = pastedBody(text);
+  if (csv === "") return "";
+  return pastedHeaderColumns(csv) === null ? `${CSV_HEADER}\n${csv}` : csv;
+}
+
+function pastedBody(text: string): string {
+  const trimmed = text.replace(/^\uFEFF/, "");
+  if (trimmed.trim() === "") return "";
+  return trimmed.includes("\t") ? tabRecordsToCsv(trimmed) : trimmed;
+}
+
+function pastedHeaderColumns(csv: string): number | null {
+  const firstLine = csv.trimStart().split(/\r\n|\r|\n/, 1)[0] ?? "";
+  const cells = parseCsvLine(firstLine);
+  const isHeader = HEADER_NAMES.has((cells[0] ?? "").trim().toLowerCase());
+  return isHeader ? cells.length : null;
+}
+
+const PASTE_DEFAULT_COLUMNS = 5;
+
+/**
+ * Parses spreadsheet paste. A comma-separated row with more cells than the
+ * header (or the five known columns) and a price like "4,50" is an unquoted
+ * decimal comma that shifted the columns, so it is flagged instead of guessed.
+ */
+export function pastedTextToMenuItems(text: string): CsvMenuRow[] {
+  const csv = pastedBody(text);
+  return csvToMenuItems(pastedTextToCsv(text), {
+    ...(text.includes("\t")
+      ? {}
+      : {
+          decimalCommaExpectedColumns:
+            pastedHeaderColumns(csv) ?? PASTE_DEFAULT_COLUMNS,
+        }),
+  });
+}
+
+/**
+ * Applies the plan's item cap to an import: rows that update an existing item
+ * are always kept, new names are kept only while room remains.
+ */
+export function limitImportRows(
+  rows: CsvMenuRow[],
+  existingNames: readonly string[],
+  maxItems: number | null,
+  existingCount: number,
+): { rows: CsvMenuRow[]; skipped: number } {
+  if (maxItems === null) return { rows, skipped: 0 };
+  const known = new Set(existingNames);
+  let count = existingCount;
+  const kept: CsvMenuRow[] = [];
+  for (const row of rows) {
+    if (known.has(row.name)) {
+      kept.push(row);
+    } else if (count < maxItems) {
+      known.add(row.name);
+      count++;
+      kept.push(row);
+    }
+  }
+  return { rows: kept, skipped: rows.length - kept.length };
 }
