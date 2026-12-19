@@ -9,7 +9,13 @@ import { AsyncSubmitButton } from "@merqo/ui";
 import { Input, Label } from "@merqo/ui/primitives";
 
 import { Ticket } from "@/components/widgets/ticket";
-import { vendorSchema, type VendorInput } from "@/lib/schemas";
+import {
+  DEFAULT_STARTER_TEMPLATE,
+  onboardingInputSchema,
+  STARTER_TEMPLATE_KEYS,
+  STARTER_TEMPLATE_META,
+  type OnboardingInput,
+} from "@/lib/booth/starter-templates";
 import { useAsyncAction, navigatingAway } from "@/hooks/use-async-action";
 import { createVendor } from "./actions";
 
@@ -20,9 +26,12 @@ export function OnboardingForm() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<VendorInput>({ resolver: zodResolver(vendorSchema) });
+  } = useForm<OnboardingInput>({
+    resolver: zodResolver(onboardingInputSchema),
+    defaultValues: { name: "", boothType: DEFAULT_STARTER_TEMPLATE },
+  });
 
-  function onSubmit(data: VendorInput) {
+  function onSubmit(data: OnboardingInput) {
     return run(async () => {
       const result = await createVendor(data);
       if (!result.success) {
@@ -84,6 +93,35 @@ export function OnboardingForm() {
                   </p>
                 )}
               </div>
+
+              <fieldset className="space-y-2.5">
+                <legend className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  What do you sell?
+                </legend>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {STARTER_TEMPLATE_KEYS.map((key) => (
+                    <label key={key} className="cursor-pointer">
+                      <input
+                        type="radio"
+                        value={key}
+                        className="peer sr-only"
+                        {...register("boothType")}
+                      />
+                      <span className="flex min-h-14 flex-col justify-center rounded-xl border bg-card px-3.5 py-2.5 peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                        <span className="text-sm font-semibold">
+                          {STARTER_TEMPLATE_META[key].label}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {STARTER_TEMPLATE_META[key].description}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  We add a few sample items you can edit or remove.
+                </p>
+              </fieldset>
 
               <AsyncSubmitButton
                 pending={loading}

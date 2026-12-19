@@ -37,7 +37,10 @@ beforeEach(() => {
 
 describe("createVendor", () => {
   it("inserts a bare vendors row and seeds the merqo profile with the chosen name", async () => {
-    const result = await createVendor({ name: "Kopitiam Cart" });
+    const result = await createVendor({
+      name: "Kopitiam Cart",
+      boothType: "drinks",
+    });
 
     expect(result.success).toBe(true);
     expect(insert).toHaveBeenCalledWith({ id: "v1" });
@@ -51,14 +54,17 @@ describe("createVendor", () => {
   it("treats a duplicate-row error (23505) as success and still seeds the profile", async () => {
     insert.mockResolvedValue({ error: { code: "23505", message: "dup" } });
 
-    const result = await createVendor({ name: "Kopitiam Cart" });
+    const result = await createVendor({
+      name: "Kopitiam Cart",
+      boothType: "drinks",
+    });
 
     expect(result.success).toBe(true);
     expect(getOrCreateVendorProfile).toHaveBeenCalled();
   });
 
   it("returns an error for an invalid name without inserting or seeding a profile", async () => {
-    const result = await createVendor({ name: "" });
+    const result = await createVendor({ name: "", boothType: "drinks" });
 
     expect(result.success).toBe(false);
     expect(insert).not.toHaveBeenCalled();
@@ -68,7 +74,10 @@ describe("createVendor", () => {
   it("surfaces a real insert error without seeding the profile", async () => {
     insert.mockResolvedValue({ error: { code: "500", message: "boom" } });
 
-    const result = await createVendor({ name: "Kopitiam Cart" });
+    const result = await createVendor({
+      name: "Kopitiam Cart",
+      boothType: "drinks",
+    });
 
     expect(result.success).toBe(false);
     expect(getOrCreateVendorProfile).not.toHaveBeenCalled();
@@ -77,7 +86,10 @@ describe("createVendor", () => {
   it("returns an error when not authenticated, without inserting or seeding a profile", async () => {
     getUser.mockResolvedValue({ data: { user: null } });
 
-    const result = await createVendor({ name: "Kopitiam Cart" });
+    const result = await createVendor({
+      name: "Kopitiam Cart",
+      boothType: "drinks",
+    });
 
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -90,20 +102,49 @@ describe("createVendor", () => {
 
 describe("createVendor booth seeding", () => {
   it("seeds the first booth with the stall name and returns its id", async () => {
-    const result = await createVendor({ name: "Kopitiam Cart" });
+    const result = await createVendor({
+      name: "Kopitiam Cart",
+      boothType: "drinks",
+    });
 
     expect(seedFirstBooth).toHaveBeenCalledWith(
       expect.anything(),
       "v1",
       "Kopitiam Cart",
+      "drinks",
     );
     expect(result).toEqual({ success: true, boothId: "b1" });
+  });
+
+  it("passes the chosen booth type to the seeder", async () => {
+    await createVendor({ name: "Tees", boothType: "merch" });
+
+    expect(seedFirstBooth).toHaveBeenCalledWith(
+      expect.anything(),
+      "v1",
+      "Tees",
+      "merch",
+    );
+  });
+
+  it("rejects an unknown booth type before touching the database", async () => {
+    const result = await createVendor({
+      name: "Tees",
+      boothType: "pizza",
+    } as never);
+
+    expect(result.success).toBe(false);
+    expect(insert).not.toHaveBeenCalled();
+    expect(seedFirstBooth).not.toHaveBeenCalled();
   });
 
   it("seeds nothing on the 23505 path, where another call created the row", async () => {
     insert.mockResolvedValue({ error: { code: "23505", message: "dup" } });
 
-    const result = await createVendor({ name: "Kopitiam Cart" });
+    const result = await createVendor({
+      name: "Kopitiam Cart",
+      boothType: "drinks",
+    });
 
     expect(seedFirstBooth).not.toHaveBeenCalled();
     expect(result).toEqual({ success: true, boothId: null });
@@ -112,7 +153,10 @@ describe("createVendor booth seeding", () => {
   it("succeeds with no booth id when seeding yields nothing", async () => {
     seedFirstBooth.mockResolvedValue(null);
 
-    const result = await createVendor({ name: "Kopitiam Cart" });
+    const result = await createVendor({
+      name: "Kopitiam Cart",
+      boothType: "drinks",
+    });
 
     expect(result).toEqual({ success: true, boothId: null });
   });
@@ -120,7 +164,7 @@ describe("createVendor booth seeding", () => {
   it("does not seed when the vendor insert fails", async () => {
     insert.mockResolvedValue({ error: { code: "500", message: "boom" } });
 
-    await createVendor({ name: "Kopitiam Cart" });
+    await createVendor({ name: "Kopitiam Cart", boothType: "drinks" });
 
     expect(seedFirstBooth).not.toHaveBeenCalled();
   });
