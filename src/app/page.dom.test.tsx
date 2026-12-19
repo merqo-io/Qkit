@@ -67,10 +67,11 @@ const founders = (over: object) => ({
 });
 
 describe("founders spots block", () => {
-  it("shows the live count when the offer is open", async () => {
+  it("shows the Limited spots line when the offer is open", async () => {
     fetchPlanCatalog.mockResolvedValue(founders({}));
     render(await LandingPage());
-    expect(screen.getByText("7 of 20 spots left")).toBeInTheDocument();
+    expect(screen.getByText("Limited spots")).toBeInTheDocument();
+    expect(screen.queryByText(/\d of \d/)).not.toBeInTheDocument();
     expect(screen.getByText("S$19.90/month")).toBeInTheDocument();
   });
   it.each([
@@ -82,7 +83,7 @@ describe("founders spots block", () => {
   ])("renders nothing when %s", async (_n, catalog) => {
     fetchPlanCatalog.mockResolvedValue(catalog);
     render(await LandingPage());
-    expect(screen.queryByText(/spots left/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Limited spots")).not.toBeInTheDocument();
     expect(screen.getByText("S$19.90/month")).toBeInTheDocument();
   });
   it("survives a rejected catalog fetch", async () => {
@@ -133,7 +134,7 @@ describe("public landing page", () => {
   it("shows the hero, the story section and the closing call with exactly three FAQ rows", async () => {
     const { container } = render(await LandingPage());
     for (const name of [
-      "Take orders, not queues.",
+      "Run your booth, not the queue.",
       "What your customer sees. What you see.",
       "Put your menu on it.",
     ])
