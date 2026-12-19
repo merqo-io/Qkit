@@ -34,7 +34,8 @@ only redirects there, while `[orderId]` stays here.
   the list dims instead of blanking. A pending search is cancelled and folded into any chip or select navigation, and the search box follows `filters.q` when it changes from outside (Back). An Overview drill-down shows its day or
   hour in the range control (`drilldownRangeLabel`) instead of "Custom dates".
   Chips replace status, payment and kind and return to page 1.
-- `history-table.tsx`: `HistoryList` (day sections; each row is a 56px link to
+- `history-table.tsx`: `HistoryList` (day sections; the first day header carries
+  a tap info hint that a day runs until 4am; each row is a 56px link to
   `/dashboard/completed/<id>` with number, short items, time, method, a
   `StatusBadge` for payment state, and the S$ amount; cancelled rows are struck
   through) and `HistoryPagination` ("x-y of N", Previous/Next keeping filters).

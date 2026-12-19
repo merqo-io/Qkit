@@ -154,6 +154,20 @@ describe("Overview", () => {
     expect(screen.getByText("vs your last day out, Sun 6 Dec")).toBeVisible();
   });
 
+  it("explains the 4am business day from a tap hint", async () => {
+    render(<Overview model={MODEL} />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "About business days" }),
+    );
+    expect(
+      (
+        await screen.findAllByText(
+          /Each day runs until 4am, so late-night orders count with the evening before\./,
+        )
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("opens a day list grouped by month with totals and day links", async () => {
     render(<Overview model={MODEL} />);
     await userEvent.click(screen.getByRole("button", { name: /Sat 12 Dec/ }));
