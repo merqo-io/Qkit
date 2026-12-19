@@ -29,7 +29,8 @@ structured so more sections can be added next to the existing views.
   hours) plus `pickDay`, `dayBoundsMs` and `businessHourMs`. Every row links to
   History through `ordersDrilldownHref` with the exact `since`/`until` (day
   04:00 SGT to 04:00 next day, or the hour) and `back=overview`. Payment rows also pass `status=active` because the payment filter alone would list cancelled orders their counts leave out.
-- `overview.tsx`: client UI. Ghost date button opening a month-grouped popover,
+- `overview.tsx`: client UI. A tap info hint beside the date button explains
+  that a day runs until 4am. Ghost date button opening a month-grouped popover,
   the hero figure with a dollar comparison, then Money | What sold | Rush tabs.
   The "Change" button flips the comparison between last day out and the same
   weekday last week.

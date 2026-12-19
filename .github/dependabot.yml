@@ -2,7 +2,9 @@ version: 2
 
 # Security updates ONLY. Version-update PRs are intentionally disabled
 # (open-pull-requests-limit: 0) — they were dropped earlier as noise for a
-# solo, direct-to-main project. Dependabot still opens PRs for known CVEs.
+# solo project. Dependabot still opens PRs for known CVEs. Those security PRs
+# open against main (target-branch does not apply to them) and
+# workflows/dependabot-retarget.yml moves them to staging.
 updates:
   - package-ecosystem: npm
     directory: "/"

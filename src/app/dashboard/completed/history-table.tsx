@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { StatusBadge, formatMoney } from "@merqo/ui";
+import { TouchInfoTooltip } from "../booths/touch-info-tooltip";
 import { OrderStatusBadge } from "@/components/board/order-status-badge";
 import { parseOrderItems } from "@/lib/schemas";
 import type { PaymentStatus } from "@/lib/types";
@@ -65,12 +66,21 @@ function amountOf(row: StatementRow): string {
   return formatMoney(row.total_cents);
 }
 
-function DayHeader({ day }: { day: StatementDay }) {
+function DayHeader({ day, hint }: { day: StatementDay; hint: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3 px-1 pb-1.5">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {dayLabel(day.day)}
-      </h2>
+      <div className="flex items-center gap-1.5">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {dayLabel(day.day)}
+        </h2>
+        {hint && (
+          <TouchInfoTooltip
+            content="Each day runs until 4am, so late-night orders count with the evening before."
+            ariaLabel="About business days"
+            trigger="tap"
+          />
+        )}
+      </div>
       <p className="font-mono text-sm tabular-nums text-muted-foreground">
         {formatMoney(day.receivedCents)} received
         {day.pendingCents > 0 && (
@@ -142,9 +152,9 @@ export function HistoryList({
   const multiBooth = booths.length > 1;
   return (
     <div className="flex flex-col gap-5">
-      {days.map((day) => (
+      {days.map((day, i) => (
         <section key={day.day} aria-label={dayLabel(day.day)}>
-          <DayHeader day={day} />
+          <DayHeader day={day} hint={i === 0} />
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
             {day.rows.map((row) => (
               <StatementRowItem

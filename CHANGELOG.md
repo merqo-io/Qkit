@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Insights Overview and History now show a small info hint explaining that each day runs until 4am, so late-night orders count with the evening before.
 - PayNow QRs now carry a readable bank reference, the order number plus the Singapore date (for example `007-18DEC`), instead of the order's UUID. Typing that reference into Insights History finds the order. Payment-first orders, which get their number only after payment, carry a four-letter pay code instead (for example `KTQD-18DEC`), set when the order is placed and shown as "Pay ref" in Insights order detail; History search finds it with or without the date. Needs migration 0151 applied before deploy, and takes effect once paykit accepts `payment_reference`.
 
 - Insights History is now a bank-style statement: orders grouped by business day with received and pending totals, unpaid and to-check orders pinned first, cancelled orders struck through, S$ amounts, search by number, item or amount, and PayNow / Not paid online / To check / Cancelled chips. "Download statement" saves a per-order CSV for the current filters. The list also reads `until`, `kind` and `back=overview` from the URL so the Overview can drill into it and offer a way back.

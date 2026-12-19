@@ -5,6 +5,9 @@ import {
   csvToMenuItems,
   optionGroupsFromCsvChoices,
   type CsvChoiceRow,
+  pastedTextToCsv,
+  pastedTextToMenuItems,
+  limitImportRows,
 } from "./menu-csv";
 import type { MenuItemFormInput } from "./schemas";
 
@@ -417,5 +420,120 @@ describe("choice short codes", () => {
       'Row 4: Short code "NOSUGAR" is longer than 6 characters',
     );
     expect(rows[0]!.choices[1]).not.toHaveProperty("choiceCode");
+  });
+});
+
+describe("pastedTextToCsv", () => {
+  it("converts tab-separated rows and adds the header when missing", () => {
+    const rows = csvToMenuItems(pastedTextToCsv("Tea\tHot\t2.50\nCake\t\t4"));
+    expect(rows.map((r) => [r.name, r.price_cents])).toEqual([
+      ["Tea", 250],
+      ["Cake", 400],
+    ]);
+  });
+
+  it("keeps a header row when one is pasted", () => {
+    const rows = csvToMenuItems(
+      pastedTextToCsv("name\tdescription\tprice\nTea\t\t2"),
+    );
+    expect(rows).toHaveLength(1);
+  });
+
+  it("keeps commas, quotes and line breaks inside tab cells", () => {
+    const rows = csvToMenuItems(pastedTextToCsv('"Tea, ""big"""\t"a\nb"\t3'));
+    expect(rows[0]).toMatchObject({ name: 'Tea, "big"', description: "a\nb" });
+  });
+
+  it("passes CSV through and returns empty for blank text", () => {
+    expect(csvToMenuItems(pastedTextToCsv("name,price\nTea,2"))).toHaveLength(
+      1,
+    );
+    expect(pastedTextToCsv("  \n")).toBe("");
+  });
+});
+
+describe("pastedTextToCsv rows", () => {
+  it("flags a bad price and skips empty lines", () => {
+    const rows = csvToMenuItems(
+      pastedTextToCsv("Tea\t\t2.50\n\n\t\t\nCake\t\tabc\n"),
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.error).toBeUndefined();
+    expect(rows[1]!.error).toBeTruthy();
+  });
+});
+
+describe("pasted header, prices and cap", () => {
+  it.each(["Item", " item name ", "Product", '"Name"'])(
+    "skips a %s header row",
+    (header) => {
+      const rows = csvToMenuItems(pastedTextToCsv(`${header}\tprice\nTea\t2`));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.name).toBe("Tea");
+    },
+  );
+
+  it("skips a header whose first cell is quoted and holds a comma", () => {
+    const csv = pastedTextToCsv('"Name",price\nTea,2');
+    expect(csv.startsWith('"Name"')).toBe(true);
+  });
+
+  it.each([
+    ["$4.50", 450],
+    ["S$4", 400],
+    ["4.50", 450],
+  ])("parses price %s", (price, cents) => {
+    const rows = pastedTextToMenuItems(`Tea\t\t${price}`);
+    expect(rows[0]!.error).toBeUndefined();
+    expect(rows[0]!.price_cents).toBe(cents);
+  });
+
+  it("rejects a decimal comma in a tab cell", () => {
+    expect(pastedTextToMenuItems("Tea\t\t4,50")[0]!.error).toBeTruthy();
+  });
+
+  it("flags an unquoted decimal comma in comma-separated paste", () => {
+    const row = pastedTextToMenuItems("Latte,Hot,4,50,1,true")[0]!;
+    expect(row.error).toMatch(/uses a comma/);
+  });
+
+  it.each([
+    ["Cookie,Choc chip,4,2", 400, 200],
+    ["Latte,,5,1", 500, 100],
+  ])("does not flag integer price and cost in %s", (line, price, cost) => {
+    const row = pastedTextToMenuItems(line)[0]!;
+    expect(row.error).toBeUndefined();
+    expect([row.price_cents, row.cost_cents]).toEqual([price, cost]);
+  });
+
+  it("uses the header column count when a header is present", () => {
+    const rows = pastedTextToMenuItems("name,description,price\nTea,Hot,4,50");
+    expect(rows[0]!.error).toMatch(/uses a comma/);
+    expect(
+      pastedTextToMenuItems("name,description,price,cost\nTea,Hot,4,2")[0]!
+        .error,
+    ).toBeUndefined();
+  });
+
+  it("round-trips the template", () => {
+    const rows = pastedTextToMenuItems(menuCsvTemplate());
+    expect(rows.map((r) => [r.name, r.price_cents, r.error])).toEqual([
+      ["Kopi O", 180, undefined],
+      ["Roti Prata", undefined, undefined],
+    ]);
+  });
+
+  it("caps only new names", () => {
+    const row = (name: string) =>
+      ({ name, description: "", available: true, choices: [] }) as never;
+    const { rows, skipped } = limitImportRows(
+      [row("A"), row("B"), row("C")],
+      ["A", "X"],
+      3,
+      2,
+    );
+    expect(rows.map((r) => r.name)).toEqual(["A", "B"]);
+    expect(skipped).toBe(1);
+    expect(limitImportRows([row("Z")], [], null, 0).skipped).toBe(0);
   });
 });
