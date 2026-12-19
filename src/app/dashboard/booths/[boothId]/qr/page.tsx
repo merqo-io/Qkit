@@ -10,6 +10,7 @@ import { BoothQrPoster } from "./booth-qr-poster";
 import { paykitSetupUrl } from "@/lib/paykit/setup-url";
 import { requestOrigin } from "@/lib/request-origin";
 import { GoLiveCard, PaymentRow } from "./go-live-card";
+import { boothHasOrder } from "./booth-has-order";
 import { paymentStepOf } from "./payment-step";
 import { expectsPayment, paymentKindOf } from "@/lib/payment-marker";
 import { MarkQrViewed } from "./mark-qr-viewed";
@@ -59,12 +60,7 @@ export default async function BoothQrPage({ params }: Props) {
     servableBoothIds(booths ?? [], entitlement),
   );
 
-  const { data: firstOrder } = await supabase
-    .from("orders")
-    .select("id")
-    .eq("booth_id", booth.id)
-    .eq("is_test", false)
-    .limit(1);
+  const hasOrder = await boothHasOrder(supabase, booth.id);
   const takesPayment = expectsPayment(paymentKindOf(booth.payment));
 
   const menuReady = parseMenuItems(booth.menu_items).some((m) => m.available);
@@ -90,7 +86,7 @@ export default async function BoothQrPage({ params }: Props) {
               code={booth.short_code}
               menuReady={menuReady}
               isActive={booth.is_active}
-              hasOrder={(firstOrder?.length ?? 0) > 0}
+              hasOrder={hasOrder}
               takesPayment={takesPayment}
               paymentRow={
                 <Suspense
