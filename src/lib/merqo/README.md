@@ -65,7 +65,7 @@ passExpiresAt, hasOpenMessage }, nowMs)`: pure aggregation behind `GET
 - `vendor-profile.ts` — `getOrCreateVendorProfile`/`patchVendorProfile`:
   cross-schema helper calling merqo's `get_or_create_vendor_profile`/
   `patch_vendor_profile` RPCs (`supabase.schema("merqo").rpc(...)`) so
-  stall name + social links read/write against the shared
+  business name + social links read/write against the shared
   `merqo.vendor_profile` table instead of the stale `qkit.vendors` columns.
 - `vendor-status.test.ts` — tests the email-to-vendor resolution,
   including no-match cases.

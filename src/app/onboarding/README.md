@@ -2,19 +2,19 @@
 
 ## Purpose
 
-First-run vendor setup — collects the stall name right after account creation,
+First-run vendor setup — collects the business name right after account creation,
 before a vendor row exists, so a fresh sign-up has somewhere to land besides a
 broken dashboard.
 
 ## Contents
 
 - `actions.ts` — `createVendor(input)` server action: validates `input`
-  (stall name plus `boothType`) against `onboardingInputSchema`, requires a signed-in user, then inserts a bare
+  (business name plus `boothType`) against `onboardingInputSchema`, requires a signed-in user, then inserts a bare
   `{ id: user.id }` row into `vendors` (the table has carried no `name`
   column since migration 0069). Treats Postgres unique-violation (`23505`,
   i.e. the row already exists) as success rather than an error, so a
   double-submit or back-nav retry is harmless. On both the fresh-insert and
-  the already-exists path, seeds the chosen stall name into the shared merqo
+  the already-exists path, seeds the chosen business name into the shared merqo
   vendor-profile table via `getOrCreateVendorProfile(supabase, user.id, name)`
   (`@/lib/merqo/vendor-profile`, idempotent). Only when its own insert created
   the row (not on `23505`) it calls `seedFirstBooth`; the unique key makes
