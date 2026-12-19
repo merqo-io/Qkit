@@ -13,7 +13,8 @@ export const TEST_CUSTOMER_NAME = "TEST ORDER";
  * `place_walkup_order` RPC the board's walk-up dialog uses, which checks the
  * caller owns the booth. Refuses for a booth that takes payment so a test can
  * never owe or settle money; the order is named TEST ORDER so the board shows
- * it as a test.
+ * it as a test. `p_is_test` makes the order invisible to stats, billing,
+ * stock, limits and printing.
  */
 export async function placeTestOrder(
   boothId: string,
@@ -23,18 +24,18 @@ export async function placeTestOrder(
   const supabase = await createServerClient();
   const { data: booth } = await supabase
     .from("booths")
-    .select("menu_items, payment")
+    .select("menu_items, payment, is_active")
     .eq("id", boothId)
     .maybeSingle();
   if (!booth) return fail("Booth not found");
+  if (!booth.is_active) return fail("Open your booth for orders first.");
   if (expectsPayment(paymentKindOf(booth.payment)))
     return fail("This booth takes payment, so order from your booth page.");
 
   const available = parseMenuItems(booth.menu_items).filter((m) => m.available);
-  const item =
-    available.find((m) => !m.option_groups?.length && !m.minOrderQty) ??
-    available[0];
-  if (!item) return fail("Add an available menu item first.");
+  if (available.length === 0) return fail("Add an available menu item first.");
+  const item = available.find((m) => !m.option_groups?.length);
+  if (!item) return fail("Add an item without required options first.");
 
   const { data, error } = await supabase.rpc("place_walkup_order", {
     p_booth_id: boothId,
@@ -47,6 +48,7 @@ export async function placeTestOrder(
       },
     ],
     p_paid: false,
+    p_is_test: true,
   });
   if (error) {
     console.error("placeTestOrder failed", error.message);

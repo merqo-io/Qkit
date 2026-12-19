@@ -158,3 +158,7 @@ alert" block) — only its internals changed, from a local
 Distinct from, but sharing the same underlying-bot concept as, the
 still-draft customer-facing
 `2026-07-18-vendor-notification-channels-design.md` (not built here).
+
+## Test orders (`orders.is_test`, migration 0152)
+
+`orders.is_test boolean not null default false` marks the free order a vendor places from the Go live card. Only `qkit.place_walkup_order(..., p_is_test)` sets it (caller must own the booth); the order is created `not_required` whatever the booth's payment marker says. Stock (`booth_remaining_stock`, `orders_stock_sync`), the daily item limit (`booth_cups_today`, `enforce_daily_cup_cap`) and billed cups (`vendor_cups_between`) skip it. The app also excludes it from the merqo vendor-activity and metrics feeds, stats and insights, printing and the Telegram new-order and ready alerts. The board shows a Test badge.

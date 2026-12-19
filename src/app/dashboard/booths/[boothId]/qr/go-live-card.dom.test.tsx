@@ -204,4 +204,11 @@ describe("GoLiveCard", () => {
       screen.queryByRole("button", { name: "Place a free test order" }),
     ).toBeNull();
   });
+
+  it("hides the test order button once the booth already has an order", () => {
+    render(card("notNeeded", { takesPayment: false, hasOrder: true }));
+    expect(
+      screen.queryByRole("button", { name: "Place a free test order" }),
+    ).toBeNull();
+  });
 });

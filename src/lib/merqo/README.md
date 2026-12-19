@@ -54,7 +54,7 @@ notifyRef)`/`notifyCustomer(vendorId, notifyRef, message, button?)` (optional Te
   the same `attention`/`expiring` statuses the admin console shows.
 - `vendor-activity.ts` — `computeVendorActivity(vendor, { booths, orders,
 passExpiresAt, hasOpenMessage }, nowMs)`: pure aggregation behind `GET
-/api/merqo/vendor-activity` — orders/revenue (30d) and booth counts, plus a
+/api/merqo/vendor-activity` — orders/revenue (30d) and booth counts (orders with `is_test` are dropped first, so a test order never starts the Pro trial), plus a
   `status` delegated to `admin-vendor-health.ts`'s `buildVendorHealth` so it
   matches the admin console's own triage rather than re-deriving it, and a
   `firstOrderAt` (earliest non-cancelled order across the vendor's booths, or

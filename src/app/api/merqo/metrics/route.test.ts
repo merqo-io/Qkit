@@ -25,7 +25,10 @@ beforeEach(() => {
     from: (table: string) => {
       const query = {
         select: () => query,
-        eq: async () => ({ count: 0, error: null }),
+        eq: (column: string) =>
+          column === "is_test"
+            ? query
+            : Promise.resolve({ count: 0, error: null }),
         order: () => query,
         range: async (from: number, to: number) => ({
           data:

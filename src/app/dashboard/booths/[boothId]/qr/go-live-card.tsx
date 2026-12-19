@@ -146,7 +146,7 @@ export function GoLiveCard({
             <Tick done={hasOrder} />
             <span className="flex-1">Place a test order</span>
           </div>
-          {!takesPayment && isActive && menuReady && (
+          {!takesPayment && isActive && menuReady && !hasOrder && (
             <TestOrderButton boothId={boothId} />
           )}
           <Button

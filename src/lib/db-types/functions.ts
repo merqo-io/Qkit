@@ -135,6 +135,7 @@ export type DbFunctions = {
     Args: {
       p_booth_id: string;
       p_customer_name: string;
+      p_is_test?: boolean;
       p_items: Json;
       p_paid?: boolean;
       p_customer_phone?: string;

@@ -242,6 +242,37 @@ describe("notifyPrintkit run more than once for one order", () => {
   });
 });
 
+describe("test orders", () => {
+  it("never print", async () => {
+    ordersMaybeSingle.mockResolvedValue({
+      data: {
+        id: "o1",
+        customer_name: "TEST ORDER",
+        items: [{ name: "Kopi", quantity: 1 }],
+        status: "preparing",
+        payment_status: "not_required",
+        created_at: "2026-12-10T02:00:00.000Z",
+        is_test: true,
+      },
+    });
+    await notifyPrintkit(BOOTH, "0007");
+    expect(createPrintJobMock).not.toHaveBeenCalled();
+  });
+
+  it("send no new-order alert to the vendor", async () => {
+    const { notifyVendor } = await import("@/lib/merqo/customer-notify");
+    ordersMaybeSingle.mockResolvedValue({
+      data: {
+        total_cents: 300,
+        created_at: "2026-12-10T02:00:00.000Z",
+        is_test: true,
+      },
+    });
+    await notifyVendorTelegram(BOOTH, "0007");
+    expect(notifyVendor).not.toHaveBeenCalled();
+  });
+});
+
 describe("failure logging never carries caller or remote text", () => {
   const FORGED = "x\nFORGED level=info msg=admin-login";
 

@@ -405,6 +405,17 @@ describe("OrderCard", () => {
     expect(screen.getByText(/walk-up/i)).toBeInTheDocument();
   });
 
+  it("badges a test order and leaves a real one unbadged", () => {
+    const { unmount } = render(
+      <OrderCard order={makeOrder({ is_test: true })} />,
+      { wrapper: TooltipProvider },
+    );
+    expect(screen.getByText("Test")).toBeInTheDocument();
+    unmount();
+    render(<OrderCard order={makeOrder()} />, { wrapper: TooltipProvider });
+    expect(screen.queryByText("Test")).not.toBeInTheDocument();
+  });
+
   it("does not print walk-up twice for a walk-up order with no name given", () => {
     render(
       <OrderCard

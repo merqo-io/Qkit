@@ -47,7 +47,7 @@ describe("placeTestOrder", () => {
 
   it("refuses a booth that takes payment", async () => {
     boothMock.mockResolvedValue({
-      data: { menu_items: MENU, payment: { kind: "paynow" } },
+      data: { menu_items: MENU, payment: { kind: "paynow" }, is_active: true },
     });
     const res = await placeTestOrder(BOOTH_ID);
     expect(res.success).toBe(false);
@@ -59,6 +59,7 @@ describe("placeTestOrder", () => {
       data: {
         menu_items: [{ ...MENU[0], available: false }],
         payment: { kind: "none" },
+        is_active: true,
       },
     });
     const res = await placeTestOrder(BOOTH_ID);
@@ -66,9 +67,42 @@ describe("placeTestOrder", () => {
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
+  it("refuses a paused booth", async () => {
+    boothMock.mockResolvedValue({
+      data: { menu_items: MENU, payment: { kind: "none" }, is_active: false },
+    });
+    const res = await placeTestOrder(BOOTH_ID);
+    expect(res).toEqual({
+      success: false,
+      error: "Open your booth for orders first.",
+    });
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("asks for an item without required options when every item has them", async () => {
+    const group = {
+      id: "g1",
+      label: "Size",
+      choices: [{ id: "c1", label: "Large" }],
+    };
+    boothMock.mockResolvedValue({
+      data: {
+        menu_items: [{ ...MENU[0], option_groups: [group] }],
+        payment: { kind: "none" },
+        is_active: true,
+      },
+    });
+    const res = await placeTestOrder(BOOTH_ID);
+    expect(res).toEqual({
+      success: false,
+      error: "Add an item without required options first.",
+    });
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
   it("places an unpaid TEST ORDER through the walk-up RPC", async () => {
     boothMock.mockResolvedValue({
-      data: { menu_items: MENU, payment: { kind: "none" } },
+      data: { menu_items: MENU, payment: { kind: "none" }, is_active: true },
     });
     rpcMock.mockResolvedValue({
       data: { order_number: "A7", access_token: "t" },
@@ -81,12 +115,13 @@ describe("placeTestOrder", () => {
       p_customer_name: "TEST ORDER",
       p_items: [{ menuItemId: "m1", name: "Kopi", quantity: 1 }],
       p_paid: false,
+      p_is_test: true,
     });
   });
 
   it("returns a friendly error when the RPC fails", async () => {
     boothMock.mockResolvedValue({
-      data: { menu_items: MENU, payment: { kind: "none" } },
+      data: { menu_items: MENU, payment: { kind: "none" }, is_active: true },
     });
     rpcMock.mockResolvedValue({ data: null, error: { message: "boom" } });
     vi.spyOn(console, "error").mockImplementation(() => undefined);

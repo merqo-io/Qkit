@@ -114,6 +114,7 @@ export type OrderTables = {
       // fixtures predate the column and the board never selects it.
       discount_code_id?: string | null;
       payment_status: PaymentStatus;
+      is_test?: boolean;
       pay_code?: string | null;
       payment_method_kind: PaymentKind | null;
       paid_at: string | null;
@@ -146,6 +147,7 @@ export type OrderTables = {
       discount_cents?: number;
       discount_code_id?: string | null;
       payment_status?: PaymentStatus;
+      is_test?: boolean;
       pay_code?: string | null;
       payment_method_kind?: PaymentKind | null;
       paid_at?: string | null;
@@ -176,6 +178,7 @@ export type OrderTables = {
       discount_cents?: number;
       discount_code_id?: string | null;
       payment_status?: PaymentStatus;
+      is_test?: boolean;
       pay_code?: string | null;
       payment_method_kind?: PaymentKind | null;
       paid_at?: string | null;

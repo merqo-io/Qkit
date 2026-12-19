@@ -8,6 +8,7 @@ function client(total: number, failAt?: number) {
   const query = {
     select: vi.fn(() => query),
     in: vi.fn(() => query),
+    eq: vi.fn((_column: string, _value: unknown) => query),
     gte: vi.fn(() => query),
     order: vi.fn((_column: string) => query),
     range: vi.fn((from: number, to: number) => {
@@ -75,6 +76,12 @@ describe("fetchInsightOrders", () => {
     const { db, calls } = client(40);
     expect(await fetchInsightOrders(db, ["b"], "x")).toHaveLength(40);
     expect(calls).toHaveLength(1);
+  });
+
+  it("leaves test orders out", async () => {
+    const { db, query } = client(5);
+    await fetchInsightOrders(db, ["b"], "x");
+    expect(query.eq).toHaveBeenCalledWith("is_test", false);
   });
 
   it("skips the read when there are no booths", async () => {

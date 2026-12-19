@@ -21,7 +21,7 @@ export type VendorActivity = {
 
 export type VAVendor = { id: string; paid: boolean; created_at: string };
 export type VABooth = BoothLite & { is_active: boolean };
-export type VAOrder = OrderLite & { total_cents: number };
+export type VAOrder = OrderLite & { total_cents: number; is_test?: boolean };
 
 /**
  * Pure aggregation behind GET /api/merqo/vendor-activity, once the caller has
@@ -36,7 +36,7 @@ export function computeVendorActivity(
   vendor: VAVendor,
   {
     booths,
-    orders,
+    orders: allOrders,
     passExpiresAt,
     hasOpenMessage,
   }: {
@@ -47,6 +47,7 @@ export function computeVendorActivity(
   },
   nowMs: number,
 ): VendorActivity {
+  const orders = allOrders.filter((o) => !o.is_test);
   const health = buildVendorHealth(
     {
       vendors: [
