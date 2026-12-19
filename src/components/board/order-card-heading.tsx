@@ -111,6 +111,14 @@ export function TicketHeading({
             it. */}
         <p className="mt-1.5 text-[15px] leading-snug font-medium break-words">
           {order.customer_name}
+          {order.is_test && (
+            <span
+              data-test-badge
+              className="ml-2 rounded-md border border-dashed border-muted-foreground px-1.5 py-0.5 align-middle text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+            >
+              Test
+            </span>
+          )}
           {showsWalkupTag(order) && (
             <span className="font-normal text-muted-foreground">
               {" "}

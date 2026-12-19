@@ -32,6 +32,7 @@ export async function fetchOrders(
           "status, total_cents, items, created_at, ready_at, payment_status, cancel_reason",
         )
         .in("booth_id", ids)
+        .eq("is_test", false)
         .gte("created_at", gte);
       if (lt) query = query.lt("created_at", lt);
       return query.order("id").range(from, to);

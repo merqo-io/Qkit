@@ -326,6 +326,17 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
       { kind: "index", name: "orders_pay_code_day_uniq" },
     ],
   },
+  "0152": {
+    file: "0152_orders_is_test",
+    markers: [
+      { kind: "column", table: "orders", column: "is_test" },
+      {
+        kind: "function",
+        name: "place_walkup_order",
+        argsInclude: "p_is_test",
+      },
+    ],
+  },
 };
 
 /**

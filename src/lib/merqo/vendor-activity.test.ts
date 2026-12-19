@@ -172,4 +172,27 @@ describe("computeVendorActivity", () => {
       expect(run([b("b1")], [o("b1", 20, "cancelled")])).toBeNull();
     });
   });
+
+  it("ignores test orders for counts, revenue and the first-order date", () => {
+    const booths = [
+      { id: "b1", vendor_id: "v1", created_at: daysAgo(25), is_active: true },
+    ];
+    const orders = [
+      {
+        booth_id: "b1",
+        status: "preparing",
+        total_cents: 700,
+        created_at: daysAgo(10),
+        is_test: true,
+      },
+    ];
+    const result = computeVendorActivity(
+      vendor,
+      { booths, orders, passExpiresAt: null, hasOpenMessage: false },
+      NOW,
+    );
+    expect(result.metrics[0]).toEqual({ label: "Orders (30d)", value: "0" });
+    expect(result.firstOrderAt).toBeNull();
+    expect(result.lastActivityAt).toBeNull();
+  });
 });

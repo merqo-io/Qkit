@@ -47,7 +47,7 @@ export async function loadOwnOrder(orderId: string) {
   const { data: order, error } = await supabase
     .from("orders")
     .select(
-      "id, booth_id, order_number, status, payment_status, auto_completed, total_cents, created_at, access_token",
+      "id, booth_id, order_number, status, payment_status, auto_completed, total_cents, created_at, access_token, is_test",
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -86,6 +86,7 @@ type ReadyOrder = {
   order_number: string | null;
   access_token?: string | null;
   created_at?: string | null;
+  is_test?: boolean;
 };
 
 export type ReadyMessage = {
@@ -194,6 +195,7 @@ export async function notifyOrderReady(
   userId: string | null,
   order?: ReadyOrder,
 ): Promise<void> {
+  if (order?.is_test) return;
   // Web push to a customer who asked for an alert, sent after the response so
   // Mark Ready (and "Mark all ready") is never slowed by the push services.
   // Not gated by the vendor's Telegram switch: the customer opted in from

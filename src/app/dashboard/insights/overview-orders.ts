@@ -26,6 +26,7 @@ async function readPage(
     .from("orders")
     .select(COLUMNS)
     .in("booth_id", boothIds)
+    .eq("is_test", false)
     .gte("created_at", sinceIso)
     .order("created_at")
     .order("id")

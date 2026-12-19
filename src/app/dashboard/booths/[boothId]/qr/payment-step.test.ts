@@ -4,9 +4,9 @@ import { paymentStepOf } from "./payment-step";
 describe("paymentStepOf", () => {
   it.each([
     ["none", true, "missing"],
-    ["none", false, "missing"],
+    ["none", false, "notNeeded"],
     ["unreachable", true, "unknown"],
-    ["unreachable", false, "unknown"],
+    ["unreachable", false, "notNeeded"],
     ["paynow", true, "ready"],
     ["link", true, "ready"],
     ["image", true, "ready"],

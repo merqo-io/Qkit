@@ -13,7 +13,7 @@ type Expect<T extends true> = T;
 // Deliberate, reviewed deviations of the hand types from the generator, as
 // "<scope>.<column>:<kind>". Scope is the table name for Row shapes and the
 // function name for set-returning RPC rows.
-// - orders.arrived_at / orders.cancel_reason / orders.discount_code_id / orders.pay_code are optional on Row so the
+// - orders.arrived_at / orders.cancel_reason / orders.discount_code_id / orders.pay_code / orders.is_test are optional on Row so the
 //   many order fixtures and realtime payload builders that predate them stay
 //   valid; the DB always returns them.
 // - get_showcase_vendors.logo_url is nullable: the generator cannot see that
@@ -21,6 +21,7 @@ type Expect<T extends true> = T;
 type Allowed =
   | "orders.arrived_at:optional"
   | "orders.cancel_reason:optional"
+  | "orders.is_test:optional"
   | "orders.pay_code:optional"
   | "orders.discount_code_id:optional"
   | "get_showcase_vendors.logo_url:nullable";

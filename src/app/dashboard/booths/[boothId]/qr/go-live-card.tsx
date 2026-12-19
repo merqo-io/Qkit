@@ -6,14 +6,23 @@ import { Button } from "@merqo/ui/primitives";
 import { orderPath } from "@/lib/booth/code";
 import { EYEBROW_CLASS } from "@/lib/utils";
 import { OpenBoothButton } from "./open-booth-button";
+import { TestOrderButton } from "./test-order-button";
 import { TurnOnPaymentButton } from "./turn-on-payment-button";
 
 /**
- * `off` means details are on file but this booth's Take payment switch is off.
+ * `notNeeded` means this booth's Take payment switch is off and paykit holds
+ * nothing, so orders are free. `off` is the same but details are on file, so
+ * a one-tap turn-on is offered.
  * `unknown` means paykit did not answer, so the step shows no tick either way.
  * `checking` is the placeholder shown while paykit is still being asked.
  */
-export type PaymentStep = "ready" | "off" | "missing" | "unknown" | "checking";
+export type PaymentStep =
+  | "ready"
+  | "notNeeded"
+  | "off"
+  | "missing"
+  | "unknown"
+  | "checking";
 
 interface Props {
   boothId: string;
@@ -21,6 +30,7 @@ interface Props {
   menuReady: boolean;
   isActive: boolean;
   hasOrder?: boolean;
+  takesPayment?: boolean;
   paymentRow: ReactNode;
 }
 
@@ -38,9 +48,11 @@ function Tick({ done }: { done: boolean }) {
   );
 }
 
-const PAYMENT_LINK_TEXT: Record<Exclude<PaymentStep, "checking">, string> = {
+const PAYMENT_LINK_TEXT: Record<
+  Exclude<PaymentStep, "checking" | "notNeeded" | "off">,
+  string
+> = {
   ready: "Change payment",
-  off: "Change payment",
   missing: "Set up payment",
   unknown: "Check payment in PayKit",
 };
@@ -65,6 +77,8 @@ export function PaymentRow({
         Checking payment...
       </span>
     );
+  } else if (payment === "notNeeded") {
+    action = null;
   } else if (payment === "off") {
     action = <TurnOnPaymentButton boothId={boothId} />;
   } else {
@@ -83,9 +97,13 @@ export function PaymentRow({
           aria-hidden="true"
         />
       ) : (
-        payment !== "unknown" && <Tick done={payment === "ready"} />
+        payment !== "unknown" && <Tick done={payment !== "missing"} />
       )}
-      <span className="flex-1">Payment set up</span>
+      <span className="flex-1">
+        {payment === "notNeeded" || payment === "off"
+          ? "Payment not needed"
+          : "Payment set up"}
+      </span>
       {action}
     </li>
   );
@@ -97,6 +115,7 @@ export function GoLiveCard({
   menuReady,
   isActive,
   hasOrder = false,
+  takesPayment = false,
   paymentRow,
 }: Props) {
   return (
@@ -127,13 +146,23 @@ export function GoLiveCard({
             <Tick done={hasOrder} />
             <span className="flex-1">Place a test order</span>
           </div>
-          <Button asChild size="lg" className="h-12 w-full rounded-xl">
+          {!takesPayment && isActive && menuReady && !hasOrder && (
+            <TestOrderButton boothId={boothId} />
+          )}
+          <Button
+            asChild
+            size="lg"
+            variant={takesPayment ? "default" : "outline"}
+            className="h-12 w-full rounded-xl"
+          >
             <a href={orderPath(code)} target="_blank" rel="noopener noreferrer">
               Open my booth page
             </a>
           </Button>
           <p className="text-sm text-muted-foreground">
-            Order from your phone, then watch it land on your board.{" "}
+            {takesPayment
+              ? "Order from your phone to see how it looks. This booth takes payment, so a real payment is needed to finish the order. "
+              : "The test order is free, marked TEST on your board, and takes no payment. Cancel it once you have seen it. "}
             <Link href="/dashboard" className={LINK_CLASS}>
               Go to board
             </Link>

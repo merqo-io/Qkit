@@ -56,7 +56,7 @@ reduces a stored Ticket or Receipt to Clean when the plan has no `cardThemes`.
 - `order-card-parts.tsx` — `TicketMenu`, `TicketItems` (grid with indented
   add-ons; a "Code X" or discount label line when the order used one) and
   `TicketActions` (the primary button and drain).
-- `order-card-heading.tsx` — `TicketHeading`: select box, booth dot, the
+- `order-card-heading.tsx` — `TicketHeading` (shows a dashed Test badge beside the name when `order.is_test`): select box, booth dot, the
   34px order number with its accented last digit, name and the menu.
 - `order-card-footer.tsx` — `ticketAge`, `TicketFooter`, `StagePill` and
   `AttentionBand`.
