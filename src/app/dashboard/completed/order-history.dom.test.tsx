@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { cleanup, render, screen, within } from "@testing-library/react";
 
 type Call = [string, ...unknown[]];
@@ -167,6 +168,23 @@ describe("OrderHistory", () => {
     expect(paid.textContent).toContain("S$4.50");
     expect(within(paid).getByText("Paid")).toBeTruthy();
     expect(paid.textContent).toContain("PayNow");
+  });
+
+  it("explains the 4am business day from a single tap hint", async () => {
+    result.orders = [order()];
+    await renderPage();
+    const triggers = screen.getAllByRole("button", {
+      name: "About business days",
+    });
+    expect(triggers).toHaveLength(1);
+    await userEvent.click(triggers[0]);
+    expect(
+      (
+        await screen.findAllByText(
+          /Each day runs until 4am, so late-night orders count with the evening before\./,
+        )
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   it("names the drilled-down day in the range control instead of Custom dates", async () => {

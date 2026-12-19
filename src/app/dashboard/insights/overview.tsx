@@ -29,6 +29,7 @@ import type {
   RushView,
   SoldView,
 } from "./overview-model";
+import { TouchInfoTooltip } from "../booths/touch-info-tooltip";
 import { PendingLink } from "./nav-pending";
 import { useBasis } from "./use-basis";
 
@@ -40,6 +41,9 @@ const TONE: Record<MoneyRowView["tone"], string> = {
   muted: "text-muted-foreground",
   default: "",
 };
+
+const BUSINESS_DAY_HINT =
+  "Each day runs until 4am, so late-night orders count with the evening before.";
 
 const GROUP = "overflow-hidden rounded-xl border border-border bg-card";
 const ROW =
@@ -328,7 +332,14 @@ export function Overview({ model }: { model: OverviewModel }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <DatePicker model={model} />
+        <div className="flex items-center gap-1 self-start">
+          <DatePicker model={model} />
+          <TouchInfoTooltip
+            content={BUSINESS_DAY_HINT}
+            ariaLabel="About business days"
+            trigger="tap"
+          />
+        </div>
         <Hero model={model} />
       </div>
       <Tabs defaultValue="money">
