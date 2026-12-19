@@ -594,10 +594,10 @@ export type Database = {
           discount_label: string | null
           id: string
           idempotency_key: string | null
+          is_test: boolean
           items: Json
           order_number: string | null
           paid_at: string | null
-          is_test: boolean
           pay_code: string | null
           payment_method_kind: string | null
           payment_status: Database["qkit"]["Enums"]["payment_status"]
@@ -625,10 +625,10 @@ export type Database = {
           discount_label?: string | null
           id?: string
           idempotency_key?: string | null
+          is_test?: boolean
           items: Json
           order_number?: string | null
           paid_at?: string | null
-          is_test?: boolean
           pay_code?: string | null
           payment_method_kind?: string | null
           payment_status?: Database["qkit"]["Enums"]["payment_status"]
@@ -656,10 +656,10 @@ export type Database = {
           discount_label?: string | null
           id?: string
           idempotency_key?: string | null
+          is_test?: boolean
           items?: Json
           order_number?: string | null
           paid_at?: string | null
-          is_test?: boolean
           pay_code?: string | null
           payment_method_kind?: string | null
           payment_status?: Database["qkit"]["Enums"]["payment_status"]
