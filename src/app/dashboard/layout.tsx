@@ -41,6 +41,13 @@ export default async function DashboardLayout({
   const rawAvatar = user.user_metadata?.avatar_url;
   const avatarUrl = typeof rawAvatar === "string" ? rawAvatar : null;
 
+  // Head-only count: the booths tour needs to know if a booth already exists.
+  const supabase = await createServerClient();
+  const { count: boothCount } = await supabase
+    .from("booths")
+    .select("id", { count: "exact", head: true })
+    .eq("vendor_id", vendor.id);
+
   async function signOut() {
     "use server";
     const supabase = await createServerClient();
@@ -85,7 +92,10 @@ export default async function DashboardLayout({
       <div className="contents print:hidden">
         <SiteFooter />
       </div>
-      <DashboardTour toursSeen={vendor.tours_seen} />
+      <DashboardTour
+        toursSeen={vendor.tours_seen}
+        hasBooth={(boothCount ?? 0) > 0}
+      />
     </div>
   );
 }
