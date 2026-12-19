@@ -116,7 +116,7 @@ describe("placeTestOrder", () => {
     });
     rpcMock.mockResolvedValue({ data: { order_number: "0001" }, error: null });
     const res = await placeTestOrder(BOOTH_ID);
-    expect(res).toEqual({ success: true, data: { orderNumber: "0001" } });
+    expect(res).toEqual({ success: true, orderNumber: "0001" });
   });
 
   it("places an unpaid TEST ORDER through the walk-up RPC", async () => {
