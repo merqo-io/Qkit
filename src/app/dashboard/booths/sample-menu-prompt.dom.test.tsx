@@ -27,7 +27,7 @@ describe("SampleMenuPrompt", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Three drinks to start. Change names and prices, or delete them.",
+        "Three sample items (drinks) to start. Rename them, change prices, or delete them.",
       ),
     ).toBeInTheDocument();
   });

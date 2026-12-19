@@ -5,7 +5,7 @@ import { BRAND_KHAKI, BRAND_OAT } from "@/lib/brand";
 // Web Notifications for a PWA added to the home screen in standalone mode.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "QKit: take orders, not queues",
+    name: "QKit: run your booth, not the queue",
     short_name: "QKit",
     description:
       "Customers scan your QR or open your link, order and pay by PayNow. You run every order from one live board.",

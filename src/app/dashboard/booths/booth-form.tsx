@@ -101,7 +101,7 @@ function MenuLink({ boothId, count }: { boothId: string; count: number }) {
           {count === 1 ? "1 item" : `${count} items`}
         </span>
         <span className="block text-muted-foreground">
-          Add, edit, reorder, or bulk-import via CSV.
+          Add, edit, reorder, paste from a spreadsheet, or import a CSV.
         </span>
       </span>
       <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
@@ -288,7 +288,7 @@ export function BoothForm({
                 id="booth-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Mama's Kitchen"
+                placeholder="Sunny Corner"
                 className="h-12 rounded-xl text-base"
               />
             </div>

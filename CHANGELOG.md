@@ -6,8 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Landing hero, page title, manifest name and share image now read "Run your booth, not the queue."
+- The Pro card founders block shows "Limited spots" instead of a count or end date. Pin @merqo/ui v0.80.0.
+
 ### Fixed
 
+- The Go live card's "Place a free test order" button now works with the sample menu: when every item has a required option it picks the first choice of each, instead of failing with "Add an item without required options first."
 - The booths-page tour no longer tells a vendor to create their stall when onboarding already made one; it now points at the booth and the setup checklist.
 
 ### Added
@@ -24,6 +30,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Board settings: three louder new-order sounds, Pager, Queue call and Alarm (migration 0149 widens the allowed sound values; apply it before deploying or saving them is rejected). Ding, Horn and Triple beep are also louder. Each order card style option now shows a small preview of the card.
 
 ### Changed
+
+- Neutral item wording: the booth-name placeholder is "Sunny Corner", the sample-menu prompt says "sample items", the booth form mentions pasting from a spreadsheet, and the Help article calls the second screen a prep display instead of a kitchen display.
 
 - `supabase/seed/test-booths.sql`: the TEST booth matrix shrinks from 15 to 11 booths (Walk-up merged into PayNow, Pickup Scan into Arrival, Max Per Order into Stock as Limits), retiring four old booths (deleted when empty, otherwise paused and renamed `RETIRED · ...`, never deleting orders). Counter gains photos, a booth image, social links and all-day hours, the PayNow, printing booths get the full menu, and six `TEST*` discount codes (percent, fixed, free item, free total, expired, used up) are upserted on the PayNow + Walk-up booth. The owner re-runs it by hand on staging and production.
 

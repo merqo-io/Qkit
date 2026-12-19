@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "running-a-service",
   title: "Running a service",
   summary:
-    "Work the live board, log walk-up orders, restart the count, use a second kitchen screen and show the TV screen.",
+    "Work the live board, log walk-up orders, restart the count, use a second screen and show the TV screen.",
   reviewed: "2026-12-13",
   uiLabels: [
     "Live orders",
@@ -80,7 +80,7 @@ export const article: HelpArticle = {
       type: "steps",
       items: [
         "A new order appears under Incoming. Tap Start now to begin making it.",
-        "When the food is ready, tap Mark Ready. The customer sees it change on their status page.",
+        "When the order is ready, tap Mark Ready. The customer sees it change on their status page.",
         "When they collect it, tap Mark Picked Up. The order leaves the board.",
       ],
     },
@@ -175,10 +175,10 @@ export const article: HelpArticle = {
       href: "/dashboard/help/menu-and-stock",
     },
 
-    { type: "heading", level: 2, text: "Use a second screen in the kitchen" },
+    { type: "heading", level: 2, text: "Use a second screen for prep" },
     {
       type: "paragraph",
-      text: "The live board works as a kitchen display. Sign in to qkit on a second phone, tablet or laptop with the same email and password as the counter device. Both devices show the same Live orders, and each new order and each change, such as Start now, Mark Ready or Undo, appears on the other within a moment, with no refresh.",
+      text: "The live board works as a prep display. Sign in to qkit on a second phone, tablet or laptop with the same email and password as the counter device. Both devices show the same Live orders, and each new order and each change, such as Start now, Mark Ready or Undo, appears on the other within a moment, with no refresh.",
     },
     {
       type: "steps",
@@ -191,11 +191,11 @@ export const article: HelpArticle = {
     },
     {
       type: "tip",
-      text: "Signing in on a second device does not sign out the first. The kitchen can tap Start now and Mark Ready while the counter takes walk-up orders.",
+      text: "Signing in on a second device does not sign out the first. The prep device can tap Start now and Mark Ready while the counter takes walk-up orders.",
     },
     {
       type: "paragraph",
-      text: "Customers need their own screen. Use the Customer screen on a TV or monitor facing the queue, so the kitchen display can stay on the board.",
+      text: "Customers need their own screen. Use the Customer screen on a TV or monitor facing the queue, so the prep display can stay on the board.",
     },
 
     { type: "heading", level: 2, text: "Show the Customer screen" },
