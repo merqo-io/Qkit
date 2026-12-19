@@ -52,7 +52,7 @@ beforeEach(() => {
 
 describe("DashboardTour (QKit wrapper)", () => {
   it("registers an orders tour at /dashboard with a lazy matchMedia-resolved steps function", () => {
-    render(<DashboardTour toursSeen={{}} />);
+    render(<DashboardTour toursSeen={{}} hasBooth={false} />);
     const orders = props().tours.find((t) => t.id === "orders")!;
     expect(orders.route).toBe("/dashboard");
     expect(typeof orders.steps).toBe("function");
@@ -75,7 +75,7 @@ describe("DashboardTour (QKit wrapper)", () => {
   });
 
   it("registers a booths tour at /dashboard/booths with its own steps", () => {
-    render(<DashboardTour toursSeen={{}} />);
+    render(<DashboardTour toursSeen={{}} hasBooth={false} />);
     const booths = props().tours.find((t) => t.id === "booths")!;
     expect(booths.route).toBe("/dashboard/booths");
     const steps =
@@ -84,33 +84,45 @@ describe("DashboardTour (QKit wrapper)", () => {
     expect(steps[0].element).toBe('[data-tour="new-booth"]');
   });
 
+  it("gives the booths tour the has-booth copy when the vendor already has a booth", () => {
+    render(<DashboardTour toursSeen={{}} hasBooth />);
+    const booths = props().tours.find((t) => t.id === "booths")!;
+    const steps =
+      typeof booths.steps === "function" ? booths.steps() : booths.steps;
+    expect(steps[0].title).toBe("Your stall is ready");
+    expect(steps[0].description).not.toMatch(/create/i);
+  });
+
   it("derives seenTourIds from the keys of toursSeen", () => {
     render(
-      <DashboardTour toursSeen={{ orders: "2026-01-01T00:00:00.000Z" }} />,
+      <DashboardTour
+        toursSeen={{ orders: "2026-01-01T00:00:00.000Z" }}
+        hasBooth={false}
+      />,
     );
     expect(props().seenTourIds).toEqual(["orders"]);
   });
 
   it("passes an empty seenTourIds for a vendor who has seen no tours", () => {
-    render(<DashboardTour toursSeen={{}} />);
+    render(<DashboardTour toursSeen={{}} hasBooth={false} />);
     expect(props().seenTourIds).toEqual([]);
   });
 
   it("passes the current pathname through unchanged", () => {
     mocks.state.pathname = "/dashboard/booths/abc123";
-    render(<DashboardTour toursSeen={{}} />);
+    render(<DashboardTour toursSeen={{}} hasBooth={false} />);
     expect(props().pathname).toBe("/dashboard/booths/abc123");
   });
 
   it("onFirstSeen stamps the tour through markTourSeen", async () => {
-    render(<DashboardTour toursSeen={{}} />);
+    render(<DashboardTour toursSeen={{}} hasBooth={false} />);
     await props().onFirstSeen("booths");
     expect(mocks.markTourSeen).toHaveBeenCalledWith("booths");
   });
 
   describe("refreshing the dashboard when the orders tour ends", () => {
     it("does not refresh until the tour is destroyed", async () => {
-      render(<DashboardTour toursSeen={{}} />);
+      render(<DashboardTour toursSeen={{}} hasBooth={false} />);
       await act(async () => {
         await props().onFirstSeen("orders");
       });
@@ -129,7 +141,7 @@ describe("DashboardTour (QKit wrapper)", () => {
       mocks.markTourSeen.mockImplementationOnce(
         () => new Promise<void>((r) => (resolveStamp = r)),
       );
-      render(<DashboardTour toursSeen={{}} />);
+      render(<DashboardTour toursSeen={{}} hasBooth={false} />);
       void props().onFirstSeen("orders");
       await act(async () => {
         props().onDestroyed("orders");
@@ -150,7 +162,7 @@ describe("DashboardTour (QKit wrapper)", () => {
       mocks.markTourSeen.mockImplementationOnce(() =>
         Promise.reject(new Error("stamp failed")),
       );
-      render(<DashboardTour toursSeen={{}} />);
+      render(<DashboardTour toursSeen={{}} hasBooth={false} />);
       await act(async () => {
         await props()
           .onFirstSeen("orders")
@@ -166,7 +178,7 @@ describe("DashboardTour (QKit wrapper)", () => {
     });
 
     it("does not refresh for other tours", async () => {
-      render(<DashboardTour toursSeen={{}} />);
+      render(<DashboardTour toursSeen={{}} hasBooth={false} />);
       await act(async () => {
         await props().onFirstSeen("booths");
       });
@@ -179,7 +191,7 @@ describe("DashboardTour (QKit wrapper)", () => {
   });
 
   it("scopeClassName is qkit-tour", () => {
-    render(<DashboardTour toursSeen={{}} />);
+    render(<DashboardTour toursSeen={{}} hasBooth={false} />);
     expect(props().scopeClassName).toBe("qkit-tour");
   });
 });

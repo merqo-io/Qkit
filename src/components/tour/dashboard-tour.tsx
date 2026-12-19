@@ -20,18 +20,20 @@ function resolveOrdersSteps() {
   return ordersTourSteps(isMobile);
 }
 
-const TOURS: TourDefinition[] = [
-  {
-    id: "orders" satisfies TourId,
-    route: "/dashboard",
-    steps: resolveOrdersSteps,
-  },
-  {
-    id: "booths" satisfies TourId,
-    route: "/dashboard/booths",
-    steps: boothsTourSteps,
-  },
-];
+function buildTours(hasBooth: boolean): TourDefinition[] {
+  return [
+    {
+      id: "orders" satisfies TourId,
+      route: "/dashboard",
+      steps: resolveOrdersSteps,
+    },
+    {
+      id: "booths" satisfies TourId,
+      route: "/dashboard/booths",
+      steps: () => boothsTourSteps({ hasBooth }),
+    },
+  ];
+}
 
 /**
  * qkit's wiring for `@merqo/ui`'s `DashboardTours`: supplies this kit's own
@@ -39,7 +41,13 @@ const TOURS: TourDefinition[] = [
  * itself (driver.js lifecycle, floating replay button, popover styling,
  * route-to-tour matching) is fully owned by the shared components.
  */
-export function DashboardTour({ toursSeen }: { toursSeen: ToursSeen }) {
+export function DashboardTour({
+  toursSeen,
+  hasBooth,
+}: {
+  toursSeen: ToursSeen;
+  hasBooth: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const ordersStamped = useRef<Promise<void> | null>(null);
@@ -65,7 +73,7 @@ export function DashboardTour({ toursSeen }: { toursSeen: ToursSeen }) {
 
   return (
     <DashboardTours
-      tours={TOURS}
+      tours={buildTours(hasBooth)}
       pathname={pathname}
       seenTourIds={Object.keys(toursSeen)}
       onFirstSeen={onFirstSeen}

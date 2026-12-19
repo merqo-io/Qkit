@@ -12,6 +12,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: vi.fn(async () => ({
     auth: { signOut: vi.fn() },
+    from: () => ({
+      select: () => ({ eq: async () => ({ count: 1 }) }),
+    }),
   })),
 }));
 const entitlementMock = vi.hoisted(() => ({
@@ -25,6 +28,7 @@ vi.mock("@/lib/supabase/get-entitlement", () => ({
       user_metadata: { full_name: "Ann Lee" },
     },
     vendor: {
+      id: "v1",
       name: entitlementMock.vendorName,
       tours_seen: { orders: "2026-01-01T00:00:00Z" },
     },

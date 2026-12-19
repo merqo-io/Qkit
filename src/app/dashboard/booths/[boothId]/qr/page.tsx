@@ -63,6 +63,7 @@ export default async function BoothQrPage({ params }: Props) {
     .from("orders")
     .select("id")
     .eq("booth_id", booth.id)
+    .eq("is_test", false)
     .limit(1);
   const takesPayment = expectsPayment(paymentKindOf(booth.payment));
 
@@ -90,6 +91,7 @@ export default async function BoothQrPage({ params }: Props) {
               menuReady={menuReady}
               isActive={booth.is_active}
               hasOrder={(firstOrder?.length ?? 0) > 0}
+              takesPayment={takesPayment}
               paymentRow={
                 <Suspense
                   fallback={

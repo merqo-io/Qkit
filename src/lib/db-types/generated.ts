@@ -594,6 +594,7 @@ export type Database = {
           discount_label: string | null
           id: string
           idempotency_key: string | null
+          is_test: boolean
           items: Json
           order_number: string | null
           paid_at: string | null
@@ -624,6 +625,7 @@ export type Database = {
           discount_label?: string | null
           id?: string
           idempotency_key?: string | null
+          is_test?: boolean
           items: Json
           order_number?: string | null
           paid_at?: string | null
@@ -654,6 +656,7 @@ export type Database = {
           discount_label?: string | null
           id?: string
           idempotency_key?: string | null
+          is_test?: boolean
           items?: Json
           order_number?: string | null
           paid_at?: string | null
@@ -890,6 +893,7 @@ export type Database = {
           p_customer_name: string
           p_customer_phone?: string
           p_discount_code?: string
+          p_is_test?: boolean
           p_items: Json
           p_paid?: boolean
         }

@@ -65,6 +65,7 @@ async function readActivityData(
         supabase
           .from("orders")
           .select("booth_id, status, total_cents, created_at")
+          .eq("is_test", false)
           .in("booth_id", boothIds.slice(offset, offset + 100))
           .order("id")
           .range(from, to),

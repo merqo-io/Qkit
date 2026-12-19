@@ -47,6 +47,7 @@ export async function GET(request: Request) {
         supabase
           .from("orders")
           .select("booth_id, status, total_cents, created_at")
+          .eq("is_test", false)
           .order("id")
           .range(from, to),
       ),

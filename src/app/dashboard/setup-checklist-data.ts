@@ -26,8 +26,8 @@ export function checklistBoothOf(
 }
 
 /**
- * Whether the vendor has any order, finished ones included: someone with
- * orders is past setup and must not be nagged. The board's own read only sees
+ * Whether the vendor has any real order, finished ones included (test orders
+ * never count): someone with orders is past setup and must not be nagged. The board's own read only sees
  * unfinished orders, so a quiet booth falls back to a one-row existence check.
  */
 export async function vendorHasOrders(
@@ -42,6 +42,7 @@ export async function vendorHasOrders(
     .from("orders")
     .select("id")
     .in("booth_id", boothIds.slice(0, 100))
+    .eq("is_test", false)
     .limit(1);
   return (data?.length ?? 0) > 0;
 }

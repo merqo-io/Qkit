@@ -47,10 +47,11 @@ export async function notifyVendorTelegram(
 
     const { data: order } = await service
       .from("orders")
-      .select("total_cents, created_at")
+      .select("total_cents, created_at, is_test")
       .eq("booth_id", boothId)
       .eq("order_number", orderNumber)
       .maybeSingle();
+    if (order?.is_test) return;
     const totalLabel = order ? ` · ${formatMoney(order.total_cents)}` : "";
 
     // The ticket's number, not the permanent one: the alert read "#0847" for
@@ -71,7 +72,9 @@ export async function notifyVendorTelegram(
 function isPrintablePayment(order: {
   payment_status: string;
   status: string;
+  is_test?: boolean;
 }): boolean {
+  if (order.is_test) return false;
   return (
     order.payment_status === "confirmed" ||
     (order.payment_status === "not_required" && order.status === "preparing")
@@ -162,7 +165,7 @@ export async function notifyPrintkit(
     const { data: order } = await service
       .from("orders")
       .select(
-        "id, customer_name, status, payment_status, items, created_at, print_status",
+        "id, customer_name, status, payment_status, items, created_at, print_status, is_test",
       )
       .eq("booth_id", boothId)
       .eq("order_number", orderNumber)
