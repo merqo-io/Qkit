@@ -19,7 +19,7 @@ export function generateMetadata(
     {
       title: "FAQ",
       description:
-        "How QKit works at a stall, how payment and cost work, and what it does with your orders and your customers' details.",
+        "How QKit works at a booth, what it costs, and what it does with your orders and your customers' details.",
     },
     parent,
   );

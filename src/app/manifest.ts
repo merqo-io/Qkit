@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "QKit: run your booth, not the queue",
     short_name: "QKit",
     description:
-      "Customers scan your QR or open your link and order from their phone. You run every order from one live board.",
+      "Customers scan your QR or open your link and order. You run every order from one live board.",
     start_url: "/",
     display: "standalone",
     background_color: BRAND_OAT,

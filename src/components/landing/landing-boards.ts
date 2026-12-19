@@ -1,4 +1,4 @@
-import type { BoardOrder, OrderStatus, PaymentStatus } from "@/lib/types";
+import type { BoardOrder, OrderStatus } from "@/lib/types";
 
 export type SampleOrder = {
   number: string;
@@ -8,7 +8,6 @@ export type SampleOrder = {
   /** Earlier age the ticket shows first; the carousel jumps to `ageMins` midway through the board's view. */
   startAgeMins?: number;
   readyAgoSec?: number;
-  payment?: PaymentStatus;
   items: {
     name: string;
     quantity: number;
@@ -68,7 +67,6 @@ export function toBoardOrder(
     options: item.options?.map((choice) => ({ group: "Option", choice })),
   }));
   const priced = sample.items.every((item) => item.priceCents !== undefined);
-  const payment = sample.payment ?? "not_required";
   return {
     id: `sample-${sample.number}`,
     booth_id: "sample-booth",
@@ -85,8 +83,8 @@ export function toBoardOrder(
           0,
         )
       : 0,
-    payment_status: payment,
-    payment_method_kind: payment === "not_required" ? null : "paynow",
+    payment_status: "not_required",
+    payment_method_kind: null,
     paid_at: null,
     print_status: "not_required",
     print_status_updated_at: null,
@@ -101,23 +99,21 @@ export function toBoardOrder(
   };
 }
 
-// Five sample boards, one per thing the board does for a vendor: finish an
-// order, start one, check a payment, spot the oldest ticket, hand one over.
+// Four sample boards, one per thing the board does for a vendor: finish an
+// order, start one, spot the oldest ticket, hand one over.
 // Every ticket is active, so each board's "N active" is just its length.
 export const LANDING_BOARDS: LandingBoardData[] = [
   {
     key: "ready",
     title: "Kopitiam Cart",
     lead: "Mark Ready.",
-    caption:
-      "Priya's kopi is done. Her ticket also tells you she hasn't paid yet.",
+    caption: "Priya's kopi is done. Wei's Milo and Teh are ready to hand over.",
     orders: [
       {
         number: "0042",
         name: "Priya",
         status: "preparing",
         ageMins: 4,
-        payment: "pending",
         items: [
           { quantity: 2, name: "Kopi", priceCents: 120, options: ["Iced"] },
         ],
@@ -165,32 +161,6 @@ export const LANDING_BOARDS: LandingBoardData[] = [
             options: ["Vanilla", "Sprinkles"],
           },
         ],
-      },
-    ],
-  },
-  {
-    key: "payment",
-    title: "Kopitiam Cart",
-    lead: "Says paid.",
-    caption: "Nur paid by PayNow. Check your bank app, then confirm.",
-    orders: [
-      {
-        number: "0031",
-        name: "Nur",
-        status: "preparing",
-        ageMins: 2,
-        payment: "claimed",
-        items: [
-          { quantity: 1, name: "Kopi", priceCents: 240, options: ["Iced"] },
-        ],
-      },
-      {
-        number: "0030",
-        name: "Jun",
-        status: "ready",
-        ageMins: 5,
-        payment: "confirmed",
-        items: [{ quantity: 2, name: "Teh", priceCents: 140 }],
       },
     ],
   },
