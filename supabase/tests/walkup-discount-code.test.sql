@@ -30,7 +30,7 @@ select is(
    where pronamespace = 'qkit'::regnamespace and proname = 'place_walkup_order'),
   1, 'only one place_walkup_order signature exists');
 select ok(not has_function_privilege('anon',
-  'qkit.place_walkup_order(uuid, text, jsonb, boolean, text, text)', 'EXECUTE'),
+  'qkit.place_walkup_order(uuid, text, jsonb, boolean, text, text, boolean)', 'EXECUTE'),
   'anon cannot execute place_walkup_order');
 
 set local role authenticated;

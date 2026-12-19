@@ -6,7 +6,7 @@ import { parseMenuItems, uuidSchema } from "@/lib/schemas";
 import { expectsPayment, paymentKindOf } from "@/lib/payment-marker";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 
-export const TEST_CUSTOMER_NAME = "TEST ORDER";
+const TEST_CUSTOMER_NAME = "TEST ORDER";
 
 /**
  * One-tap free test order from the Go live card. Goes through the same
