@@ -154,7 +154,7 @@ describe("OrderHistory", () => {
     );
     expect(chips.map((c) => c.textContent)).toEqual([
       "All",
-      "PayNow",
+      "QR",
       "Not paid online",
       "To check",
       "Cancelled",
@@ -167,7 +167,7 @@ describe("OrderHistory", () => {
     expect(paid.getAttribute("href")).toBe("/dashboard/completed/o2");
     expect(paid.textContent).toContain("S$4.50");
     expect(within(paid).getByText("Paid")).toBeTruthy();
-    expect(paid.textContent).toContain("PayNow");
+    expect(paid.textContent).toContain("QR");
   });
 
   it("explains the 4am business day from a single tap hint", async () => {
