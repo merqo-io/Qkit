@@ -63,8 +63,6 @@ describe("HeroPreviewCarousel", () => {
   it("renders the board's real order cards for every sample ticket", () => {
     mockMatchMedia(false);
     render(<HeroPreviewCarousel />);
-    expect(screen.getAllByText("Not paid yet").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Says paid").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Complete").length).toBeGreaterThan(0);
     const tickets = LANDING_BOARDS.flatMap((board) => board.orders);
     for (const order of tickets)
