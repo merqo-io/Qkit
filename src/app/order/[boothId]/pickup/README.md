@@ -44,7 +44,7 @@ page.tsx`), then reads the booth's `pickup_scan_enabled` flag (service client, t
   a local `parseScan` (extracts `boothId`/`orderNumber`/`token` from the
   order-status page's own URL shape, `/order/{boothId}/{orderNumber}
 ?t=token`) and, only for a well-formed scan matching this page's own
-  `boothId` (a mismatch shows "Wrong stall" without ever calling the
+  `boothId` (a mismatch shows "Wrong booth" without ever calling the
   server), calls `confirmCollection` (`../[orderNumber]/collect-actions.ts`).
   The input is genuinely `disabled` (not just visually suppressed) from the
   Enter keystroke until that call resolves, so a rapid second scan's
@@ -56,7 +56,7 @@ page.tsx`), then reads the booth's `pickup_scan_enabled` flag (service client, t
 - `pickup-scanner.dom.test.tsx` — RTL tests for the auto-focus-on-mount, a
   well-formed same-booth scan (calls `confirmCollection`, flashes "Order #N
   collected", clears the input), a different-booth scan (never calls the
-  server, flashes "Wrong stall"), the input staying disabled for the
+  server, flashes "Wrong booth"), the input staying disabled for the
   duration of an in-flight call and re-enabling once it resolves, and an
   unparseable scan (flashes "Couldn't read that scan").
 

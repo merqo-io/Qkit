@@ -32,7 +32,7 @@ broken dashboard.
   idempotency and the failure fallbacks.
 - `actions.test.ts` — tests `createVendor` including the seeding hand-off.
 - `onboarding-form.tsx` — `OnboardingForm` client component (its submit is the shared `AsyncSubmitButton`): a The booth-name placeholder is a neutral example ("Sunny Corner"), not a food business.
-  "Stall name" input and a radio-card booth-type picker (drinks default;
+  "Business name" input and a radio-card booth-type picker (drinks default;
   `react-hook-form` + `zodResolver(onboardingInputSchema)`) inside
   a `Ticket` card, styled as "Step 1 of 1". On submit calls `createVendor`
   then `router.replace` to the new booth's Go live page

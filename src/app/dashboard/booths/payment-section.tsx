@@ -34,8 +34,8 @@ function summaryOf(setup: PaymentSetup): string {
 
   if (setup.state === "paynow")
     return setup.name
-      ? `On file in PayKit: PayNow QR, paid to ${setup.name}`
-      : "On file in PayKit: PayNow QR";
+      ? `On file in PayKit: QR, paid to ${setup.name}`
+      : "On file in PayKit: QR";
 
   const kind = setup.state === "link" ? "payment link" : "your own QR image";
   return setup.name

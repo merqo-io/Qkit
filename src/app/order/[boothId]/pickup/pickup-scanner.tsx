@@ -67,7 +67,7 @@ export function PickupScanner({ boothId }: Props) {
     if (parsed.boothId !== boothId) {
       setFlash({
         ok: false,
-        message: "Wrong stall. This code is for a different booth.",
+        message: "Wrong booth. This code is for a different booth.",
       });
       return;
     }

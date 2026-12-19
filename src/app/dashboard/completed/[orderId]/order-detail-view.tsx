@@ -39,7 +39,7 @@ const PRINT_STATUS_LABELS: Record<PrintStatus, string> = {
 
 const PAYMENT_KIND_LABELS = {
   pointer: "Pay at counter",
-  paynow: "PayNow",
+  paynow: "QR",
 } as const;
 
 const CANCEL_REASON_LABELS = {

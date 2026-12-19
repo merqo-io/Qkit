@@ -21,7 +21,7 @@ export async function updateStallName(
 ): Promise<ActionResult> {
   const parsed = profileNameSchema.safeParse(input);
   if (!parsed.success)
-    return fail(parsed.error.issues[0]?.message ?? "Invalid stall name");
+    return fail(parsed.error.issues[0]?.message ?? "Invalid business name");
 
   const supabase = await createServerClient();
   const {
@@ -38,7 +38,7 @@ export async function updateStallName(
       "updateStallName failed",
       err instanceof Error ? err.message : err,
     );
-    return fail("Could not save stall name");
+    return fail("Could not save business name");
   }
 
   // Refresh the layout so the header + account menu pick up the new name.

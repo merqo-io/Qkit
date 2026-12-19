@@ -99,7 +99,7 @@ describe("PayPage", () => {
     expect(screen.getByText("This order has expired")).toBeInTheDocument();
     expect(screen.getByText(/do not pay for it/i)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Order again from this stall" }),
+      screen.getByRole("link", { name: "Order again from this booth" }),
     ).toHaveAttribute("href", `/order/${BOOTH_ID}`);
   });
 

@@ -269,7 +269,7 @@ export async function unclaimPayment(
   if (!ctx) return fail("Invalid order");
   if (ctx.paymentStatus === "pending") return ok();
   if (ctx.paymentStatus === "confirmed")
-    return fail("The stall already confirmed your payment.");
+    return fail("The booth already confirmed your payment.");
   if (ctx.paymentStatus === "not_required")
     return fail("This order doesn't take payment.");
 
@@ -300,7 +300,7 @@ export async function unclaimPayment(
     return fail("Could not undo. Try again.");
   }
   if (unclaim.data.status === "confirmed")
-    return fail("The stall already confirmed your payment.");
+    return fail("The booth already confirmed your payment.");
   if (unclaim.data.status !== "pending")
     return fail("Could not undo. Try again.");
 

@@ -77,15 +77,15 @@ export function paymentLine(
   paidAt: string | null,
 ): string {
   if (status === "confirmed") {
-    const method = kind === "paynow" ? "Paid by PayNow" : "Paid";
+    const method = kind === "paynow" ? "Paid by QR" : "Paid";
     const time = paidAt ? formatTimeSgt(paidAt) : "";
     return time ? `${method} at ${time}` : method;
   }
   if (status === "claimed") {
-    return "Payment sent, waiting for the stall to confirm";
+    return "Payment sent, waiting for the booth to confirm";
   }
   if (status === "pending") return "Not paid yet";
-  return "Pay at the stall";
+  return "Pay at the booth";
 }
 
 const FOOTER =

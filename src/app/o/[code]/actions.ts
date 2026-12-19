@@ -40,13 +40,13 @@ function messageFor(raw: string): string {
   if (raw.includes("ORDER_SOLD_OUT") || raw.includes("ORDER_ITEM_UNAVAILABLE"))
     return "Sorry, an item just sold out. Please adjust your order.";
   if (raw.includes("ORDER_CAP_REACHED"))
-    return "This stall has served everything it had.";
+    return "This booth has served everything it had.";
   if (raw.includes("ORDER_TOO_LARGE"))
-    return "That is more than this stall takes in one order. Remove a few items and try again.";
+    return "That is more than this booth takes in one order. Remove a few items and try again.";
   if (raw.includes("ORDER_BELOW_MIN"))
     return "An item in your order is below its minimum quantity. Adjust your order and try again.";
   if (raw.includes("ORDER_BUSY"))
-    return "This stall has a lot of orders waiting for payment. Try again in a minute.";
+    return "This booth has a lot of orders waiting for payment. Try again in a minute.";
   if (raw.includes("ORDER_RATE_LIMITED"))
     return "Too many orders too fast. Wait a moment and try again.";
   return GENERIC_FAILURE;

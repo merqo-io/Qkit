@@ -13,7 +13,7 @@ export const article: HelpArticle = {
     "Check payment",
     "Says paid",
     "Not paid yet",
-    "Payment sent. The stall is checking it.",
+    "Payment sent. The booth is checking it.",
     "Tapped by mistake? Undo",
     "Payment confirmed",
     "Open payment screen",
@@ -43,7 +43,7 @@ export const article: HelpArticle = {
       type: "steps",
       items: [
         "Go to Booths, tap Edit on your booth and open the Payment section.",
-        "If the line under the switch says no payment details are on file, tap Set up payments in PayKit. It opens PayKit in a new tab, where you enter your PayNow, payment link or QR image once.",
+        "If the line under the switch says no payment details are on file, tap Set up payments in PayKit. It opens PayKit in a new tab, where you enter your payment details once.",
         "Come back to QKit and turn on Take payment.",
         "Tap Save booth.",
       ],
@@ -51,7 +51,7 @@ export const article: HelpArticle = {
     {
       type: "bullets",
       items: [
-        "Your details are kept in PayKit and shared by every booth. QKit only names what is on file, for example a PayNow QR paid to your name. A link in the section reopens PayKit when you need to change them.",
+        "Your details are kept in PayKit and shared by every booth. QKit only names what is on file, for example a QR paid to your name. A link in the section reopens PayKit when you need to change them.",
         "Take payment is locked off until PayKit has something on file. It is also locked if QKit cannot reach PayKit, and the booth keeps its current setting.",
         "With Take payment off, customers just join the queue and settle up with you at the counter.",
       ],
@@ -62,7 +62,7 @@ export const article: HelpArticle = {
       type: "steps",
       items: [
         "The customer places an order. When the booth takes payment, they are sent to PayKit's own payment page and pay there.",
-        "They come back to the order page, which says Payment sent. The stall is checking it. They get their order number once payment has been sent.",
+        "They come back to the order page, which says Payment sent. The booth is checking it. They get their order number once payment has been sent.",
         "If they tapped by mistake, Tapped by mistake? Undo puts the order back to unpaid so they can pay again.",
         "When you confirm, the page changes to Payment confirmed on its own.",
       ],

@@ -61,7 +61,7 @@ export function OnboardingForm() {
             </span>
 
             <h1 className="font-display mt-5 text-4xl font-semibold leading-[1.05]">
-              Set up your stall
+              Set up your booth
             </h1>
             <p className="mt-2 text-[0.95rem] text-muted-foreground">
               This is the name customers see when they scan your booth.
@@ -73,7 +73,7 @@ export function OnboardingForm() {
                   htmlFor="name"
                   className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                 >
-                  Stall name
+                  Business name
                 </Label>
                 <Input
                   id="name"
@@ -128,7 +128,7 @@ export function OnboardingForm() {
                 pendingChildren="Saving…"
                 className="h-12 w-full rounded-xl text-base font-semibold"
               >
-                Open my stall →
+                Open my booth →
               </AsyncSubmitButton>
             </form>
           </div>

@@ -69,7 +69,7 @@ export function PayPanel({
           Payment confirmed
         </p>
         <p className="text-base text-muted-foreground">
-          The stall has confirmed your payment.
+          The booth has confirmed your payment.
         </p>
       </section>
     );
@@ -97,7 +97,7 @@ export function PayPanel({
             aria-live="polite"
             className="text-base font-semibold text-warning"
           >
-            Payment sent. The stall is checking it.
+            Payment sent. The booth is checking it.
           </p>
           <Button
             type="button"

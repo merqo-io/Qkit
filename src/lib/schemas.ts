@@ -26,7 +26,7 @@ export const loginSchema = z.object({
 });
 
 export const vendorSchema = z.object({
-  name: z.string().min(1, "Stall name is required").max(100),
+  name: z.string().min(1, "Business name is required").max(100),
 });
 
 // Images come from two sources: the uploader (absolute Supabase URL) and seeded
@@ -485,7 +485,7 @@ export type SupportMessageInput = z.infer<typeof supportMessageSchema>;
 // Stall name shown to customers (vendors.name). Same rule as vendorSchema — the
 // authenticated role may UPDATE (name, tours_seen) under RLS vendors_self_update.
 export const profileNameSchema = z.object({
-  name: z.string().min(1, "Stall name is required").max(100),
+  name: z.string().min(1, "Business name is required").max(100),
 });
 
 // Personal display name on the auth user (user_metadata.display_name). Optional:

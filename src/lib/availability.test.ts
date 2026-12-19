@@ -155,10 +155,10 @@ describe("addBlock", () => {
 describe("addBlockMessage", () => {
   it("uses the singular for one item", () => {
     expect(addBlockMessage({ kind: "order_limit", max: 1 })).toBe(
-      "This stall takes up to 1 item per order.",
+      "This booth takes up to 1 item per order.",
     );
     expect(addBlockMessage({ kind: "booth_left", left: 2 })).toBe(
-      "This stall has only 2 items left.",
+      "This booth has only 2 items left.",
     );
   });
 

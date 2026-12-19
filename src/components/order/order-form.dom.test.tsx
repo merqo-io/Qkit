@@ -1079,14 +1079,14 @@ describe("OrderForm booth limits and basket holds", () => {
       />,
     );
     expect(
-      screen.getByText("Up to 1 item per order at this stall."),
+      screen.getByText("Up to 1 item per order at this booth."),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: "Add one Kopi" }));
 
     expect(toast.error).toHaveBeenCalledWith(
-      "This stall takes up to 1 item per order.",
+      "This booth takes up to 1 item per order.",
     );
     // An order limit alone is not stock, so there is nothing to hold.
     expect(holdCart).not.toHaveBeenCalled();
@@ -1107,7 +1107,7 @@ describe("OrderForm booth limits and basket holds", () => {
     await user.click(screen.getByRole("button", { name: "stub-confirm" }));
 
     expect(toast.error).toHaveBeenCalledWith(
-      "This stall has only 1 item left.",
+      "This booth has only 1 item left.",
     );
   });
 
@@ -1282,7 +1282,7 @@ describe("OrderForm booth limits and basket holds", () => {
       screen.getByRole("button", { name: "Add items to order" }),
     ).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Add" }));
-    expect(toast.error).toHaveBeenCalledWith("This stall has sold out.");
+    expect(toast.error).toHaveBeenCalledWith("This booth has sold out.");
     expect(placeOrder).not.toHaveBeenCalled();
   });
 
@@ -1349,7 +1349,7 @@ describe("OrderForm stock notice", () => {
       ).toBeInTheDocument();
       // A one-off event never reopens tomorrow, so the notice promises nothing.
       expect(
-        screen.getByText("Once they're gone, this stall stops taking orders."),
+        screen.getByText("Once they're gone, this booth stops taking orders."),
       ).toBeInTheDocument();
       expect(screen.queryByText(/tomorrow/)).not.toBeInTheDocument();
     },
@@ -1417,7 +1417,7 @@ describe("OrderForm stock notice", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     await user.click(screen.getByRole("button", { name: "Add one Kopi" }));
     expect(toast.error).toHaveBeenCalledWith(
-      "This stall takes up to 1 item per order.",
+      "This booth takes up to 1 item per order.",
     );
     expect(
       screen.getByRole("button", { name: /Continue · 1 item · S\$3\.50/ }),
