@@ -44,10 +44,13 @@ The dashboard's guided tours: QKit's wiring of `@merqo/ui`'s
   setup checklist (`src/app/dashboard/setup-checklist.tsx`), which stays hidden
   until the `orders` tour is seen (the wrapper calls `router.refresh()` from the shared package's `onDestroyed` callback once that tour ends, after the seen stamp settles, because `onFirstSeen` only fires at tour start). The final step points at that checklist and
   the help guide, and there is no booth or optional-section setup copy here.
-  `boothsTourSteps()` (2026-09-15) is a single step anchored on
+  `boothsTourSteps({ hasBooth })` is a single step anchored on
   `[data-tour="new-booth"]` — the one always-present element regardless of
-  plan tier or existing booth count, since a brand-new vendor (this tour's
-  actual audience) has no booth cards yet for driver.js to spotlight. Kept
+  plan tier or existing booth count, so driver.js always has a target. Only
+  the copy changes: with no booth it says to create one; once a booth exists
+  (`hasBooth`, a head-only count in `app/dashboard/layout.tsx` passed through
+  `DashboardTour`) it says the stall is ready and points at the booth's QR and
+  the setup checklist. Kept
   free of `@/lib/tour-ids`'s `TOUR_IDS`/`tourIdSchema` on purpose — this
   file's `renderToStaticMarkup` import (react-dom/server) can't be pulled
   into a "use server" file's import graph (`tour-actions.ts` needs the

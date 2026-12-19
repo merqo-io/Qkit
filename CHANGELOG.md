@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The booths-page tour no longer tells a vendor to create their stall when onboarding already made one; it now points at the booth and the setup checklist.
+
 ### Added
 
 - Insights Overview and History now show a small info hint explaining that each day runs until 4am, so late-night orders count with the evening before.

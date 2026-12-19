@@ -101,6 +101,21 @@ describe("boothsTourSteps", () => {
     expect(steps[0].description.length).toBeGreaterThan(0);
   });
 
+  it("with a booth, drops the create-a-stall copy and points at the booth and checklist", () => {
+    const [step] = boothsTourSteps({ hasBooth: true });
+    expect(step.element).toBe('[data-tour="new-booth"]');
+    expect(`${step.title} ${step.description}`).not.toMatch(
+      /new booth|create/i,
+    );
+    expect(step.description).toMatch(/open it/i);
+    expect(step.description).toMatch(/checklist/i);
+  });
+
+  it("keeps the create-a-stall copy when hasBooth is false", () => {
+    expect(boothsTourSteps({ hasBooth: false })).toEqual(boothsTourSteps());
+    expect(boothsTourSteps()[0].description).toMatch(/New booth/);
+  });
+
   it("points at the setup checklist in under two sentences", () => {
     const description = boothsTourSteps()[0].description;
     expect(description).toMatch(/checklist/i);

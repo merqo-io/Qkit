@@ -86,13 +86,10 @@ export function ordersTourSteps(isMobile: boolean): TourStep[] {
   return isMobile ? MOBILE : DESKTOP;
 }
 
-// Anchored only on "New booth" — the sole always-present element regardless
-// of plan tier (a Free vendor at their booth cap sees "Your plan
-// includes 1 booth" instead, which carries the same anchor) or booth count (an empty
-// list still renders it). Booth cards themselves aren't spotlighted: a
-// brand-new vendor — this tour's actual audience — has none yet, and
-// driver.js has no target to fall back to for a step whose element isn't in
-// the DOM.
+// Both variants anchor on "New booth": it is the sole always-present element
+// (a Free vendor at their booth cap sees "Your plan includes 1 booth" with the
+// same anchor), and driver.js can't spotlight an element missing from the DOM.
+// Only the copy changes once onboarding has already created a booth.
 const BOOTHS: TourStep[] = [
   {
     element: sel("new-booth"),
@@ -102,7 +99,18 @@ const BOOTHS: TourStep[] = [
   },
 ];
 
+const BOOTHS_WITH_BOOTH: TourStep[] = [
+  {
+    element: sel("new-booth"),
+    title: "Your stall is ready",
+    description:
+      "Your booth is set up. Open it to see its QR code, and use the setup checklist at the top of your order board to finish going live.",
+  },
+];
+
 /** The booths-page tour's steps. */
-export function boothsTourSteps(): TourStep[] {
-  return BOOTHS;
+export function boothsTourSteps({
+  hasBooth = false,
+}: { hasBooth?: boolean } = {}): TourStep[] {
+  return hasBooth ? BOOTHS_WITH_BOOTH : BOOTHS;
 }
