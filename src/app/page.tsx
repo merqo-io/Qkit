@@ -27,7 +27,7 @@ import { CONTAINER } from "@/components/landing/rhythm";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: { absolute: "QKit | Take orders, not queues" },
+  title: { absolute: "QKit | Run your booth, not the queue" },
   description:
     "Customers scan your QR or open your link, order and pay by PayNow. You run every order from one live board.",
 };
@@ -100,8 +100,8 @@ export default async function LandingPage() {
                   Scan · order · track
                 </span>
                 <h1 className="font-display mt-[22px] text-balance text-[clamp(44px,6.4vw,80px)] font-semibold leading-[1.02] tracking-[-0.02em]">
-                  Take orders, <br />
-                  not queues.
+                  Run your booth, <br />
+                  not the queue.
                 </h1>
                 <p className="mt-6 max-w-[34em] text-[clamp(17px,1.6vw,20px)] leading-[1.55] text-muted-foreground">
                   Customers scan your QR or open your link, order and pay by

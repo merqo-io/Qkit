@@ -5,7 +5,7 @@ test("landing renders", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /Take orders,\s*not queues/,
+      name: /Run your booth,\s*not the queue/,
     }),
   ).toBeVisible();
 });

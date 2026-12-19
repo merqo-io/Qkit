@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { BRAND_KHAKI, BRAND_OAT } from "@/lib/brand";
 
-export const alt = "QKit | Take orders, not queues";
+export const alt = "QKit | Run your booth, not the queue";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -21,7 +21,9 @@ export default function OpengraphImage() {
       }}
     >
       <div style={{ fontSize: 168, fontWeight: 700, lineHeight: 1 }}>QKit</div>
-      <div style={{ fontSize: 56, marginTop: 32 }}>Take orders, not queues</div>
+      <div style={{ fontSize: 56, marginTop: 32 }}>
+        Run your booth, not the queue
+      </div>
     </div>,
     { ...size },
   );

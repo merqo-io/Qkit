@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Landing hero, page title, manifest name and share image now read "Run your booth, not the queue."
+- The Pro card founders block shows "Limited spots" instead of a count or end date. Pin @merqo/ui v0.80.0.
+
 ### Fixed
 
 - The booths-page tour no longer tells a vendor to create their stall when onboarding already made one; it now points at the booth and the setup checklist.
