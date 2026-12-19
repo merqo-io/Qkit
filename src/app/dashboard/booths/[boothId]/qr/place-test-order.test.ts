@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { sampleMenuItems } from "@/lib/booth/sample-menu";
 import { placeTestOrder } from "./place-test-order";
 
 const { rpcMock, boothMock } = vi.hoisted(() => ({
@@ -79,12 +80,57 @@ describe("placeTestOrder", () => {
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
-  it("asks for an item without required options when every item has them", async () => {
+  it("prefers an item with no required options", async () => {
     const group = {
       id: "g1",
       label: "Size",
       choices: [{ id: "c1", label: "Large" }],
     };
+    boothMock.mockResolvedValue({
+      data: {
+        menu_items: [{ ...MENU[0], option_groups: [group] }, MENU[1]],
+        payment: { kind: "none" },
+        is_active: true,
+      },
+    });
+    rpcMock.mockResolvedValue({ data: { order_number: "0002" }, error: null });
+    await placeTestOrder(BOOTH_ID);
+    expect(rpcMock.mock.calls[0][1].p_items).toEqual([
+      { menuItemId: "m2", name: "Teh", quantity: 1 },
+    ]);
+  });
+
+  it("selects the first choice of each required group when every item has one", async () => {
+    const group = {
+      id: "g1",
+      label: "Size",
+      choices: [
+        { id: "c1", label: "Large" },
+        { id: "c2", label: "Small" },
+      ],
+    };
+    boothMock.mockResolvedValue({
+      data: {
+        menu_items: [{ ...MENU[0], minOrderQty: 2, option_groups: [group] }],
+        payment: { kind: "none" },
+        is_active: true,
+      },
+    });
+    rpcMock.mockResolvedValue({ data: { order_number: "0001" }, error: null });
+    const res = await placeTestOrder(BOOTH_ID);
+    expect(res).toEqual({ success: true, orderNumber: "0001" });
+    expect(rpcMock.mock.calls[0][1].p_items).toEqual([
+      {
+        menuItemId: "m1",
+        name: "Kopi",
+        quantity: 2,
+        options: [{ group: "Size", choice: "Large" }],
+      },
+    ]);
+  });
+
+  it("fails when a required group has no choices", async () => {
+    const group = { id: "g1", label: "Size", choices: [] };
     boothMock.mockResolvedValue({
       data: {
         menu_items: [{ ...MENU[0], option_groups: [group] }],
@@ -93,11 +139,31 @@ describe("placeTestOrder", () => {
       },
     });
     const res = await placeTestOrder(BOOTH_ID);
-    expect(res).toEqual({
-      success: false,
-      error: "Add an item without required options first.",
-    });
+    expect(res.success).toBe(false);
     expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("orders from the seeded sample menu with every required group answered", async () => {
+    const items = sampleMenuItems();
+    for (const only of [
+      items.find((m) => (m.option_groups ?? []).some((g) => !g.multiple)),
+      items.find((m) => (m.option_groups ?? []).length === 0),
+    ]) {
+      if (!only) continue;
+      boothMock.mockResolvedValue({
+        data: {
+          menu_items: [only],
+          payment: { kind: "none" },
+          is_active: true,
+        },
+      });
+      rpcMock.mockResolvedValue({ data: { order_number: "S1" }, error: null });
+      const res = await placeTestOrder(BOOTH_ID);
+      expect(res.success).toBe(true);
+      const line = rpcMock.mock.calls.at(-1)?.[1].p_items[0];
+      const required = (only.option_groups ?? []).filter((g) => !g.multiple);
+      expect(line.options ?? []).toHaveLength(required.length);
+    }
   });
 
   it("accepts an item whose option groups are all optional multi-selects", async () => {

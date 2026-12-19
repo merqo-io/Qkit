@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createServerClient } from "@/lib/supabase/server";
 import { parseMenuItems, uuidSchema } from "@/lib/schemas";
 import { expectsPayment, paymentKindOf } from "@/lib/payment-marker";
+import type { MenuItem, SelectedOption } from "@/lib/types";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 
 const TEST_CUSTOMER_NAME = "TEST ORDER";
@@ -13,7 +14,8 @@ const TEST_CUSTOMER_NAME = "TEST ORDER";
  * `place_walkup_order` RPC the board's walk-up dialog uses, which checks the
  * caller owns the booth. Refuses for a booth that takes payment so a test can
  * never owe or settle money; the order is named TEST ORDER so the board shows
- * it as a test. `p_is_test` makes the order invisible to stats, billing,
+ * it as a test. A required single-choice group gets its first choice, sent as
+ * `options` by label like the customer flow. `p_is_test` makes the order invisible to stats, billing,
  * stock, limits and printing.
  */
 export async function placeTestOrder(
@@ -34,10 +36,16 @@ export async function placeTestOrder(
 
   const available = parseMenuItems(booth.menu_items).filter((m) => m.available);
   if (available.length === 0) return fail("Add an available menu item first.");
-  const item = available.find((m) =>
-    (m.option_groups ?? []).every((g) => g.multiple === true),
-  );
-  if (!item) return fail("Add an item without required options first.");
+  const requiredGroups = (m: MenuItem) =>
+    (m.option_groups ?? []).filter((g) => g.multiple !== true);
+  const item =
+    available.find((m) => requiredGroups(m).length === 0) ?? available[0];
+  const options: SelectedOption[] = [];
+  for (const group of requiredGroups(item)) {
+    const choice = group.choices[0];
+    if (!choice) return fail("Add an item without required options first.");
+    options.push({ group: group.label, choice: choice.label });
+  }
 
   const { data, error } = await supabase.rpc("place_walkup_order", {
     p_booth_id: boothId,
@@ -47,6 +55,7 @@ export async function placeTestOrder(
         menuItemId: item.id,
         name: item.name,
         quantity: item.minOrderQty ?? 1,
+        ...(options.length > 0 ? { options } : {}),
       },
     ],
     p_paid: false,
