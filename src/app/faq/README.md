@@ -2,9 +2,8 @@
 
 ## Purpose
 
-The public `/faq` page: full answers for vendors beyond the three rows on the
-landing page, in four groups (getting started, day to day, money and payment,
-cost and plans).
+The public `/faq` page: full answers for vendors beyond the two rows on the
+landing page, in three groups (getting started, day to day, cost and plans).
 
 ## Contents
 
@@ -13,8 +12,7 @@ cost and plans).
   JSON-LD on and no `closing` line.
 - `faq-content.ts` - the title, intro and `FAQ_GROUPS` copy. Copy rules: no
   prices or plan names, no em dash, no exclamation marks, no readiness claims.
-- `page.dom.test.tsx` - covers the groups and rows, the PayKit PayNow answer,
-  no closing line, the JSON-LD, the nav and footer, and the copy rules.
+- `page.dom.test.tsx` - covers the groups and rows, no closing line, the JSON-LD, the nav and footer, and the copy rules.
 
 ## Connectivity
 

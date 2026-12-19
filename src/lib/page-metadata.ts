@@ -3,7 +3,7 @@ import type { Metadata, ResolvingMetadata } from "next";
 export const SITE_NAME = "QKit";
 export const SITE_TITLE = "QKit | Run your booth, not the queue";
 export const SITE_DESCRIPTION =
-  "Customers scan your QR or open your link, order and pay by PayNow. You run every order from one live board.";
+  "Customers scan your QR or open your link and order. You run every order from one live board.";
 
 interface PageMetadataInput {
   title: string;
