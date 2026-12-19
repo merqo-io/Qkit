@@ -8,6 +8,8 @@ per-booth colours and image paths.
 ## Contents
 
 - `sample-menu.test.ts` — tests the sample drinks, their fresh ids and that they pass the menu item schema.
+- `starter-templates.test.ts` — tests every template (valid menu items, option group present, no food wording in generic ones) and the onboarding input schema.
+- `starter-templates.ts` — onboarding booth types (`drinks`, `food`, `services`, `merch`, `other`), their labels, `starterMenuItems(key)` (3 to 5 items with an option group, fresh ids) and `onboardingInputSchema`. The drinks template reuses `sampleMenuItems()` plus a Sugar level group.
 - `sample-menu.ts` — `sampleMenuItems()`: the three starter drinks (Kopi, Teh, Milo) with fresh ids that the empty-menu "Start with a sample menu" button adds.
 - `servable-parity.test.ts` — runs `servableBoothIds` over `supabase/tests/fixtures/booth-servable.json` and checks the pgTAP file `booth-servable-parity.test.sql` embeds the same fixture, so the TS and SQL `booth_servable` cannot drift.
 - `access.test.ts` — tests serveability under free vs. unlimited
