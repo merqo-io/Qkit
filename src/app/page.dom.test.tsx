@@ -122,16 +122,7 @@ describe("public landing page", () => {
       }),
     );
   });
-  it("says PayNow checkout exists and that QKit does not hold the money", async () => {
-    render(await LandingPage());
-    expect(
-      screen.getByText(/Yes\. The customer pays in their banking app/),
-    ).toHaveTextContent(
-      /QKit never holds it\. Online card payment is not available\.$/,
-    );
-    expect(screen.queryByText(/^Not yet\./)).not.toBeInTheDocument();
-  });
-  it("shows the hero, the story section and the closing call with exactly three FAQ rows", async () => {
+  it("shows the hero, the story section and the closing call with exactly two FAQ rows", async () => {
     const { container } = render(await LandingPage());
     for (const name of [
       "Run your booth, not the queue.",
@@ -141,7 +132,7 @@ describe("public landing page", () => {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument();
     expect(container.querySelector("#how")).toBeInTheDocument();
     expect(container.querySelector("#faq")).toBeInTheDocument();
-    expect(container.querySelectorAll("details[data-faq-row]")).toHaveLength(3);
+    expect(container.querySelectorAll("details[data-faq-row]")).toHaveLength(2);
     expect(screen.queryByText(/Up and running in three steps/)).toBeNull();
     expect(screen.queryByText("What QKit does")).toBeNull();
   });
@@ -158,7 +149,7 @@ describe("public landing page", () => {
   it("puts the status row, then the kicker pill, ahead of the headline", async () => {
     render(await LandingPage());
     const pilot = screen.getByText(
-      "Built in Singapore for event carts and stalls",
+      "Built in Singapore for event carts and booths",
     );
     const kicker = screen.getByText(/Scan · order · track/);
     const h1 = screen.getByRole("heading", { level: 1 });
@@ -173,7 +164,7 @@ describe("public landing page", () => {
     render(await LandingPage());
     expect(screen.queryByText("Piloting")).toBeNull();
     expect(
-      screen.getByText("Built in Singapore for event carts and stalls"),
+      screen.getByText("Built in Singapore for event carts and booths"),
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole("link", { name: "Get started" }).length,
@@ -194,12 +185,12 @@ describe("public landing page", () => {
     expect(text).not.toContain("15c a cup");
     expect(text).not.toContain("—");
   });
-  it("promises a 10-minute setup and PayNow in the sub-line", async () => {
+  it("promises a 10-minute setup in the sub-line", async () => {
     render(await LandingPage());
     expect(
       screen.getByText(/Setup takes about 10 minutes/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/PayNow, straight to you/)).toBeInTheDocument();
+    expect(screen.queryByText(/PayNow/)).toBeNull();
   });
   it("makes no readiness, other-kit or company claims", async () => {
     const { container } = render(await LandingPage());
@@ -209,7 +200,6 @@ describe("public landing page", () => {
     expect(text).not.toMatch(
       /\b(live|now|available today|proven|shopkit|reachkit|Pte|GST)\b/i,
     );
-    expect(text).toContain("QKit");
     expect(text).not.toMatch(/(?<![\w./@:-])(qkit|Qkit|Merqo)(?![\w./@:-])/);
   });
 });

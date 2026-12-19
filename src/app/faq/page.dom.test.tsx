@@ -21,30 +21,16 @@ describe("FaqRoute", () => {
         name: "Frequently asked questions",
       }),
     ).toBeInTheDocument();
-    for (const heading of [
-      "Getting started",
-      "Day to day",
-      "Money and payment",
-      "Cost and plans",
-    ]) {
+    for (const heading of ["Getting started", "Day to day", "Cost and plans"]) {
       expect(
         screen.getByRole("heading", { level: 2, name: heading }),
       ).toBeInTheDocument();
     }
     const rows = FAQ_GROUPS.flatMap((g) => g.rows);
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(7);
     for (const row of rows) {
       expect(screen.getByText(row.q)).toBeInTheDocument();
     }
-  });
-
-  it("uses the PayKit PayNow answer", async () => {
-    getUser.mockResolvedValue({ data: { user: null } });
-    render(await FaqRoute());
-
-    expect(
-      screen.getByText(/^Yes, through PayKit, a separate merqo app/),
-    ).toBeInTheDocument();
   });
 
   it("has no closing line and emits FAQPage JSON-LD", async () => {
@@ -57,7 +43,7 @@ describe("FaqRoute", () => {
     expect(ld).not.toBeNull();
     const data = JSON.parse(ld?.textContent ?? "{}");
     expect(data["@type"]).toBe("FAQPage");
-    expect(data.mainEntity).toHaveLength(10);
+    expect(data.mainEntity).toHaveLength(7);
   });
 
   it("includes the nav and the footer, and shows Dashboard when signed in", async () => {

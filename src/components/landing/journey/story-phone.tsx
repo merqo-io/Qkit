@@ -49,7 +49,7 @@ function Menu({
           aria-hidden="true"
           className="size-2 rounded-full bg-status-ready"
         />
-        Open now · Stall 14
+        Open now · Booth 14
       </p>
       <ul className="mt-2 divide-y divide-border">
         {MENU.map((m) => {

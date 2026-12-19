@@ -6,7 +6,7 @@ import { SHOWCASE_LAYOUT, VendorShowcase } from "./vendor-showcase";
 
 function makeVendors(count: number, withLogo = false): ShowcaseVendor[] {
   return Array.from({ length: count }, (_, i) => ({
-    name: `Test Stall ${i + 1}`,
+    name: `Test Booth ${i + 1}`,
     logoUrl: withLogo ? `https://example.test/logo-${i + 1}.png` : null,
   }));
 }
@@ -38,7 +38,7 @@ describe("VendorShowcase", () => {
     expect(dup?.getAttribute("aria-hidden")).toBe("true");
     expect(screen.getAllByRole("list")).toHaveLength(1);
     expect(screen.getAllByRole("listitem")).toHaveLength(6);
-    expect(screen.getAllByText("Test Stall 1")).toHaveLength(2);
+    expect(screen.getAllByText("Test Booth 1")).toHaveLength(2);
     expect(container.querySelectorAll("[data-vendor-chip]")).toHaveLength(12);
   });
 
@@ -55,7 +55,7 @@ describe("VendorShowcase", () => {
 
   it("renders a lazy logo image when logoUrl is set", () => {
     render(<VendorShowcase vendors={makeVendors(2, true)} />);
-    const img = screen.getByAltText("Test Stall 1");
+    const img = screen.getByAltText("Test Booth 1");
     expect(img.getAttribute("src")).toBe("https://example.test/logo-1.png");
     expect(img.getAttribute("loading")).toBe("lazy");
     expect(img.getAttribute("width")).toBe("32");
@@ -64,6 +64,6 @@ describe("VendorShowcase", () => {
   it("renders an initials chip when there is no logo", () => {
     const { container } = render(<VendorShowcase vendors={makeVendors(2)} />);
     expect(container.querySelector("img")).toBeNull();
-    expect(screen.getAllByText("TS")).toHaveLength(2);
+    expect(screen.getAllByText("TB")).toHaveLength(2);
   });
 });

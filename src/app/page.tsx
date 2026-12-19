@@ -29,7 +29,7 @@ export const revalidate = 0;
 export const metadata: Metadata = {
   title: { absolute: "QKit | Run your booth, not the queue" },
   description:
-    "Customers scan your QR or open your link, order and pay by PayNow. You run every order from one live board.",
+    "Customers scan your QR or open your link and order. You run every order from one live board.",
 };
 
 const PRICING = {
@@ -49,22 +49,14 @@ const PRICING = {
   },
 };
 
-// Payment answer rests on the code: the customer marks an order as paid on
-// the pay page, the ticket then reads "Says paid. Check the payment", and
-// only the vendor's confirmation settles it (src/lib/ticket.ts,
-// src/app/api/paykit/payment-status/route.ts, src/app/order/[boothId]/pay).
 const FAQ: FaqRow[] = [
   {
     q: "Do my customers need an app?",
     a: "No. They scan the QR and order in their phone browser, then track the order on the same page.",
   },
   {
-    q: "What do I need at the stall?",
+    q: "What do I need at the booth?",
     a: "A phone, tablet or laptop with a browser for the board, and your printed QR poster. No special hardware.",
-  },
-  {
-    q: "Can I take PayNow?",
-    a: "Yes. The customer pays in their banking app and marks the order as paid. The ticket then says to check the payment, and it only counts as paid once you confirm it. The money goes to your own account and QKit never holds it. Online card payment is not available.",
   },
 ];
 
@@ -93,7 +85,7 @@ export default async function LandingPage() {
             <div className="grid items-stretch gap-10 min-[960px]:grid-cols-[1.05fr_1fr] min-[960px]:gap-16">
               <div className="flex min-w-0 flex-col">
                 <p className="text-[0.9375rem] text-muted-foreground">
-                  Built in Singapore for event carts and stalls
+                  Built in Singapore for event carts and booths
                 </p>
                 <span className="mt-3.5 inline-flex items-center gap-2 self-start rounded-full bg-primary/12 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
                   <ScanLine className="size-3.5" aria-hidden="true" />
@@ -104,10 +96,9 @@ export default async function LandingPage() {
                   not the queue.
                 </h1>
                 <p className="mt-6 max-w-[34em] text-[clamp(17px,1.6vw,20px)] leading-[1.55] text-muted-foreground">
-                  Customers scan your QR or open your link, order and pay by
-                  PayNow, straight to you. Setup takes about 10 minutes. You run
-                  every order from one live board, at a cart, a stall or from
-                  home.
+                  Customers scan your QR or open your link and order. Setup
+                  takes about 10 minutes. You run every order from one live
+                  board, at a cart, a booth or from home.
                 </p>
                 <div className="mt-9 flex flex-wrap gap-3">
                   <LandingCta

@@ -3,7 +3,7 @@ import type { FaqGroup } from "@merqo/ui";
 export const FAQ_TITLE = "Frequently asked questions";
 
 export const FAQ_INTRO =
-  "Short answers about how QKit works at a stall, what it costs, and what it does with your orders and your customers' details.";
+  "Short answers about how QKit works at a booth, what it costs, and what it does with your orders and your customers' details.";
 
 export const FAQ_GROUPS: FaqGroup[] = [
   {
@@ -15,7 +15,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         a: "No. They scan the QR and order in their phone browser, then track the order on the same page.",
       },
       {
-        q: "What do I need at the stall?",
+        q: "What do I need at the booth?",
         a: "A phone, tablet or laptop with a browser for the board, and your printed QR poster. No special hardware.",
       },
       {
@@ -35,24 +35,6 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         q: "What if an item runs out or an order is wrong?",
         a: 'A customer who orders an item as it runs out sees "Sorry, an item just sold out. Please adjust your order." If an order is wrong, open the three-dot menu on its ticket on your board and choose Cancel order.',
-      },
-    ],
-  },
-  {
-    id: "money-and-payment",
-    heading: "Money and payment",
-    rows: [
-      {
-        q: "Can I take PayNow?",
-        a: "Yes, through PayKit, a separate merqo app, deployed and in early access. The customer pays in their banking app and marks the order as paid. The ticket then says to check the payment, and it only counts as paid once you confirm it. The money goes to your own account and QKit never holds it. Online card payment is not available.",
-      },
-      {
-        q: "Do I have to take payment through QKit?",
-        a: "No. Taking payment is a switch on each booth. With it off, customers just join the queue and pay you at the counter.",
-      },
-      {
-        q: "Does QKit see my PayNow or bank details?",
-        a: "No. QKit only shows what kind of payment you have set up. You enter your PayNow details once in PayKit, a separate merqo app, deployed and in early access, and QKit does not keep them.",
       },
     ],
   },

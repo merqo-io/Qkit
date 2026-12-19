@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Landing page and FAQ no longer mention PayNow or payment (that belongs to PayKit) and say "booth" instead of "stall"; the payment demo board and the payment FAQ group are removed.
 - Landing hero, page title, manifest name and share image now read "Run your booth, not the queue."
 - The Pro card founders block shows "Limited spots" instead of a count or end date. Pin @merqo/ui v0.80.0.
 
