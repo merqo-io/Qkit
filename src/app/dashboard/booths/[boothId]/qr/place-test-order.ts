@@ -34,7 +34,9 @@ export async function placeTestOrder(
 
   const available = parseMenuItems(booth.menu_items).filter((m) => m.available);
   if (available.length === 0) return fail("Add an available menu item first.");
-  const item = available.find((m) => !m.option_groups?.length);
+  const item = available.find((m) =>
+    (m.option_groups ?? []).every((g) => g.multiple === true),
+  );
   if (!item) return fail("Add an item without required options first.");
 
   const { data, error } = await supabase.rpc("place_walkup_order", {

@@ -5,6 +5,10 @@ in its own `qkit` schema.
 
 ## Notes
 
+- **test orders (`0152_orders_is_test.sql`)**: apply it on staging and prod
+  BEFORE the code deploys. The shared order column list and the
+  `is_test = false` filters fail at runtime until the column exists, which
+  breaks the board, history and admin.
 - **qkit-loopkit auto-award**: apply merqo's `0008_kit_events.sql` first,
   then this repo's `0051_emit_order_completed.sql`. Set
   `NEXT_PUBLIC_LOOPKIT_URL` in Vercel env before deploying the order-status

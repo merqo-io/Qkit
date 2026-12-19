@@ -100,6 +100,25 @@ describe("placeTestOrder", () => {
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
+  it("accepts an item whose option groups are all optional multi-selects", async () => {
+    const group = {
+      id: "g1",
+      label: "Toppings",
+      multiple: true,
+      choices: [{ id: "c1", label: "Pearls" }],
+    };
+    boothMock.mockResolvedValue({
+      data: {
+        menu_items: [{ ...MENU[0], option_groups: [group] }],
+        payment: { kind: "none" },
+        is_active: true,
+      },
+    });
+    rpcMock.mockResolvedValue({ data: { order_number: "0001" }, error: null });
+    const res = await placeTestOrder(BOOTH_ID);
+    expect(res).toEqual({ success: true, data: { orderNumber: "0001" } });
+  });
+
   it("places an unpaid TEST ORDER through the walk-up RPC", async () => {
     boothMock.mockResolvedValue({
       data: { menu_items: MENU, payment: { kind: "none" }, is_active: true },

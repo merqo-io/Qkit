@@ -320,6 +320,15 @@ BEGIN
     RAISE EXCEPTION 'ORDER_INVALID: empty cart';
   END IF;
 
+  IF p_is_test THEN
+    v_total := 0;
+    SELECT COALESCE(jsonb_agg(
+      CASE WHEN l ? 'price_cents' THEN l || jsonb_build_object('price_cents', 0) ELSE l END
+    ), '[]'::jsonb)
+    INTO v_priced
+    FROM jsonb_array_elements(v_priced) AS l;
+  END IF;
+
   IF p_discount_code IS NOT NULL AND length(trim(p_discount_code)) > 0 AND v_total > 0 AND NOT p_is_test THEN
     v_discount := qkit.resolve_discount(b.vendor_id, b.id, p_discount_code, v_total, v_priced);
     v_discount_cents := (v_discount->>'discount_cents')::int;

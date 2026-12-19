@@ -48,6 +48,8 @@ reset role;
 
 select is((select is_test from qkit.orders where customer_name = 'TEST ORDER'), true,
   'the order is flagged as a test');
+select is((select total_cents from qkit.orders where customer_name = 'TEST ORDER'), 0,
+  'a test order is priced at zero');
 select is((select payment_status::text from qkit.orders where customer_name = 'TEST ORDER'),
   'not_required', 'a test order on a payment booth owes nothing');
 select is((qkit.booth_remaining_stock('01520000-0000-0000-0000-0000000000b1')->>'tea')::int, 3,
@@ -68,6 +70,14 @@ select lives_ok(
 reset role;
 select is((qkit.booth_remaining_stock('01520000-0000-0000-0000-0000000000b1')->>'tea')::int, 2,
   'a real order still holds stock');
+
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"01520000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select throws_ok(
+  $$ update qkit.orders set is_test = false where customer_name = 'TEST ORDER' $$,
+  '42501', null, 'a vendor cannot change is_test on their own order');
+reset role;
 
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);

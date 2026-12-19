@@ -153,7 +153,7 @@ export default async function DashboardPage() {
   const hasOrders = await vendorHasOrders(
     supabase,
     boothIds,
-    orders.length > 0,
+    orders.some((o) => !o.is_test),
     Boolean(ordersErr),
   );
   const checklistBooth = checklistBoothOf(booths[0], boothViews[0]);
