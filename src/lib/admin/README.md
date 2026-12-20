@@ -25,7 +25,7 @@ names.
 - `vendor-names.test.ts` — tests parallel resolution, dedup of repeated
   ids into a single call each, and the empty-list no-op.
 - `vendor-names.ts` — `vendorStallNames(supabase, vendorIds)`: resolves
-  each vendor id's stall name from `merqo.vendor_profile` (via
+  each vendor id's business name from `merqo.vendor_profile` (via
   `getOrCreateVendorProfile`), one RPC per unique id run in parallel —
   admin-only, low-traffic call sites, no batch-read RPC exists on the merqo
   side.
