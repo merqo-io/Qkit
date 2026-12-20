@@ -95,14 +95,14 @@ const BOOTHS: TourStep[] = [
     element: sel("new-booth"),
     title: "Start here",
     description:
-      "Tap New booth to create your stall. The setup checklist at the top of your order board shows what is left and links to the next step.",
+      "Tap New booth to create your booth. The setup checklist at the top of your order board shows what is left and links to the next step.",
   },
 ];
 
 const BOOTHS_WITH_BOOTH: TourStep[] = [
   {
     element: sel("new-booth"),
-    title: "Your stall is ready",
+    title: "Your booth is ready",
     description:
       "Your booth is set up. Open it to see its QR code, and use the setup checklist at the top of your order board to finish going live.",
   },

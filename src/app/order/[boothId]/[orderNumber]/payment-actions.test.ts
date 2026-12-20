@@ -566,7 +566,7 @@ describe("unclaimPayment", () => {
     expect(getCheckoutByOrderRefMock).not.toHaveBeenCalled();
   });
 
-  it("refuses to undo a payment the stall already confirmed (local mirror check)", async () => {
+  it("refuses to undo a payment the booth already confirmed (local mirror check)", async () => {
     ordersMaybeSingle.mockResolvedValue({
       data: {
         id: "o1",
@@ -578,7 +578,7 @@ describe("unclaimPayment", () => {
     const res = await unclaimPayment(BOOTH, ORDER, TOKEN);
     expect(res).toEqual({
       success: false,
-      error: "The stall already confirmed your payment.",
+      error: "The booth already confirmed your payment.",
     });
     expect(createCheckoutMock).not.toHaveBeenCalled();
     expect(getCheckoutByOrderRefMock).not.toHaveBeenCalled();
@@ -599,7 +599,7 @@ describe("unclaimPayment", () => {
     const res = await unclaimPayment(BOOTH, ORDER, TOKEN);
     expect(res).toEqual({
       success: false,
-      error: "The stall already confirmed your payment.",
+      error: "The booth already confirmed your payment.",
     });
     expect(update).not.toHaveBeenCalled();
   });

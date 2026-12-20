@@ -319,7 +319,7 @@ describe("placeOrder", () => {
     ],
     [
       "ORDER_BUSY: too many unpaid orders",
-      "This stall has a lot of orders waiting for payment. Try again in a minute.",
+      "This booth has a lot of orders waiting for payment. Try again in a minute.",
     ],
     [
       "ORDER_INVALID: too many items",
@@ -608,7 +608,7 @@ describe("placeOrder basket hold", () => {
     expect(res).toEqual({
       success: false,
       error:
-        "That is more than this stall takes in one order. Remove a few items and try again.",
+        "That is more than this booth takes in one order. Remove a few items and try again.",
     });
   });
 });

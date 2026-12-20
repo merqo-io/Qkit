@@ -85,7 +85,7 @@ describe("tour and checklist split", () => {
       expect(steps.map((s) => s.title)).not.toContain("Start here: Booths");
       for (const step of steps) {
         expect(step.description).not.toMatch(/optional/i);
-        expect(step.description).not.toMatch(/set up your stall/i);
+        expect(step.description).not.toMatch(/set up your booth/i);
       }
       expect(steps[steps.length - 1].description).toMatch(/setup checklist/i);
     }

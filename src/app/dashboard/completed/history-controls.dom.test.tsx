@@ -38,7 +38,7 @@ describe("HistoryControls", () => {
     act(() => {
       vi.advanceTimersByTime(100);
     });
-    fireEvent.click(screen.getByRole("radio", { name: "PayNow" }));
+    fireEvent.click(screen.getByRole("radio", { name: "QR" }));
     expect(push).toHaveBeenCalledTimes(1);
     expect(lastParams().get("q")).toBe("kopi");
     expect(lastParams().get("kind")).toBe("paynow");

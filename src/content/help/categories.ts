@@ -39,7 +39,7 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
   {
     id: "troubleshooting",
     title: "Troubleshooting",
-    description: "Quick fixes for the most common stall-side snags.",
+    description: "Quick fixes for the most common booth-side snags.",
   },
 ];
 

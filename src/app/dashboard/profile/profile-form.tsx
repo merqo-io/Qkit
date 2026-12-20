@@ -64,7 +64,7 @@ export function ProfileForm({
   const [name, setName] = useState(stallName);
   const [nameError, setNameError] = useState<string | null>(null);
   const { pending: savingName, run: runName } = useAsyncAction(
-    "Could not save your stall name. Please try again.",
+    "Could not save your business name. Please try again.",
   );
 
   // Profile icon (auth user_metadata.avatar_url) — the ImageUploader handles the
@@ -117,7 +117,7 @@ export function ProfileForm({
   function saveStall() {
     const parsed = profileNameSchema.safeParse({ name });
     if (!parsed.success) {
-      setNameError(parsed.error.issues[0]?.message ?? "Invalid stall name");
+      setNameError(parsed.error.issues[0]?.message ?? "Invalid business name");
       return;
     }
     setNameError(null);
@@ -127,7 +127,7 @@ export function ProfileForm({
         toast.error(res.error);
         return;
       }
-      toast.success("Stall name saved");
+      toast.success("Business name saved");
       router.refresh();
     });
   }
@@ -218,12 +218,12 @@ export function ProfileForm({
           <Section
             icon={<Store className="size-5" />}
             eyebrow="Shown to customers"
-            title="Stall name"
+            title="Business name"
             description="The name on your booth page and order tickets."
           >
             <div className="space-y-2">
               <Label htmlFor="stall-name" className={FORM_LABEL_CLASS}>
-                Stall name
+                Business name
               </Label>
               <Input
                 id="stall-name"
@@ -243,7 +243,7 @@ export function ProfileForm({
                 disabled={savingName || name === stallName}
                 className="h-10 rounded-xl font-semibold"
               >
-                {savingName ? "Saving…" : "Save stall name"}
+                {savingName ? "Saving…" : "Save business name"}
               </Button>
             </div>
           </Section>

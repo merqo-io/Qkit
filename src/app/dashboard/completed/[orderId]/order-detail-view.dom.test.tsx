@@ -65,7 +65,7 @@ describe("OrderDetailView", () => {
     expect(screen.getByText("2 x Latte")).toBeTruthy();
     expect(screen.getByText("Size: Large")).toBeTruthy();
     expect(screen.getByText("Opening promo")).toBeTruthy();
-    expect(screen.getByText("PayNow")).toBeTruthy();
+    expect(screen.getByText("QR")).toBeTruthy();
     expect(screen.getByText("Payment confirmed")).toBeTruthy();
     expect(screen.getByText("Order placed")).toBeTruthy();
     expect(

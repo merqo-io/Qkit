@@ -125,7 +125,7 @@ describe("DashboardNav", () => {
   it("shows the label it is given verbatim, with no local fallback text", () => {
     render(<DashboardNav {...baseProps} accountLabel="ann" />);
     expect(screen.getAllByText("ann").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Your stall")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your booth")).not.toBeInTheDocument();
   });
 
   it("stamps data-tour=nav-account on the account trigger", () => {

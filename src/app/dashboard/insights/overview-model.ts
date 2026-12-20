@@ -162,7 +162,7 @@ function moneyRows(
   const rows: (MoneyRowView | null)[] = [
     {
       key: "paynow",
-      label: "Paid by PayNow",
+      label: "Paid by QR",
       note: orderCountLabel(mb.paidPayNow.count),
       ...mb.paidPayNow,
       tone: "success",

@@ -92,7 +92,7 @@ describe("DashboardLayout", () => {
     const { container } = render(jsx);
 
     expect(container).toHaveTextContent("Ann Lee");
-    expect(container).not.toHaveTextContent("Your stall");
+    expect(container).not.toHaveTextContent("Your booth");
     entitlementMock.vendorName = "Kopi Corner";
   });
 });

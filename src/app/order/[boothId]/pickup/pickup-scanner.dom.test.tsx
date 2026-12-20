@@ -74,7 +74,7 @@ describe("PickupScanner", () => {
       "https://qkit.example/order/b2/0007?t=11111111-1111-1111-8111-111111111111{Enter}",
     );
     expect(confirmCollectionMock).not.toHaveBeenCalled();
-    expect(await screen.findByText(/wrong stall/i)).toBeInTheDocument();
+    expect(await screen.findByText(/wrong booth/i)).toBeInTheDocument();
   });
 
   it("disables the input while a scan is being processed, re-enabling after", async () => {

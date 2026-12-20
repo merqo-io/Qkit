@@ -32,7 +32,7 @@ export default function HelpIndexPage() {
           description={
             <ReadableColumn cap="blurb">
               <p className="leading-relaxed">
-                Step-by-step answers for running your stall on QKit. Search, or
+                Step-by-step answers for running your booth on QKit. Search, or
                 pick a topic below. Press / to jump to search.
               </p>
             </ReadableColumn>

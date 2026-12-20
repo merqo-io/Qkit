@@ -144,15 +144,15 @@ describe("buildOrderReceiptEmail", () => {
 
 describe("paymentLine", () => {
   it("covers every payment state", () => {
-    expect(paymentLine("not_required", null, null)).toBe("Pay at the stall");
+    expect(paymentLine("not_required", null, null)).toBe("Pay at the booth");
     expect(paymentLine("pending", "paynow", null)).toBe("Not paid yet");
     expect(paymentLine("claimed", "paynow", null)).toBe(
-      "Payment sent, waiting for the stall to confirm",
+      "Payment sent, waiting for the booth to confirm",
     );
-    expect(paymentLine("confirmed", "paynow", null)).toBe("Paid by PayNow");
+    expect(paymentLine("confirmed", "paynow", null)).toBe("Paid by QR");
     expect(paymentLine("confirmed", "pointer", null)).toBe("Paid");
     expect(paymentLine("confirmed", "paynow", "2026-12-01T16:30:00Z")).toMatch(
-      /^Paid by PayNow at 12:30\s?am$/i,
+      /^Paid by QR at 12:30\s?am$/i,
     );
   });
 });

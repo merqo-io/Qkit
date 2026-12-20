@@ -8,11 +8,11 @@ import type { CancelReason, OrderStatus } from "@/lib/types";
 const STATUS_COPY: Record<OrderStatus, { headline: string; detail: string }> = {
   pending: {
     headline: "We've got your order",
-    detail: "The stall will start on it shortly.",
+    detail: "The booth will start on it shortly.",
   },
   confirmed: {
     headline: "We've got your order",
-    detail: "The stall will start on it shortly.",
+    detail: "The booth will start on it shortly.",
   },
   preparing: {
     headline: "We're making it now",
@@ -29,7 +29,7 @@ const STATUS_COPY: Record<OrderStatus, { headline: string; detail: string }> = {
   },
   cancelled: {
     headline: "This order was cancelled",
-    detail: "The stall will not be making it.",
+    detail: "The booth will not be making it.",
   },
 };
 
@@ -55,7 +55,7 @@ const CANCEL_REASON_COPY: Partial<
 // A cancelled order the customer says they paid for: the one thing they need
 // is how to get their money back, and qkit never holds it.
 const CANCELLED_AFTER_PAYMENT_DETAIL =
-  "If you already paid, show this page to the stall for a refund.";
+  "If you already paid, show this page to the booth for a refund.";
 
 // Overrides for the same statuses while the stall is still checking a payment
 // the customer has sent — the kitchen may already be moving, but the text must
@@ -67,15 +67,15 @@ const PAYMENT_CHECK_COPY: Partial<
 > = {
   confirmed: {
     headline: "We've got your order",
-    detail: "The stall starts once it has checked your payment.",
+    detail: "The booth starts once it has checked your payment.",
   },
   preparing: {
     headline: "We're making it now",
-    detail: "The stall is still checking your payment. Stay close.",
+    detail: "The booth is still checking your payment. Stay close.",
   },
   ready: {
     headline: "It's ready",
-    detail: "Come to the counter. The stall will check your payment there.",
+    detail: "Come to the counter. The booth will check your payment there.",
   },
 };
 
@@ -88,7 +88,7 @@ export const ALERT_COPY = {
   pillBusy: "Just a sec…",
   keepOpen: "Keep this page open. It turns to Ready when your order is up.",
   title: "Alert me when it's ready",
-  description: "Choose how the stall should tell you.",
+  description: "Choose how the booth should tell you.",
   browserTitle: "This browser",
   browserHint: "Chimes here. Keep this page open.",
   browserHintPopup: "A popup and a chime, even with the tab in the back.",

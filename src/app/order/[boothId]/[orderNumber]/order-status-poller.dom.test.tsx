@@ -278,15 +278,15 @@ describe("OrderStatusPoller", () => {
   });
 });
 
-describe("OrderStatusPoller — payment sent, stall still checking it", () => {
-  it("says the stall is checking the payment, and never asks to pay again", async () => {
+describe("OrderStatusPoller — payment sent, booth still checking it", () => {
+  it("says the booth is checking the payment, and never asks to pay again", async () => {
     getOrderStatus.mockResolvedValue("preparing");
     renderPoller("preparing", true);
 
     await waitFor(() =>
       expect(
         screen.getByText(
-          "The stall is still checking your payment. Stay close.",
+          "The booth is still checking your payment. Stay close.",
         ),
       ).toBeInTheDocument(),
     );
@@ -305,7 +305,7 @@ describe("OrderStatusPoller — payment sent, stall still checking it", () => {
     await waitFor(() =>
       expect(
         screen.getByText(
-          "Come to the counter. The stall will check your payment there.",
+          "Come to the counter. The booth will check your payment there.",
         ),
       ).toBeInTheDocument(),
     );
@@ -321,7 +321,7 @@ describe("OrderStatusPoller — payment sent, stall still checking it", () => {
     await waitFor(() =>
       expect(
         screen.getByText(
-          "If you already paid, show this page to the stall for a refund.",
+          "If you already paid, show this page to the booth for a refund.",
         ),
       ).toBeInTheDocument(),
     );
@@ -333,7 +333,7 @@ describe("OrderStatusPoller — payment sent, stall still checking it", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText("The stall will not be making it."),
+        screen.getByText("The booth will not be making it."),
       ).toBeInTheDocument(),
     );
     expect(screen.queryByText(/refund/i)).not.toBeInTheDocument();

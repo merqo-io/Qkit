@@ -86,7 +86,8 @@ export function deriveChecklist(input: ChecklistInput): ChecklistState {
     {
       key: "payment",
       label: "Connect payment",
-      detail: "Set up PayNow, or choose to take payment at the counter.",
+      detail:
+        "Set up payment in PayKit, or choose to take payment at the counter.",
       href: boothLink("#payment"),
       done: booth !== null && (booth.hasPayment || flags.paymentSkipped),
       optional: false,
