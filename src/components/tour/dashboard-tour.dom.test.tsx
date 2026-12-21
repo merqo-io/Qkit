@@ -89,7 +89,7 @@ describe("DashboardTour (QKit wrapper)", () => {
     const booths = props().tours.find((t) => t.id === "booths")!;
     const steps =
       typeof booths.steps === "function" ? booths.steps() : booths.steps;
-    expect(steps[0].title).toBe("Your stall is ready");
+    expect(steps[0].title).toBe("Your booth is ready");
     expect(steps[0].description).not.toMatch(/create/i);
   });
 

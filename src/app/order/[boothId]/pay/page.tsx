@@ -31,7 +31,7 @@ function ClosedOrder({
         href={`/order/${boothId}`}
         className="inline-flex min-h-11 items-center text-base font-medium text-primary underline"
       >
-        Order again from this stall
+        Order again from this booth
       </Link>
     </div>
   );
@@ -77,7 +77,7 @@ export default async function PayPage({ params, searchParams }: Props) {
       <ClosedOrder
         boothId={boothId}
         title="This order has expired"
-        detail="It was not paid in time, so the stall is not making it. Please do not pay for it."
+        detail="It was not paid in time, so the booth is not making it. Please do not pay for it."
       />
     );
 

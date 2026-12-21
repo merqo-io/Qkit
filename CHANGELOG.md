@@ -8,12 +8,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- In-app copy says "booth" instead of "stall", the "Stall name" field is now "Business name", and PayNow is shown as "QR" in order detail, History, the Insights overview, receipts and payment status, and the app description no longer mentions PayNow.
 - Landing page and FAQ no longer mention PayNow or payment (that belongs to PayKit) and say "booth" instead of "stall"; the payment demo board and the payment FAQ group are removed.
 - Landing hero, page title, manifest name and share image now read "Run your booth, not the queue."
 - The Pro card founders block shows "Limited spots" instead of a count or end date. Pin @merqo/ui v0.80.0.
 
+### Security
+
+- Bump vite to 6.4.6 for GHSA-p4f5-76q4-ffq7 (network-exposed dev server remote code execution).
+
 ### Fixed
 
+- CI skips the advisory mutation job on `staging` -> `main` promote PRs, which re-mutated the whole batch and timed out.
 - The Go live card's "Place a test order" step now ticks after the free test order is placed (even if cancelled), and the "Place a free test order" button goes away.
 - The Go live card's "Place a free test order" button now works with the sample menu: when every item has a required option it picks the first choice of each, instead of failing with "Add an item without required options first."
 - The booths-page tour no longer tells a vendor to create their stall when onboarding already made one; it now points at the booth and the setup checklist.

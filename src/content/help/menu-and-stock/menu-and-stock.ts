@@ -155,7 +155,7 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "Customers who go over see a message saying how many items your stall takes per order. This limit works on every plan. Orders you key in yourself on the board are not limited.",
+      text: "Customers who go over see a message saying how many items your booth takes per order. This limit works on every plan. Orders you key in yourself on the board are not limited.",
     },
     {
       type: "paragraph",

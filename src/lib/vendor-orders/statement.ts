@@ -132,7 +132,7 @@ const CSV_HEADER = [
 ] as const;
 
 const METHOD_LABELS: Record<PaymentKind, string> = {
-  paynow: "PayNow",
+  paynow: "QR",
   pointer: "Pay at counter",
 };
 

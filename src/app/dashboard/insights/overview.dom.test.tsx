@@ -52,7 +52,7 @@ const MODEL: OverviewModel = {
   money: [
     {
       key: "paynow",
-      label: "Paid by PayNow",
+      label: "Paid by QR",
       note: "71 orders",
       count: 71,
       cents: 111_800,
@@ -187,7 +187,7 @@ describe("Overview", () => {
     expect(
       screen.getByRole("link", { name: "Check these orders" }),
     ).toHaveAttribute("href", MODEL.claimed?.href);
-    const row = screen.getByRole("link", { name: /Paid by PayNow/ });
+    const row = screen.getByRole("link", { name: /Paid by QR/ });
     expect(row).toHaveAttribute("href", MODEL.money[0].href);
     expect(row).toHaveTextContent("S$1,118");
   });

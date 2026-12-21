@@ -15,7 +15,7 @@ export async function createVendor(
   input: OnboardingInput,
 ): Promise<CreateVendorResult> {
   const parsed = onboardingInputSchema.safeParse(input);
-  if (!parsed.success) return fail("Invalid stall name or booth type");
+  if (!parsed.success) return fail("Invalid name or booth type");
 
   const supabase = await createServerClient();
   const {

@@ -45,7 +45,7 @@ export default async function BoothsPage() {
   return (
     <PageContainer width="full">
       <PageHeader
-        eyebrow="Your stalls"
+        eyebrow="Your booths"
         title="Booths"
         responsive
         action={

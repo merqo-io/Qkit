@@ -61,7 +61,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Create your first booth" },
     {
       type: "paragraph",
-      text: "A booth is one stall or counter that takes its own orders, with its own menu and QR.",
+      text: "A booth is one counter that takes its own orders, with its own menu and QR.",
     },
     {
       type: "steps",

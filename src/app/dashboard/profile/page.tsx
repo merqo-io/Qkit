@@ -28,7 +28,7 @@ export default async function ProfilePage() {
           </div>
         }
       >
-        Your stall name, profile icon, how we address you, and your sign-in
+        Your business name, profile icon, how we address you, and your sign-in
         password. Each section saves on its own.
       </PageHeader>
 

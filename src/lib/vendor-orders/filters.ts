@@ -313,7 +313,7 @@ export function overviewBackHref(filters: HistoryFilters): string {
 
 export const STATEMENT_CHIPS = [
   { id: "all", label: "All" },
-  { id: "paynow", label: "PayNow" },
+  { id: "paynow", label: "QR" },
   { id: "counter", label: "Not paid online" },
   { id: "check", label: "To check" },
   { id: "cancel", label: "Cancelled" },

@@ -23,7 +23,7 @@ describe("PaymentSection", () => {
     [
       "PayNow",
       { state: "paynow", name: "Kopitiam Cart" },
-      "On file in PayKit: PayNow QR, paid to Kopitiam Cart",
+      "On file in PayKit: QR, paid to Kopitiam Cart",
     ],
     [
       "a payment link",
@@ -38,7 +38,7 @@ describe("PaymentSection", () => {
     [
       "PayNow with no payee name",
       { state: "paynow", name: "" },
-      "On file in PayKit: PayNow QR",
+      "On file in PayKit: QR",
     ],
   ] as const)(
     "summarises %s and lets the booth be switched",

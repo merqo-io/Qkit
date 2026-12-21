@@ -23,7 +23,7 @@ function StockNotice({
         <p className="mt-0.5 text-base text-muted-foreground">
           {leftHeld > 0
             ? "Other baskets also contain these items. Stock is checked when you order."
-            : "Once they're gone, this stall stops taking orders."}
+            : "Once they're gone, this booth stops taking orders."}
         </p>
       </div>
     );
@@ -42,7 +42,7 @@ export function BasketLimits({ availability }: { availability: Availability }) {
       <StockNotice left={left} leftHeld={leftHeld} />
       {maxPerOrder !== null && (
         <p className="text-center text-base text-muted-foreground">
-          Up to {count(maxPerOrder, "item")} per order at this stall.
+          Up to {count(maxPerOrder, "item")} per order at this booth.
         </p>
       )}
     </div>
