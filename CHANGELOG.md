@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Security
 
 - Bump vite to 6.4.6 for GHSA-p4f5-76q4-ffq7 (network-exposed dev server remote code execution).
+- Pin semver to 6.3.2 and 7.8.6 to close the semver ReDoS alerts (Dependabot #91 and #92).
 
 ### Fixed
 
