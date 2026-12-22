@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Bump vite to 6.4.6 for GHSA-p4f5-76q4-ffq7 (network-exposed dev server remote code execution).
 - Pin semver to 6.3.2 and 7.8.6 to close the semver ReDoS alerts (Dependabot #91 and #92).
+- Pin parse5 to 8.1.1 (via jsdom) to close GHSA-wp8c-jm64-5g84, a high-severity parse5 denial of service.
 
 ### Fixed
 
