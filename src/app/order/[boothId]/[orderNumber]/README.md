@@ -105,7 +105,11 @@ subscription)`: saves the customer's web push subscription for the
   the same branch shows the order number sentence with no button at all —
   only the vendor's own "Start now" tap can move the order on, since
   `confirmArrival` itself refuses when the booth doesn't require arrival
-  confirmation (see `status-actions.ts` below). Kitchen status and payment
+  confirmation (see `status-actions.ts` below). While that payment is still
+  being checked (`awaitingPayment`), the arrival button is hidden and the line
+  says the customer can tap "I'm here" after that. `PayPanel`'s
+  `router.refresh()` on a payment change brings the new prop to the open page,
+  so the button appears without a reload. Kitchen status and payment
   status advance
   independently (a vendor can mark an order preparing/ready before the
   customer pays), so an `awaitingPayment` prop (from `page.tsx`) overrides
@@ -325,6 +329,11 @@ token)`, only ever runs post-claim when a number already exists): the
   copy) — a 'pending' order there is print-gated instead (migration 0086),
   and only the vendor's own board "Start now" tap may move it on; the
   customer can't self-accept an order the vendor didn't opt to let them.
+  Only an order with `payment_status` `confirmed` or `not_required` moves; the
+  condition is part of the `UPDATE`'s own filter, so a payment un-confirmed
+  during the tap cannot slip through. A `claimed` or `pending` payment gets the
+  same "checking your payment" message the page shows. The vendor's own
+  "Start now" is not affected.
   Token-gated and rate-limited exactly like
   `unclaimPayment` in `payment-actions.ts` (10/60s per IP+booth — small
   sequential order numbers are easy to enumerate); on a 0-row update it
@@ -347,8 +356,8 @@ default_prep_minutes` (× 60 × `ordersAhead`) when there isn't enough recent
   nothing to say at all (order not found).
 - `status-actions.test.ts` — unit tests for `getOrderStatus`/`getWaitEstimate`
   (invalid token, no matching order, rate-limit denial before any DB read,
-  a real read error) and `confirmArrival`'s arrival-gate/idempotent-double-tap
-  behavior.
+  a real read error) and `confirmArrival`'s arrival-gate, payment-gate and
+  idempotent-double-tap behavior.
 
 ## Connectivity
 

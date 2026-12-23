@@ -100,6 +100,26 @@ function ReadySlot({
   return serverStillShowsOldSlot ? <PickupPlaceholder /> : pickupSlot;
 }
 
+function ArrivalButton({
+  confirming,
+  onClick,
+}: {
+  confirming: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      size="lg"
+      className="h-14 w-full rounded-xl text-base font-semibold"
+      onClick={onClick}
+      disabled={confirming}
+    >
+      {confirming ? "Starting…" : "I'm here, start my order"}
+    </Button>
+  );
+}
+
 export function OrderStatusPoller({
   boothId,
   orderNumber,
@@ -293,16 +313,8 @@ export function OrderStatusPoller({
         offline={offline}
       />
 
-      {needsArrival && (
-        <Button
-          type="button"
-          size="lg"
-          className="h-14 w-full rounded-xl text-base font-semibold"
-          onClick={onConfirmArrival}
-          disabled={confirming}
-        >
-          {confirming ? "Starting…" : "I'm here, start my order"}
-        </Button>
+      {needsArrival && !awaitingPayment && (
+        <ArrivalButton confirming={confirming} onClick={onConfirmArrival} />
       )}
 
       {waiting && !needsArrival && (
