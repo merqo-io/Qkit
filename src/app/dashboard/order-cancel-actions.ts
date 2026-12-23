@@ -92,7 +92,8 @@ export async function cancelOrder(orderId: string): Promise<ActionResult> {
   // Guard on the status we read so a cancel can't race an advance to completed
   // (which would otherwise be undone, or leave stock/revenue inconsistent) --
   // an auto-completed order is the one deliberate exception (see above). The
-  // payment filter lets a confirmation that lands after the checks win.
+  // payment filter does the same for a claim or confirmation that lands after
+  // the checks: the checks above never leave the row on another value.
   const { data: rows, error } = await supabase
     .from("orders")
     .update(
@@ -107,7 +108,7 @@ export async function cancelOrder(orderId: string): Promise<ActionResult> {
     )
     .eq("id", orderId)
     .eq("status", order.status)
-    .neq("payment_status", "confirmed")
+    .eq("payment_status", order.payment_status)
     .select("id");
   if (error) {
     console.error("cancelOrder failed", error.message);

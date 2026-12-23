@@ -67,7 +67,6 @@ const {
   // full filter chain.
   type QueryChain = {
     eq: (...args: unknown[]) => QueryChain;
-    neq: () => QueryChain;
     in: typeof sweepInMock;
     lt: typeof sweepLt;
     select: typeof updateSelect;
@@ -75,7 +74,6 @@ const {
   function createChain(): QueryChain {
     return {
       eq: sweepEqMock,
-      neq: () => createChain(),
       in: sweepInMock,
       lt: sweepLt,
       select: updateSelect,

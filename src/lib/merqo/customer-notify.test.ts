@@ -218,6 +218,17 @@ describe("notifyVendor", () => {
     });
   });
 
+  it.each([
+    ["sent", JSON.stringify({ ok: true, sent: true }), true],
+    ["not sent", JSON.stringify({ ok: true, sent: false }), false],
+    ["unreadable", "<html>", false],
+  ])("reports a 200 whose body says %s", async (_name, body, sent) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(body, { status: 200 }),
+    );
+    await expect(notifyVendor("vendor-1", "hi")).resolves.toBe(sent);
+  });
+
   it("never throws on a non-2xx response", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ error: "nope" }), { status: 500 }),

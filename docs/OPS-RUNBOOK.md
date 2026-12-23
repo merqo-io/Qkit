@@ -54,6 +54,11 @@ order id.
 - `paid_after_cancel_unsent` (`action_error`): the same, but the send was
   attempted and failed. It is retried only if PayKit or QKit sees the payment
   again, so tell the vendor if no `paid_after_cancel` event follows.
+  A vendor with no Telegram link lands here too.
+- What "sent" means: `paid_after_cancel` says the message was handed to merqo,
+  not that it arrived. merqo can answer `sent: true` when Telegram rejected the
+  message. An alert can also be lost with no event at all if the process dies
+  mid-send, and a slow send can be recorded as unsent and then repeated.
 - `transaction_mismatch` (`webhook_rejected`): PayKit's payment for the order
   has another vendor or amount, so qkit did not apply it. Needs a dev.
 - `transaction_missing` (`webhook_rejected`): PayKit sent a callback for an

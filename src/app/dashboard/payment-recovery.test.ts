@@ -24,20 +24,28 @@ const h = vi.hoisted(() => ({
   user: { id: "v1" } as { id: string } | null,
 }));
 
+// Postgres orders an enum column by declaration, not by spelling.
+const PAYMENT_ENUM = ["not_required", "pending", "claimed", "confirmed"];
+const sortKey = (column: string, value: unknown) =>
+  column === "payment_status"
+    ? String(PAYMENT_ENUM.indexOf(String(value)))
+    : String(value);
+
 // No row filtering beyond the query's own: a missing vendor filter shows.
 function query(table: string) {
   const filters: ((row: Row) => boolean)[] = [];
   let patch: Row | null = null;
-  let sortBy: string | null = null;
+  const sortBy: string[] = [];
   let max = Infinity;
   const run = () => {
     let rows = (h.db[table] ?? []).filter((r) => filters.every((f) => f(r)));
-    if (sortBy) {
-      const key = sortBy;
-      rows = [...rows].sort((a, b) =>
-        String(a[key]).localeCompare(String(b[key])),
-      );
-    }
+    rows = [...rows].sort((a, b) => {
+      for (const key of sortBy) {
+        const diff = sortKey(key, a[key]).localeCompare(sortKey(key, b[key]));
+        if (diff !== 0) return diff;
+      }
+      return 0;
+    });
     rows = rows.slice(0, max);
     if (patch && h.writeError)
       return { data: null, error: { message: h.writeError } };
@@ -68,7 +76,7 @@ function query(table: string) {
     // Only finalize-paid-order's "not yet confirmed, or no paid_at" clause.
     or: () => where((r) => r.payment_status !== "confirmed" || !r.paid_at),
     order: (c: string) => {
-      sortBy = c;
+      sortBy.push(c);
       return q;
     },
     limit: (n: number) => {
@@ -365,6 +373,16 @@ describe("reconcilePayments", () => {
     expect(looked()).toEqual([id(51)]);
   });
 
+  it("reads unclaimed orders before a long line of claimed ones", async () => {
+    for (let n = 1; n <= 50; n++)
+      addOrder(n, { payment_status: "claimed", created_at: ago(120) });
+    addOrder(51);
+    fails(404);
+    await reconcile();
+    expect(looked()[0]).toBe(id(51));
+    expect(looked()).toHaveLength(10);
+  });
+
   it("refuses another vendor's order handed to it directly", async () => {
     const theirs = addOrder(1, { booth_id: "b2" });
     holds("confirmed");
@@ -606,6 +624,19 @@ describe("cancelOrder with paykit", () => {
       status: "pending",
       payment_status: "confirmed",
     });
+  });
+
+  it("stops when a claim lands between the check and the write", async () => {
+    const order = addOrder(1);
+    h.getCheckout.mockImplementation(() => {
+      queueMicrotask(() => (order.payment_status = "claimed"));
+      return Promise.resolve(held("pending"));
+    });
+    expect(await cancelOrder(id(1))).toEqual({
+      success: false,
+      error: "Order changed. Please refresh.",
+    });
+    expect(order.status).toBe("pending");
   });
 
   it("alerts when a cancel wins while a confirmation is being applied", async () => {

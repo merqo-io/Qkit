@@ -198,6 +198,9 @@ async function reconcileAwaiting(supabase: ServerClient, vendorId: string) {
     .in("payment_status", ["claimed", "pending"])
     .not("status", "in", "(cancelled,completed)")
     .gt("created_at", new Date(Date.now() - RECONCILE_MAX_AGE_MS).toISOString())
+    // The enum sorts pending before claimed: a customer whose claim was lost
+    // is waiting, and a line of claimed orders must not keep it from being read.
+    .order("payment_status", { ascending: true })
     .lt("created_at", new Date(Date.now() - RECONCILE_MIN_AGE_MS).toISOString())
     .order("created_at", { ascending: true })
     .limit(RECONCILE_CANDIDATES);

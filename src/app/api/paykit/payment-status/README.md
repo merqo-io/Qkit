@@ -62,9 +62,10 @@ reached. On 409 and 503 nothing is changed.
 Because the status is read back, a replayed, reordered or forged body cannot
 set a status PayKit does not hold, and no timestamp is needed to order events.
 PayKit does not retry. A lost callback is repaired from QKit's side: an open
-board asks PayKit about orders still awaiting payment (`reconcilePayments`),
-and the unpaid sweep and `cancelOrder` ask before cancelling. Two limits
-remain. `qkit.sweep_stale_orders`, the database job that cancels unpaid orders,
+board asks PayKit about orders still awaiting payment and under 6 hours old
+(`reconcilePayments`), and the unpaid sweep and `cancelOrder` ask before
+cancelling. Limits remain: an order older than 6 hours is not repaired by the
+board. `qkit.sweep_stale_orders`, the database job that cancels unpaid orders,
 runs by pg_cron every 5 minutes whether or not a board is open and cannot call
 PayKit, so it can cancel a paid order whose claim callback was lost before the
 app has repaired it. And a callback lost for an order that is already cancelled
