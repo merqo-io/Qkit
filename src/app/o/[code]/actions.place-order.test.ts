@@ -114,19 +114,6 @@ vi.mock("@/lib/order-session", () => ({
   orderSessionId: async () => SID,
 }));
 
-const deferred: (() => unknown)[] = [];
-vi.mock("next/server", () => ({
-  after: (task: () => unknown) => {
-    deferred.push(task);
-  },
-}));
-const runDeferred = async () => {
-  for (const task of deferred.splice(0)) await task();
-};
-vi.mock("@/lib/counter-ops", () => ({
-  vendorHasCounterOps: async () => true,
-}));
-
 import { placeOrder, checkDiscountCode } from "./actions";
 import { DEFAULT_BOARD_SETTINGS } from "@/lib/types";
 
@@ -138,7 +125,6 @@ beforeEach(() => {
   notifyVendor.mockClear();
   createPrintJob.mockClear();
   orderUpdateMock.mockClear();
-  deferred.length = 0;
 });
 
 const validInput = {
@@ -555,41 +541,11 @@ describe("placeOrder", () => {
     });
   });
 
-  const PRINTING = { data: { vendor_id: "vendor-1", print_enabled: true } };
-  const storedOrder = (over: Record<string, unknown>) => ({
-    data: {
-      id: "o1",
-      customer_name: "Ada",
-      status: "preparing",
-      payment_status: "not_required",
-      items: [{ name: "Kopi", quantity: 1 }],
-      print_status: "not_required",
-      total_cents: 0,
-      ...over,
-    },
-  });
-
-  it("prints a free order at placement, after responding", async () => {
+  it("does not print when a customer places an order", async () => {
     mockSuccessfulRpc();
-    boothQueue = [PRINTING, PRINTING];
-    orderQueue = [storedOrder({}), storedOrder({})];
+    boothQueue = [{ data: { vendor_id: "vendor-1", print_enabled: true } }];
+    orderQueue = [{ data: { total_cents: 700 } }];
     expect((await placeOrder("code123", validInput, IDEM)).success).toBe(true);
-    expect(createPrintJob).not.toHaveBeenCalled();
-    await runDeferred();
-    expect(createPrintJob).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    ["waiting for arrival", { status: "pending" }],
-    ["unpaid", { status: "pending", payment_status: "pending" }],
-    ["a test order", { is_test: true }],
-    ["already queued by the first try", { print_status: "queued" }],
-  ])("does not print an order that is %s at placement", async (_name, over) => {
-    mockSuccessfulRpc();
-    boothQueue = [PRINTING, PRINTING];
-    orderQueue = [storedOrder(over), storedOrder(over)];
-    expect((await placeOrder("code123", validInput, IDEM)).success).toBe(true);
-    await runDeferred();
     expect(createPrintJob).not.toHaveBeenCalled();
     expect(orderUpdateMock).not.toHaveBeenCalled();
   });

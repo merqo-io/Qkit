@@ -1101,7 +1101,16 @@ describe("reprintLabel outcomes", () => {
     expect(await reprintLabel(ID)).toEqual({ success: true });
   });
 
+  it("does not claim a retried label was sent", async () => {
+    notifyPrintkitMock.mockResolvedValue({ status: "retried" });
+    expect(await reprintLabel(ID)).toEqual({
+      success: true,
+      notice: expect.stringMatching(/asked printkit again.*history/i),
+    });
+  });
+
   it.each([
+    ["failed", "refused_again", /Reprint it from PrintKit's History/],
     ["skipped", "printing_off", /printing is off/i],
     ["skipped", "no_plan", /not included in your plan/i],
     ["skipped", "not_printable", /confirm payment or start it/i],

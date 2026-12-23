@@ -44,12 +44,6 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/paykit/client", () => ({ createCheckout: createCheckoutMock }));
 
-vi.mock("next/server", () => ({
-  after: (task: () => unknown) => {
-    void task();
-  },
-}));
-
 const BOOTH_ID = "00000000-0000-4000-8000-000000000001";
 
 function makeInput(over: Partial<PlaceOrderInput> = {}): PlaceOrderInput {
@@ -257,12 +251,6 @@ describe("placeWalkupOrder", () => {
       payment: null,
     });
     errorSpy.mockRestore();
-  });
-
-  it("asks for a label for an unpaid walk-up, so a free one prints", async () => {
-    placedOk();
-    await placeWalkupOrder(BOOTH_ID, makeInput(), false);
-    expect(notifyPrintkitMock).toHaveBeenCalledWith(BOOTH_ID, "0001");
   });
 
   it("passes paid=true through to p_paid", async () => {

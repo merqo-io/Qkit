@@ -28,10 +28,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- A free order that starts at once (online or walk-up) now prints its labels. An order that should have a label and has none offers "Print label" in the ticket menu.
+- A started order of a printing booth that has no label offers "Print label" in the ticket menu.
 - Long item options or names are shortened on the label instead of stopping every label in the order.
 - A vendor whose plan has lapsed can turn a booth's printing off.
 - "Reprint label" says why a label could not be sent, instead of always pointing at the printer.
+- Reprinting a failed label no longer reports it as sent when PrintKit may not print it; QKit points to PrintKit's History instead.
 - The live board no longer stays silent for a new order: pay-first orders alert when their number arrives, orders found by a refetch or page refresh alert once, and the board refetches every 15 seconds while live updates are down.
 - Board sound unlocks on the first tap or key press, with an "Enable sound" button shown only while the browser is still muting it; the help article now describes this.
 - A booth with printing on is registered with PrintKit when its page finds PrintKit does not know it, and a failed registration on save or delete is retried once.

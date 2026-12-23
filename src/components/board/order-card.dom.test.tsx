@@ -43,7 +43,9 @@ vi.mock("@/app/dashboard/order-cancel-actions", () => ({
   bumpOrder,
 }));
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock("sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
+}));
 
 function makeOrder(overrides: Partial<BoardOrder> = {}): BoardOrder {
   return {
@@ -932,6 +934,21 @@ describe("OrderCard menu and cancel dialog", () => {
     await openMore(user);
     await user.click(menuItem(/reprint label/i)!);
     await waitFor(() => expect(reprintLabel).toHaveBeenCalledWith("o1"));
+  });
+
+  it("shows the notice, not a success, for a label asked for again", async () => {
+    vi.mocked(toast.success).mockReset();
+    reprintLabel.mockResolvedValue({ success: true, notice: "Asked again." });
+    const user = userEvent.setup();
+    render(<OrderCard order={makeOrder({ print_status: "failed" })} />, {
+      wrapper: TooltipProvider,
+    });
+    await openMore(user);
+    await user.click(menuItem(/reprint label/i)!);
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith("Asked again."),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("asks Cancel order? with the plain copy and cancels on Yes, cancel", async () => {

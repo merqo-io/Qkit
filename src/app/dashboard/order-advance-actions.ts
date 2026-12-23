@@ -231,10 +231,19 @@ const PRINT_PROBLEMS: Record<PrintProblem, string> = {
   invalid_items:
     "This order's items can't be put on labels. Write this one by hand.",
   unreachable: "Could not reach PrintKit. Try again in a minute.",
+  refused_again:
+    "PrintKit would not take this label again. Reprint it from PrintKit's History.",
   error: "Could not send the label. Try again in a minute.",
 };
 
-function printResult(outcome: PrintOutcome): ActionResult {
+type PrintResult = ActionResult<{ notice?: string }>;
+
+function printResult(outcome: PrintOutcome): PrintResult {
+  if (outcome.status === "retried")
+    return ok({
+      notice:
+        "Asked PrintKit again. If no label comes out, reprint it from PrintKit's History.",
+    });
   // A label already on its way is what the vendor asked for.
   if (outcome.status === "queued" || outcome.reason === "already_queued")
     return ok();
@@ -246,7 +255,7 @@ function printResult(outcome: PrintOutcome): ActionResult {
  * a label that never reached the printer is sent; one it already holds counts
  * as success.
  */
-export async function reprintLabel(orderId: string): Promise<ActionResult> {
+export async function reprintLabel(orderId: string): Promise<PrintResult> {
   if (!uuidSchema.safeParse(orderId).success) return fail("Invalid order");
 
   const { supabase, order } = await loadOwnOrder(orderId);

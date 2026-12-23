@@ -53,7 +53,7 @@ deployment" from "PrintKit did not answer".
 ## Connectivity
 
 `createPrintJob` is called from `src/app/o/[code]/notify.ts`
-(`notifyPrintkit`, fired best-effort from placement, walk-ups, vendor Start,
+(`notifyPrintkit`, fired best-effort from paid walk-ups, vendor Start,
 confirmed payments and the board's print action, gated on the booth's `print_enabled` — looks up the order's real `id`
 itself, since `place_order`'s RPC output carries none, and marks
 `orders.print_status = 'queued'` on a successful job creation, or `'failed'` when the job could not be created:

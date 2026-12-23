@@ -82,6 +82,8 @@ function isPrintablePayment(order: {
 
 export type PrintOutcome =
   | { status: "queued" }
+  // Sent again after a failed label: nothing says it will print this time.
+  | { status: "retried" }
   | {
       status: "skipped";
       reason:
@@ -95,7 +97,12 @@ export type PrintOutcome =
     }
   | {
       status: "failed";
-      reason: "invalid_items" | "unreachable" | "not_entitled" | "error";
+      reason:
+        | "invalid_items"
+        | "unreachable"
+        | "not_entitled"
+        | "refused_again"
+        | "error";
     };
 
 type SkipReason = Extract<PrintOutcome, { status: "skipped" }>["reason"];
@@ -134,6 +141,8 @@ function refusalReason(result: {
   code?: string;
 }): FailReason {
   if (result.status === null) return "unreachable";
+  // It holds a job for this order that differs from this one.
+  if (result.status === 422) return "refused_again";
   const notEntitled = [result.error, result.code].includes(
     "labels_not_entitled",
   );
@@ -288,6 +297,11 @@ export async function notifyPrintkit(
       return failed(refusalReason(result));
     }
 
+    // "failed" is either PrintKit's own verdict, which it never requeues, or
+    // our note that the job never reached it. The two look alike, so the order
+    // is not called queued: its callback reports a label that does print.
+    if (order.print_status === "failed") return { status: "retried" };
+
     // Conditioned on the order still being in its pre-print state so a
     // genuine terminal status from the print-status callback route (which
     // may land inside the tiny race window before this write runs) can
@@ -299,7 +313,7 @@ export async function notifyPrintkit(
         print_status_updated_at: new Date().toISOString(),
       })
       .eq("id", order.id)
-      .in("print_status", ["not_required", "failed"]);
+      .eq("print_status", "not_required");
     if (updateError) {
       console.error("notifyPrintkit: print_status update failed");
     }

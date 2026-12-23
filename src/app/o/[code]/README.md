@@ -1,6 +1,6 @@
 # [code]
 
-Printing policy (2026-10-27): payment claims never queue labels. Confirmed payments queue after the local payment mirror is written; non-payment orders queue once started, which for an order inserted already `preparing` (no payment due, no arrival confirmation) is at placement. The helper rechecks current status and printing opt-in. Migration `0107` makes new printing-enabled non-payment orders wait for Start, including walk-ups. Customer arrival records `confirmed` fulfillment on these booths so Start stays available. PrintKit deduplicates by order UUID. See `docs/meta/2026-10-27-printing-stage-gate.md`.
+Printing policy (2026-10-27): placement and payment claims never queue labels. Confirmed payments queue after the local payment mirror is written; non-payment orders queue after vendor Start. The helper rechecks current status and printing opt-in. Migration `0107` makes new printing-enabled non-payment orders wait for Start, including walk-ups. Customer arrival records `confirmed` fulfillment on these booths so Start stays available. PrintKit deduplicates by order UUID. See `docs/meta/2026-10-27-printing-stage-gate.md`.
 
 ## Purpose
 
@@ -48,11 +48,10 @@ the current (non-legacy) customer ordering entry point.
   `docs/superpowers/specs/2026-08-16-vendor-telegram-connect-design.md`
   (Phase A2 — supersedes QKit's own retired bot, formerly
   `docs/superpowers/specs/2026-08-16-telegram-order-alerts-design.md`).
-  `notifyPrintkit(boothId, orderNumber)` fires at placement (in `after()`, so
-  the customer never waits on PrintKit), after vendor Start and after a
+  `notifyPrintkit(boothId, orderNumber)` fires after vendor Start or
   confirmed payment — same best-effort, wrapped-in-its-own-try/catch contract.
   It prints nothing until the stored order is printable, and returns a
-  `PrintOutcome` (queued, skipped or failed, with a reason) that only the
+  `PrintOutcome` (queued, retried, skipped or failed, with a reason) that only the
   dashboard's print action reads. It looks up the
   booth's `vendor_id` and `print_enabled`, skipping (no log) when
   printing isn't enabled for that booth — before doing the order lookup, so
@@ -158,7 +157,7 @@ navigates to `/order/[boothId]/[orderNumber]?t=<accessToken>` for live status.
 `placeOrder` also calls `@/lib/merqo/customer-notify`'s `notifyVendor` via its
 own `notifyVendorTelegram` helper — merqo's shared bot resolves the vendor's
 linked chat itself; a vendor connects that link once via merqo's own
-`/profile` page, not through anything in this repo. Placement, vendor Start and confirmed-payment actions call
+`/profile` page, not through anything in this repo. Vendor Start and confirmed-payment actions call
 `@/lib/printkit/client`'s `createPrintJob` via its own `notifyPrintkit`
 helper, gated on the booth's `print_enabled` flag (`booths.print_enabled`)
 — an order for a booth that hasn't opted into printing never fires this
