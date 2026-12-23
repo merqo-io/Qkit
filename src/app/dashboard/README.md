@@ -1,6 +1,6 @@
 # dashboard
 
-Printing policy (2026-10-27): placement and payment claims never queue labels. Confirmed payments queue after the local payment mirror is written; non-payment orders queue after vendor Start. The helper rechecks current status and printing opt-in. Migration `0107` makes new printing-enabled non-payment orders wait for Start, including walk-ups. Customer arrival records `confirmed` fulfillment on these booths so Start stays available. PrintKit deduplicates by order UUID. See `docs/meta/2026-10-27-printing-stage-gate.md`.
+Printing policy (2026-10-27): payment claims never queue labels. Confirmed payments queue after the local payment mirror is written; non-payment orders queue once started, which for an order inserted already `preparing` (no payment due, no arrival confirmation) is at placement. The helper rechecks current status and printing opt-in. Migration `0107` makes new printing-enabled non-payment orders wait for Start, including walk-ups. Customer arrival records `confirmed` fulfillment on these booths so Start stays available. PrintKit deduplicates by order UUID. See `docs/meta/2026-10-27-printing-stage-gate.md`.
 
 ## Purpose
 
@@ -121,7 +121,7 @@ Select all targets eligible preparing orders. While tickets are being ticked the
 
 `board-columns.tsx` lays chits out with `grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]` at `lg` and wider, so a wide column holds several chits per row; phone tab view stays one per row.
 
-`order-advance-actions.ts` also holds `reprintLabel(orderId)`, behind the board card's "Reprint label" menu item: it re-notifies printkit and refuses with a plain message when the label was already queued, sent or printed. The board card no longer has an undo window; "Move back" in its menu calls `revertOrderAdvance`.
+`order-advance-actions.ts` also holds `reprintLabel(orderId)`, behind the board card's "Print label" / "Reprint label" menu item: it calls `notifyPrintkit` and turns its outcome into a plain message saying why no label was sent. An already queued label counts as success. The board card no longer has an undo window; "Move back" in its menu calls `revertOrderAdvance`.
 
 `page.tsx` and `realtime-order-board.tsx` pass the effective card theme (`effectiveCardTheme` of `vendors.card_theme` and the `cardThemes` entitlement) down to the board cards, so a lapsed vendor sees Clean while the stored choice is kept.
 

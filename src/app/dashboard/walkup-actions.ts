@@ -1,5 +1,6 @@
 "use server";
 import { z } from "zod";
+import { after } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 // eslint-disable-next-line no-restricted-imports -- preview_discount is service_role only; the booth is first read through the vendor's own session
 import { createServiceClient } from "@/lib/supabase/server";
@@ -161,7 +162,9 @@ export async function placeWalkupOrder(
     return fail("Could not place order. Please try again.");
   }
 
-  if (paid) await notifyPrintkit(boothId, out.data.order_number);
+  // Not only when paid: a free order starts at once. notifyPrintkit skips an
+  // order whose stored state is not printable yet.
+  after(() => notifyPrintkit(boothId, out.data.order_number));
 
   return ok({
     orderNumber: out.data.order_number,

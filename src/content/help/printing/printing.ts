@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Printing",
   summary:
     "Turn on per-item labels and see what the board shows when a label fails.",
-  reviewed: "2026-11-03",
+  reviewed: "2026-12-23",
   uiLabels: [
     "Print via PrintKit",
     "Printer connected",
@@ -58,9 +58,11 @@ export const article: HelpArticle = {
       items: [
         "One label for every unit of every item, so an order of three coffees prints three labels. Each carries the item name and any option choices.",
         "Labels print only after the order is paid, or, for a booth that takes no payment, once the order is started.",
+        "A free order at a booth that does not wait for arrival starts as soon as it is placed, so its labels print then.",
         "A customer saying they paid does not print anything. You confirm the payment first.",
         "With printing off, new orders wait in Incoming until you tap Start now.",
         "Very large orders, over 100 labels, are not printed and show as a failed print.",
+        "Very long option choices are shortened on the label and end with an ellipsis. The ticket still shows them in full.",
       ],
     },
 
@@ -74,6 +76,7 @@ export const article: HelpArticle = {
       items: [
         "Check the printer is switched on, has paper or label stock and is connected. The Printing section shows whether QKit sees it.",
         "Open PrintKit from the Printing section to check the printer there.",
+        "Open the ticket's menu and tap Reprint label, or Print label if the order was never sent. If it cannot be sent, QKit says why.",
         "Label the order by hand if it is already being made.",
       ],
     },

@@ -1,6 +1,7 @@
 "use server";
 import { z } from "zod";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 // eslint-disable-next-line no-restricted-imports -- the preview RPC is service-role only so the per-IP limit cannot be bypassed
 import { createServiceClient } from "@/lib/supabase/server";
@@ -18,7 +19,7 @@ import {
   discountErrorMessage,
   previewLinesSchema,
 } from "@/lib/discount";
-import { notifyVendorTelegram } from "./notify";
+import { notifyPrintkit, notifyVendorTelegram } from "./notify";
 
 type Result = ActionResult<{
   orderNumber: string | null;
@@ -144,7 +145,12 @@ export async function placeOrder(
   await releaseHold(supabase, out.data.booth_id, holdSession);
 
   if (out.data.order_number) {
-    await notifyVendorTelegram(out.data.booth_id, out.data.order_number);
+    const { booth_id, order_number } = out.data;
+    await notifyVendorTelegram(booth_id, order_number);
+    // A free order is inserted already preparing, so nothing later would print
+    // it. notifyPrintkit reads the stored order and skips every other case; a
+    // retried placement finds it queued.
+    after(() => notifyPrintkit(booth_id, order_number));
   }
 
   return ok({

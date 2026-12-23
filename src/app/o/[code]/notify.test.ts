@@ -405,3 +405,76 @@ describe("order label snapshots", () => {
     );
   });
 });
+
+describe("notifyPrintkit outcome", () => {
+  const stored = (over: Record<string, unknown>) =>
+    ordersMaybeSingle.mockResolvedValue({
+      data: {
+        id: "o1",
+        customer_name: "Sam",
+        status: "preparing",
+        payment_status: "not_required",
+        items: [{ name: "Kopi", quantity: 1 }],
+        print_status: "not_required",
+        ...over,
+      },
+    });
+  const run = () => notifyPrintkit(BOOTH, "0007");
+
+  it("says queued once the job is created", async () => {
+    expect(await run()).toEqual({ status: "queued" });
+  });
+
+  it("prints a free order that is already ready", async () => {
+    stored({ status: "ready" });
+    expect(await run()).toEqual({ status: "queued" });
+  });
+
+  it.each([
+    ["not_printable", { status: "pending" }],
+    ["not_printable", { status: "pending", payment_status: "pending" }],
+    ["not_printable", { payment_status: "claimed" }],
+    ["order_closed", { status: "cancelled" }],
+    ["order_closed", { status: "completed" }],
+    ["test_order", { is_test: true }],
+    ["already_queued", { print_status: "queued" }],
+    ["nothing_to_print", { items: [] }],
+  ])("skips as %s for %o", async (reason, over) => {
+    stored(over);
+    expect(await run()).toEqual({ status: "skipped", reason });
+    expect(createPrintJobMock).not.toHaveBeenCalled();
+  });
+
+  it("skips when printing is off", async () => {
+    boothsMaybeSingle.mockResolvedValue({
+      data: { vendor_id: "v1", print_enabled: false },
+    });
+    expect(await run()).toEqual({ status: "skipped", reason: "printing_off" });
+  });
+
+  it("skips when the plan has no counter ops", async () => {
+    counterOpsMock.mockResolvedValue(false);
+    expect(await run()).toEqual({ status: "skipped", reason: "no_plan" });
+  });
+
+  it("fails on items that cannot be labelled", async () => {
+    stored({ items: null });
+    expect(await run()).toEqual({ status: "failed", reason: "invalid_items" });
+  });
+
+  it.each([
+    ["unreachable", { status: null, error: "fetch failed" }],
+    ["not_entitled", { status: 403, error: "labels_not_entitled" }],
+    ["not_entitled", { status: 403, error: "x", code: "labels_not_entitled" }],
+    ["error", { status: 403, error: "Forbidden" }],
+    ["error", { status: 500, error: "boom" }],
+  ])("fails as %s for %o", async (reason, result) => {
+    createPrintJobMock.mockResolvedValue({ ok: false, ...result });
+    expect(await run()).toEqual({ status: "failed", reason });
+  });
+
+  it("fails rather than throws when a read blows up", async () => {
+    boothsMaybeSingle.mockRejectedValue(new Error("down"));
+    expect(await run()).toEqual({ status: "failed", reason: "error" });
+  });
+});

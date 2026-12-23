@@ -33,6 +33,7 @@ import { fail, ok, type ActionResult } from "@/lib/action-result";
 import type { Database, PaymentKind } from "@/lib/types";
 import { paymentMarker } from "@/lib/payment-marker";
 import { validateMinOrderQty } from "@/lib/min-order-qty";
+import { dailyCapPatch, printPatch } from "./plan-patch";
 
 type BoothRow = Database["qkit"]["Tables"]["booths"]["Update"] & {
   name: string;
@@ -365,23 +366,6 @@ async function discardUnsavedUploads(freshUploads: unknown) {
   }
 }
 
-// The booth-wide daily total is a stock cap, the same entitlement as the
-// per-item sold-out limit, so a plan without it cannot set one. A limit
-// already stored is left alone, though: the key is left out of the update
-// rather than nulled, so saving a booth's name does not silently switch off
-// a limit the stall is relying on. Removing it is always allowed, so a vendor
-// is never stuck with a limit they cannot change. The per-order limit is for
-// every tier.
-function dailyCapPatch(
-  entitlement: { stockCaps: boolean },
-  cap: number | null,
-  creating: boolean,
-): { daily_cup_cap?: number | null } {
-  if (entitlement.stockCaps) return { daily_cup_cap: cap };
-  if (cap === null || creating) return { daily_cup_cap: null };
-  return {};
-}
-
 /**
  * The booth's `{kind}` marker, from the form's switch and the kind paykit
  * holds for the vendor right now. The payment details are entered in paykit
@@ -447,7 +431,7 @@ async function persistBooth(input: BoothFormInput): Promise<SaveBoothResult> {
     social_links: data.social_links,
     requires_arrival_confirm: data.requires_arrival_confirm,
     walkup_default: data.walkup_default,
-    print_enabled: data.print_enabled,
+    ...printPatch(entitlement, data.print_enabled, !data.boothId),
     pickup_scan_enabled: data.pickup_scan_enabled,
     paykit_booking_id: data.paykit_booking_id,
     max_items_per_order: data.max_items_per_order,
@@ -457,15 +441,17 @@ async function persistBooth(input: BoothFormInput): Promise<SaveBoothResult> {
 
   const result = await upsertBoothRow(supabase, row, data.boothId, user.id);
   if (result.success) {
-    await syncPrintLocation(
-      {
-        vendorId: user.id,
-        boothId: result.boothId,
-        label: data.name,
-        active: data.print_enabled,
-      },
-      "saveBooth",
-    );
+    // An update that left the stored switch alone has nothing to tell printkit.
+    if (row.print_enabled !== undefined)
+      await syncPrintLocation(
+        {
+          vendorId: user.id,
+          boothId: result.boothId,
+          label: data.name,
+          active: row.print_enabled,
+        },
+        "saveBooth",
+      );
     // Reclaim uploads from forms this vendor abandoned; runs after the
     // response so the save never waits on it.
     after(() => sweepUnsavedUploads(supabase, user));

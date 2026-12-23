@@ -82,14 +82,31 @@ function noShowAllowed(
   );
 }
 
-// printkit sends a label once per order, so a reprint only works when the first
-// try failed or never happened.
-function canReprint(printStatus: string | null | undefined) {
-  return (
+// printkit sends a label once per order, so sending only works when the first
+// try failed or never happened. "not_required" is also what an order that was
+// never sent reads as, so it is offered only where a label is due.
+function printMenuLabel({
+  order,
+  status,
+  payStatus,
+  printsLabels,
+}: {
+  order: BoardOrder;
+  status: OrderStatus;
+  payStatus: string;
+  printsLabels: boolean;
+}): string | null {
+  const printStatus = order.print_status;
+  if (
     printStatus === null ||
     printStatus === undefined ||
     printStatus === "failed"
-  );
+  )
+    return "Reprint label";
+  const started = status === "preparing" || status === "ready";
+  const settled = payStatus === "confirmed" || payStatus === "not_required";
+  const due = printsLabels && !order.is_test && started && settled;
+  return printStatus === "not_required" && due ? "Print label" : null;
 }
 
 function cardMenu({
@@ -97,6 +114,7 @@ function cardMenu({
   status,
   payStatus,
   bumped,
+  printsLabels,
   actions,
   openNoShow,
   openCancel,
@@ -105,14 +123,17 @@ function cardMenu({
   status: OrderStatus;
   payStatus: string;
   bumped: boolean;
+  printsLabels: boolean;
   actions: { moveBack: () => void; reprint: () => void; bump: () => void };
   openNoShow: () => void;
   openCancel: () => void;
 }) {
   const closed = isTerminal(status);
+  const printLabel = printMenuLabel({ order, status, payStatus, printsLabels });
   return {
+    printLabel: printLabel ?? undefined,
     onMoveBack: MOVE_BACK[status] ? actions.moveBack : undefined,
-    onReprint: canReprint(order.print_status) ? actions.reprint : undefined,
+    onReprint: printLabel ? actions.reprint : undefined,
     onBump: !closed && !bumped ? actions.bump : undefined,
     onNoShow: noShowAllowed(order, status, payStatus) ? openNoShow : undefined,
     onCancel: cancelAllowed(order, closed, payStatus) ? openCancel : undefined,
@@ -134,6 +155,7 @@ function OrderCardInner({
   selected = false,
   onToggleSelect,
   awaitingArrival = false,
+  printsLabels = false,
   theme = "clean",
 }: {
   order: BoardOrder;
@@ -181,6 +203,8 @@ function OrderCardInner({
   // (requires_arrival_confirm), so a pending order is waiting on the
   // customer, not on staff: no Start button and no timer until they check in.
   awaitingArrival?: boolean;
+  // This order's booth prints labels, so one that has none can be sent.
+  printsLabels?: boolean;
   theme?: OrderCardTheme;
 }) {
   const {
@@ -256,6 +280,7 @@ function OrderCardInner({
               status,
               payStatus,
               bumped,
+              printsLabels,
               actions: { moveBack, reprint, bump },
               openNoShow: () => setNoShowOpen(true),
               openCancel: () => setCancelOpen(true),

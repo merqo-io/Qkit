@@ -1011,6 +1011,41 @@ describe("OrderCard attention bands", () => {
 });
 
 describe("OrderCard reprint menu item", () => {
+  it("offers Print label for a started order that was never sent", async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        order={makeOrder({
+          status: "preparing",
+          payment_status: "not_required",
+          print_status: "not_required",
+        })}
+        printsLabels
+      />,
+      { wrapper: TooltipProvider },
+    );
+    await openMore(user);
+    await user.click(menuItem(/print label/i)!);
+    await waitFor(() => expect(reprintLabel).toHaveBeenCalledWith("o1"));
+  });
+
+  it.each([
+    { status: "pending", payment_status: "not_required" },
+    { status: "preparing", payment_status: "claimed" },
+    { status: "preparing", payment_status: "not_required", is_test: true },
+  ] as const)("offers no label for %o", async (over) => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        order={makeOrder({ ...over, print_status: "not_required" })}
+        printsLabels
+      />,
+      { wrapper: TooltipProvider },
+    );
+    await openMore(user);
+    expect(menuItem(/print label/i)).toBeNull();
+  });
+
   it.each(["queued", "sent", "printed", "not_required"] as const)(
     "hides Reprint label once the label is %s",
     async (print_status) => {

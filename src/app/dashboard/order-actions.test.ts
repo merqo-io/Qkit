@@ -10,6 +10,7 @@ import {
   advanceOrder,
   revertOrderAdvance,
   restoreAutoCompleted,
+  reprintLabel,
 } from "./order-advance-actions";
 import {
   cancelOrder,
@@ -1076,6 +1077,47 @@ describe("print dispatch after vendor actions", () => {
     updateSelect.mockResolvedValue({ data: [], error: null });
     expect((await advanceOrder(ID)).success).toBe(false);
     expect(notifyPrintkitMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("reprintLabel outcomes", () => {
+  beforeEach(() => {
+    maybeSingle.mockResolvedValue({
+      data: {
+        id: ID,
+        booth_id: "b1",
+        order_number: "0007",
+        status: "preparing",
+        payment_status: "not_required",
+      },
+    });
+  });
+
+  it.each([
+    { status: "queued" },
+    { status: "skipped", reason: "already_queued" },
+  ])("succeeds for %o", async (outcome) => {
+    notifyPrintkitMock.mockResolvedValue(outcome);
+    expect(await reprintLabel(ID)).toEqual({ success: true });
+  });
+
+  it.each([
+    ["skipped", "printing_off", /printing is off/i],
+    ["skipped", "no_plan", /not included in your plan/i],
+    ["skipped", "not_printable", /confirm payment or start it/i],
+    ["skipped", "order_closed", /cancelled or completed/i],
+    ["skipped", "test_order", /test orders/i],
+    ["skipped", "nothing_to_print", /no items/i],
+    ["failed", "invalid_items", /by hand/i],
+    ["failed", "unreachable", /could not reach printkit/i],
+    ["failed", "not_entitled", /PrintKit says your plan/],
+    ["failed", "error", /could not send the label/i],
+  ])("explains %s %s", async (status, reason, message) => {
+    notifyPrintkitMock.mockResolvedValue({ status, reason });
+    expect(await reprintLabel(ID)).toEqual({
+      success: false,
+      error: expect.stringMatching(message),
+    });
   });
 });
 

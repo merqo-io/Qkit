@@ -438,3 +438,38 @@ describe("PrintingSection", () => {
     expect(screen.queryByText(/can't reach PrintKit/i)).not.toBeInTheDocument();
   });
 });
+
+describe("PrintingSection without labels in the plan", () => {
+  beforeEach(() => {
+    respondsWith(NO_PRINTER);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("can still turn printing off", () => {
+    const onChange = vi.fn();
+    render(
+      <PrintingSection
+        savedEnabled
+        value
+        available={false}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("switch"));
+    expect(onChange).toHaveBeenCalledWith(false);
+  });
+
+  it("cannot turn printing on", () => {
+    render(
+      <PrintingSection
+        savedEnabled={false}
+        value={false}
+        available={false}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("switch")).toBeDisabled();
+  });
+});
