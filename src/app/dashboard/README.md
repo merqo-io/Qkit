@@ -67,7 +67,9 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
 - `use-away-badge.ts` — `useAwayBadge`: the tab-title count of new orders that arrived while the tab was hidden.
 - `use-new-order-alerts.ts` — new-order chime, toast and throttled refresh, plus the walk-up placing bracket.
 - `use-booth-active.ts` — optimistic booth active flags and the active count.
-- `use-board-lifecycle.ts` — undo-window ids, the walk-up auto-open on load and the periodic order sweeps.
+- `use-board-lifecycle.ts` — undo-window ids, the walk-up auto-open on load, the periodic order sweeps and the payment reconcile.
+- `order-sweep-actions.ts` also holds `reconcilePayments` (repairs a lost PayKit callback) and makes the unpaid sweep ask PayKit before cancelling; both run after the response so they never delay a vendor's tap. Details: `src/lib/paykit/README.md`.
+- `payment-recovery.test.ts` — the lost-callback cases end to end over an in-memory database: reconcile, sweep, cancel and the cancelled-order alert, including the races.
 - `use-board-numbering.ts` — the day's order-number baselines and the number shown for a new order.
 - `board-sections.tsx` — the board's three columns and what frames them: `OrderSection` (one column, with an optional control in its header), `SectionSwitcher` (the Incoming/Preparing switch shown below `lg`, a `@merqo/ui` `SegmentedControl` radio group with the counts in its labels, with a Ready tab only when the Ready column is on) and `LoadErrorBanner`. Moved out of `realtime-order-board.tsx` unchanged. On touch screens (`pointer-coarse`) the column header row is at least 44px tall.
 - `board-sections.dom.test.tsx` — the column header row keeps its 44px touch height.

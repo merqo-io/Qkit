@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A lost PayKit callback no longer leaves a paid order stuck: an open board checks orders awaiting payment and applies what PayKit holds. The unpaid sweep and Cancel ask PayKit first, and a payment that arrives for a cancelled order now sends the vendor a Telegram alert.
+
 ### Changed
 
 - Bumped @merqo/ui to 0.81.0: SkeletonReveal, Input/Textarea showCount, skeleton delayMs, StatTile animateValue; TabsList sliding indicator, popovers scale from trigger, DataTable long-token wrapping, 44px PricingLadder toggle.

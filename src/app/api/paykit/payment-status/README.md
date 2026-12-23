@@ -28,11 +28,14 @@ by PayKit, and a payment PayKit confirms by itself.
     confirmation. A repeat callback, a started or cancelled order, or an
     order the vendor undid to pending never starts. The confirm and the
     start are one guarded update (`pending`, not yet confirmed), so a failed
-    write returns 503 and the retry still starts the order. This callback is the only writer of `payment_status`;
+    write returns 503 and the retry still starts the order. A confirmation reaches `payment_status` through this callback or the shared reconcile;
     the vendor confirms and declines in PayKit.
   - `pending`: a `claimed` mirror goes back to `pending`.
   - A cancelled order, and an order that never took payment, are left alone
-    and logged.
+    and logged. When PayKit holds `claimed` or `confirmed` money for a
+    cancelled order, the vendor is told once (`alertIfPaidOrderCancelled`).
+  - The apply and match logic lives in `@/lib/paykit/reconcile`, shared with
+    the board's reconcile, sweep and cancel.
   - Rejections are recorded as `webhook_rejected` in `ops_events` (ref = order
     id): `transaction_missing` (PayKit holds no payment) and
     `transaction_mismatch` (vendor or amount differs), both against the booth's
@@ -58,11 +61,13 @@ reached. On 409 and 503 nothing is changed.
 
 Because the status is read back, a replayed, reordered or forged body cannot
 set a status PayKit does not hold, and no timestamp is needed to order events.
-PayKit does not retry. A lost callback costs nothing when a QKit action caused
-the change, because that action writes the same status itself. Two things only
-the callback does are not repaired if it is lost: filling `paid_at` after
-"confirm and start", and finalizing an order whose payment changed outside
-QKit.
+PayKit does not retry. A lost callback is repaired from QKit's side: an open
+board asks PayKit about orders still awaiting payment (`reconcilePayments`),
+and the unpaid sweep and `cancelOrder` ask before cancelling. Two limits
+remain. `qkit.sweep_stale_orders`, the database job that cancels unpaid orders
+when no board is open, cannot call PayKit, so it can still cancel a paid order
+whose claim callback was lost. And a callback lost for an order that is already
+cancelled or completed is not replayed, so that vendor is not alerted.
 
 The read from PayKit and the write to the order are not one step. A status that
 changes in PayKit in between (a customer who undoes and claims again within the

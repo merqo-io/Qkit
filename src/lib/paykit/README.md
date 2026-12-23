@@ -63,6 +63,21 @@ amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`pay
 - `setup-url.test.ts` — base, encoding and query-string safety.
 - `payment-setup.test.ts` — each state, the three causes of `none`, that no
   identifier is carried, and `setupKind`.
+- `reconcile.ts` — server-only. `applyPaykitStatus` applies what PayKit holds
+  to one order (used by the callback route), and `matchesOrder` is its vendor
+  and amount check. `reconcileOrder(orderId, vendorId, {onlyConfirmed})` is the
+  repair for a lost callback: it reads PayKit (3 s timeout, never creating a
+  checkout), applies the answer and reports `confirmed`, `claimed`, `unpaid`
+  or `unknown`. Callers: `reconcilePayments` (board poll: the vendor's open QR
+  orders older than a minute, at most 10 a run, oldest first, each at most
+  every 2 minutes, one run per vendor per 25 s), `sweepAbandonedPayments`
+  (cancels only on `unpaid`) and `cancelOrder` (refuses on `confirmed`).
+  The database job `qkit.sweep_stale_orders` cannot call PayKit, so with no
+  board open a paid order whose claim callback was lost is still cancelled
+  after 30 minutes.
+- `cancelled-payment-alert.ts` — `alertIfPaidOrderCancelled` records
+  `paid_after_cancel` in `ops_events` and sends the vendor one Telegram message
+  when money arrives for a cancelled order. Never throws.
 - `transaction-for-order.ts` — `transactionIdForOrder({vendorId, amountCents,
 orderRef, expiresAt})`: the paykit transaction id for an order. qkit stores none, so
   every action that claims, undoes or confirms a payment gets it here. It

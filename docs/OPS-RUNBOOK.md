@@ -43,6 +43,23 @@ Before merging a PR that adds a file under `supabase/migrations/`:
 3. Merge the PR.
 4. Apply the same file to production the usual way (Supabase SQL Editor).
 
+## Payment incident codes
+
+In `qkit.ops_events` (the admin vendor view shows recent ones). `ref` is the
+order id.
+
+- `paid_after_cancel` (`action_error`): money arrived for a cancelled order.
+  The vendor was sent one Telegram message. The vendor checks the payment in
+  PayKit and refunds the customer directly.
+- `transaction_mismatch` (`webhook_rejected`): PayKit's payment for the order
+  has another vendor or amount, so qkit did not apply it. Needs a dev.
+- `transaction_missing` (`webhook_rejected`): PayKit sent a callback for an
+  order it holds no payment for. Needs a dev.
+
+A customer who paid but whose order shows as cancelled for non-payment, with
+no `paid_after_cancel` event: the board was closed when the database job
+cancelled it and the claim callback was lost. Refund or remake the order.
+
 ## When it actually needs a dev (me)
 
 - The env var above is confirmed set correctly and the feature still doesn't
