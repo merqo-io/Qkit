@@ -50,7 +50,8 @@ const MANAGE_URL = "https://printkit.test/dashboard/printers#booth-loc-1";
 
 const ROW = {
   id: BOOTH,
-  vendor_id: "v1",
+  // Not the signed-in user: an admin reading a vendor's booth.
+  vendor_id: "v2",
   name: "Kopitiam Cart",
   print_enabled: true,
 };
@@ -182,7 +183,7 @@ describe("GET /api/printkit/printer-status self-heal", () => {
     );
     expect(registerPrintLocationMock).toHaveBeenCalledTimes(1);
     expect(registerPrintLocationMock).toHaveBeenCalledWith({
-      vendorId: "v1",
+      vendorId: "v2",
       sourceRef: BOOTH,
       label: "Kopitiam Cart",
       active: true,
@@ -228,6 +229,41 @@ describe("GET /api/printkit/printer-status self-heal", () => {
 
     expect(registerPrintLocationMock).not.toHaveBeenCalled();
     expect(getPrinterStatusMock).toHaveBeenCalledTimes(1);
+    expect(maybeSingleMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["deleted", { data: null }],
+    ["set to printing off", { data: { ...ROW, print_enabled: false } }],
+    ["unreadable", { data: ROW, error: { message: "boom" } }],
+  ])(
+    "does not register a booth %s during the status call",
+    async (_, fresh) => {
+      maybeSingleMock
+        .mockReset()
+        .mockResolvedValueOnce({ data: ROW })
+        .mockResolvedValue(fresh);
+
+      const response = await GET(request());
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ...UNKNOWN, reachable: true });
+      expect(registerPrintLocationMock).not.toHaveBeenCalled();
+      expect(getPrinterStatusMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("registers the name the booth has after the status call", async () => {
+    maybeSingleMock
+      .mockReset()
+      .mockResolvedValueOnce({ data: ROW })
+      .mockResolvedValue({ data: { ...ROW, name: "Teh Cart" } });
+
+    await GET(request());
+
+    expect(registerPrintLocationMock).toHaveBeenCalledWith(
+      expect.objectContaining({ label: "Teh Cart" }),
+    );
   });
 
   it.each([

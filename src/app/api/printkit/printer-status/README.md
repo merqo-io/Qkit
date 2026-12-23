@@ -19,7 +19,9 @@ cannot call PrintKit itself without shipping that secret to the browser.
   included, plus `reachable: true`.
 
   If PrintKit answers `registered: false` for a booth with `print_enabled` on,
-  the route registers it (`active: true`) and re-reads the status once. A failed
+  the route reads the booth row again, registers from that fresh row
+  (`active: true`; not if the booth is gone, unreadable or has printing off)
+  and re-reads the status once. A failed
   registration is logged and, like a failed re-read, answers with the first
   status.
 
