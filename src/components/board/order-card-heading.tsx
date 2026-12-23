@@ -18,6 +18,7 @@ function showsWalkupTag(order: BoardOrder): boolean {
 type MenuActions = {
   onMoveBack?: () => void;
   onReprint?: () => void;
+  printLabel?: string;
   onBump?: () => void;
   onNoShow?: () => void;
   onCancel?: () => void;

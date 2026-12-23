@@ -413,3 +413,45 @@ describe("batch request compatibility", () => {
     });
   });
 });
+
+describe("a refusal from PrintKit", () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+    delete process.env.PRINTKIT_KIT_SECRET;
+    delete process.env.NEXT_PUBLIC_PRINTKIT_URL;
+  });
+
+  it.each([
+    [{ error: "labels_not_entitled" }, { error: "labels_not_entitled" }],
+    [
+      { error: "Not in plan", code: "labels_not_entitled" },
+      { error: "Not in plan", code: "labels_not_entitled" },
+    ],
+    [
+      { code: "labels_not_entitled" },
+      {
+        error: "printkit request failed (403)",
+        code: "labels_not_entitled",
+      },
+    ],
+  ])("keeps what it said in %o", async (body, expected) => {
+    process.env.PRINTKIT_KIT_SECRET = "s3cret";
+    process.env.NEXT_PUBLIC_PRINTKIT_URL = "https://printkit.test";
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: () => Promise.resolve(body),
+    }) as unknown as typeof fetch;
+
+    expect(
+      await createPrintJob({
+        vendorId: "vendor-1",
+        orderId: "order-1",
+        boothId: "booth-1",
+        customerName: "Ada",
+        orderNumber: "0007",
+      }),
+    ).toEqual({ ok: false, status: 403, ...expected });
+  });
+});

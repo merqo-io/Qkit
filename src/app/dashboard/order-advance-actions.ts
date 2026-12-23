@@ -7,7 +7,7 @@ import {
   uuidSchema,
 } from "@/lib/schemas";
 import { ADVANCE, buildAdvancePatch } from "@/lib/orders";
-import { notifyPrintkit } from "@/app/o/[code]/notify";
+import { notifyPrintkit, type PrintOutcome } from "@/app/o/[code]/notify";
 import { recordAudit, recordOrderStatusEvent } from "@/lib/audit";
 import type { OrderStatus, PaymentStatus } from "@/lib/types";
 import type { ActionResult } from "@/lib/action-result";
@@ -210,36 +210,57 @@ export async function restoreAutoCompleted(
   return ok({ status: "ready" });
 }
 
+type PrintProblem = Exclude<
+  Extract<PrintOutcome, { reason: string }>["reason"],
+  "already_queued"
+>;
+
+// What the vendor is told for every outcome that leaves no label on its way.
+const PRINT_PROBLEMS: Record<PrintProblem, string> = {
+  printing_off:
+    "Printing is off for this booth. Turn it on in the booth settings.",
+  no_plan:
+    "Order labels are not included in your plan. Change plan from your merqo account.",
+  not_entitled:
+    "PrintKit says your plan does not include labels. Change plan from your merqo account.",
+  order_closed: "This order is cancelled or completed, so no label was sent.",
+  test_order: "Test orders don't print labels.",
+  not_printable:
+    "This order can't print yet. Confirm payment or start it first.",
+  nothing_to_print: "This order has no items to print.",
+  invalid_items:
+    "This order's items can't be put on labels. Write this one by hand.",
+  unreachable: "Could not reach PrintKit. Try again in a minute.",
+  refused_again:
+    "PrintKit would not take this label again. Reprint it from PrintKit's History.",
+  error: "Could not send the label. Try again in a minute.",
+};
+
+type PrintResult = ActionResult<{ notice?: string }>;
+
+function printResult(outcome: PrintOutcome): PrintResult {
+  if (outcome.status === "retried")
+    return ok({
+      notice:
+        "Asked PrintKit again. If no label comes out, reprint it from PrintKit's History.",
+    });
+  // A label already on its way is what the vendor asked for.
+  if (outcome.status === "queued" || outcome.reason === "already_queued")
+    return ok();
+  return fail(PRINT_PROBLEMS[outcome.reason]);
+}
+
 /**
- * Send a label to the printer again. printkit dedupes on the order, so a label
- * it already holds (queued, sent or printed) is refused here with a plain
- * message instead of silently doing nothing; only a label that never reached
- * the printer is retried.
+ * Send an order's label to the printer. printkit dedupes on the order, so only
+ * a label that never reached the printer is sent; one it already holds counts
+ * as success.
  */
-export async function reprintLabel(orderId: string): Promise<ActionResult> {
+export async function reprintLabel(orderId: string): Promise<PrintResult> {
   if (!uuidSchema.safeParse(orderId).success) return fail("Invalid order");
 
   const { supabase, order } = await loadOwnOrder(orderId);
   if (!supabase || !order) return fail("Order not found");
   if (!order.order_number) return fail("Order not found");
 
-  const readPrintStatus = async () => {
-    const { data } = await supabase
-      .from("orders")
-      .select("print_status")
-      .eq("id", orderId)
-      .maybeSingle();
-    return data?.print_status ?? null;
-  };
-
-  const before = await readPrintStatus();
-  if (before === "queued" || before === "sent" || before === "printed")
-    return fail("This label was already sent to the printer.");
-
-  await notifyPrintkit(order.booth_id, order.order_number);
-
-  const after = await readPrintStatus();
-  if (after === "queued" || after === "sent" || after === "printed")
-    return ok();
-  return fail("Could not send the label. Check the printer and try again.");
+  return printResult(await notifyPrintkit(order.booth_id, order.order_number));
 }

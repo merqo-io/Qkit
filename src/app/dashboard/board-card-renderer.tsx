@@ -25,6 +25,7 @@ export interface CardRenderContext {
   onToggleSelect: (id: string) => void;
   waitsForArrival: ReadonlySet<string>;
   pickupScan: ReadonlySet<string>;
+  printsLabels: ReadonlySet<string>;
   cardTheme: CardTheme;
 }
 
@@ -68,6 +69,7 @@ export function renderBoardCard(ctx: CardRenderContext, order: BoardOrder) {
       selected={ctx.selectedIds.has(order.id)}
       onToggleSelect={ctx.onToggleSelect}
       theme={ctx.cardTheme}
+      printsLabels={ctx.printsLabels.has(order.booth_id)}
       awaitingArrival={
         order.status === "pending" && ctx.waitsForArrival.has(order.booth_id)
       }

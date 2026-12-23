@@ -13,7 +13,7 @@ QKit's own `/api/printkit/print-status` route, not covered by this module).
 
 - `client.ts` — `createPrintJob({vendorId, orderId, boothId, customerName,
 orderNumber})`: fires a job-creation request and returns a
-  `PrintkitResult<{id}>` (`{ok:true,data}` | `{ok:false,status,error}`),
+  `PrintkitResult<{id}>` (`{ok:true,data}` | `{ok:false,status,error,code?}`),
   never throwing. `registerPrintLocation({vendorId, sourceRef, label,
   active})`: registers/updates a booth as a printkit "print location" —
   `active` mirrors the booth's own `print_enabled`, and PrintKit uses a
@@ -53,8 +53,8 @@ deployment" from "PrintKit did not answer".
 ## Connectivity
 
 `createPrintJob` is called from `src/app/o/[code]/notify.ts`
-(`notifyPrintkit`, fired best-effort from `placeOrder` after a successful
-order, gated on the booth's `print_enabled` — looks up the order's real `id`
+(`notifyPrintkit`, fired best-effort from paid walk-ups, vendor Start,
+confirmed payments and the board's print action, gated on the booth's `print_enabled` — looks up the order's real `id`
 itself, since `place_order`'s RPC output carries none, and marks
 `orders.print_status = 'queued'` on a successful job creation, or `'failed'` when the job could not be created:
 unset env, a 403 from a plan without labels, or any other non-2xx). The job

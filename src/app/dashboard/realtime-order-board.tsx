@@ -95,6 +95,9 @@ export function RealtimeOrderBoard({
 }: Props) {
   const boothIds = booths.map((b) => b.id);
   const boothName = new Map(booths.map((b) => [b.id, b.name]));
+  const printsLabels = new Set(
+    booths.filter((b) => b.prints_labels).map((b) => b.id),
+  );
   // By place in the full booth list (oldest first), not the filtered one, so
   // a booth keeps its colour whatever the filter shows.
   const boothColor = boothColors(boothIds);
@@ -178,6 +181,7 @@ export function RealtimeOrderBoard({
     onToggleSelect: batch.toggleSelect,
     waitsForArrival: groups.waitsForArrival,
     pickupScan: groups.pickupScan,
+    printsLabels,
     cardTheme,
   });
 

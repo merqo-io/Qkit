@@ -34,6 +34,7 @@ export function TicketMenu({
   disabled,
   onMoveBack,
   onReprint,
+  printLabel,
   onBump,
   onNoShow,
   onCancel,
@@ -42,6 +43,7 @@ export function TicketMenu({
   disabled: boolean;
   onMoveBack?: () => void;
   onReprint?: () => void;
+  printLabel?: string;
   onBump?: () => void;
   onNoShow?: () => void;
   onCancel?: () => void;
@@ -76,7 +78,7 @@ export function TicketMenu({
         {onReprint && (
           <DropdownMenuItem onSelect={onReprint} className="h-11">
             <Printer className="size-4" aria-hidden="true" />
-            Reprint label
+            {printLabel}
           </DropdownMenuItem>
         )}
         {onBump && (

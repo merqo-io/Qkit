@@ -25,6 +25,8 @@ export type BoothView = {
   // Self-checkout pickup: the customer completes the order by scanning, so
   // the board's auto-clear skips it. Optional like the flag above.
   pickup_scan_enabled?: boolean;
+  // Printing is on and the plan includes labels, so an order can be given one.
+  prints_labels?: boolean;
   // Daily cup cap (booths.daily_cup_cap, migration 0094) and the cups already
   // committed today, both optional: a booth with no cap, and every existing
   // test fixture and call site, simply shows no cup counter.

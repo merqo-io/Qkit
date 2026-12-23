@@ -32,7 +32,7 @@ export function PrintingSection({
 }: {
   value: boolean;
   // False when the vendor's plan has no counter ops: labels would be skipped
-  // server-side, so the toggle is disabled with the reason instead.
+  // server-side, so printing cannot be turned on, only off.
   available?: boolean;
   onChange: (v: boolean) => void;
   // Printing as last saved. printkit only knows a booth once it is saved
@@ -78,7 +78,7 @@ export function PrintingSection({
         <Switch
           checked={value}
           onCheckedChange={handleToggle}
-          disabled={!available}
+          disabled={!available && !value}
           aria-label="Print via PrintKit"
         />
       </SettingRow>

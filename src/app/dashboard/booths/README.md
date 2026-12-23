@@ -20,6 +20,7 @@ free-plan total-booth cap under concurrent writes.
 - `[boothId]/page.tsx` loads an owned booth, what the vendor has on file in
   PayKit, and booking status.
 - `[boothId]/menu/` owns item and category editing through `MenuManager`.
+- `plan-patch.ts` holds what `saveBooth` writes for the plan-gated columns (the daily item limit and the print switch).
 - `[boothId]/qr/` renders printable/downloadable posters and confirmed QR
   rotation. Rotating the code invalidates existing printed links.
 
@@ -127,7 +128,7 @@ item and option short codes.
 
 `actions.ts` passes grouped arguments to `syncPrintLocation` and `checkActiveBoothCap`; `menu-order.ts`'s `resolveItemDrop` takes the drag target as one object.
 
-Booth creation, menu item and option-group caps follow the cached tier (free: 1 booth, 6 items, 3 option groups per item; the same caps are enforced by database triggers), and the printing toggle is disabled with a reason when the plan has no counter ops.
+Booth creation, menu item and option-group caps follow the cached tier (free: 1 booth, 6 items, 3 option groups per item; the same caps are enforced by database triggers), and the printing toggle cannot be turned on when the plan has no counter ops, and says why; turning it off always works, in the UI and in `saveBooth`.
 
 ## Form and menu editor pieces
 

@@ -949,6 +949,41 @@ describe("saveBooth — self-checkout pickup", () => {
 });
 
 describe("saveBooth — printkit location registration", () => {
+  const lapse = () =>
+    h.loadEntitlementMock.mockResolvedValue({
+      user: { id: "v1" },
+      entitlement: ENTITLEMENTS.free,
+    });
+  beforeEach(() => {
+    h.loadEntitlementMock.mockResolvedValue({
+      user: { id: "v1" },
+      entitlement: ENTITLEMENTS.qkit,
+    });
+  });
+
+  it("lets a lapsed plan turn printing off", async () => {
+    lapse();
+    await saveBooth(makeBooth({ print_enabled: false }));
+    expect(h.insertSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ print_enabled: false }),
+    );
+  });
+
+  it("does not create a printing booth without the plan", async () => {
+    lapse();
+    await saveBooth(makeBooth({ print_enabled: true }));
+    expect(h.insertSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ print_enabled: false }),
+    );
+  });
+
+  it("leaves the stored switch alone when a lapsed plan saves it on", async () => {
+    lapse();
+    await saveBooth(makeBooth({ boothId: BOOTH_ID, print_enabled: true }));
+    expect(h.updateSpy.mock.calls[0]?.[0]).not.toHaveProperty("print_enabled");
+    expect(registerPrintLocationMock).not.toHaveBeenCalled();
+  });
+
   it("persists print_enabled on the row", async () => {
     await saveBooth(makeBooth({ print_enabled: true }));
     expect(h.insertSpy).toHaveBeenCalledWith(
