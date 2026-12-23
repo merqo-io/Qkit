@@ -213,6 +213,27 @@ describe("playReadyChime + unlockAudio", () => {
     await expect(catchSpy.mock.results[0].value).resolves.toBeUndefined();
   });
 
+  // WebKit's state after a call, Siri or a screen lock.
+  const INTERRUPTED = "interrupted" as AudioContextState;
+
+  it("unlockAudio resumes an interrupted context", () => {
+    const { ctx } = mockAudio(INTERRUPTED);
+    unlockAudio();
+    expect(ctx.resume).toHaveBeenCalled();
+  });
+
+  it("resumes an interrupted context before scheduling", async () => {
+    const { ctx } = mockAudio(INTERRUPTED);
+    await playSound("chime");
+    expect(ctx.resume).toHaveBeenCalled();
+  });
+
+  it("unlockAudio leaves a closed context alone", () => {
+    const { ctx } = mockAudio("closed");
+    unlockAudio();
+    expect(ctx.resume).not.toHaveBeenCalled();
+  });
+
   it("unlockAudio leaves a running context alone", () => {
     const { ctx } = mockAudio("running");
     unlockAudio();

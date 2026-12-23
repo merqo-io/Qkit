@@ -7,6 +7,9 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -19,6 +22,10 @@ import type { BoardOrder } from "@/lib/types";
 export type RealtimeStatus = "connecting" | "connected" | "disconnected";
 
 let channelSeq = 0;
+
+const FALLBACK_POLL_MS = 15_000;
+// A read that hangs must not stop the polling for good.
+const FALLBACK_STALL_MS = 60_000;
 
 function subscribeOnline(notify: () => void) {
   window.addEventListener("online", notify);
@@ -56,10 +63,98 @@ function useOnlineResync(resync: () => Promise<void>): boolean {
   return online;
 }
 
+// While the channel is down nothing else brings orders in. A poll waits for the
+// one before it: each resync discards the older read, so overlapping polls on a
+// slow network would never deliver anything.
+function useFallbackPoll(resync: () => Promise<void>, active: boolean) {
+  const resyncRef = useRef(resync);
+  useEffect(() => {
+    resyncRef.current = resync;
+  });
+  useEffect(() => {
+    if (!active) return;
+    let readingSince: number | null = null;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (readingSince !== null && now - readingSince < FALLBACK_STALL_MS)
+        return;
+      readingSince = now;
+      // A stalled read settling late must not release the newer poll's claim.
+      void resyncRef.current().finally(() => {
+        if (readingSince === now) readingSince = null;
+      });
+    }, FALLBACK_POLL_MS);
+    return () => clearInterval(timer);
+  }, [active]);
+}
+
+// router.refresh() hands over a new server read without remounting the board.
+// It only adds or updates: a refetch owns removals, and an order deleted while
+// the server was reading must not come back.
+function useRefreshedOrders(
+  initialOrders: BoardOrder[],
+  setOrders: Dispatch<SetStateAction<BoardOrder[]>>,
+  changedAt: RefObject<Map<string, number>>,
+) {
+  useEffect(() => {
+    setOrders((prev) => {
+      const byId = new Map(prev.map((order) => [order.id, order]));
+      let changed = false;
+      for (const row of initialOrders) {
+        const existing = byId.get(row.id);
+        if (
+          existing
+            ? row.updated_at <= existing.updated_at
+            : changedAt.current.has(row.id)
+        )
+          continue;
+        byId.set(row.id, row);
+        changed = true;
+      }
+      return changed ? [...byId.values()] : prev;
+    });
+  }, [initialOrders, setOrders, changedAt]);
+}
+
+// Absence removes stale active rows, unless realtime changed that id during the
+// read. Terminal history stays for undo and passed-over indicators.
+function mergeSnapshot(
+  prev: BoardOrder[],
+  data: BoardOrder[],
+  changedAt: Map<string, number>,
+  snapshotVersion: number,
+): BoardOrder[] {
+  const snapshotIds = new Set(data.map((row) => row.id));
+  const changedDuringRead = (id: string) =>
+    (changedAt.get(id) ?? 0) > snapshotVersion;
+  const byId = new Map(
+    prev
+      .filter(
+        (order) =>
+          isTerminal(order.status) ||
+          snapshotIds.has(order.id) ||
+          changedDuringRead(order.id),
+      )
+      .map((order) => [order.id, order]),
+  );
+  // Remembered so a slower server render cannot add a removed order back.
+  for (const order of prev) {
+    if (!byId.has(order.id) && !changedAt.has(order.id))
+      changedAt.set(order.id, 0);
+  }
+  for (const row of data) {
+    if (changedDuringRead(row.id)) continue;
+    const existing = byId.get(row.id);
+    if (!existing || row.updated_at >= existing.updated_at)
+      byId.set(row.id, row);
+  }
+  return [...byId.values()];
+}
+
 export function useRealtimeOrders(
   boothIds: string[],
   initialOrders: BoardOrder[],
-  onInsert?: (order: BoardOrder) => void,
   // Any change to the order set: the order's booth for an insert or update,
   // null when the booth is unknown (a delete) or after a resync, which can
   // carry changes to any booth.
@@ -75,10 +170,8 @@ export function useRealtimeOrders(
 
   // Hold the latest callback in a ref so a fresh closure each render doesn't
   // force a channel re-subscribe.
-  const onInsertRef = useRef(onInsert);
   const onChangeRef = useRef(onChange);
   useEffect(() => {
-    onInsertRef.current = onInsert;
     onChangeRef.current = onChange;
   });
 
@@ -113,30 +206,9 @@ export function useRealtimeOrders(
       return;
     }
     if (requestVersion !== resyncVersion.current) return;
-    // Absence removes stale active rows, unless realtime changed that id during
-    // the read. Keep terminal history for undo and passed-over indicators.
-    setOrders((prev) => {
-      const snapshotIds = new Set(data.map((row) => row.id));
-      const changedDuringRead = (id: string) =>
-        (changedAt.current.get(id) ?? 0) > snapshotVersion;
-      const byId = new Map(
-        prev
-          .filter(
-            (order) =>
-              isTerminal(order.status) ||
-              snapshotIds.has(order.id) ||
-              changedDuringRead(order.id),
-          )
-          .map((order) => [order.id, order]),
-      );
-      for (const row of data) {
-        if (changedDuringRead(row.id)) continue;
-        const existing = byId.get(row.id);
-        if (!existing || row.updated_at >= existing.updated_at)
-          byId.set(row.id, row);
-      }
-      return [...byId.values()];
-    });
+    setOrders((prev) =>
+      mergeSnapshot(prev, data, changedAt.current, snapshotVersion),
+    );
     onChangeRef.current?.(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the supabase client is stable; only the booth filter matters
   }, [filterString]);
@@ -167,7 +239,6 @@ export function useRealtimeOrders(
           const id = event.type === "DELETE" ? event.id : event.order.id;
           changedAt.current.set(id, ++eventVersion.current);
           setOrders((prev) => applyRealtimeOrderEvent(prev, event));
-          if (event.type === "INSERT") onInsertRef.current?.(event.order);
           onChangeRef.current?.(
             event.type === "DELETE" ? null : event.order.booth_id,
           );
@@ -197,6 +268,8 @@ export function useRealtimeOrders(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the supabase client and setOrders are stable; only the booth filter re-subscribes
   }, [filterString]);
 
+  useRefreshedOrders(initialOrders, setOrders, changedAt);
+  useFallbackPoll(resync, status !== "connected" && boothIds.length > 0);
   const online = useOnlineResync(resync);
 
   return { orders, status, online };
