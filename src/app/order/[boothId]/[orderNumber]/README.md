@@ -332,8 +332,8 @@ token)`, only ever runs post-claim when a number already exists): the
   Only an order with `payment_status` `confirmed` or `not_required` moves; the
   condition is part of the `UPDATE`'s own filter, so a payment un-confirmed
   during the tap cannot slip through. A `claimed` or `pending` payment gets the
-  same "checking your payment" message the page shows. The vendor's own
-  "Start now" is not affected.
+  same "checking your payment" message the page shows. At an arrival booth the
+  vendor confirms the payment first and the customer then taps "I'm here".
   Token-gated and rate-limited exactly like
   `unclaimPayment` in `payment-actions.ts` (10/60s per IP+booth — small
   sequential order numbers are easy to enumerate); on a 0-row update it
