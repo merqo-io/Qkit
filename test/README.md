@@ -12,6 +12,26 @@ Real-database tests run only with `RUN_DB_TESTS=1`. Supply
 `QKIT_TEST_SUPABASE_URL` and `QKIT_TEST_SUPABASE_SECRET_KEY` for an isolated
 database. Neither suite reads application environment files during collection.
 
+In CI the `e2e (order lifecycle)` job runs both files against its throwaway
+`supabase start` stack, using the URL and key from `supabase status`, and fails
+if either file is missing or any test is skipped. The stack has no real merqo
+schema, so the cross-schema test runs against
+`supabase/seed/e2e-merqo-stub.sql`.
+
+To run them locally (Linux or WSL), use a throwaway stack:
+
+```bash
+supabase start
+DB="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/seed/e2e-merqo-stub.sql
+psql "$DB" -v ON_ERROR_STOP=1 -c "grant select, delete on merqo.vendor_profile to service_role;"
+eval "$(supabase status -o env)"
+RUN_DB_TESTS=1 QKIT_TEST_SUPABASE_URL="$API_URL" \
+  QKIT_TEST_SUPABASE_SECRET_KEY="$SERVICE_ROLE_KEY" \
+  pnpm vitest run test/order-numbering.integration.test.ts \
+  test/vendor-profile-cross-schema.integration.test.ts
+```
+
 ## Contents
 
 - `db-env.ts` — validates explicit integration-test configuration when a test runs.
@@ -43,8 +63,8 @@ database. Neither suite reads application environment files during collection.
   client configured with `db.schema: "qkit"` (mirroring every real qkit
   server client) can still call `get_or_create_vendor_profile` via
   `.schema("merqo").rpc(...)` — i.e. the cross-schema RPC pattern
-  `merqo-vendor-profile.ts` relies on actually works against the live
-  shared Supabase project. It removes only its randomly identified fixture in
+  `src/lib/merqo/vendor-profile.ts` relies on works through the API. It
+  removes only its randomly identified fixture in
   `finally`, including assertion failures.
 - `setup.ts` — the global Vitest setup file: imports
   `@testing-library/jest-dom/vitest` matchers, polyfills

@@ -19,13 +19,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Bump vite to 6.4.6 for GHSA-p4f5-76q4-ffq7 (network-exposed dev server remote code execution).
 - Pin semver to 6.3.2 and 7.8.6 to close the semver ReDoS alerts (Dependabot #91 and #92).
 - Pin parse5 to 8.1.1 (via jsdom) to close GHSA-wp8c-jm64-5g84, a high-severity parse5 denial of service.
-- Pin es-toolkit to 1.53.1 (via recharts) to close GHSA-mc5p-3gj7-h877, a high-severity es-toolkit vulnerability (Dependabot #95).
+- Close GHSA-mc5p-3gj7-h877, a high-severity es-toolkit vulnerability (Dependabot #95), by pinning 1.53.1, then remove the unused recharts dependency and es-toolkit with it.
 - Limit the CI workflow token to read-only repository contents (CodeQL `actions/missing-workflow-permissions`).
 
 ### Fixed
 
 - The live board no longer stays silent for a new order: pay-first orders alert when their number arrives, orders found by a refetch or page refresh alert once, and the board refetches every 15 seconds while live updates are down.
 - Board sound unlocks on the first tap or key press, with an "Enable sound" button shown only while the browser is still muting it; the help article now describes this.
+- A booth with printing on is registered with PrintKit when its page finds PrintKit does not know it, and a failed registration on save or delete is retried once.
 - The Dependabot retarget workflow now triggers on `pull_request`; every run failed at startup because GitHub blocks `pull_request_target` on public repositories by default.
 - CI skips the advisory mutation job on `staging` -> `main` promote PRs, which re-mutated the whole batch and timed out.
 - The Go live card's "Place a test order" step now ticks after the free test order is placed (even if cancelled), and the "Place a free test order" button goes away.

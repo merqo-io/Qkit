@@ -73,12 +73,10 @@ async function syncPrintLocation(
   context: string,
 ) {
   try {
-    const result = await registerPrintLocation({
-      vendorId,
-      sourceRef: boothId,
-      label,
-      active,
-    });
+    const location = { vendorId, sourceRef: boothId, label, active };
+    let result = await registerPrintLocation(location);
+    if (!result.ok && (result.status === null || result.status >= 500))
+      result = await registerPrintLocation(location);
     if (!result.ok)
       console.error(
         `${context}: registerPrintLocation failed`,

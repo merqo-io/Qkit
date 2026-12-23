@@ -130,6 +130,9 @@ jobs:
           psql "$DB" -v ON_ERROR_STOP=1 -f supabase/seed/ci-auth-bootstrap.sql
           psql "$DB" -v ON_ERROR_STOP=1 -f supabase/seed/coffee-cart.sql
           psql "$DB" -v ON_ERROR_STOP=1 -f supabase/seed/e2e-merqo-stub.sql
+          # The cross-schema integration test deletes its own profile row.
+          # Real projects grant this through merqo's migrations.
+          psql "$DB" -v ON_ERROR_STOP=1 -c "grant select, delete on merqo.vendor_profile to service_role;"
       # Hand the app the live local creds under the names it reads. The
       # override-name form writes KEY=value lines straight to the job env.
       - name: Export local Supabase creds for the app
@@ -137,13 +140,36 @@ jobs:
         # which made the app read a quoted (invalid) supabaseUrl. Strip the
         # surrounding quotes so the values land clean.
         run: |
-          supabase status -o env \
+          creds=$(supabase status -o env \
             --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
             --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
             --override-name auth.service_role_key=SUPABASE_SECRET_KEY \
             | sed -E 's/^([A-Z_]+)="?(.*[^"])"?$/\1=\2/' \
-            | grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY)=' \
-            >> "$GITHUB_ENV"
+            | grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY)=')
+          # Masked before it reaches the job env, which later steps print.
+          echo "::add-mask::$(printf '%s\n' "$creds" | sed -n 's/^SUPABASE_SECRET_KEY=//p')"
+          printf '%s\n' "$creds" >> "$GITHUB_ENV"
+      # The integration suites skip themselves without RUN_DB_TESTS, and vitest
+      # exits 0 for skipped tests or one missing file, so the report is checked.
+      - name: Run real-database integration tests
+        env:
+          RUN_DB_TESTS: "1"
+          REPORT: ${{ runner.temp }}/integration-report.json
+        run: |
+          export QKIT_TEST_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL"
+          export QKIT_TEST_SUPABASE_SECRET_KEY="$SUPABASE_SECRET_KEY"
+          pnpm vitest run \
+            test/order-numbering.integration.test.ts \
+            test/vendor-profile-cross-schema.integration.test.ts \
+            --reporter=verbose --reporter=json --outputFile.json="$REPORT"
+          node -e '
+            const r = require(process.env.REPORT);
+            const ran = r.testResults.filter((f) =>
+              f.assertionResults.length > 0 &&
+              f.assertionResults.every((a) => a.status === "passed"));
+            console.log(`integration files passed: ${ran.length}/2, tests passed: ${r.numPassedTests}/${r.numTotalTests}, skipped: ${r.numPendingTests}`);
+            if (ran.length !== 2 || r.numPassedTests !== r.numTotalTests) process.exit(1);
+          '
       # Playwright's webServer boots `pnpm dev`, which inherits the env above.
       - run: pnpm exec playwright test e2e/customer-order.spec.ts e2e/order-code.spec.ts e2e/vendor-fulfillment.spec.ts e2e/signed-in-smoke.spec.ts e2e/order-concurrency.spec.ts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
