@@ -60,13 +60,13 @@ entries, items, add, increment, decrement }` (`add` takes an optional quantity):
 - `use-now.dom.test.tsx` — SSR renders `null` without calling `Date.now()`;
   the clock is set on mount and ticks per interval; `enabled=false` sets it
   once without ticking.
-- `use-realtime-orders.ts` — `useRealtimeOrders(boothIds, initialOrders, onInsert?, onChange?)`
+- `use-realtime-orders.ts` — `useRealtimeOrders(boothIds, initialOrders, onChange?)`
   returns `{ orders, status, online }` (`online` follows the browser's `online`/`offline` events; coming back online or the tab turning visible refetches the active orders like a reconnect does; `RealtimeStatus = "connecting" | "connected" |
 "disconnected"`). Subscribes to a Supabase Realtime `postgres_changes` channel
   (`vendor-orders`, schema `qkit`, table `orders`, filtered to
   `booth_id=in.(...)`), validates every payload through
   `parseRealtimeOrderEvent` from `@/lib/realtime-orders` before applying it via
-  `applyRealtimeOrderEvent`, and calls `onInsert` on new orders. On every `SUBSCRIBED`, including initial connection, it refetches
+  `applyRealtimeOrderEvent`. While the channel is not connected and the page is visible it refetches every 15 seconds, one read at a time. A new `initialOrders` (from `router.refresh()`) adds or updates orders but never restores one that was deleted or refetched away. On every `SUBSCRIBED`, including initial connection, it refetches
   the active-order set with the same columns as the dashboard server query
   (`BOARD_ORDER_COLUMNS` from `@/lib/orders`) and merges by `id`, keeping
   whichever of {local, snapshot} has the newer `updated_at`. Keyset-paged snapshots
@@ -84,8 +84,8 @@ refreshCups }`: keeps the board's per-booth "N/cap items" count current by
   a `router.refresh()` (Start new service) brings back the server's count.
 - `use-realtime-orders.test.tsx` — mocks `@/lib/supabase/client`'s `channel`/
   `from`/`removeChannel` to test: no subscribe with an empty booth list, first
-  `SUBSCRIBED` recovers the hydration gap, an `INSERT` payload updates state and
-  fires `onInsert`, a reconnect (`CLOSED` → `SUBSCRIBED`) triggers a resync that
+  `SUBSCRIBED` recovers the hydration gap, an `INSERT` payload updates state, the fallback
+  poll starts and stops with the channel, refreshed initial orders merge, a reconnect (`CLOSED` → `SUBSCRIBED`) triggers a resync that
   keeps the newer of {local, snapshot} per id, error statuses flip to
   `"disconnected"`, `online`/`offline` and tab-visible events refetch or flip `online`, and `onChange` reports the booth per change. `useCupsToday`
   is covered through the board's DOM tests.

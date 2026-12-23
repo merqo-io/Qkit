@@ -112,7 +112,7 @@ describe("useRealtimeOrders", () => {
   it("reports which booth each change touched, and null after a resync", async () => {
     mockFrom.mockReturnValue(makeOrdersQuery({ data: [], error: null }));
     const onChange = vi.fn();
-    renderHook(() => useRealtimeOrders(["b1"], [], undefined, onChange));
+    renderHook(() => useRealtimeOrders(["b1"], [], onChange));
     await act(async () => statusCallback?.("SUBSCRIBED"));
     expect(onChange).toHaveBeenLastCalledWith(null);
     act(() =>
@@ -229,11 +229,8 @@ describe("useRealtimeOrders", () => {
     expect(result.current.orders).toEqual([ready]);
   });
 
-  it("applies a realtime INSERT and fires onInsert", async () => {
-    const onInsert = vi.fn();
-    const { result } = renderHook(() =>
-      useRealtimeOrders(["b1"], [], onInsert),
-    );
+  it("applies a realtime INSERT", async () => {
+    const { result } = renderHook(() => useRealtimeOrders(["b1"], []));
     const inserted = order({ id: "o2" });
     act(() =>
       pgCallback?.({
@@ -244,9 +241,6 @@ describe("useRealtimeOrders", () => {
     );
     await waitFor(() =>
       expect(result.current.orders.map((o) => o.id)).toEqual(["o2"]),
-    );
-    expect(onInsert).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "o2" }),
     );
   });
 
@@ -322,5 +316,119 @@ describe("useRealtimeOrders", () => {
     visibility.mockReturnValue("visible");
     act(() => document.dispatchEvent(new Event("visibilitychange")));
     await waitFor(() => expect(mockFrom).toHaveBeenCalled());
+  });
+});
+
+describe("useRealtimeOrders fallback refetch", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mockFrom.mockReturnValue(makeOrdersQuery({ data: [], error: null }));
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  it("polls every 15 s while disconnected and stops on reconnect", async () => {
+    renderHook(() => useRealtimeOrders(["b1"], []));
+    await act(async () => statusCallback?.("CHANNEL_ERROR"));
+    expect(mockFrom).not.toHaveBeenCalled();
+    await tick(15_000);
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+    await tick(15_000);
+    expect(mockFrom).toHaveBeenCalledTimes(2);
+
+    await act(async () => statusCallback?.("SUBSCRIBED"));
+    mockFrom.mockClear();
+    await tick(60_000);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it("does not poll while the page is hidden", async () => {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    renderHook(() => useRealtimeOrders(["b1"], []));
+    await act(async () => statusCallback?.("CLOSED"));
+    await tick(45_000);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it("does not start a poll while the previous one is still reading", async () => {
+    const query = makeOrdersQuery({ data: [], error: null });
+    query.limit.mockImplementation(() => new Promise(() => undefined));
+    mockFrom.mockReturnValue(query);
+    renderHook(() => useRealtimeOrders(["b1"], []));
+    await act(async () => statusCallback?.("TIMED_OUT"));
+    await tick(45_000);
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useRealtimeOrders fallback refetch after a stall", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("keeps waiting for the newer read when a stalled one finally settles", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const settle: (() => void)[] = [];
+    const query = makeOrdersQuery({ data: [], error: null });
+    query.limit.mockImplementation(
+      () =>
+        new Promise((done) => {
+          settle.push(() => done({ data: [], error: null }));
+        }),
+    );
+    mockFrom.mockReturnValue(query);
+    renderHook(() => useRealtimeOrders(["b1"], []));
+    await act(async () => statusCallback?.("CHANNEL_ERROR"));
+
+    // The first read hangs past the stall limit, so a second one starts.
+    await act(() => vi.advanceTimersByTimeAsync(75_000));
+    expect(mockFrom).toHaveBeenCalledTimes(2);
+    await act(async () => settle[0]());
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    expect(mockFrom).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useRealtimeOrders refreshed initial orders", () => {
+  it("adds an order a router refresh brings in", () => {
+    const first = [order()];
+    const next = [order(), order({ id: "o2" })];
+    const { result, rerender } = renderHook(
+      ({ initial }) => useRealtimeOrders(["b1"], initial),
+      { initialProps: { initial: first } },
+    );
+    rerender({ initial: next });
+    expect(result.current.orders.map((o) => o.id).sort()).toEqual(["o1", "o2"]);
+  });
+
+  it("does not bring back a deleted order or undo a newer change", () => {
+    const first = [order(), order({ id: "o2" })];
+    const { result, rerender } = renderHook(
+      ({ initial }) => useRealtimeOrders(["b1"], initial),
+      { initialProps: { initial: first } },
+    );
+    act(() =>
+      pgCallback?.({ eventType: "DELETE", new: {}, old: { id: "o1" } }),
+    );
+    act(() =>
+      pgCallback?.({
+        eventType: "UPDATE",
+        new: order({
+          id: "o2",
+          status: "ready",
+          updated_at: "2026-06-12T04:05:00Z",
+        }),
+        old: {},
+      }),
+    );
+    rerender({ initial: [...first] });
+    expect(result.current.orders.map((o) => [o.id, o.status])).toEqual([
+      ["o2", "ready"],
+    ]);
   });
 });

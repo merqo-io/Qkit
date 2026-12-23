@@ -65,7 +65,9 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
 - `last-board-booth.ts` � reads and writes the booth last used in either dialog (`qkit:last-board-booth` in localStorage; SSR and storage errors are safe).
 - `use-walkup-discount.ts` — `useWalkupDiscount`: the walk-up dialog's discount code field state (typed code, last priced result, inline error). A priced result only counts while the cart subtotal is unchanged; `place_walkup_order` re-prices and redeems the code on submit.
 - `use-away-badge.ts` — `useAwayBadge`: the tab-title count of new orders that arrived while the tab was hidden.
-- `use-new-order-alerts.ts` — new-order chime, toast and throttled refresh, plus the walk-up placing bracket.
+- `use-new-order-alerts.ts` — new-order chime, toast and throttled refresh, plus the walk-up placing bracket. Alerts once per order id, the first time the board sees it with a number, however it arrived; a batch chimes once, with up to three toasts and a summary.
+- `board-sound-chip.tsx` — `BoardSoundChip`: unlocks audio on the first tap or key press, and shows "Enable sound" only while the vendor's sound is on and the browser still has it suspended.
+- `use-new-order-alerts.dom.test.tsx`, `board-alerts.dom.test.tsx`, `board-sound-chip.dom.test.tsx` — the alert rule, the alerts across realtime, refetch and refresh, and the sound unlock.
 - `use-booth-active.ts` — optimistic booth active flags and the active count.
 - `use-board-lifecycle.ts` — undo-window ids, the walk-up auto-open on load, the periodic order sweeps and the payment reconcile.
 - `order-sweep-actions.ts` also holds `reconcilePayments` (repairs a lost PayKit callback) and makes the unpaid sweep ask PayKit before cancelling; both run after the response so they never delay a vendor's tap. Details: `src/lib/paykit/README.md`.
