@@ -48,6 +48,11 @@ const printerStatusSchema = z.object({
     })
     .nullable(),
   manage_url: z.unknown().optional().transform(httpUrlOrNull),
+  // Absent from a printkit that predates it, so anything but a boolean is "unknown".
+  registered: z
+    .unknown()
+    .optional()
+    .transform((value) => (typeof value === "boolean" ? value : undefined)),
 });
 
 export type PrinterStatusBody = z.infer<typeof printerStatusSchema>;

@@ -2,19 +2,26 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const getUserMock = vi.fn();
 const maybeSingleMock = vi.fn();
+const selectMock = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: () =>
     Promise.resolve({
       auth: { getUser: getUserMock },
       from: () => ({
-        select: () => ({ eq: () => ({ maybeSingle: maybeSingleMock }) }),
+        select: (columns: string) => {
+          selectMock(columns);
+          return { eq: () => ({ maybeSingle: maybeSingleMock }) };
+        },
       }),
     }),
 }));
 
 const getPrinterStatusMock = vi.fn();
 const printkitConfiguredMock = vi.fn();
+const registerPrintLocationMock = vi.fn();
 vi.mock("@/lib/printkit/client", () => ({
+  registerPrintLocation: (...args: unknown[]) =>
+    registerPrintLocationMock(...args),
   getPrinterStatus: (...args: unknown[]) => getPrinterStatusMock(...args),
   printkitConfigured: () => printkitConfiguredMock(),
 }));
@@ -41,9 +48,20 @@ const PRINTER = {
 
 const MANAGE_URL = "https://printkit.test/dashboard/printers#booth-loc-1";
 
+const ROW = {
+  id: BOOTH,
+  vendor_id: "v1",
+  name: "Kopitiam Cart",
+  print_enabled: true,
+};
+
 beforeEach(() => {
   getUserMock.mockReset().mockResolvedValue({ data: { user: { id: "v1" } } });
-  maybeSingleMock.mockReset().mockResolvedValue({ data: { id: BOOTH } });
+  selectMock.mockReset();
+  maybeSingleMock.mockReset().mockResolvedValue({ data: ROW });
+  registerPrintLocationMock
+    .mockReset()
+    .mockResolvedValue({ ok: true, data: { id: "loc-1" } });
   printkitConfiguredMock.mockReset().mockReturnValue(true);
   getPrinterStatusMock.mockReset().mockResolvedValue({
     ok: true,
@@ -142,5 +160,120 @@ describe("GET /api/printkit/printer-status", () => {
       configured: false,
       entitled: true,
     });
+  });
+});
+
+describe("GET /api/printkit/printer-status self-heal", () => {
+  const UNKNOWN = { printer: null, manage_url: null, registered: false };
+  const KNOWN = { printer: PRINTER, manage_url: MANAGE_URL, registered: true };
+
+  beforeEach(() => {
+    getPrinterStatusMock
+      .mockReset()
+      .mockResolvedValueOnce({ ok: true, data: UNKNOWN })
+      .mockResolvedValue({ ok: true, data: KNOWN });
+  });
+
+  it("registers a print-enabled booth and answers with the re-read status", async () => {
+    const body = await (await GET(request())).json();
+
+    expect(selectMock).toHaveBeenCalledWith(
+      "id, vendor_id, name, print_enabled",
+    );
+    expect(registerPrintLocationMock).toHaveBeenCalledTimes(1);
+    expect(registerPrintLocationMock).toHaveBeenCalledWith({
+      vendorId: "v1",
+      sourceRef: BOOTH,
+      label: "Kopitiam Cart",
+      active: true,
+    });
+    expect(getPrinterStatusMock).toHaveBeenCalledTimes(2);
+    expect(body).toEqual({ ...KNOWN, reachable: true });
+  });
+
+  it("registers once even when the re-read still says unregistered", async () => {
+    getPrinterStatusMock.mockReset().mockResolvedValue({
+      ok: true,
+      data: UNKNOWN,
+    });
+
+    await GET(request());
+
+    expect(registerPrintLocationMock).toHaveBeenCalledTimes(1);
+    expect(getPrinterStatusMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("never registers a booth with printing off", async () => {
+    maybeSingleMock.mockResolvedValue({
+      data: { ...ROW, print_enabled: false },
+    });
+
+    expect(await (await GET(request())).json()).toEqual({
+      ...UNKNOWN,
+      reachable: true,
+    });
+    expect(registerPrintLocationMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["true", true],
+    ["missing", undefined],
+  ])("does not register when registered is %s", async (_, registered) => {
+    getPrinterStatusMock.mockReset().mockResolvedValue({
+      ok: true,
+      data: { ...UNKNOWN, registered },
+    });
+
+    await GET(request());
+
+    expect(registerPrintLocationMock).not.toHaveBeenCalled();
+    expect(getPrinterStatusMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [
+      "returns ok:false",
+      () =>
+        registerPrintLocationMock.mockResolvedValue({
+          ok: false,
+          status: 500,
+          error: "boom",
+        }),
+      [500, "boom"],
+    ],
+    [
+      "rejects",
+      () => registerPrintLocationMock.mockRejectedValue("down"),
+      ["down"],
+    ],
+  ])(
+    "keeps the first status and logs when registration %s",
+    async (_, arrange, logArgs) => {
+      arrange();
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const response = await GET(request());
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ...UNKNOWN, reachable: true });
+      expect(getPrinterStatusMock).toHaveBeenCalledTimes(1);
+      expect(logged).toHaveBeenCalledWith(
+        "printer-status: registerPrintLocation failed",
+        ...logArgs,
+      );
+      logged.mockRestore();
+    },
+  );
+
+  it("keeps the first status when the re-read fails", async () => {
+    getPrinterStatusMock
+      .mockReset()
+      .mockResolvedValueOnce({ ok: true, data: UNKNOWN })
+      .mockResolvedValue({ ok: false, status: null, error: "timeout" });
+
+    const response = await GET(request());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...UNKNOWN, reachable: true });
   });
 });

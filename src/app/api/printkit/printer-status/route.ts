@@ -2,9 +2,38 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { uuidSchema } from "@/lib/schemas";
 import { createServerClient } from "@/lib/supabase/server";
-import { getPrinterStatus, printkitConfigured } from "@/lib/printkit/client";
+import {
+  getPrinterStatus,
+  printkitConfigured,
+  registerPrintLocation,
+} from "@/lib/printkit/client";
 
 const querySchema = z.object({ booth: uuidSchema });
+
+async function registerBooth(booth: {
+  id: string;
+  vendor_id: string;
+  name: string;
+}): Promise<boolean> {
+  try {
+    const result = await registerPrintLocation({
+      vendorId: booth.vendor_id,
+      sourceRef: booth.id,
+      label: booth.name,
+      active: true,
+    });
+    if (!result.ok)
+      console.error(
+        "printer-status: registerPrintLocation failed",
+        result.status,
+        result.error,
+      );
+    return result.ok;
+  } catch (err) {
+    console.error("printer-status: registerPrintLocation failed", err);
+    return false;
+  }
+}
 
 /**
  * The browser's way to refresh a booth's printer status. It exists so the
@@ -33,7 +62,7 @@ export async function GET(request: Request) {
 
   const { data: booth } = await supabase
     .from("booths")
-    .select("id")
+    .select("id, vendor_id, name, print_enabled")
     .eq("id", parsed.data.booth)
     .maybeSingle();
 
@@ -51,5 +80,14 @@ export async function GET(request: Request) {
     });
   }
 
-  return NextResponse.json({ ...result.data, reachable: true });
+  let data = result.data;
+  // Saving the booth is the only other registration, and it is best effort.
+  if (booth.print_enabled && data.registered === false) {
+    if (await registerBooth(booth)) {
+      const reread = await getPrinterStatus(booth.id);
+      if (reread.ok) data = reread.data;
+    }
+  }
+
+  return NextResponse.json({ ...data, reachable: true });
 }

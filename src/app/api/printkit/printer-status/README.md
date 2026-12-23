@@ -18,6 +18,11 @@ cannot call PrintKit itself without shipping that secret to the browser.
   (`@/lib/printkit/client`). The answer is the client's own, `manage_url`
   included, plus `reachable: true`.
 
+  If PrintKit answers `registered: false` for a booth with `print_enabled` on,
+  the route registers it (`active: true`) and re-reads the status once. A failed
+  registration is logged and, like a failed re-read, answers with the first
+  status.
+
   A PrintKit failure answers `200` with `{printer: null, reachable: false,
 configured}`, where `configured` is false when qkit has no printkit address
   or secret,
@@ -26,7 +31,8 @@ configured}`, where `configured` is false when qkit has no printkit address
   and only one of them should worry a vendor mid-service.
 
 - `route.test.ts` — signed-out, malformed booth id, another vendor's booth,
-  the happy path, and the unreachable-printkit degrade.
+  the happy path, the unreachable-printkit degrade, and the registration
+  self-heal.
 
 ## Parent
 

@@ -318,6 +318,32 @@ describe("getPrinterStatus", () => {
     },
   );
 
+  it.each([true, false])("reads registered: %s", async (registered) => {
+    respondsWith({ printer: PRINTER, registered });
+
+    expect(await getPrinterStatus("booth-1")).toMatchObject({
+      ok: true,
+      data: { registered },
+    });
+  });
+
+  it.each([
+    ["missing", {}],
+    ["a string", { registered: "false" }],
+    ["a number", { registered: 0 }],
+    ["null", { registered: null }],
+  ])(
+    "reads registered as unknown when %s and keeps the status",
+    async (_, extra) => {
+      respondsWith({ printer: PRINTER, ...extra });
+
+      const result = await getPrinterStatus("booth-1");
+
+      expect(result).toMatchObject({ ok: true, data: { printer: PRINTER } });
+      expect(result.ok && result.data.registered).toBeUndefined();
+    },
+  );
+
   it("keeps an http link, which a local PrintKit sends", async () => {
     respondsWith({
       printer: null,
