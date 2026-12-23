@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/merqo/vendor-metrics?email=` returns a vendor's orders and sales for the last 7 days and orders today, so the qkit tile on the Merqo dashboard shows their own numbers. Free vendors get orders today only, matching what their plan shows in qkit.
+
 ### Fixed
 
 - A lost PayKit callback no longer leaves a paid order stuck: an open board checks orders awaiting payment and applies what PayKit holds. The unpaid sweep and Cancel ask PayKit first (the scheduled database sweep cannot, so it can still cancel an order before the app has repaired it), and a payment that arrives for a cancelled order now sends the vendor a Telegram alert.
