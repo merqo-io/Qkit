@@ -64,10 +64,11 @@ set a status PayKit does not hold, and no timestamp is needed to order events.
 PayKit does not retry. A lost callback is repaired from QKit's side: an open
 board asks PayKit about orders still awaiting payment (`reconcilePayments`),
 and the unpaid sweep and `cancelOrder` ask before cancelling. Two limits
-remain. `qkit.sweep_stale_orders`, the database job that cancels unpaid orders
-when no board is open, cannot call PayKit, so it can still cancel a paid order
-whose claim callback was lost. And a callback lost for an order that is already
-cancelled or completed is not replayed, so that vendor is not alerted.
+remain. `qkit.sweep_stale_orders`, the database job that cancels unpaid orders,
+runs by pg_cron every 5 minutes whether or not a board is open and cannot call
+PayKit, so it can cancel a paid order whose claim callback was lost before the
+app has repaired it. And a callback lost for an order that is already cancelled
+or completed is not replayed, so that vendor is not alerted.
 
 The read from PayKit and the write to the order are not one step. A status that
 changes in PayKit in between (a customer who undoes and claims again within the

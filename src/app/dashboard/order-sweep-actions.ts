@@ -22,6 +22,9 @@ const PAYKIT_ORDERS_PER_RUN = 10;
 const RECHECK_SECONDS = 120;
 const RECONCILE_CANDIDATES = 50;
 const RECONCILE_MIN_AGE_MS = 60_000;
+// A same-day queue: without this bound, orders left claimed for days would
+// fill the candidates and newer ones would never be read.
+const RECONCILE_MAX_AGE_MS = 6 * 3_600_000;
 
 // RLS also lets an admin read every vendor's rows, so ownership is filtered
 // here and not left to the policies.
@@ -165,9 +168,9 @@ async function cancelUnpaid(supabase: ServerClient, vendorId: string) {
  * Abandoned-payment sweep: cancels pending QR orders older than 30 minutes
  * that paykit holds no money for. No vendor setting gate: this is baseline
  * hygiene, not an opt-in preference. Called on a client poll (see
- * use-board-lifecycle.ts). qkit.sweep_stale_orders (migration 0143) cancels on
- * a schedule when no board is open and cannot ask paykit. The work runs after
- * the response, because the client sends Server Actions one at a time and a
+ * use-board-lifecycle.ts). qkit.sweep_stale_orders (scheduled by migration
+ * 0097) cancels the same rows every 5 minutes, board open or not, and cannot
+ * ask paykit. The work runs after the response, because the client sends Server Actions one at a time and a
  * slow paykit must not hold up a vendor's next tap.
  */
 export async function sweepAbandonedPayments(): Promise<void> {
@@ -194,6 +197,7 @@ async function reconcileAwaiting(supabase: ServerClient, vendorId: string) {
     .eq("source", "qr")
     .in("payment_status", ["claimed", "pending"])
     .not("status", "in", "(cancelled,completed)")
+    .gt("created_at", new Date(Date.now() - RECONCILE_MAX_AGE_MS).toISOString())
     .lt("created_at", new Date(Date.now() - RECONCILE_MIN_AGE_MS).toISOString())
     .order("created_at", { ascending: true })
     .limit(RECONCILE_CANDIDATES);

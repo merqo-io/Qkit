@@ -51,14 +51,18 @@ order id.
 - `paid_after_cancel` (`action_error`): money arrived for a cancelled order.
   The vendor was sent one Telegram message. The vendor checks the payment in
   PayKit and refunds the customer directly.
+- `paid_after_cancel_unsent` (`action_error`): the same, but the send was
+  attempted and failed. It is retried only if PayKit or QKit sees the payment
+  again, so tell the vendor if no `paid_after_cancel` event follows.
 - `transaction_mismatch` (`webhook_rejected`): PayKit's payment for the order
   has another vendor or amount, so qkit did not apply it. Needs a dev.
 - `transaction_missing` (`webhook_rejected`): PayKit sent a callback for an
   order it holds no payment for. Needs a dev.
 
 A customer who paid but whose order shows as cancelled for non-payment, with
-no `paid_after_cancel` event: the board was closed when the database job
-cancelled it and the claim callback was lost. Refund or remake the order.
+no `paid_after_cancel` event: the database job `qkit.sweep_stale_orders` (every
+5 minutes, board open or not) can cancel an order whose claim callback was lost
+before the app has repaired it. Refund or remake the order.
 
 ## When it actually needs a dev (me)
 

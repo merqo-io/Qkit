@@ -8,10 +8,13 @@ import { notifyVendor } from "@/lib/merqo/customer-notify";
 import { recordOpsEvent, type ServiceClient } from "@/lib/ops-events";
 import { rateLimit } from "@/lib/rate-limit";
 
-const CODE = "paid_after_cancel";
+// Written only once the message has gone, so it is what "already told" means.
+const SENT_CODE = "paid_after_cancel";
+const UNSENT_CODE = "paid_after_cancel_unsent";
 
-// The longest window the limiter keeps; the ops_events row covers later calls.
-const LOCK_SECONDS = 3_600;
+// Only long enough to cover calls in flight together: a longer lock would
+// also block the retry after a failed send.
+const LOCK_SECONDS = 60;
 
 type CancelledOrder = {
   booth_id: string;
@@ -26,18 +29,23 @@ async function orderLabel(
   order: CancelledOrder,
 ) {
   if (!order.order_number) return "a cancelled order";
-  const shown = await vendorFacingOrderNumber(
-    supabase,
-    vendorId,
-    order.booth_id,
-    { orderNumber: order.order_number, createdAt: order.created_at },
-  );
-  return `cancelled order #${shown}`;
+  try {
+    const shown = await vendorFacingOrderNumber(
+      supabase,
+      vendorId,
+      order.booth_id,
+      { orderNumber: order.order_number, createdAt: order.created_at },
+    );
+    return `cancelled order #${shown}`;
+  } catch {
+    // The stored number still finds the order; losing the alert would not.
+    return `cancelled order #${order.order_number}`;
+  }
 }
 
 /**
  * Tells the vendor, once per order, that money arrived for an order that is
- * cancelled. Does nothing when the order is not cancelled. The caller must
+ * cancelled. A failed send does not count: a later call tries again. Does nothing when the order is not cancelled. The caller must
  * know paykit holds a claimed or confirmed payment for it. Never throws.
  */
 export async function alertIfPaidOrderCancelled(
@@ -56,7 +64,7 @@ export async function alertIfPaidOrderCancelled(
     if (order?.status !== "cancelled" || order.is_test) return;
 
     // The limiter stops two calls in flight together; the stored event stops
-    // a later one.
+    // a call after a successful send.
     const first = await rateLimit(
       `paid-cancelled-alert:${orderId}`,
       1,
@@ -67,21 +75,21 @@ export async function alertIfPaidOrderCancelled(
       .from("ops_events")
       .select("ref")
       .eq("ref", orderId)
-      .eq("code", CODE)
+      .eq("code", SENT_CODE)
       .limit(1);
     if (sent && sent.length > 0) return;
 
+    const label = await orderLabel(supabase, vendorId, order);
+    const delivered = await notifyVendor(
+      vendorId,
+      `A payment of ${formatMoney(order.total_cents)} arrived for ${label}. Check your payments, you may need to refund the customer.`,
+    );
     await recordOpsEvent(supabase, {
       vendorId,
       kind: "action_error",
       ref: orderId,
-      code: CODE,
+      code: delivered ? SENT_CODE : UNSENT_CODE,
     });
-    const label = await orderLabel(supabase, vendorId, order);
-    await notifyVendor(
-      vendorId,
-      `A payment of ${formatMoney(order.total_cents)} arrived for ${label}. Check your payments, you may need to refund the customer.`,
-    );
   } catch (err) {
     console.error(
       "alertIfPaidOrderCancelled failed",

@@ -84,7 +84,7 @@ export const article: HelpArticle = {
         "When you confirm in PayKit, a new order starts by itself and moves to Preparing. An order that has already started stays where it is and the ticket stays as it is.",
         "When you decline in PayKit, the order goes back to unpaid and the customer can pay again.",
         "If an update from PayKit does not reach QKit, an open board checks with PayKit and catches up within a few minutes.",
-        "If PayKit already shows an order as paid, it cannot be cancelled.",
+        "If PayKit already shows an order as paid, it cannot be cancelled. If the customer's claim had not reached your board yet, Cancel stops once and shows it, so you can check the payment first.",
         "A cancelled order stays cancelled, whatever PayKit says. If a payment arrives for one and your Telegram alerts are connected, you get a message so you can refund the customer.",
       ],
     },

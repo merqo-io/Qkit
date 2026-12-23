@@ -8,7 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- A lost PayKit callback no longer leaves a paid order stuck: an open board checks orders awaiting payment and applies what PayKit holds. The unpaid sweep and Cancel ask PayKit first, and a payment that arrives for a cancelled order now sends the vendor a Telegram alert.
+- A lost PayKit callback no longer leaves a paid order stuck: an open board checks orders awaiting payment and applies what PayKit holds. The unpaid sweep and Cancel ask PayKit first (the scheduled database sweep cannot, so it can still cancel an order before the app has repaired it), and a payment that arrives for a cancelled order now sends the vendor a Telegram alert.
 
 ### Changed
 

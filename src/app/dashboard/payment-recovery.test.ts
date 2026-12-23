@@ -5,6 +5,7 @@ import {
   reconcilePayments,
   sweepAbandonedPayments,
 } from "./order-sweep-actions";
+import { reconcileOrder } from "@/lib/paykit/reconcile";
 
 type Row = Record<string, unknown>;
 
@@ -18,6 +19,7 @@ const h = vi.hoisted(() => ({
   print: vi.fn(),
   statusEvent: vi.fn(),
   audit: vi.fn(),
+  displayNumber: vi.fn(),
   writeError: null as string | null,
   user: { id: "v1" } as { id: string } | null,
 }));
@@ -60,6 +62,7 @@ function query(table: string) {
     neq: (c: string, v: unknown) => where((r) => r[c] !== v),
     in: (c: string, v: unknown[]) => where((r) => v.includes(r[c])),
     lt: (c: string, v: string) => where((r) => String(r[c]) < v),
+    gt: (c: string, v: string) => where((r) => String(r[c]) > v),
     not: (c: string, _op: string, list: string) =>
       where((r) => !list.slice(1, -1).split(",").includes(String(r[c]))),
     // Only finalize-paid-order's "not yet confirmed, or no paid_at" clause.
@@ -122,7 +125,7 @@ vi.mock("@/app/o/[code]/notify", () => ({
   notifyPrintkit: h.print,
 }));
 vi.mock("@/lib/daily-order-number", () => ({
-  vendorFacingOrderNumber: () => Promise.resolve("002"),
+  vendorFacingOrderNumber: h.displayNumber,
 }));
 vi.mock("@/lib/audit", () => ({
   recordAudit: h.audit,
@@ -173,8 +176,20 @@ function held(status: string, extra: Row = {}) {
 }
 const holds = (status: string, extra: Row = {}) =>
   h.getCheckout.mockResolvedValue(held(status, extra));
+const answered = (status: number | null) => ({
+  ok: false,
+  status,
+  error: status === 404 ? "Not found" : "no",
+});
 const fails = (status: number | null) =>
-  h.getCheckout.mockResolvedValue({ ok: false, status, error: "no" });
+  h.getCheckout.mockResolvedValue(answered(status));
+// A 404 from something that is not paykit's lookup route.
+const strayNotFound = () =>
+  h.getCheckout.mockResolvedValue({
+    ok: false,
+    status: 404,
+    error: "PayKit returned an invalid response",
+  });
 
 async function settle() {
   await Promise.all(h.tasks.splice(0));
@@ -213,11 +228,12 @@ beforeEach(() => {
   h.hits.clear();
   h.tasks.length = 0;
   h.getCheckout.mockReset();
-  h.notifyVendor.mockReset().mockResolvedValue(undefined);
+  h.notifyVendor.mockReset().mockResolvedValue(true);
   h.newOrderAlert.mockReset().mockResolvedValue(undefined);
   h.print.mockReset().mockResolvedValue(undefined);
   h.statusEvent.mockReset().mockResolvedValue(undefined);
   h.audit.mockReset();
+  h.displayNumber.mockReset().mockResolvedValue("002");
   h.writeError = null;
   h.user = { id: "v1" };
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -338,6 +354,23 @@ describe("reconcilePayments", () => {
     h.hits.delete("paykit-reconcile:v1");
     await reconcile();
     expect(looked()).toEqual([id(11), id(12)]);
+  });
+
+  it("is not starved by orders that have stayed claimed for hours", async () => {
+    for (let n = 1; n <= 50; n++)
+      addOrder(n, { payment_status: "claimed", created_at: ago(7 * 60) });
+    addOrder(51);
+    fails(404);
+    await reconcile();
+    expect(looked()).toEqual([id(51)]);
+  });
+
+  it("refuses another vendor's order handed to it directly", async () => {
+    const theirs = addOrder(1, { booth_id: "b2" });
+    holds("confirmed");
+    expect(await reconcileOrder(id(1), "v1")).toBe("unknown");
+    expect(h.getCheckout).not.toHaveBeenCalled();
+    expect(theirs.payment_status).toBe("pending");
   });
 
   it("runs once per window however many boards poll", async () => {
@@ -464,10 +497,27 @@ describe("sweepAbandonedPayments with paykit", () => {
     const order = addOrder(1, old);
     h.getCheckout.mockImplementation(() => {
       order.payment_status = "claimed";
-      return Promise.resolve({ ok: false, status: 404, error: "no" });
+      return Promise.resolve(answered(404));
     });
     await sweep();
     expect(order.status).toBe("pending");
+  });
+
+  it("cancels nothing on a 404 that is not paykit's answer", async () => {
+    const order = addOrder(1, old);
+    strayNotFound();
+    await sweep();
+    expect(order.status).toBe("pending");
+  });
+
+  it("does not cancel an order whose status moves during the paykit check", async () => {
+    const order = addOrder(1, old);
+    h.getCheckout.mockImplementation(() => {
+      order.status = "preparing";
+      return Promise.resolve(answered(404));
+    });
+    await sweep();
+    expect(order.status).toBe("preparing");
   });
 
   it("leaves another vendor's orders unread and uncancelled", async () => {
@@ -509,11 +559,32 @@ describe("cancelOrder with paykit", () => {
   );
 
   it("cancels a claimed order paykit has not confirmed", async () => {
-    const order = addOrder(1, { payment_status: "claimed" });
+    const order = addOrder(1, {
+      payment_status: "claimed",
+      order_number: "0007",
+    });
     holds("claimed");
     expect(await cancelOrder(id(1))).toEqual({ success: true });
     expect(order.status).toBe("cancelled");
     expect(h.newOrderAlert).not.toHaveBeenCalled();
+  });
+
+  it("records a claim qkit never heard about and refuses that cancel", async () => {
+    const order = addOrder(1);
+    holds("claimed");
+    expect(await cancelOrder(id(1))).toEqual({
+      success: false,
+      error:
+        "The customer says they have paid. Check the payment before cancelling.",
+    });
+    expect(order).toMatchObject({
+      status: "pending",
+      payment_status: "claimed",
+      order_number: "0007",
+    });
+    // Now that the vendor can see the claim, cancelling stays their call.
+    expect(await cancelOrder(id(1))).toEqual({ success: true });
+    expect(order.status).toBe("cancelled");
   });
 
   it("does not ask paykit about an order that takes no payment", async () => {
@@ -588,6 +659,42 @@ describe("money on a cancelled order", () => {
         code: "paid_after_cancel",
       },
     ]);
+  });
+
+  it("sends one message when two callbacks arrive at once", async () => {
+    addOrder(1, cancelled);
+    holds("confirmed");
+    await Promise.all([callback(id(1)), callback(id(1))]);
+    expect(h.notifyVendor).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries again after a send that failed, and records that it failed", async () => {
+    addOrder(1, cancelled);
+    holds("claimed");
+    h.notifyVendor.mockResolvedValueOnce(false);
+    await callback(id(1));
+    expect(opsEvents().map((e) => e.code)).toEqual([
+      "paid_after_cancel_unsent",
+    ]);
+    nextWindow();
+    await callback(id(1));
+    nextWindow();
+    await callback(id(1));
+    expect(h.notifyVendor).toHaveBeenCalledTimes(2);
+    expect(opsEvents().map((e) => e.code)).toEqual([
+      "paid_after_cancel_unsent",
+      "paid_after_cancel",
+    ]);
+  });
+
+  it("still sends when the order number cannot be worked out", async () => {
+    addOrder(1, cancelled);
+    holds("confirmed");
+    h.displayNumber.mockRejectedValue(new Error("down"));
+    await callback(id(1));
+    expect(h.notifyVendor.mock.calls[0]?.[1]).toContain(
+      "cancelled order #0007",
+    );
   });
 
   it("says nothing when paykit holds no money for it", async () => {

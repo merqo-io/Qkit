@@ -19,6 +19,10 @@ import { getCheckoutByOrderRef, type CheckoutLookup } from "./client";
 // A vendor's tap or poll waits on this, so it is shorter than the default.
 const LOOKUP_TIMEOUT_MS = 3_000;
 
+// The body of paykit's 404 when it holds no checkout for the order. Any other
+// 404 (a wrong URL, a missing deployment) says nothing about the money.
+const NO_CHECKOUT_ERROR = "Not found";
+
 type PayableOrder = {
   id: string;
   booth_id: string;
@@ -237,14 +241,14 @@ function needsWrite(order: PayableOrder, held: CheckoutLookup) {
 /**
  * Reads what paykit holds for one of `vendorId`'s orders and applies it: the
  * repair for a callback that never arrived. It never creates a checkout, and a
- * 404 leaves the order alone. With `onlyConfirmed`, nothing but a confirmation
- * is written. The result is what paykit holds even when applying it failed, so
+ * 404 leaves the order alone. With `onlyMoney`, a claim or confirmation is
+ * written but a claim is never cleared. The result is what paykit holds even when applying it failed, so
  * a caller deciding whether to cancel stays on the safe side. Never throws.
  */
 export async function reconcileOrder(
   orderId: string,
   vendorId: string,
-  options: { onlyConfirmed?: boolean } = {},
+  options: { onlyMoney?: boolean } = {},
 ): Promise<PaymentCheck> {
   let check: PaymentCheck = "unknown";
   try {
@@ -253,7 +257,11 @@ export async function reconcileOrder(
     if (!own) return check;
 
     const held = await getCheckoutByOrderRef(orderId, LOOKUP_TIMEOUT_MS);
-    if (!held.ok) return held.status === 404 ? "unpaid" : check;
+    if (!held.ok) {
+      const noCheckout =
+        held.status === 404 && held.error === NO_CHECKOUT_ERROR;
+      return noCheckout ? "unpaid" : check;
+    }
 
     const answer = held.data.status === "pending" ? "unpaid" : held.data.status;
     if (!matchesOrder(held.data, vendorId, own.order.total_cents)) {
@@ -262,7 +270,7 @@ export async function reconcileOrder(
     }
 
     check = answer;
-    if (options.onlyConfirmed && check !== "confirmed") return check;
+    if (options.onlyMoney && check === "unpaid") return check;
     if (needsWrite(own.order, held.data))
       await applyPaykitStatus(supabase, own.order, held.data, {
         vendorId,

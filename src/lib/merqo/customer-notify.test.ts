@@ -222,11 +222,11 @@ describe("notifyVendor", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ error: "nope" }), { status: 500 }),
     );
-    await expect(notifyVendor("vendor-1", "hi")).resolves.toBeUndefined();
+    await expect(notifyVendor("vendor-1", "hi")).resolves.toBe(false);
   });
 
   it("never throws on a timeout/network error", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network"));
-    await expect(notifyVendor("vendor-1", "hi")).resolves.toBeUndefined();
+    await expect(notifyVendor("vendor-1", "hi")).resolves.toBe(false);
   });
 });

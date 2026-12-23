@@ -42,20 +42,24 @@ export async function bumpOrder(orderId: string): Promise<ActionResult> {
 
 const PAID_REFUSAL =
   "Paid orders can't be cancelled. Refund the customer directly.";
+const UNSEEN_CLAIM_REFUSAL =
+  "The customer says they have paid. Check the payment before cancelling.";
 
-// For an order still awaiting payment: applies a confirmation qkit never heard
-// about and reports it.
-async function confirmedAtPaykit(
+// For an order still awaiting payment: records money qkit never heard about
+// and returns why the cancel must stop, or null. A claim the vendor already
+// sees does not stop it: cancelling then is their call.
+async function paykitRefusal(
   orderId: string,
   vendorId: string | null,
   paymentStatus: string,
 ) {
-  if (!vendorId) return false;
-  if (paymentStatus !== "claimed" && paymentStatus !== "pending") return false;
-  const check = await reconcileOrder(orderId, vendorId, {
-    onlyConfirmed: true,
-  });
-  return check === "confirmed";
+  if (!vendorId) return null;
+  if (paymentStatus !== "claimed" && paymentStatus !== "pending") return null;
+  const check = await reconcileOrder(orderId, vendorId, { onlyMoney: true });
+  if (check === "confirmed") return PAID_REFUSAL;
+  if (check === "claimed" && paymentStatus === "pending")
+    return UNSEEN_CLAIM_REFUSAL;
+  return null;
 }
 
 /**
@@ -65,7 +69,7 @@ async function confirmedAtPaykit(
  * as restoreAutoCompleted treating the sweep's own completion as reversible.
  * Clears auto_completed/completed_at on that path so a cancelled order never
  * carries stale "this was completed" bookkeeping.
- * An order awaiting payment is checked with paykit first, in case the
+ * An order awaiting payment is checked with paykit first, in case a claim or
  * confirmation never reached qkit; an unreachable paykit does not block the
  * vendor.
  */
@@ -82,8 +86,8 @@ export async function cancelOrder(orderId: string): Promise<ActionResult> {
   // no order behind it. A "claimed" order (customer says paid, unconfirmed)
   // stays cancellable — the money isn't real to us until the vendor confirms.
   if (order.payment_status === "confirmed") return fail(PAID_REFUSAL);
-  if (await confirmedAtPaykit(orderId, userId, order.payment_status))
-    return fail(PAID_REFUSAL);
+  const refusal = await paykitRefusal(orderId, userId, order.payment_status);
+  if (refusal) return fail(refusal);
 
   // Guard on the status we read so a cancel can't race an advance to completed
   // (which would otherwise be undone, or leave stock/revenue inconsistent) --
