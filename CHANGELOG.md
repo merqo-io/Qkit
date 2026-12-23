@@ -10,10 +10,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `GET /api/merqo/vendor-metrics?email=` returns a vendor's orders and sales for the last 7 days and orders today, so the qkit tile on the Merqo dashboard shows their own numbers. Free vendors get orders today only, matching what their plan shows in qkit.
 
-### Fixed
-
-- A lost PayKit callback no longer leaves a paid order stuck: an open board checks orders awaiting payment and applies what PayKit holds. The unpaid sweep and Cancel ask PayKit first (the scheduled database sweep cannot, so it can still cancel an order before the app has repaired it), and a payment that arrives for a cancelled order now sends the vendor a Telegram alert.
-
 ### Changed
 
 - Bumped @merqo/ui to 0.81.0: SkeletonReveal, Input/Textarea showCount, skeleton delayMs, StatTile animateValue; TabsList sliding indicator, popovers scale from trigger, DataTable long-token wrapping, 44px PricingLadder toggle.
@@ -36,6 +32,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Board sound unlocks on the first tap or key press, with an "Enable sound" button shown only while the browser is still muting it; the help article now describes this.
 - A booth with printing on is registered with PrintKit when its page finds PrintKit does not know it, and a failed registration on save or delete is retried once.
 - The Dependabot retarget workflow now triggers on `pull_request`; every run failed at startup because GitHub blocks `pull_request_target` on public repositories by default.
+- A lost PayKit callback no longer leaves a paid order stuck: an open board checks orders awaiting payment and applies what PayKit holds. The unpaid sweep and Cancel ask PayKit first (the scheduled database sweep cannot, so it can still cancel an order before the app has repaired it), and a payment that arrives for a cancelled order now sends the vendor a Telegram alert.
 - CI skips the advisory mutation job on `staging` -> `main` promote PRs, which re-mutated the whole batch and timed out.
 - The Go live card's "Place a test order" step now ticks after the free test order is placed (even if cancelled), and the "Place a free test order" button goes away.
 - The Go live card's "Place a free test order" button now works with the sample menu: when every item has a required option it picks the first choice of each, instead of failing with "Add an item without required options first."
