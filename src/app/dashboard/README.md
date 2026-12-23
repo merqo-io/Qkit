@@ -65,9 +65,13 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
 - `last-board-booth.ts` � reads and writes the booth last used in either dialog (`qkit:last-board-booth` in localStorage; SSR and storage errors are safe).
 - `use-walkup-discount.ts` — `useWalkupDiscount`: the walk-up dialog's discount code field state (typed code, last priced result, inline error). A priced result only counts while the cart subtotal is unchanged; `place_walkup_order` re-prices and redeems the code on submit.
 - `use-away-badge.ts` — `useAwayBadge`: the tab-title count of new orders that arrived while the tab was hidden.
-- `use-new-order-alerts.ts` — new-order chime, toast and throttled refresh, plus the walk-up placing bracket.
+- `use-new-order-alerts.ts` — new-order chime, toast and throttled refresh, plus the walk-up placing bracket. Alerts once per order id, the first time the board sees it with a number, however it arrived; a batch chimes once, with up to three toasts and a summary.
+- `board-sound-chip.tsx` — `BoardSoundChip`: unlocks audio on the first tap or key press, and shows "Enable sound" only while the vendor's sound is on and the browser still has it suspended.
+- `use-new-order-alerts.dom.test.tsx`, `board-alerts.dom.test.tsx`, `board-sound-chip.dom.test.tsx` — the alert rule, the alerts across realtime, refetch and refresh, and the sound unlock.
 - `use-booth-active.ts` — optimistic booth active flags and the active count.
-- `use-board-lifecycle.ts` — undo-window ids, the walk-up auto-open on load and the periodic order sweeps.
+- `use-board-lifecycle.ts` — undo-window ids, the walk-up auto-open on load, the periodic order sweeps and the payment reconcile.
+- `order-sweep-actions.ts` also holds `reconcilePayments` (repairs a lost PayKit callback) and makes the unpaid sweep ask PayKit before cancelling; both run after the response so they never delay a vendor's tap. Details: `src/lib/paykit/README.md`.
+- `payment-recovery.test.ts` — the lost-callback cases end to end over an in-memory database: reconcile, sweep, cancel and the cancelled-order alert, including the races.
 - `use-board-numbering.ts` — the day's order-number baselines and the number shown for a new order.
 - `board-sections.tsx` — the board's three columns and what frames them: `OrderSection` (one column, with an optional control in its header), `SectionSwitcher` (the Incoming/Preparing switch shown below `lg`, a `@merqo/ui` `SegmentedControl` radio group with the counts in its labels, with a Ready tab only when the Ready column is on) and `LoadErrorBanner`. Moved out of `realtime-order-board.tsx` unchanged. On touch screens (`pointer-coarse`) the column header row is at least 44px tall.
 - `board-sections.dom.test.tsx` — the column header row keeps its 44px touch height.
@@ -117,7 +121,7 @@ Select all targets eligible preparing orders. While tickets are being ticked the
 
 `board-columns.tsx` lays chits out with `grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]` at `lg` and wider, so a wide column holds several chits per row; phone tab view stays one per row.
 
-`order-advance-actions.ts` also holds `reprintLabel(orderId)`, behind the board card's "Reprint label" menu item: it re-notifies printkit and refuses with a plain message when the label was already queued, sent or printed. The board card no longer has an undo window; "Move back" in its menu calls `revertOrderAdvance`.
+`order-advance-actions.ts` also holds `reprintLabel(orderId)`, behind the board card's "Print label" / "Reprint label" menu item: it calls `notifyPrintkit` and turns its outcome into a plain message saying why no label was sent. An already queued label counts as success. A label marked failed is sent again but left failed, since PrintKit never requeues its own failed labels and its callback reports one that does print. The board card no longer has an undo window; "Move back" in its menu calls `revertOrderAdvance`.
 
 `page.tsx` and `realtime-order-board.tsx` pass the effective card theme (`effectiveCardTheme` of `vendors.card_theme` and the `cardThemes` entitlement) down to the board cards, so a lapsed vendor sees Clean while the stored choice is kept.
 

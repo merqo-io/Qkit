@@ -43,6 +43,32 @@ Before merging a PR that adds a file under `supabase/migrations/`:
 3. Merge the PR.
 4. Apply the same file to production the usual way (Supabase SQL Editor).
 
+## Payment incident codes
+
+In `qkit.ops_events` (the admin vendor view shows recent ones). `ref` is the
+order id.
+
+- `paid_after_cancel` (`action_error`): money arrived for a cancelled order.
+  The vendor was sent one Telegram message. The vendor checks the payment in
+  PayKit and refunds the customer directly.
+- `paid_after_cancel_unsent` (`action_error`): the same, but the send was
+  attempted and failed. It is retried only if PayKit or QKit sees the payment
+  again, so tell the vendor if no `paid_after_cancel` event follows.
+  A vendor with no Telegram link lands here too.
+- What "sent" means: `paid_after_cancel` says the message was handed to merqo,
+  not that it arrived. merqo can answer `sent: true` when Telegram rejected the
+  message. An alert can also be lost with no event at all if the process dies
+  mid-send, and a slow send can be recorded as unsent and then repeated.
+- `transaction_mismatch` (`webhook_rejected`): PayKit's payment for the order
+  has another vendor or amount, so qkit did not apply it. Needs a dev.
+- `transaction_missing` (`webhook_rejected`): PayKit sent a callback for an
+  order it holds no payment for. Needs a dev.
+
+A customer who paid but whose order shows as cancelled for non-payment, with
+no `paid_after_cancel` event: the database job `qkit.sweep_stale_orders` (every
+5 minutes, board open or not) can cancel an order whose claim callback was lost
+before the app has repaired it. Refund or remake the order.
+
 ## When it actually needs a dev (me)
 
 - The env var above is confirmed set correctly and the feature still doesn't

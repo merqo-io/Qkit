@@ -1,9 +1,8 @@
 // Deliberately NOT a "use server" file. Every exported async function in a
 // "use server" file becomes its own independently client-callable Server
 // Action regardless of who actually imports it -- these two are only ever
-// called from placeOrder (this dir's actions.ts) and finalizePaidOrder
-// (order/[boothId]/[orderNumber]/finalize-paid-order.ts), never from a client
-// component, so keeping them as plain functions removes that unintended
+// called from server code (placement, payment, dashboard actions), never from a
+// client component, so keeping them as plain functions removes that unintended
 // public endpoint
 // (an attacker who knows a real boothId -- visible in every /order/{boothId}
 // URL -- could otherwise call notifyPrintkit directly with an arbitrary
@@ -72,13 +71,82 @@ export async function notifyVendorTelegram(
 function isPrintablePayment(order: {
   payment_status: string;
   status: string;
-  is_test?: boolean;
 }): boolean {
-  if (order.is_test) return false;
   return (
     order.payment_status === "confirmed" ||
-    (order.payment_status === "not_required" && order.status === "preparing")
+    // A free order is started once it is past Incoming.
+    (order.payment_status === "not_required" &&
+      (order.status === "preparing" || order.status === "ready"))
   );
+}
+
+export type PrintOutcome =
+  | { status: "queued" }
+  // Sent again after a failed label: nothing says it will print this time.
+  | { status: "retried" }
+  | {
+      status: "skipped";
+      reason:
+        | "printing_off"
+        | "no_plan"
+        | "order_closed"
+        | "test_order"
+        | "not_printable"
+        | "already_queued"
+        | "nothing_to_print";
+    }
+  | {
+      status: "failed";
+      reason:
+        | "invalid_items"
+        | "unreachable"
+        | "not_entitled"
+        | "refused_again"
+        | "error";
+    };
+
+type SkipReason = Extract<PrintOutcome, { status: "skipped" }>["reason"];
+type FailReason = Extract<PrintOutcome, { status: "failed" }>["reason"];
+
+const skipped = (reason: SkipReason): PrintOutcome => ({
+  status: "skipped",
+  reason,
+});
+const failed = (reason: FailReason): PrintOutcome => ({
+  status: "failed",
+  reason,
+});
+
+/** Why this order's stored state gets no label now, or null when it should. */
+function skipReason(order: {
+  payment_status: string;
+  status: string;
+  print_status: string;
+  is_test?: boolean;
+}): SkipReason | null {
+  // A customer claim is not payment confirmation or a vendor start.
+  if (order.status === "cancelled" || order.status === "completed")
+    return "order_closed";
+  if (order.is_test) return "test_order";
+  if (!isPrintablePayment(order)) return "not_printable";
+  // printkit rejects a retry whose payload differs, and queue_position drifts as orders clear.
+  if (["queued", "sent", "printed"].includes(order.print_status))
+    return "already_queued";
+  return null;
+}
+
+function refusalReason(result: {
+  status: number | null;
+  error: string;
+  code?: string;
+}): FailReason {
+  if (result.status === null) return "unreachable";
+  // It holds a job for this order that differs from this one.
+  if (result.status === 422) return "refused_again";
+  const notEntitled = [result.error, result.code].includes(
+    "labels_not_entitled",
+  );
+  return result.status === 403 && notEntitled ? "not_entitled" : "error";
 }
 
 const QUEUE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -127,7 +195,9 @@ async function openOrdersAheadPlusOne(
 
 /**
  * Fires a printkit job-creation call for this order — best-effort, same
- * never-affects-the-result contract as notifyVendorTelegram above. Does its
+ * never-affects-the-result contract as notifyVendorTelegram above. It never
+ * throws; the outcome is for the one caller that answers a vendor (reprint),
+ * the automatic callers ignore it. Does its
  * own orders.id lookup: place_order's RPC output has no order id (only
  * order_number/booth_id/access_token — see
  * supabase/migrations/0075_place_order_customer_phone.sql), and printkit's
@@ -145,7 +215,7 @@ async function openOrdersAheadPlusOne(
 export async function notifyPrintkit(
   boothId: string,
   orderNumber: string,
-): Promise<void> {
+): Promise<PrintOutcome> {
   try {
     const service = await createServiceClient();
     const { data: booth } = await service
@@ -155,12 +225,13 @@ export async function notifyPrintkit(
       .maybeSingle();
     if (!booth) {
       console.error("notifyPrintkit: booth lookup found nothing");
-      return;
+      return failed("error");
     }
-    if (!booth.print_enabled) return;
-    // Labels are a counter-ops feature; a lapsed plan skips them silently so
-    // the customer's order is unaffected.
-    if (!(await vendorHasCounterOps(service, booth.vendor_id))) return;
+    if (!booth.print_enabled) return skipped("printing_off");
+    // Labels are a counter-ops feature; a lapsed plan skips them so the
+    // customer's order is unaffected.
+    if (!(await vendorHasCounterOps(service, booth.vendor_id)))
+      return skipped("no_plan");
 
     const { data: order } = await service
       .from("orders")
@@ -172,22 +243,19 @@ export async function notifyPrintkit(
       .maybeSingle();
     if (!order) {
       console.error("notifyPrintkit: order lookup found nothing");
-      return;
+      return failed("error");
     }
 
-    // A customer claim is not payment confirmation or a vendor start.
-    if (order.status === "cancelled" || order.status === "completed") return;
-    if (!isPrintablePayment(order)) return;
-    // printkit rejects a retry whose payload differs, and queue_position drifts as orders clear.
-    if (["queued", "sent", "printed"].includes(order.print_status)) return;
+    const skip = skipReason(order);
+    if (skip) return skipped(skip);
 
     const labels = orderLabels(order.items);
     if (labels === null) {
       console.error("notifyPrintkit: invalid or oversized order items");
       await markPrintFailed(service, order.id);
-      return;
+      return failed("invalid_items");
     }
-    if (labels.length === 0) return;
+    if (labels.length === 0) return skipped("nothing_to_print");
 
     // Print the SAME number the vendor's board, the TV display, and the
     // customer's own status page all show. Printing the raw permanent number
@@ -226,8 +294,13 @@ export async function notifyPrintkit(
     if (!result.ok && result.status !== 409) {
       console.error("notifyPrintkit: createPrintJob failed", result.status);
       await markPrintFailed(service, order.id);
-      return;
+      return failed(refusalReason(result));
     }
+
+    // "failed" is either PrintKit's own verdict, which it never requeues, or
+    // our note that the job never reached it. The two look alike, so the order
+    // is not called queued: its callback reports a label that does print.
+    if (order.print_status === "failed") return { status: "retried" };
 
     // Conditioned on the order still being in its pre-print state so a
     // genuine terminal status from the print-status callback route (which
@@ -240,11 +313,13 @@ export async function notifyPrintkit(
         print_status_updated_at: new Date().toISOString(),
       })
       .eq("id", order.id)
-      .in("print_status", ["not_required", "failed"]);
+      .eq("print_status", "not_required");
     if (updateError) {
       console.error("notifyPrintkit: print_status update failed");
     }
+    return { status: "queued" };
   } catch (err) {
     console.error("notifyPrintkit failed", errorName(err));
+    return failed("error");
   }
 }

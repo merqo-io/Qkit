@@ -3,11 +3,8 @@ import { readAllRows } from "@/lib/supabase/read-all";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceClient } from "@/lib/supabase/server";
-import {
-  bearerOk,
-  findAuthUserByEmail,
-  listAllAuthUsers,
-} from "@/lib/merqo/auth";
+import { bearerOk } from "@/lib/merqo/auth";
+import { findVendorByEmail } from "@/lib/merqo/find-vendor";
 import { resolveEntitlement, storedFromRow } from "@/lib/plan";
 import { computeVendorActivity } from "@/lib/merqo/vendor-activity";
 import type { MerqoSupportMessagesSchema } from "@/lib/merqo/support";
@@ -132,45 +129,21 @@ export async function GET(request: Request) {
   if (!allowed)
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
 
-  const usersRes = await listAllAuthUsers(supabase, "merqo vendor-activity");
-  if (usersRes.error) {
-    console.error("merqo vendor-activity: read failed", usersRes.error.message);
-    return NextResponse.json(
-      { error: "Upstream unavailable" },
-      { status: 503 },
-    );
-  }
-
-  const user = findAuthUserByEmail(
-    (usersRes.data?.users ?? []).map((u) => ({
-      id: u.id,
-      email: u.email ?? null,
-    })),
+  const lookup = await findVendorByEmail(
+    supabase,
     parsed.data.email,
+    "merqo vendor-activity",
   );
-  if (!user) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-
-  const vendorRes = await supabase
-    .from("vendors")
-    .select("id, created_at")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (vendorRes.error) {
-    console.error(
-      "merqo vendor-activity: read failed",
-      vendorRes.error.message,
-    );
+  if (lookup.kind === "unavailable") {
     return NextResponse.json(
       { error: "Upstream unavailable" },
       { status: 503 },
     );
   }
-  const vendor = vendorRes.data;
-  if (!vendor) {
+  if (lookup.kind === "not_found") {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+  const { vendor } = lookup;
 
   try {
     return NextResponse.json(await buildActivity(supabase, vendor));

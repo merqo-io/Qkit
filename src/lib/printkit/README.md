@@ -13,7 +13,7 @@ QKit's own `/api/printkit/print-status` route, not covered by this module).
 
 - `client.ts` — `createPrintJob({vendorId, orderId, boothId, customerName,
 orderNumber})`: fires a job-creation request and returns a
-  `PrintkitResult<{id}>` (`{ok:true,data}` | `{ok:false,status,error}`),
+  `PrintkitResult<{id}>` (`{ok:true,data}` | `{ok:false,status,error,code?}`),
   never throwing. `registerPrintLocation({vendorId, sourceRef, label,
   active})`: registers/updates a booth as a printkit "print location" —
   `active` mirrors the booth's own `print_enabled`, and PrintKit uses a
@@ -44,15 +44,17 @@ Its answer also carries `manage_url`, the PrintKit page for this booth's
 printer. The client keeps it only when it is an http(s) URL and reads
 anything else, including no field at all, as null: the link is optional and
 a bad one must never cost the vendor the status. `client.test.ts` covers
-each of those cases. `printkitConfigured()` says whether QKit holds both the
+each of those cases. It also carries `registered`, false when PrintKit has no
+active record of the booth; a missing or non-boolean value reads as undefined
+and never fails the status. `printkitConfigured()` says whether QKit holds both the
 PrintKit address and its secret, so a caller can tell "not set up in this
 deployment" from "PrintKit did not answer".
 
 ## Connectivity
 
 `createPrintJob` is called from `src/app/o/[code]/notify.ts`
-(`notifyPrintkit`, fired best-effort from `placeOrder` after a successful
-order, gated on the booth's `print_enabled` — looks up the order's real `id`
+(`notifyPrintkit`, fired best-effort from paid walk-ups, vendor Start,
+confirmed payments and the board's print action, gated on the booth's `print_enabled` — looks up the order's real `id`
 itself, since `place_order`'s RPC output carries none, and marks
 `orders.print_status = 'queued'` on a successful job creation, or `'failed'` when the job could not be created:
 unset env, a 403 from a plan without labels, or any other non-2xx). The job
@@ -64,7 +66,9 @@ a fixture mirrored byte for byte from printkit (printkit validates
 `queue_position` as an integer from 1 to 9999); change it in both repos together.
 `registerPrintLocation` is called from `src/app/dashboard/booths/actions.ts`
 (`syncPrintLocation`, best-effort from both `saveBooth`, matching
-`print_enabled`, and `deleteBooth`, always `active: false`).
+`print_enabled`, and `deleteBooth`, always `active: false`; it retries once on
+no answer or a 5xx), and from `/api/printkit/printer-status`, which registers a
+print-enabled booth PrintKit reports as not `registered`.
 `PRINTKIT_KIT_SECRET` / `NEXT_PUBLIC_PRINTKIT_URL` are the two env vars this
 module reads. No browser code reads `NEXT_PUBLIC_PRINTKIT_URL`: the Printing section's
 link comes from PrintKit's `manage_url`, not from a path built here.

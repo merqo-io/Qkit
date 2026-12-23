@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@merqo/ui/primitives";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRealtimeOrders } from "@/hooks/use-realtime-orders";
 import { useCupsToday } from "@/hooks/use-cups-today";
 import type { NumberingBaselines } from "@/lib/numbering-baselines";
@@ -45,6 +45,7 @@ import {
 } from "./use-board-lifecycle";
 import { useBoardNumbering } from "./use-board-numbering";
 import { useNewOrderAlerts } from "./use-new-order-alerts";
+import { BoardSoundChip } from "./board-sound-chip";
 
 import type { CardTheme } from "@/lib/card-theme";
 import type { BoardOrder, BoardSettings } from "@/lib/types";
@@ -94,6 +95,9 @@ export function RealtimeOrderBoard({
 }: Props) {
   const boothIds = booths.map((b) => b.id);
   const boothName = new Map(booths.map((b) => [b.id, b.name]));
+  const printsLabels = new Set(
+    booths.filter((b) => b.prints_labels).map((b) => b.id),
+  );
   // By place in the full booth list (oldest first), not the filtered one, so
   // a booth keeps its colour whatever the filter shows.
   const boothColor = boothColors(boothIds);
@@ -113,7 +117,11 @@ export function RealtimeOrderBoard({
   const batch = useBatchSelection();
   useWalkupAutoOpen(booths, filter, boothIsActive, openWalkup);
   useOrderSweeps(boardSettings);
-  const alerts = useNewOrderAlerts({ boothName, boardSettings });
+  const alerts = useNewOrderAlerts({
+    boothName,
+    boardSettings,
+    initialOrders,
+  });
 
   // Each capped booth's item count, re-read as its orders change so the
   // booth row's "N/cap items" follows a rush without a reload.
@@ -122,12 +130,7 @@ export function RealtimeOrderBoard({
     orders,
     status: liveStatus,
     online,
-  } = useRealtimeOrders(
-    boothIds,
-    initialOrders,
-    alerts.handleNewOrder,
-    refreshCups,
-  );
+  } = useRealtimeOrders(boothIds, initialOrders, refreshCups);
   const numbering = useBoardNumbering({
     orders,
     boardSettings,
@@ -136,6 +139,8 @@ export function RealtimeOrderBoard({
     dailyOrderNumberBaselines,
     newOrderNumberRef: alerts.newOrderNumberRef,
   });
+  // After useBoardNumbering, whose effect must number a new order first.
+  useEffect(() => alerts.observeOrders(orders), [orders, alerts]);
 
   const active = activeOrders(orders, undoWindowIds, sortOrder);
   const activeCountFor = (id: string) =>
@@ -176,6 +181,7 @@ export function RealtimeOrderBoard({
     onToggleSelect: batch.toggleSelect,
     waitsForArrival: groups.waitsForArrival,
     pickupScan: groups.pickupScan,
+    printsLabels,
     cardTheme,
   });
 
@@ -187,6 +193,7 @@ export function RealtimeOrderBoard({
       {loadError && <LoadErrorBanner />}
       {numbersDegraded && <NumbersDegradedBanner />}
       <LiveStatusBanner status={liveStatus} online={online} />
+      <BoardSoundChip soundOn={boardSettings.sound_id !== "none"} />
       <BoardHeader
         booths={booths}
         selectedBooth={selectedBooth}

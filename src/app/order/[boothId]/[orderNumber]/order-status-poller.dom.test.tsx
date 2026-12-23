@@ -770,3 +770,45 @@ describe("OrderStatusPoller: web push", () => {
     expect(await screen.findByText("On")).toBeInTheDocument();
   });
 });
+
+describe("OrderStatusPoller at an arrival booth with an unverified payment", () => {
+  const BUTTON = { name: "I'm here, start my order" };
+
+  it("hides the button and says the booth is checking the payment", () => {
+    getOrderStatus.mockResolvedValue("pending");
+    renderPoller("pending", true);
+
+    expect(screen.queryByRole("button", BUTTON)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The booth is checking your payment. You can tap "I\'m here" after that.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Tap when you're at the counter"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the button, without a remount, once the payment is confirmed", () => {
+    getOrderStatus.mockResolvedValue("pending");
+    const props = {
+      boothId: "b1",
+      orderNumber: "0007",
+      displayNumber: "7",
+      token: "tok",
+      initialStatus: "pending" as const,
+      boothName: "Kopi Cart",
+      placedAt: "2026-07-04T00:00:00Z",
+      paymentSent: true,
+      requiresArrivalConfirm: true,
+    };
+    const { rerender } = render(
+      <OrderStatusPoller {...props} awaitingPayment />,
+    );
+    expect(screen.queryByRole("button", BUTTON)).not.toBeInTheDocument();
+
+    // The pay panel's router.refresh() re-renders the page with new props.
+    rerender(<OrderStatusPoller {...props} awaitingPayment={false} />);
+    expect(screen.getByRole("button", BUTTON)).toBeInTheDocument();
+  });
+});

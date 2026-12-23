@@ -40,12 +40,18 @@ vi.mock("./order-status-poller", () => ({
     telegramRow,
     telegramConnected,
     pickupSlot,
+    awaitingPayment,
   }: {
+    awaitingPayment: boolean;
     telegramRow?: React.ReactNode;
     telegramConnected?: boolean;
     pickupSlot?: React.ReactNode;
   }) => (
-    <div data-testid="poller" data-telegram-connected={telegramConnected}>
+    <div
+      data-testid="poller"
+      data-telegram-connected={telegramConnected}
+      data-awaiting-payment={awaitingPayment}
+    >
       {telegramRow}
       {pickupSlot}
     </div>
@@ -519,5 +525,29 @@ describe("OrderStatusPage Powered by merqo line", () => {
     poweredBy.mockResolvedValue(false);
     await renderPage("pending");
     expect(screen.queryByText("Powered by merqo")).toBeNull();
+  });
+});
+
+// The poller hides the arrival button on this flag, and the pay panel's
+// router.refresh() is what brings a new value to an open page.
+describe("OrderStatusPage payment state handed to the poller", () => {
+  it.each([
+    ["claimed", "true"],
+    ["confirmed", "false"],
+    ["not_required", "false"],
+  ])("a %s payment passes awaitingPayment=%s", async (paymentStatus, flag) => {
+    maybeSingle.mockResolvedValue({
+      data: { ...makeOrder("pending"), payment_status: paymentStatus },
+      error: null,
+    });
+    const jsx = await OrderStatusPage({
+      params: Promise.resolve({ boothId: BOOTH_ID, orderNumber: ORDER_NUMBER }),
+      searchParams: Promise.resolve({ t: TOKEN }),
+    });
+    render(jsx);
+    expect(screen.getByTestId("poller")).toHaveAttribute(
+      "data-awaiting-payment",
+      flag,
+    );
   });
 });

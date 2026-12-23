@@ -149,7 +149,8 @@ Coverage measures executed code, not security assurance. Mocked tests do not
 replace pgTAP isolation tests or the real checkout lifecycle. Real-DB Vitest tests
 require `RUN_DB_TESTS=1` plus explicitly supplied `QKIT_TEST_SUPABASE_URL` and
 `QKIT_TEST_SUPABASE_SECRET_KEY` for an isolated test database; they never load an
-application environment file.
+application environment file. CI runs them in the `e2e (order lifecycle)` job
+against its local stack; [test/README.md](test/README.md) has the local commands.
 
 ESLint extends Next and SonarJS recommended rules. Unused TypeScript values,
 inline comments in application code, and commented-out code fail the gate.

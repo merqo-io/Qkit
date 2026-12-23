@@ -248,6 +248,7 @@ orderId, code)` opens its own service client, resolves the vendor from the
   with the server's web push so both coalesce into one popup),
   `fireReadyNotification`/`fireNewOrderNotification` (service-worker
   `showNotification` with a page-level `Notification` fallback),
+  `isAudioSuspended`/`watchAudioState` (for the board's sound chip),
   `unlockAudio` + `playReadyChime`/`playSound` (a shared, gesture-unlocked
   `AudioContext` playing one of eight square-wave presets — chime/bell/ding/
   horn/triple/pager/queue_call/alarm — via WebAudio oscillators). Audio unlock failures are contained

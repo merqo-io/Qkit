@@ -4,6 +4,7 @@ import { uuidSchema } from "@/lib/schemas";
 import { isTerminal } from "@/lib/orders";
 import { recordAudit, recordOrderStatusEvent } from "@/lib/audit";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { reconcileOrder } from "@/lib/paykit/reconcile";
 import { failWithIncident, loadOwnOrder } from "./order-action-helpers";
 
 /**
@@ -39,6 +40,28 @@ export async function bumpOrder(orderId: string): Promise<ActionResult> {
   return ok();
 }
 
+const PAID_REFUSAL =
+  "Paid orders can't be cancelled. Refund the customer directly.";
+const UNSEEN_CLAIM_REFUSAL =
+  "The customer says they have paid. Check the payment before cancelling.";
+
+// For an order still awaiting payment: records money qkit never heard about
+// and returns why the cancel must stop, or null. A claim the vendor already
+// sees does not stop it: cancelling then is their call.
+async function paykitRefusal(
+  orderId: string,
+  vendorId: string | null,
+  paymentStatus: string,
+) {
+  if (!vendorId) return null;
+  if (paymentStatus !== "claimed" && paymentStatus !== "pending") return null;
+  const check = await reconcileOrder(orderId, vendorId, { onlyMoney: true });
+  if (check === "confirmed") return PAID_REFUSAL;
+  if (check === "claimed" && paymentStatus === "pending")
+    return UNSEEN_CLAIM_REFUSAL;
+  return null;
+}
+
 /**
  * Cancel a live order. Rejects an order that's already completed/cancelled --
  * except an auto-completed one (sweepReadyOrders beat the vendor to it, not a
@@ -46,6 +69,9 @@ export async function bumpOrder(orderId: string): Promise<ActionResult> {
  * as restoreAutoCompleted treating the sweep's own completion as reversible.
  * Clears auto_completed/completed_at on that path so a cancelled order never
  * carries stale "this was completed" bookkeeping.
+ * An order awaiting payment is checked with paykit first, in case a claim or
+ * confirmation never reached qkit; an unreachable paykit does not block the
+ * vendor.
  */
 export async function cancelOrder(orderId: string): Promise<ActionResult> {
   if (!uuidSchema.safeParse(orderId).success) return fail("Invalid order");
@@ -59,14 +85,15 @@ export async function cancelOrder(orderId: string): Promise<ActionResult> {
   // No refund rail: cancelling a confirmed-payment order would take money with
   // no order behind it. A "claimed" order (customer says paid, unconfirmed)
   // stays cancellable — the money isn't real to us until the vendor confirms.
-  if (order.payment_status === "confirmed")
-    return fail(
-      "Paid orders can't be cancelled. Refund the customer directly.",
-    );
+  if (order.payment_status === "confirmed") return fail(PAID_REFUSAL);
+  const refusal = await paykitRefusal(orderId, userId, order.payment_status);
+  if (refusal) return fail(refusal);
 
   // Guard on the status we read so a cancel can't race an advance to completed
   // (which would otherwise be undone, or leave stock/revenue inconsistent) --
-  // an auto-completed order is the one deliberate exception (see above).
+  // an auto-completed order is the one deliberate exception (see above). The
+  // payment filter does the same for a claim or confirmation that lands after
+  // the checks: the checks above never leave the row on another value.
   const { data: rows, error } = await supabase
     .from("orders")
     .update(
@@ -81,6 +108,7 @@ export async function cancelOrder(orderId: string): Promise<ActionResult> {
     )
     .eq("id", orderId)
     .eq("status", order.status)
+    .eq("payment_status", order.payment_status)
     .select("id");
   if (error) {
     console.error("cancelOrder failed", error.message);

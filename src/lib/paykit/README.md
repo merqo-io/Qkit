@@ -63,6 +63,27 @@ amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`pay
 - `setup-url.test.ts` — base, encoding and query-string safety.
 - `payment-setup.test.ts` — each state, the three causes of `none`, that no
   identifier is carried, and `setupKind`.
+- `reconcile.ts` — server-only. `applyPaykitStatus` applies what PayKit holds
+  to one order (used by the callback route), and `matchesOrder` is its vendor
+  and amount check. `reconcileOrder(orderId, vendorId, {onlyMoney})` is the
+  repair for a lost callback: it reads PayKit (3 s timeout, never creating a
+  checkout), applies the answer and reports `confirmed`, `claimed`, `unpaid`
+  or `unknown` (`unpaid` for a 404 only when it is PayKit's own `Not found`
+  body; `onlyMoney` never clears a claim). Callers: `reconcilePayments` (board poll: the vendor's open QR
+  orders between a minute and 6 hours old, at most 10 a run, `pending` before
+  `claimed`, oldest first within each, each at most
+  every 2 minutes, one run per vendor per 25 s), `sweepAbandonedPayments`
+  (cancels only on `unpaid`) and `cancelOrder` (refuses on `confirmed`, and on
+  a `claimed` that QKit still showed as `pending`). The database job
+  `qkit.sweep_stale_orders` runs by pg_cron every 5 minutes whether or not a
+  board is open and cannot call PayKit, so it can cancel a paid order whose
+  claim callback was lost before the app has repaired it.
+- `cancelled-payment-alert.ts` — `alertIfPaidOrderCancelled` sends the vendor
+  one Telegram message when money arrives for a cancelled order, then records
+  `paid_after_cancel` in `ops_events`. A failed send records
+  `paid_after_cancel_unsent` and a later call tries again. Never throws.
+- `cancelled-payment-alert.test.ts` — merqo's `sent: false` answer is recorded
+  as unsent.
 - `transaction-for-order.ts` — `transactionIdForOrder({vendorId, amountCents,
 orderRef, expiresAt})`: the paykit transaction id for an order. qkit stores none, so
   every action that claims, undoes or confirms a payment gets it here. It

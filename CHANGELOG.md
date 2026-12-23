@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/merqo/vendor-metrics?email=` returns a vendor's orders and sales for the last 7 days and orders today, so the qkit tile on the Merqo dashboard shows their own numbers. Free vendors get orders today only, matching what their plan shows in qkit.
+
 ### Changed
 
 - Bumped @merqo/ui to 0.81.0: SkeletonReveal, Input/Textarea showCount, skeleton delayMs, StatTile animateValue; TabsList sliding indicator, popovers scale from trigger, DataTable long-token wrapping, 44px PricingLadder toggle.
@@ -19,16 +23,26 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Bump vite to 6.4.6 for GHSA-p4f5-76q4-ffq7 (network-exposed dev server remote code execution).
 - Pin semver to 6.3.2 and 7.8.6 to close the semver ReDoS alerts (Dependabot #91 and #92).
 - Pin parse5 to 8.1.1 (via jsdom) to close GHSA-wp8c-jm64-5g84, a high-severity parse5 denial of service.
-- Pin es-toolkit to 1.53.1 (via recharts) to close GHSA-mc5p-3gj7-h877, a high-severity es-toolkit vulnerability (Dependabot #95).
+- Close GHSA-mc5p-3gj7-h877, a high-severity es-toolkit vulnerability (Dependabot #95), by pinning 1.53.1, then remove the unused recharts dependency and es-toolkit with it.
 - Limit the CI workflow token to read-only repository contents (CodeQL `actions/missing-workflow-permissions`).
 
 ### Fixed
 
+- A started order of a printing booth that has no label offers "Print label" in the ticket menu.
+- Long item options or names are shortened on the label instead of stopping every label in the order.
+- A vendor whose plan has lapsed can turn a booth's printing off.
+- "Reprint label" says why a label could not be sent, instead of always pointing at the printer.
+- Reprinting a failed label no longer reports it as sent when PrintKit may not print it; QKit points to PrintKit's History instead.
+- The live board no longer stays silent for a new order: pay-first orders alert when their number arrives, orders found by a refetch or page refresh alert once, and the board refetches every 15 seconds while live updates are down.
+- Board sound unlocks on the first tap or key press, with an "Enable sound" button shown only while the browser is still muting it; the help article now describes this.
+- A booth with printing on is registered with PrintKit when its page finds PrintKit does not know it, and a failed registration on save or delete is retried once.
 - The Dependabot retarget workflow now triggers on `pull_request`; every run failed at startup because GitHub blocks `pull_request_target` on public repositories by default.
+- A lost PayKit callback no longer leaves a paid order stuck: an open board checks orders awaiting payment and applies what PayKit holds. The unpaid sweep and Cancel ask PayKit first (the scheduled database sweep cannot, so it can still cancel an order before the app has repaired it), and a payment that arrives for a cancelled order now sends the vendor a Telegram alert.
 - CI skips the advisory mutation job on `staging` -> `main` promote PRs, which re-mutated the whole batch and timed out.
 - The Go live card's "Place a test order" step now ticks after the free test order is placed (even if cancelled), and the "Place a free test order" button goes away.
 - The Go live card's "Place a free test order" button now works with the sample menu: when every item has a required option it picks the first choice of each, instead of failing with "Add an item without required options first."
 - The booths-page tour no longer tells a vendor to create their stall when onboarding already made one; it now points at the booth and the setup checklist.
+- "I'm here" no longer starts an order whose payment is not verified. The status page hides the button while the booth checks the payment and shows it once the payment is confirmed. At such a booth the vendor confirms the payment first and the customer then taps "I'm here".
 
 ### Added
 

@@ -10,6 +10,7 @@ import {
   advanceOrder,
   revertOrderAdvance,
   restoreAutoCompleted,
+  reprintLabel,
 } from "./order-advance-actions";
 import {
   cancelOrder,
@@ -18,7 +19,6 @@ import {
 } from "./order-cancel-actions";
 import {
   sweepReadyOrders,
-  sweepAbandonedPayments,
   sweepExpiredPendingOrders,
 } from "./order-sweep-actions";
 
@@ -167,6 +167,11 @@ const { recordOrderIncidentMock } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/ops-events", () => ({
   recordOrderIncident: recordOrderIncidentMock,
+}));
+
+// What paykit adds to cancelOrder is covered in payment-recovery.test.ts.
+vi.mock("@/lib/paykit/reconcile", () => ({
+  reconcileOrder: () => Promise.resolve("unknown"),
 }));
 
 const ID = "00000000-0000-4000-8000-000000000001";
@@ -1035,73 +1040,6 @@ describe("sweepReadyOrders", () => {
   });
 });
 
-describe("sweepAbandonedPayments", () => {
-  it("cancels a pending-payment qr order older than 30 minutes", async () => {
-    sweepSelect.mockResolvedValue({ data: [{ id: ID }], error: null });
-    await sweepAbandonedPayments();
-    expect(update).toHaveBeenCalledWith({
-      status: "cancelled",
-      cancel_reason: "unpaid",
-    });
-    expect(sweepLt).toHaveBeenCalledWith("created_at", expect.any(String));
-  });
-
-  it("filters on payment_status=pending, source=qr, status=pending", async () => {
-    sweepSelect.mockResolvedValue({ data: [], error: null });
-    await sweepAbandonedPayments();
-    // Verify the filter chain: .eq("payment_status", "pending").eq("source", "qr").eq("status", "pending").lt("created_at", cutoff)
-    expect(update).toHaveBeenCalledWith({
-      status: "cancelled",
-      cancel_reason: "unpaid",
-    });
-    expect(sweepEqMock).toHaveBeenCalledWith("payment_status", "pending");
-    expect(sweepEqMock).toHaveBeenCalledWith("source", "qr");
-    expect(sweepEqMock).toHaveBeenCalledWith("status", "pending");
-    expect(sweepLt).toHaveBeenCalledWith("created_at", expect.any(String));
-  });
-
-  it("records an order_status_events row for each cancelled order, but no admin_audit entry", async () => {
-    const OTHER = "00000000-0000-4000-8000-000000000002";
-    sweepSelect.mockResolvedValue({
-      data: [{ id: ID }, { id: OTHER }],
-      error: null,
-    });
-    await sweepAbandonedPayments();
-    expect(recordOrderStatusEventMock).toHaveBeenCalledTimes(2);
-    expect(recordOrderStatusEventMock).toHaveBeenCalledWith({
-      order_id: ID,
-      from_status: "pending",
-      to_status: "cancelled",
-      actor: "v1",
-    });
-    expect(recordOrderStatusEventMock).toHaveBeenCalledWith({
-      order_id: OTHER,
-      from_status: "pending",
-      to_status: "cancelled",
-      actor: "v1",
-    });
-    expect(recordAuditMock).not.toHaveBeenCalled();
-  });
-
-  it("records nothing when no order was old enough to sweep", async () => {
-    sweepSelect.mockResolvedValue({ data: [], error: null });
-    await sweepAbandonedPayments();
-    expect(recordOrderStatusEventMock).not.toHaveBeenCalled();
-  });
-
-  it("logs and stops without recording anything when the sweep update errors", async () => {
-    sweepSelect.mockResolvedValue({ data: null, error: { message: "boom" } });
-    await sweepAbandonedPayments();
-    expect(recordOrderStatusEventMock).not.toHaveBeenCalled();
-  });
-
-  it("does nothing when not signed in", async () => {
-    getUserMock.mockResolvedValue(null);
-    await sweepAbandonedPayments();
-    expect(update).not.toHaveBeenCalled();
-  });
-});
-
 describe("print dispatch after vendor actions", () => {
   const boothId = "00000000-0000-4000-8000-000000000002";
   it.each(["pending", "confirmed"])(
@@ -1139,6 +1077,56 @@ describe("print dispatch after vendor actions", () => {
     updateSelect.mockResolvedValue({ data: [], error: null });
     expect((await advanceOrder(ID)).success).toBe(false);
     expect(notifyPrintkitMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("reprintLabel outcomes", () => {
+  beforeEach(() => {
+    maybeSingle.mockResolvedValue({
+      data: {
+        id: ID,
+        booth_id: "b1",
+        order_number: "0007",
+        status: "preparing",
+        payment_status: "not_required",
+      },
+    });
+  });
+
+  it.each([
+    { status: "queued" },
+    { status: "skipped", reason: "already_queued" },
+  ])("succeeds for %o", async (outcome) => {
+    notifyPrintkitMock.mockResolvedValue(outcome);
+    expect(await reprintLabel(ID)).toEqual({ success: true });
+  });
+
+  it("does not claim a retried label was sent", async () => {
+    notifyPrintkitMock.mockResolvedValue({ status: "retried" });
+    expect(await reprintLabel(ID)).toEqual({
+      success: true,
+      notice: expect.stringMatching(/asked printkit again.*history/i),
+    });
+  });
+
+  it.each([
+    ["failed", "refused_again", /Reprint it from PrintKit's History/],
+    ["skipped", "printing_off", /printing is off/i],
+    ["skipped", "no_plan", /not included in your plan/i],
+    ["skipped", "not_printable", /confirm payment or start it/i],
+    ["skipped", "order_closed", /cancelled or completed/i],
+    ["skipped", "test_order", /test orders/i],
+    ["skipped", "nothing_to_print", /no items/i],
+    ["failed", "invalid_items", /by hand/i],
+    ["failed", "unreachable", /could not reach printkit/i],
+    ["failed", "not_entitled", /PrintKit says your plan/],
+    ["failed", "error", /could not send the label/i],
+  ])("explains %s %s", async (status, reason, message) => {
+    notifyPrintkitMock.mockResolvedValue({ status, reason });
+    expect(await reprintLabel(ID)).toEqual({
+      success: false,
+      error: expect.stringMatching(message),
+    });
   });
 });
 

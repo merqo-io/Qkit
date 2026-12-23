@@ -1,10 +1,41 @@
 "use server";
 
+import { after } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/supabase/get-user";
 import { boardSettingsSchema } from "@/lib/schemas";
 import { ABANDONED_PAYMENT_MS } from "@/lib/orders";
 import { recordOrderStatusEvent } from "@/lib/audit";
+import { reconcileOrder } from "@/lib/paykit/reconcile";
+import { rateLimit } from "@/lib/rate-limit";
+
+type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
+
+// One run per vendor per window, however many boards poll. A run starts no new
+// paykit lookup after its budget, so it has finished before the next window.
+const PAYKIT_RUN_WINDOW_SECONDS = 25;
+const PAYKIT_RUN_BUDGET_MS = 20_000;
+const PAYKIT_ORDERS_PER_RUN = 10;
+
+// Reconcile skips an order checked this recently, so orders that stay unpaid
+// or claimed cannot keep every other order out of the oldest ten.
+const RECHECK_SECONDS = 120;
+const RECONCILE_CANDIDATES = 50;
+const RECONCILE_MIN_AGE_MS = 60_000;
+// A same-day queue: without this bound, orders left claimed for days would
+// fill the candidates and newer ones would never be read.
+const RECONCILE_MAX_AGE_MS = 6 * 3_600_000;
+
+// RLS also lets an admin read every vendor's rows, so ownership is filtered
+// here and not left to the policies.
+async function ownBoothIds(supabase: ServerClient, vendorId: string) {
+  const { data, error } = await supabase
+    .from("booths")
+    .select("id")
+    .eq("vendor_id", vendorId);
+  if (error) console.error("ownBoothIds failed", error.message);
+  return (data ?? []).map((b) => b.id);
+}
 
 /**
  * Auto-clear sweep: flips every 'ready' order older than the vendor's
@@ -80,49 +111,137 @@ export async function sweepReadyOrders(): Promise<void> {
   }
 }
 
-/**
- * Abandoned-payment sweep: cancels every pending QR order older than 30
- * minutes. No vendor setting gate — this is baseline hygiene, not an opt-in
- * preference. No id param — bulk, RLS-scoped to the caller's own booths
- * (orders_vendor_update) exactly like every other mutation here. Called on a
- * client poll (realtime-order-board.tsx), so an open board clears them
- * promptly; qkit.sweep_stale_orders (migration 0143) does the same on a
- * schedule for when no board is open. Returns void: this is a
- * background sweep the caller doesn't surface a toast for — a real failure is
- * logged, and the next poll simply retries.
- */
-export async function sweepAbandonedPayments(): Promise<void> {
-  const user = await getUser();
-  if (!user) return;
-
-  const supabase = await createServerClient();
+// Each order is cancelled straight after its own check, to keep the gap in
+// which a payment can arrive short.
+async function cancelUnpaid(supabase: ServerClient, vendorId: string) {
+  const boothIds = await ownBoothIds(supabase, vendorId);
+  if (boothIds.length === 0) return;
   const cutoff = new Date(Date.now() - ABANDONED_PAYMENT_MS).toISOString();
-
-  const { data: swept, error } = await supabase
+  const { data: candidates, error: readError } = await supabase
     .from("orders")
-    .update({ status: "cancelled", cancel_reason: "unpaid" })
+    .select("id")
+    .in("booth_id", boothIds)
     .eq("payment_status", "pending")
     .eq("source", "qr")
     .eq("status", "pending")
     .lt("created_at", cutoff)
-    .select("id");
-  if (error) {
-    console.error("sweepAbandonedPayments failed", error.message);
+    .order("created_at", { ascending: true })
+    .limit(PAYKIT_ORDERS_PER_RUN);
+  if (readError) {
+    console.error("sweepAbandonedPayments failed", readError.message);
     return;
   }
 
-  // Log the same real column transition each swept order just got, one
-  // order_status_events row per order — no admin_audit entry here (this is
-  // an automatic sweep, not a deliberate vendor decision, matching the
-  // no-toast/logged-only failure handling this function already uses).
-  for (const { id } of swept ?? []) {
+  const startedAt = Date.now();
+  for (const { id } of candidates ?? []) {
+    if (Date.now() - startedAt > PAYKIT_RUN_BUDGET_MS) return;
+    // A paid or claimed order was just recorded as such; an unknown one is
+    // left for a later run.
+    if ((await reconcileOrder(id, vendorId)) !== "unpaid") continue;
+
+    const { data: swept, error } = await supabase
+      .from("orders")
+      .update({ status: "cancelled", cancel_reason: "unpaid" })
+      .eq("id", id)
+      .eq("payment_status", "pending")
+      .eq("source", "qr")
+      .eq("status", "pending")
+      .lt("created_at", cutoff)
+      .select("id");
+    if (error) {
+      console.error("sweepAbandonedPayments failed", error.message);
+      return;
+    }
+    // Log the real column transition. No admin_audit entry: this is an
+    // automatic sweep, not a deliberate vendor decision.
+    if (!swept || swept.length === 0) continue;
     await recordOrderStatusEvent({
       order_id: id,
       from_status: "pending",
       to_status: "cancelled",
-      actor: user.id,
+      actor: vendorId,
     });
   }
+}
+
+/**
+ * Abandoned-payment sweep: cancels pending QR orders older than 30 minutes
+ * that paykit holds no money for. No vendor setting gate: this is baseline
+ * hygiene, not an opt-in preference. Called on a client poll (see
+ * use-board-lifecycle.ts). qkit.sweep_stale_orders (scheduled by migration
+ * 0097) cancels the same rows every 5 minutes, board open or not, and cannot
+ * ask paykit. The work runs after the response, because the client sends Server Actions one at a time and a
+ * slow paykit must not hold up a vendor's next tap.
+ */
+export async function sweepAbandonedPayments(): Promise<void> {
+  const user = await getUser();
+  if (!user) return;
+  const allowed = await rateLimit(
+    `paykit-sweep:${user.id}`,
+    1,
+    PAYKIT_RUN_WINDOW_SECONDS,
+  );
+  if (!allowed) return;
+
+  const supabase = await createServerClient();
+  after(() => cancelUnpaid(supabase, user.id));
+}
+
+async function reconcileAwaiting(supabase: ServerClient, vendorId: string) {
+  const boothIds = await ownBoothIds(supabase, vendorId);
+  if (boothIds.length === 0) return;
+  const { data: candidates, error } = await supabase
+    .from("orders")
+    .select("id")
+    .in("booth_id", boothIds)
+    .eq("source", "qr")
+    .in("payment_status", ["claimed", "pending"])
+    .not("status", "in", "(cancelled,completed)")
+    .gt("created_at", new Date(Date.now() - RECONCILE_MAX_AGE_MS).toISOString())
+    // The enum sorts pending before claimed: a customer whose claim was lost
+    // is waiting, and a line of claimed orders must not keep it from being read.
+    .order("payment_status", { ascending: true })
+    .lt("created_at", new Date(Date.now() - RECONCILE_MIN_AGE_MS).toISOString())
+    .order("created_at", { ascending: true })
+    .limit(RECONCILE_CANDIDATES);
+  if (error) {
+    console.error("reconcilePayments failed", error.message);
+    return;
+  }
+
+  const startedAt = Date.now();
+  let checked = 0;
+  for (const { id } of candidates ?? []) {
+    if (checked >= PAYKIT_ORDERS_PER_RUN) return;
+    if (Date.now() - startedAt > PAYKIT_RUN_BUDGET_MS) return;
+    const due = await rateLimit(
+      `paykit-reconcile-order:${id}`,
+      1,
+      RECHECK_SECONDS,
+    );
+    if (!due) continue;
+    checked += 1;
+    await reconcileOrder(id, vendorId);
+  }
+}
+
+/**
+ * Repairs a lost paykit callback: reads paykit for the signed-in vendor's open
+ * QR orders still awaiting payment and applies what it holds. Called on the
+ * board's sweep poll; the work runs after the response, like the sweep above.
+ */
+export async function reconcilePayments(): Promise<void> {
+  const user = await getUser();
+  if (!user) return;
+  const allowed = await rateLimit(
+    `paykit-reconcile:${user.id}`,
+    1,
+    PAYKIT_RUN_WINDOW_SECONDS,
+  );
+  if (!allowed) return;
+
+  const supabase = await createServerClient();
+  after(() => reconcileAwaiting(supabase, user.id));
 }
 
 const DEFAULT_PENDING_EXPIRE_MIN = 30;

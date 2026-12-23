@@ -149,8 +149,10 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
   }
 
   function reprint() {
-    return runToasting(run, reprintLabel(order.id), () =>
-      toast.success("Label sent to the printer"),
+    return runToasting(run, reprintLabel(order.id), (res) =>
+      res.notice
+        ? toast.info(res.notice)
+        : toast.success("Label sent to the printer"),
     );
   }
 

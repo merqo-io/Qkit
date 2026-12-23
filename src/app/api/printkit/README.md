@@ -19,7 +19,7 @@ print job — is `@/lib/printkit/client.ts`, not a route). Machine-to-machine
   exists so the `PRINTKIT_KIT_SECRET` stays on the server, and it answers
   `{printer: null, reachable: false, configured}` rather than an error when PrintKit
   cannot be reached, so an outage reads as "can't check right now" instead of
-  "no printer".
+  "no printer". It also registers a print-enabled booth PrintKit does not know.
 
 ## Connectivity
 

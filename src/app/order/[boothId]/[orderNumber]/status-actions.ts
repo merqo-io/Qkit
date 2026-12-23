@@ -9,7 +9,8 @@ import { ordersAheadOf } from "@/lib/orders";
 import { estimateWaitSeconds, type StatsOrder } from "@/lib/stats";
 import { readKeysetRows } from "@/lib/supabase/read-keyset";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
-import type { OrderStatus } from "@/lib/types";
+import type { OrderStatus, PaymentStatus } from "@/lib/types";
+import { ARRIVAL_AFTER_PAYMENT } from "./order-status-copy";
 
 // Active (non-terminal) statuses that occupy a spot in the live queue.
 const ACTIVE_STATUSES: OrderStatus[] = [
@@ -63,7 +64,10 @@ export async function getOrderStatus(
 /**
  * Customer-triggered arrival confirmation: flips a booth-gated order from
  * 'pending' to 'confirmed' when printing is enabled, leaving vendor Start
- * as the preparation trigger. Other booths still move to 'preparing'. Token-gated and rate-limited exactly like unclaimPayment
+ * as the preparation trigger. Other booths still move to 'preparing'. Only an
+ * order whose payment is verified, or that needs none, moves: a customer's
+ * unverified "I've paid" must not get food made, and can still be undone.
+ * Token-gated and rate-limited exactly like unclaimPayment
  * (payment-actions.ts) — both are unauthenticated, customer-initiated state
  * flips on the same order row.
  */
@@ -105,6 +109,9 @@ export async function confirmArrival(
     .eq("order_number", orderNumber)
     .eq("access_token", token)
     .eq("status", "pending")
+    // In the write's own filter, so a payment un-confirmed during the tap
+    // cannot slip through.
+    .in("payment_status", ["confirmed", "not_required"])
     .select("id");
   if (error) {
     console.error("confirmArrival failed", error.message);
@@ -112,19 +119,33 @@ export async function confirmArrival(
   }
   if (rows && rows.length > 0) return ok();
 
-  // Re-read to distinguish a harmless double-tap (already preparing — the
-  // vendor may have hit "Start now" first) from a genuine problem: any
-  // non-pending, non-cancelled status counts as already started (idempotent
-  // success); a still-pending, cancelled, or missing order reports failure.
   const { data: cur } = await supabase
     .from("orders")
-    .select("status")
+    .select("status, payment_status")
     .eq("booth_id", boothId)
     .eq("order_number", orderNumber)
     .eq("access_token", token)
     .maybeSingle();
+  return unmovedArrivalResult(cur);
+}
+
+/**
+ * What to tell the customer when the arrival write matched no row. It
+ * distinguishes a harmless double-tap (already preparing, as the vendor may
+ * have hit "Start now" first) from a genuine problem: any non-pending,
+ * non-cancelled status counts as already started (idempotent success); a
+ * still-pending, cancelled, or missing order reports failure.
+ */
+function unmovedArrivalResult(
+  cur: { status: OrderStatus; payment_status: PaymentStatus } | null,
+): ActionResult {
   if (cur && cur.status !== "pending" && cur.status !== "cancelled")
     return ok();
+  if (
+    cur?.status === "pending" &&
+    (cur.payment_status === "pending" || cur.payment_status === "claimed")
+  )
+    return fail(ARRIVAL_AFTER_PAYMENT);
   return fail("Could not start your order. Try again.");
 }
 

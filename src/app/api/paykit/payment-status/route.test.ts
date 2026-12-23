@@ -4,6 +4,10 @@ const { notifyPrintkitMock } = vi.hoisted(() => ({
 vi.mock("@/app/o/[code]/notify", () => ({
   notifyPrintkit: notifyPrintkitMock,
 }));
+// Covered in src/app/dashboard/payment-recovery.test.ts; it would call merqo.
+vi.mock("@/lib/paykit/cancelled-payment-alert", () => ({
+  alertIfPaidOrderCancelled: vi.fn(),
+}));
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { POST } from "./route";
 

@@ -12,11 +12,14 @@ const KIT_SLUG = "qkit";
 
 export type PrintkitResult<T> =
   | { ok: true; data: T }
-  | { ok: false; status: number | null; error: string };
+  | { ok: false; status: number | null; error: string; code?: string };
 
 const createPrintJobResponseSchema = z.object({ id: z.string() });
 const registerLocationResponseSchema = z.object({ id: z.string() });
-const errorBodySchema = z.object({ error: z.string() });
+const errorBodySchema = z.object({
+  error: z.string().optional(),
+  code: z.string().optional().catch(undefined),
+});
 
 /**
  * Only an http(s) URL may become a link in the dashboard. Anything else
@@ -48,6 +51,11 @@ const printerStatusSchema = z.object({
     })
     .nullable(),
   manage_url: z.unknown().optional().transform(httpUrlOrNull),
+  // Absent from a printkit that predates it, so anything but a boolean is "unknown".
+  registered: z
+    .unknown()
+    .optional()
+    .transform((value) => (typeof value === "boolean" ? value : undefined)),
 });
 
 export type PrinterStatusBody = z.infer<typeof printerStatusSchema>;
@@ -110,12 +118,12 @@ async function printkitRequest<T>(
 
     if (!res.ok) {
       const parsedError = errorBodySchema.safeParse(body);
+      const { error, code } = parsedError.success ? parsedError.data : {};
       return {
         ok: false,
         status: res.status,
-        error: parsedError.success
-          ? parsedError.data.error
-          : `printkit request failed (${res.status})`,
+        error: error ?? `printkit request failed (${res.status})`,
+        ...(code ? { code } : {}),
       };
     }
 

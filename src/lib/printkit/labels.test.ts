@@ -49,6 +49,27 @@ describe("order label expansion", () => {
   ];
   it("passes options of exactly 240 characters intact", () =>
     expect(orderLabels(withOptions(240))?.[0].item_options).toHaveLength(240));
-  it("rejects options of 241 characters instead of truncating", () =>
-    expect(orderLabels(withOptions(241))).toBeNull());
+  it("shortens one item's long options with an ellipsis and keeps the rest", () => {
+    const labels = orderLabels([
+      ...withOptions(241),
+      { name: "Kopi", quantity: 1 },
+    ]);
+    expect(labels?.[0].item_options).toBe(`g: ${"x".repeat(236)}\u2026`);
+    expect(labels?.[0].item_options).toHaveLength(240);
+    expect(labels?.[1]).toEqual({ item_name: "Kopi" });
+  });
+  it("does not cut a surrogate pair in half", () => {
+    const [label] = orderLabels([
+      {
+        name: "Tea",
+        quantity: 1,
+        options: [{ group: "g", choice: `${"x".repeat(235)}\u{1F375}yy` }],
+      },
+    ])!;
+    expect(label.item_options).toBe(`g: ${"x".repeat(235)}\u2026`);
+  });
+  it("shortens a name printkit would refuse", () =>
+    expect(
+      orderLabels([{ name: "n".repeat(161), quantity: 1 }])?.[0].item_name,
+    ).toBe(`${"n".repeat(159)}\u2026`));
 });

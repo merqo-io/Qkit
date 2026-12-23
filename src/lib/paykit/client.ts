@@ -354,11 +354,13 @@ export async function unclaimCheckout(
  *  means that paykit deployment has no lookup route. */
 export async function getCheckoutByOrderRef(
   orderRef: string,
+  timeoutMs?: number,
 ): Promise<PaykitResult<CheckoutLookup>> {
   const result = await paykitRequest(
     `/api/v1/checkout?order_ref=${encodeURIComponent(orderRef)}`,
     checkoutLookupResponseSchema,
     { method: "GET" },
+    timeoutMs,
   );
   return result.ok
     ? {
