@@ -78,6 +78,17 @@ describe("BoardSoundChip", () => {
     expect(chip()).not.toBeInTheDocument();
   });
 
+  it("shows for WebKit's interrupted state, and a tap resumes it", async () => {
+    ctx.state = "interrupted";
+    render(<BoardSoundChip soundOn />);
+    expect(chip()).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    fireEvent.pointerUp(document.body);
+    await settle();
+    expect(ctx.resume).toHaveBeenCalled();
+    expect(chip()).not.toBeInTheDocument();
+  });
+
   it("comes back if the browser suspends audio again", async () => {
     ctx.state = "running";
     render(<BoardSoundChip soundOn />);

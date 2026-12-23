@@ -146,10 +146,16 @@ function sharedCtx(): AudioContext | null {
   return w.__qkitAudioCtx;
 }
 
+// Anything short of running is mute until resumed: WebKit also reports
+// "interrupted" after a call, Siri or a screen lock.
+function needsResume(ctx: AudioContext): boolean {
+  return ctx.state !== "running" && ctx.state !== "closed";
+}
+
 /** Create + resume the shared AudioContext. Call from a user gesture (tap). */
 export function unlockAudio(): void {
   const ctx = sharedCtx();
-  if (!ctx || ctx.state !== "suspended") return;
+  if (!ctx || !needsResume(ctx)) return;
   try {
     ctx.resume().catch(() => undefined);
   } catch {
@@ -159,7 +165,8 @@ export function unlockAudio(): void {
 
 /** True while the browser is holding sound back until the next gesture. */
 export function isAudioSuspended(): boolean {
-  return sharedCtx()?.state === "suspended";
+  const ctx = sharedCtx();
+  return ctx !== null && needsResume(ctx);
 }
 
 /** Calls back when the shared AudioContext changes state. Returns a stop fn. */
@@ -218,7 +225,7 @@ function playNotes(
   if (!ctx) return Promise.resolve(false);
   return (async () => {
     try {
-      if (ctx.state === "suspended") await ctx.resume();
+      if (needsResume(ctx)) await ctx.resume();
       stopActiveNotes(ctx);
       const start = ctx.currentTime;
       const scheduled: { osc: OscillatorNode; gain: GainNode }[] = [];

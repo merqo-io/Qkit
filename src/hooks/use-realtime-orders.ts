@@ -80,8 +80,9 @@ function useFallbackPoll(resync: () => Promise<void>, active: boolean) {
       if (readingSince !== null && now - readingSince < FALLBACK_STALL_MS)
         return;
       readingSince = now;
+      // A stalled read settling late must not release the newer poll's claim.
       void resyncRef.current().finally(() => {
-        readingSince = null;
+        if (readingSince === now) readingSince = null;
       });
     }, FALLBACK_POLL_MS);
     return () => clearInterval(timer);

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@merqo/ui/primitives";
 import { toast } from "sonner";
@@ -45,10 +45,11 @@ vi.mock("@/lib/supabase/client", () => ({
     };
   },
 }));
+const audio = vi.hoisted(() => ({ suspended: false }));
 vi.mock("@/lib/order-alerts", () => ({
   playSound: vi.fn(async () => true),
   fireNewOrderNotification: vi.fn(async () => undefined),
-  isAudioSuspended: () => false,
+  isAudioSuspended: () => audio.suspended,
   watchAudioState: () => () => undefined,
   unlockAudio: vi.fn(),
 }));
@@ -119,6 +120,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   realtime.rows = [];
+  audio.suspended = false;
 });
 
 describe("RealtimeOrderBoard new-order alerts", () => {
@@ -158,5 +160,25 @@ describe("RealtimeOrderBoard new-order alerts", () => {
     emit("UPDATE", { ...ORDER, status: "preparing" });
     expect(playSound).not.toHaveBeenCalled();
     expect(toast).not.toHaveBeenCalled();
+  });
+});
+
+describe("RealtimeOrderBoard sound chip", () => {
+  it.each([
+    [DEFAULT_BOARD_SETTINGS.sound_id, 1],
+    ["none" as const, 0],
+  ])("with sound %s shows %s chip while muted", (sound_id, count) => {
+    audio.suspended = true;
+    render(
+      <RealtimeOrderBoard
+        booths={BOOTHS}
+        initialOrders={[]}
+        boardSettings={{ ...DEFAULT_BOARD_SETTINGS, sound_id }}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    expect(
+      screen.queryAllByRole("button", { name: "Enable sound" }),
+    ).toHaveLength(count);
   });
 });

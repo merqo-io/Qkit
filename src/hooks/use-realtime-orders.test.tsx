@@ -365,6 +365,35 @@ describe("useRealtimeOrders fallback refetch", () => {
   });
 });
 
+describe("useRealtimeOrders fallback refetch after a stall", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("keeps waiting for the newer read when a stalled one finally settles", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const settle: (() => void)[] = [];
+    const query = makeOrdersQuery({ data: [], error: null });
+    query.limit.mockImplementation(
+      () =>
+        new Promise((done) => {
+          settle.push(() => done({ data: [], error: null }));
+        }),
+    );
+    mockFrom.mockReturnValue(query);
+    renderHook(() => useRealtimeOrders(["b1"], []));
+    await act(async () => statusCallback?.("CHANNEL_ERROR"));
+
+    // The first read hangs past the stall limit, so a second one starts.
+    await act(() => vi.advanceTimersByTimeAsync(75_000));
+    expect(mockFrom).toHaveBeenCalledTimes(2);
+    await act(async () => settle[0]());
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    expect(mockFrom).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("useRealtimeOrders refreshed initial orders", () => {
   it("adds an order a router refresh brings in", () => {
     const first = [order()];
