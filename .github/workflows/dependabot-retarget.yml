@@ -3,10 +3,11 @@ name: dependabot retarget
 # Dependabot security PRs always open against the default branch (`main`);
 # `target-branch` in dependabot.yml does not apply to security updates. This
 # repo's flow is feat -> staging -> main, so move them to `staging`.
-# pull_request_target gives GITHUB_TOKEN write access on bot PRs. It runs the
-# default branch's copy of this file and never checks out or runs PR code.
+# GitHub blocks pull_request_target by default on public repos, so this uses
+# pull_request: the explicit `permissions` key below raises Dependabot's
+# read-only token. The job never checks out or runs PR code.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
     branches: [main]
 
@@ -25,7 +26,7 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - run: gh pr edit "$PR_NUMBER" --base staging
+      - run: gh api --method PATCH "repos/$GH_REPO/pulls/$PR_NUMBER" -f base=staging --silent
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
