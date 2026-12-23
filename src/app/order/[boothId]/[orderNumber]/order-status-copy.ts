@@ -57,6 +57,12 @@ const CANCEL_REASON_COPY: Partial<
 const CANCELLED_AFTER_PAYMENT_DETAIL =
   "If you already paid, show this page to the booth for a refund.";
 
+// An arrival booth does not start an order until its payment is verified, so
+// this stands where the "I'm here" button will be. The action refuses with the
+// same words.
+export const ARRIVAL_AFTER_PAYMENT =
+  'The booth is checking your payment. You can tap "I\'m here" after that.';
+
 // Overrides for the same statuses while the stall is still checking a payment
 // the customer has sent — the kitchen may already be moving, but the text must
 // not imply payment is settled when it isn't, nor ask again for a payment
@@ -152,6 +158,11 @@ export function statusCopy(
     cancelReason?: CancelReason | null;
   },
 ): StatusCopy {
+  if (needsArrival && awaitingPayment)
+    return {
+      headline: STATUS_COPY.pending.headline,
+      detail: ARRIVAL_AFTER_PAYMENT,
+    };
   if (needsArrival)
     return {
       headline: "Tap when you're at the counter",

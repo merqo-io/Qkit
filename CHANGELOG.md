@@ -36,6 +36,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The Go live card's "Place a test order" step now ticks after the free test order is placed (even if cancelled), and the "Place a free test order" button goes away.
 - The Go live card's "Place a free test order" button now works with the sample menu: when every item has a required option it picks the first choice of each, instead of failing with "Add an item without required options first."
 - The booths-page tour no longer tells a vendor to create their stall when onboarding already made one; it now points at the booth and the setup checklist.
+- "I'm here" no longer starts an order whose payment is not verified. The status page hides the button while the booth checks the payment and shows it once the payment is confirmed. At such a booth the vendor confirms the payment first and the customer then taps "I'm here".
 
 ### Added
 
