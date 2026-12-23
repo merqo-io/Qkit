@@ -19,7 +19,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Bump vite to 6.4.6 for GHSA-p4f5-76q4-ffq7 (network-exposed dev server remote code execution).
 - Pin semver to 6.3.2 and 7.8.6 to close the semver ReDoS alerts (Dependabot #91 and #92).
 - Pin parse5 to 8.1.1 (via jsdom) to close GHSA-wp8c-jm64-5g84, a high-severity parse5 denial of service.
-- Pin es-toolkit to 1.53.1 (via recharts) to close GHSA-mc5p-3gj7-h877, a high-severity es-toolkit vulnerability (Dependabot #95).
+- Close GHSA-mc5p-3gj7-h877, a high-severity es-toolkit vulnerability (Dependabot #95), by pinning 1.53.1, then remove the unused recharts dependency and es-toolkit with it.
 - Limit the CI workflow token to read-only repository contents (CodeQL `actions/missing-workflow-permissions`).
 
 ### Fixed
