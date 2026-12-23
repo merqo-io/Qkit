@@ -49,6 +49,11 @@ notifyRef)`/`notifyCustomer(vendorId, notifyRef, message, button?)` (optional Te
   Also exports `MerqoSupportMessagesSchema`, the hand-written mirror of that
   table's row shape shared by every admin page/route that reads it (each
   narrows via its own `.select(...)` string rather than redeclaring the type).
+- `find-vendor.ts`: `findVendorByEmail`, the email-to-`vendors`-row lookup shared
+  by the `vendor-activity` and `vendor-metrics` routes (found, not found or
+  read unavailable).
+- `vendor-metrics.ts` (+ test): `computeVendorMetrics` and `metricsWindow`, the
+  plan-aware order and sales figures behind `GET /api/merqo/vendor-metrics`.
 - `vendor-activity.test.ts` — tests the 30d order/revenue rollup, the
   zeroed-fresh-vendor case, and that an open message/expiring pass surface
   the same `attention`/`expiring` statuses the admin console shows.

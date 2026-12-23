@@ -17,8 +17,8 @@ this repo) for the cross-kit design.
   `Authorization: Bearer` check against `MERQO_METRICS_SECRET`, imported
   from `@/lib/merqo/auth`). Reads `email` off the query string, validated
   with `z.object({ email: z.email() })`. Resolves the email to an
-  auth user via `listAllAuthUsers()`/`findAuthUserByEmail()`
-  (`@/lib/merqo/auth`) — 404 if no auth user matches. Reads the matching
+  auth user and `vendors` row via `findVendorByEmail()`
+  (`@/lib/merqo/find-vendor`) — 404 if no auth user matches. Reads the matching
   `vendors` row — 404 if none exists (a vendor who has never touched QKit
   at all). For a vendor that does exist, reads that vendor's `booths`,
   the vendor's `vendor_entitlements` row (plan reports `pro` for any paid tier, a running Event Pass drives the `expiring` status), and open `merqo.support_messages` (service-client cast to the
@@ -39,8 +39,8 @@ page.tsx` — merqo's own RLS on that table gates on `merqo_team` membership,
 
 ## Connectivity
 
-Shares `bearerOk()`/`listAllAuthUsers()`/`findAuthUserByEmail()`
-(`@/lib/merqo/auth`) with the other four routes in `../`. Delegates status
+Shares `bearerOk()` (`@/lib/merqo/auth`) with the other metrics routes in `../`,
+and `findVendorByEmail()` (`@/lib/merqo/find-vendor`) with `../vendor-metrics/`. Delegates status
 classification to `@/lib/admin/vendor-health`'s `buildVendorHealth` (via
 `computeVendorActivity`) — the same triage the `/admin` vendor console
 renders, so this endpoint's `status` never drifts from what a QKit admin
