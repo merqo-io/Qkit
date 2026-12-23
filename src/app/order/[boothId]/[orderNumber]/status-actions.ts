@@ -109,8 +109,8 @@ export async function confirmArrival(
     .eq("order_number", orderNumber)
     .eq("access_token", token)
     .eq("status", "pending")
-    // In the write's own filter, so a payment un-confirmed while the customer
-    // was tapping cannot slip through.
+    // In the write's own filter, so a payment un-confirmed during the tap
+    // cannot slip through.
     .in("payment_status", ["confirmed", "not_required"])
     .select("id");
   if (error) {
