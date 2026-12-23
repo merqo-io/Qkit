@@ -7,6 +7,7 @@ import {
   sweepReadyOrders,
   sweepAbandonedPayments,
   sweepExpiredPendingOrders,
+  reconcilePayments,
 } from "./order-sweep-actions";
 import type { BoothView } from "./board-booths";
 import { walkupAutoOpenBoothId } from "./board-derive";
@@ -72,6 +73,9 @@ export function useWalkupAutoOpen(
  * Unconditional (no vendor setting gate) — this is baseline hygiene, not an
  * opt-in preference. Separate from the ready-orders sweep since its condition
  * and frequency may differ in the future.
+ *
+ * Payment reconcile: asks paykit about orders still awaiting payment, so a
+ * lost callback repairs itself while a board is open.
  */
 export function useOrderSweeps(boardSettings: BoardSettings): void {
   usePolling(
@@ -89,6 +93,13 @@ export function useOrderSweeps(boardSettings: BoardSettings): void {
   usePolling(
     useCallback(async () => {
       await sweepAbandonedPayments();
+    }, []),
+    { intervalMs: 30_000, enabled: true },
+  );
+
+  usePolling(
+    useCallback(async () => {
+      await reconcilePayments();
     }, []),
     { intervalMs: 30_000, enabled: true },
   );

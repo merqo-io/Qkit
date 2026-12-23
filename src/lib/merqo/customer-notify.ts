@@ -154,19 +154,30 @@ export async function notifyCustomer(
  * Fire-and-forget: notifies a vendor via merqo's shared bot
  * (`POST /api/merqo/notify-vendor`) — the Phase A2 replacement for a kit's
  * own per-kit vendor-alert bot. Never throws, same rule as `notifyCustomer`.
+ * False means nothing was sent, for a caller that must not count it as sent:
+ * a failed call, an unreadable answer, or merqo's 200 with `sent: false` (no
+ * Telegram link). True means merqo took the message, not that it arrived.
  */
 export async function notifyVendor(
   vendorId: string,
   message: string,
-): Promise<void> {
+): Promise<boolean> {
   const result = await merqoFetch("/api/merqo/notify-vendor", {
     vendor_id: vendorId,
     message,
   });
   if (!result.res) {
     console.error("notifyVendor failed", result.error);
-    return;
+    return false;
   }
-  if (!result.res.ok)
+  if (!result.res.ok) {
     console.error("notifyVendor: non-2xx response", result.res.status);
+    return false;
+  }
+  try {
+    const parsed = notifyResultSchema.safeParse(await result.res.json());
+    return parsed.success && parsed.data.sent !== false;
+  } catch {
+    return false;
+  }
 }

@@ -218,15 +218,26 @@ describe("notifyVendor", () => {
     });
   });
 
+  it.each([
+    ["sent", JSON.stringify({ ok: true, sent: true }), true],
+    ["not sent", JSON.stringify({ ok: true, sent: false }), false],
+    ["unreadable", "<html>", false],
+  ])("reports a 200 whose body says %s", async (_name, body, sent) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(body, { status: 200 }),
+    );
+    await expect(notifyVendor("vendor-1", "hi")).resolves.toBe(sent);
+  });
+
   it("never throws on a non-2xx response", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ error: "nope" }), { status: 500 }),
     );
-    await expect(notifyVendor("vendor-1", "hi")).resolves.toBeUndefined();
+    await expect(notifyVendor("vendor-1", "hi")).resolves.toBe(false);
   });
 
   it("never throws on a timeout/network error", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network"));
-    await expect(notifyVendor("vendor-1", "hi")).resolves.toBeUndefined();
+    await expect(notifyVendor("vendor-1", "hi")).resolves.toBe(false);
   });
 });

@@ -68,6 +68,7 @@ vi.mock("./walkup-actions", () => ({ placeWalkupOrder: vi.fn() }));
 vi.mock("./order-sweep-actions", () => ({
   sweepReadyOrders: vi.fn(),
   sweepAbandonedPayments: vi.fn(),
+  reconcilePayments: vi.fn(),
 }));
 vi.mock("./order-advance-actions", () => ({
   advanceOrder: vi.fn(),
