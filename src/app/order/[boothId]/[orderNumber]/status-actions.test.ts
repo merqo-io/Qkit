@@ -431,13 +431,24 @@ describe("confirmArrival", () => {
   const reread2 = vi.fn();
   const boothRead2 = vi.fn();
   const writeEqMock = vi.fn();
+  const writeInMock = vi.fn();
+  // The order as it stands at the moment of the write. The update only matches
+  // it when every filter does, as Postgres would.
+  let row: Record<string, string>;
   const update2 = vi.fn(() => {
+    const filters: ((r: Record<string, string>) => boolean)[] = [];
     const node = {
-      eq: (...args: unknown[]) => {
-        writeEqMock(...args);
+      eq: (column: string, value: string) => {
+        writeEqMock(column, value);
+        if (column in row) filters.push((r) => r[column] === value);
         return node;
       },
-      select: writeSelect2,
+      in: (column: string, values: string[]) => {
+        writeInMock(column, values);
+        filters.push((r) => values.includes(r[column]));
+        return node;
+      },
+      select: () => writeSelect2(filters.every((match) => match(row))),
     };
     return node;
   });
@@ -456,9 +467,14 @@ describe("confirmArrival", () => {
     );
     update2.mockClear();
     writeEqMock.mockClear();
-    writeSelect2
-      .mockReset()
-      .mockResolvedValue({ data: [{ id: "o1" }], error: null });
+    writeInMock.mockClear();
+    row = { status: "pending", payment_status: "not_required" };
+    writeSelect2.mockReset().mockImplementation((matched: boolean) =>
+      Promise.resolve({
+        data: matched ? [{ id: "o1" }] : [],
+        error: null,
+      }),
+    );
     reread2.mockReset().mockResolvedValue({ data: null });
     boothRead2
       .mockReset()
@@ -545,5 +561,54 @@ describe("confirmArrival", () => {
       error: "Could not start your order. Try again.",
     });
     expect(update2).not.toHaveBeenCalled();
+  });
+
+  it.each(["confirmed", "not_required"])(
+    "starts an order whose payment is %s",
+    async (paymentStatus) => {
+      row.payment_status = paymentStatus;
+      expect(await confirmArrival(BOOTH, ORDER, TOKEN)).toEqual({
+        success: true,
+      });
+    },
+  );
+
+  it.each(["claimed", "pending"])(
+    "refuses an order whose payment is %s and says why",
+    async (paymentStatus) => {
+      row.payment_status = paymentStatus;
+      reread2.mockResolvedValue({
+        data: { status: "pending", payment_status: paymentStatus },
+      });
+      expect(await confirmArrival(BOOTH, ORDER, TOKEN)).toEqual({
+        success: false,
+        error:
+          'The booth is checking your payment. You can tap "I\'m here" after that.',
+      });
+    },
+  );
+
+  it("filters the write itself on a verified payment, so an un-confirm cannot slip through", async () => {
+    // Confirmed when the page was drawn, back to claimed by the time of the write.
+    row.payment_status = "claimed";
+    reread2.mockResolvedValue({
+      data: { status: "pending", payment_status: "confirmed" },
+    });
+    const res = await confirmArrival(BOOTH, ORDER, TOKEN);
+    expect(res.success).toBe(false);
+    expect(writeInMock).toHaveBeenCalledWith("payment_status", [
+      "confirmed",
+      "not_required",
+    ]);
+  });
+
+  it("stays idempotent when the vendor already started an unverified order", async () => {
+    row = { status: "preparing", payment_status: "claimed" };
+    reread2.mockResolvedValue({
+      data: { status: "preparing", payment_status: "claimed" },
+    });
+    expect(await confirmArrival(BOOTH, ORDER, TOKEN)).toEqual({
+      success: true,
+    });
   });
 });
