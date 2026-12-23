@@ -122,7 +122,10 @@ describe("GET /api/merqo/vendor-metrics", () => {
     users = [{ id: "u1", email: "Vendor@example.com" }];
     tables = {
       vendors: [{ id: "u1", created_at: "2026-01-01T00:00:00.000Z" }],
-      booths: [{ id: "b1", vendor_id: "u1" }],
+      booths: [
+        { id: "b1", vendor_id: "u1" },
+        { id: "someone-else", vendor_id: "u2" },
+      ],
       vendor_entitlements: [
         {
           vendor_id: "u1",
@@ -161,7 +164,7 @@ describe("GET /api/merqo/vendor-metrics", () => {
   });
 
   it("returns zeros for a vendor with no booths or orders", async () => {
-    tables.booths = [];
+    tables.booths = tables.booths.filter((b) => b.vendor_id !== "u1");
     expect(await values()).toEqual([
       ["orders_7d", "0"],
       ["sales_7d", "S$0.00"],
@@ -177,6 +180,20 @@ describe("GET /api/merqo/vendor-metrics", () => {
 
   it("returns 401 for a bad secret", async () => {
     expect((await call("vendor@example.com", "wrong")).status).toBe(401);
+  });
+
+  it("returns 401 when the secret is not configured", async () => {
+    vi.stubEnv("MERQO_METRICS_SECRET", "");
+    expect((await call("vendor@example.com", "")).status).toBe(401);
+  });
+
+  it("returns 401 without an authorization header", async () => {
+    const res = await GET(
+      new Request(
+        "https://qkit.test/api/merqo/vendor-metrics?email=vendor@example.com",
+      ),
+    );
+    expect(res.status).toBe(401);
   });
 
   it("returns 400 for an invalid email", async () => {
