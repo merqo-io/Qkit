@@ -28,13 +28,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- "I'm here" no longer starts an order whose payment is not verified. The status page hides the button while the booth checks the payment and shows it once the payment is confirmed. At such a booth the vendor confirms the payment first and the customer then taps "I'm here".
+- The live board no longer stays silent for a new order: pay-first orders alert when their number arrives, orders found by a refetch or page refresh alert once, and the board refetches every 15 seconds while live updates are down.
+- Board sound unlocks on the first tap or key press, with an "Enable sound" button shown only while the browser is still muting it; the help article now describes this.
 - A booth with printing on is registered with PrintKit when its page finds PrintKit does not know it, and a failed registration on save or delete is retried once.
 - The Dependabot retarget workflow now triggers on `pull_request`; every run failed at startup because GitHub blocks `pull_request_target` on public repositories by default.
 - CI skips the advisory mutation job on `staging` -> `main` promote PRs, which re-mutated the whole batch and timed out.
 - The Go live card's "Place a test order" step now ticks after the free test order is placed (even if cancelled), and the "Place a free test order" button goes away.
 - The Go live card's "Place a free test order" button now works with the sample menu: when every item has a required option it picks the first choice of each, instead of failing with "Add an item without required options first."
 - The booths-page tour no longer tells a vendor to create their stall when onboarding already made one; it now points at the booth and the setup checklist.
+- "I'm here" no longer starts an order whose payment is not verified. The status page hides the button while the booth checks the payment and shows it once the payment is confirmed. At such a booth the vendor confirms the payment first and the customer then taps "I'm here".
 
 ### Added
 

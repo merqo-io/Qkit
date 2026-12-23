@@ -56,6 +56,9 @@ const realtime = vi.hoisted(() => ({
 vi.mock("@/lib/order-alerts", () => ({
   playSound: vi.fn(async () => true),
   fireNewOrderNotification: vi.fn(async () => undefined),
+  isAudioSuspended: () => false,
+  watchAudioState: () => () => undefined,
+  unlockAudio: vi.fn(),
 }));
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({

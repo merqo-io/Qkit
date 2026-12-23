@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Running a service",
   summary:
     "Work the live board, log walk-up orders, restart the count, use a second screen and show the TV screen.",
-  reviewed: "2026-12-13",
+  reviewed: "2026-12-23",
   uiLabels: [
     "Live orders",
     "Incoming",
@@ -36,7 +36,6 @@ export const article: HelpArticle = {
     "Open the screen",
     "Copy the link",
     "Enable sound",
-    "Notifications",
   ],
   covers: [
     "src/app/dashboard/realtime-order-board.tsx",
@@ -46,6 +45,7 @@ export const article: HelpArticle = {
     "src/app/dashboard/board-batch.tsx",
     "src/app/dashboard/start-service-button.tsx",
     "src/app/dashboard/customer-screen-dialog.tsx",
+    "src/app/dashboard/board-sound-chip.tsx",
     "src/components/board/order-card-parts.tsx",
     "src/lib/orders.ts",
   ],
@@ -58,7 +58,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Read the live board" },
     {
       type: "paragraph",
-      text: "The board is headed Live orders. New orders arrive by themselves, with no refresh, and a small notice appears if the connection drops.",
+      text: "The board is headed Live orders. New orders arrive by themselves, with no refresh, and each one chimes and shows a short message. A pay-first order does this once the customer says they have paid. A small notice appears if the connection drops, and the board then checks for new orders every 15 seconds while it is on screen.",
     },
     {
       type: "bullets",
@@ -185,7 +185,7 @@ export const article: HelpArticle = {
       items: [
         "On the second device, open qkit in the browser and sign in with your usual account.",
         "Open the dashboard. It opens on the live board.",
-        "In the Notifications card in Settings, tap Enable sound on that device so it chimes for new orders.",
+        "Tap anywhere on the board once so that device can chime for new orders. Browsers need a tap before they play sound, so do this again after reloading the page. If you see Enable sound, tap it.",
         "Stop the screen from sleeping: raise the screen timeout in the device settings, or keep it on a charger with auto-lock set to Never.",
       ],
     },
