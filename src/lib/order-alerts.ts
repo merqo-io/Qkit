@@ -157,6 +157,19 @@ export function unlockAudio(): void {
   }
 }
 
+/** True while the browser is holding sound back until the next gesture. */
+export function isAudioSuspended(): boolean {
+  return sharedCtx()?.state === "suspended";
+}
+
+/** Calls back when the shared AudioContext changes state. Returns a stop fn. */
+export function watchAudioState(notify: () => void): () => void {
+  const ctx = sharedCtx();
+  if (!ctx) return () => undefined;
+  ctx.addEventListener("statechange", notify);
+  return () => ctx.removeEventListener("statechange", notify);
+}
+
 // Notes still ringing from a previous playNotes call on a given context —
 // tracked so a rapid re-trigger (spamming sound presets) cuts the old ones
 // off instead of layering into a cacophony. Keyed by context so tests, which
