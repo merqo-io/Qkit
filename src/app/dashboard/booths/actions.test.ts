@@ -1021,6 +1021,58 @@ describe("saveBooth — printkit location registration", () => {
       expect.objectContaining({ printkit_location_id: expect.anything() }),
     );
   });
+
+  it.each([null, 500, 503])(
+    "retries once after status %s and logs nothing when it succeeds",
+    async (status) => {
+      registerPrintLocationMock.mockResolvedValueOnce({
+        ok: false,
+        status,
+        error: "boom",
+      });
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      await saveBooth(makeBooth({ print_enabled: true }));
+
+      expect(registerPrintLocationMock).toHaveBeenCalledTimes(2);
+      expect(registerPrintLocationMock.mock.calls[1]).toEqual(
+        registerPrintLocationMock.mock.calls[0],
+      );
+      expect(logged).not.toHaveBeenCalled();
+      logged.mockRestore();
+    },
+  );
+
+  it("logs once and still succeeds when both attempts fail", async () => {
+    registerPrintLocationMock.mockResolvedValue({
+      ok: false,
+      status: 500,
+      error: "boom",
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await saveBooth(makeBooth({ print_enabled: true }));
+
+    expect(res).toMatchObject({ success: true });
+    expect(registerPrintLocationMock).toHaveBeenCalledTimes(2);
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
+
+  it("does not retry a 4xx", async () => {
+    registerPrintLocationMock.mockResolvedValue({
+      ok: false,
+      status: 403,
+      error: "Forbidden",
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await saveBooth(makeBooth({ print_enabled: true }));
+
+    expect(registerPrintLocationMock).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
 });
 
 describe("deleteBooth — printkit location deregistration", () => {
@@ -1060,6 +1112,58 @@ describe("deleteBooth — printkit location deregistration", () => {
     const res = await deleteBooth(BOOTH_ID);
 
     expect(res).toEqual({ success: true });
+  });
+
+  it.each([null, 500, 503])(
+    "retries once after status %s and logs nothing when it succeeds",
+    async (status) => {
+      registerPrintLocationMock.mockResolvedValueOnce({
+        ok: false,
+        status,
+        error: "boom",
+      });
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      await deleteBooth(BOOTH_ID);
+
+      expect(registerPrintLocationMock).toHaveBeenCalledTimes(2);
+      expect(registerPrintLocationMock.mock.calls[1]).toEqual(
+        registerPrintLocationMock.mock.calls[0],
+      );
+      expect(logged).not.toHaveBeenCalled();
+      logged.mockRestore();
+    },
+  );
+
+  it("logs once and still succeeds when both attempts fail", async () => {
+    registerPrintLocationMock.mockResolvedValue({
+      ok: false,
+      status: 500,
+      error: "boom",
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await deleteBooth(BOOTH_ID);
+
+    expect(res).toMatchObject({ success: true });
+    expect(registerPrintLocationMock).toHaveBeenCalledTimes(2);
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
+
+  it("does not retry a 4xx", async () => {
+    registerPrintLocationMock.mockResolvedValue({
+      ok: false,
+      status: 403,
+      error: "Forbidden",
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await deleteBooth(BOOTH_ID);
+
+    expect(registerPrintLocationMock).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
   });
 });
 

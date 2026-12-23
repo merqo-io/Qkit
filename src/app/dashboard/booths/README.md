@@ -73,7 +73,8 @@ payment-kind marker from the switch plus the kind PayKit reports at save time
 with nothing on file stores none, and on with PayKit unreachable leaves the
 marker as it was while the rest of the booth still saves. `qkit.place_order`
 and `qkit.place_walkup_order` read that marker. Printing registration is best effort after a
-successful booth save/delete, and nothing from PrintKit's answer is stored on
+successful booth save/delete (retried once on no answer or a 5xx; the printer
+status route also registers a print-enabled booth PrintKit does not know), and nothing from PrintKit's answer is stored on
 the booth (`booths.printkit_location_id` is an unused column). The Printing
 section is a switch, a status badge and one link. The link's address is the
 `manage_url` PrintKit sends with the status, so QKit builds no PrintKit path
