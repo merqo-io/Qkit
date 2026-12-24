@@ -177,6 +177,8 @@ interface Props {
   onDecrement: (key: string) => void;
   onIncrement: (key: string) => void;
   onSubmit: () => void;
+  onCancel: () => void;
+  cancelDisabled: boolean;
 }
 
 /** The order summary pane: cart lines, customer name and the submit button. */
@@ -202,11 +204,15 @@ export function WalkupOrderSummary({
   onDecrement,
   onIncrement,
   onSubmit,
+  onCancel,
+  cancelDisabled,
 }: Props) {
   const hasItems = entries.length > 0;
   return (
-    <div className="flex flex-col border-t border-border md:w-72 md:shrink-0 md:overflow-hidden md:border-t-0 md:border-l">
-      <div className="flex-1 space-y-4 p-4 md:overflow-y-auto">
+    // On phones the menu and this pane share one scroller. `contents` makes
+    // the footer a child of it, so its sticky position holds over the menu too.
+    <div className="contents md:flex md:w-72 md:shrink-0 md:flex-col md:overflow-hidden md:border-l md:border-border">
+      <div className="shrink-0 grow space-y-4 border-t border-border p-4 md:flex-1 md:shrink md:overflow-y-auto md:border-t-0">
         <h2 className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
           <ShoppingCart className="size-3.5" />
           Order{hasItems && ` (${count(itemCount, "item")})`}
@@ -263,7 +269,7 @@ export function WalkupOrderSummary({
         )}
       </div>
 
-      <div className="sticky bottom-0 space-y-2 border-t border-border bg-background p-4">
+      <div className="sticky bottom-0 z-10 space-y-2 border-t border-border bg-background p-4">
         {priced && hasItems && (
           <div className="flex items-baseline justify-between">
             <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -279,15 +285,27 @@ export function WalkupOrderSummary({
             For <span className="font-semibold">{boothName}</span>
           </p>
         )}
-        <Button
-          type="button"
-          size="lg"
-          className="h-12 w-full rounded-xl font-semibold pointer-coarse:h-14"
-          disabled={submitDisabled}
-          onClick={onSubmit}
-        >
-          {submitLabel}
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            size="lg"
+            variant="outline"
+            className="h-12 rounded-xl px-3 pointer-coarse:h-14"
+            disabled={cancelDisabled}
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            size="lg"
+            className="h-12 min-w-0 flex-1 rounded-xl px-2 font-semibold whitespace-normal pointer-coarse:h-14"
+            disabled={submitDisabled}
+            onClick={onSubmit}
+          >
+            {submitLabel}
+          </Button>
+        </div>
       </div>
     </div>
   );

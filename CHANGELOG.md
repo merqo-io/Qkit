@@ -29,6 +29,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Walk-up orders: a stray tap no longer loses the cart (outside taps are ignored while it has items; Cancel, X and Escape ask first), a double tap or a retry on bad network no longer creates a second order (the screen says so, or that the first one was cancelled) (migration 0153, applied by hand after the code is live), and on phones the total and Add order button stay on screen while the menu scrolls.
 - A started order of a printing booth that has no label offers "Print label" in the ticket menu.
 - Long item options or names are shortened on the label instead of stopping every label in the order.
 - A vendor whose plan has lapsed can turn a booth's printing off.

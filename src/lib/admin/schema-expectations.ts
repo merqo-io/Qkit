@@ -337,6 +337,16 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
       },
     ],
   },
+  "0153": {
+    file: "0153_walkup_order_idempotency",
+    markers: [
+      {
+        kind: "function",
+        name: "place_walkup_order",
+        argsInclude: "p_idempotency_key",
+      },
+    ],
+  },
   "0158": {
     file: "0158_order_events_items",
     markers: [
