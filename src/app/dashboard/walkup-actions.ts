@@ -121,15 +121,21 @@ function messageFor(raw: string): string {
  * not_required order). The dialog always passes false and collects payment
  * afterwards instead: an unpaid order comes back with `payment`, which is
  * what its payment step shows the customer.
+ *
+ * `idempotencyKey` is one per cart: a repeat of it returns the order already
+ * placed (migration 0153), which must not print or notify a second time.
  */
 export async function placeWalkupOrder(
   boothId: string,
   input: PlaceOrderInput,
   paid: boolean,
+  idempotencyKey?: string,
 ): Promise<Result> {
   if (!uuidSchema.safeParse(boothId).success) return fail("Invalid booth");
   if (!z.boolean().safeParse(paid).success)
     return fail("Invalid payment state");
+  if (!uuidSchema.optional().safeParse(idempotencyKey).success)
+    return fail("Invalid order details");
   const code = input.discountCode?.trim();
   const parsed = placeOrderSchema.safeParse({
     ...input,
@@ -139,13 +145,21 @@ export async function placeWalkupOrder(
 
   const supabase = await createServerClient();
 
-  const { data, error } = await supabase.rpc("place_walkup_order", {
+  const args = {
     p_booth_id: boothId,
     p_customer_name: parsed.data.customerName,
     p_items: parsed.data.items,
     p_paid: paid,
     p_discount_code: parsed.data.discountCode,
+  };
+  let { data, error } = await supabase.rpc("place_walkup_order", {
+    ...args,
+    p_idempotency_key: idempotencyKey,
   });
+  // Migration 0153 is applied by hand after this code is live; until then
+  // PostgREST knows no function that takes the key.
+  if (error?.code === "PGRST202")
+    ({ data, error } = await supabase.rpc("place_walkup_order", args));
   if (error) {
     const message = messageFor(error.message);
     if (message === "Could not place order. Please try again.")
@@ -154,14 +168,19 @@ export async function placeWalkupOrder(
   }
 
   const out = z
-    .object({ order_number: z.string(), access_token: z.string() })
+    .object({
+      order_number: z.string(),
+      access_token: z.string(),
+      replayed: z.boolean().optional(),
+    })
     .safeParse(data);
   if (!out.success) {
     console.error("placeWalkupOrder: malformed RPC output");
     return fail("Could not place order. Please try again.");
   }
 
-  if (paid) await notifyPrintkit(boothId, out.data.order_number);
+  if (paid && !out.data.replayed)
+    await notifyPrintkit(boothId, out.data.order_number);
 
   return ok({
     orderNumber: out.data.order_number,

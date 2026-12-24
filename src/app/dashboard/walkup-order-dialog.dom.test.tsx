@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { WalkupOrderDialog } from "./walkup-order-dialog";
 import { toast } from "sonner";
@@ -765,5 +771,110 @@ describe("WalkupOrderDialog sections, stepper and stock", () => {
     });
     expect(card).not.toBeDisabled();
     expect(card).not.toHaveAttribute("aria-busy");
+  });
+});
+
+describe("WalkupOrderDialog closing", () => {
+  async function renderDialog() {
+    const onOpenChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <WalkupOrderDialog
+        open={true}
+        onOpenChange={onOpenChange}
+        booths={BOOTHS}
+        initialBoothId="b1"
+      />,
+    );
+    await screen.findByRole("button", { name: "Kopi" });
+    return { user, onOpenChange };
+  }
+
+  // Radix starts listening a tick after the dialog mounts, and jsdom gives the
+  // body `pointer-events: none`, which userEvent refuses to click.
+  async function tapOutside() {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+  }
+
+  it("closes an empty cart at once, from Cancel, X, Escape or outside", async () => {
+    const { user, onOpenChange } = await renderDialog();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.keyboard("{Escape}");
+    await tapOutside();
+    expect(onOpenChange.mock.calls).toEqual([
+      [false],
+      [false],
+      [false],
+      [false],
+    ]);
+    expect(screen.queryByText("Discard this order?")).not.toBeInTheDocument();
+  });
+
+  it("ignores an outside tap while the cart has items", async () => {
+    const { user, onOpenChange } = await renderDialog();
+    await user.click(screen.getByRole("button", { name: "Kopi" }));
+    await tapOutside();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.queryByText("Discard this order?")).not.toBeInTheDocument();
+  });
+
+  it.each(["Cancel", "Close", "Escape"])(
+    "asks before %s throws the cart away",
+    async (way) => {
+      const { user, onOpenChange } = await renderDialog();
+      await user.click(screen.getByRole("button", { name: "Kopi" }));
+      if (way === "Escape") await user.keyboard("{Escape}");
+      else await user.click(screen.getByRole("button", { name: way }));
+      expect(screen.getByText("Discard this order?")).toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: "Discard order" }));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    },
+  );
+});
+
+describe("WalkupOrderDialog idempotency key", () => {
+  const keys = () =>
+    placeWalkupOrder.mock.calls.map((call) => call[3] as string);
+
+  async function renderWithItem() {
+    const user = userEvent.setup();
+    render(
+      <WalkupOrderDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        booths={[{ ...BOOTHS[0]!, walkup_default: true }]}
+        initialBoothId="b1"
+      />,
+    );
+    await user.click(await screen.findByRole("button", { name: "Kopi" }));
+    const submit = () =>
+      user.click(screen.getByRole("button", { name: /add order · \d/i }));
+    return { user, submit };
+  }
+
+  it("keeps the key across retries and renews it when the cart changes", async () => {
+    placeWalkupOrder.mockRejectedValue(new Error("network"));
+    const { user, submit } = await renderWithItem();
+    await submit();
+    await submit();
+    await user.click(screen.getByRole("button", { name: "Increase Kopi" }));
+    await submit();
+    const [first, retry, changed] = keys();
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+  });
+
+  it("uses a new key for the next order after a success", async () => {
+    const { user, submit } = await renderWithItem();
+    await submit();
+    await user.click(await screen.findByRole("button", { name: "Kopi" }));
+    await submit();
+    const [first, second] = keys();
+    expect(second).not.toBe(first);
   });
 });
