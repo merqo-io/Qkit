@@ -9,10 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - The CSV statement ends with two new columns, Booth and Discount (SGD).
+- Festive decorations on the vendor dashboard and the sign-in page during the Chinese New Year, Hari Raya Puasa, National Day, Deepavali and Christmas runs (Singapore dates): a strip under the nav, an ornament beside the wordmark and a pattern in the empty space below the content. The account menu has a per-device Subtle, Colour or Off choice while a run is on. Nothing shows outside a run, on customer pages, on admin pages or in print.
 - `GET /api/merqo/vendor-metrics?email=` returns a vendor's orders and sales for the last 7 days and orders today, so the qkit tile on the Merqo dashboard shows their own numbers. Free vendors get orders today only, matching what their plan shows in qkit.
 
 ### Changed
 
+- Bumped @merqo/ui to 0.83.0: the festive components, plus the shared fixes from 0.82.0 (audit log columns line up with their values, the admin tab strip shows that more tabs are off-screen) and its opt-in admin templates, which qkit does not use.
 - Bumped @merqo/ui to 0.81.0: SkeletonReveal, Input/Textarea showCount, skeleton delayMs, StatTile animateValue; TabsList sliding indicator, popovers scale from trigger, DataTable long-token wrapping, 44px PricingLadder toggle.
 - In-app copy says "booth" instead of "stall", the "Stall name" field is now "Business name", and PayNow is shown as "QR" in order detail, History, the Insights overview, receipts and payment status, and the app description no longer mentions PayNow.
 - Landing page and FAQ no longer mention PayNow or payment (that belongs to PayKit) and say "booth" instead of "stall"; the payment demo board and the payment FAQ group are removed.
@@ -30,6 +32,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - History, the CSV statement, Insights Overview and the sales summary count the same orders: test orders and checkouts that were never paid or claimed no longer show as sales. Overview says "No orders in this period", not "No orders yet", when you have older orders.
+- Saving a menu from a stale tab or phone no longer undoes a sold-out item set elsewhere. Nothing is written, the draft stays, and "Reload latest" fetches the current menu.
+- Saving a booth no longer reopens a booth paused elsewhere, and editing an open booth works while over the open-booth limit.
+- An invalid menu item now says which item and what to fix, for example "Item 1 in Drinks: add a name".
+- Open boards now share one limit on background payment lookups at PayKit, so busy booths cannot delay payment callbacks, customer claims or cancels.
 - Walk-up orders: a stray tap no longer loses the cart (outside taps are ignored while it has items; Cancel, X and Escape ask first), a double tap or a retry on bad network no longer creates a second order (the screen says so, or that the first one was cancelled) (migration 0153, applied by hand after the code is live), and on phones the total and Add order button stay on screen while the menu scrolls.
 - A started order of a printing booth that has no label offers "Print label" in the ticket menu.
 - Long item options or names are shortened on the label instead of stopping every label in the order.

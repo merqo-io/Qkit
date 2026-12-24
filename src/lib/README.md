@@ -453,7 +453,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   stores: `pointer` or `paynow`. QKit keeps no rule about payee names, UENs,
   mobile numbers, links or QR images; PayKit validates those, in the one form
   that edits them. `boothFormSchema` carries the form's switch as
-  `takes_payment`), `placeOrderSchema`, `orderRowSchema`/
+  `takes_payment`; `is_active` is optional, absent keeping the stored value), `placeOrderSchema`, `orderRowSchema`/
   `parseRealtimeOrderEvent`'s dependency, `parseOrderRef` (validates the
   boothId/orderNumber/token triple every customer order action receives),
   `parsePreClaimRef` (same shape minus `orderNumber`, for the pre-claim flow

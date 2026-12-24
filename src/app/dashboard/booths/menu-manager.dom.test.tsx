@@ -89,7 +89,7 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  saveMenuItems.mockResolvedValue({ success: true });
+  saveMenuItems.mockResolvedValue({ success: true, revision: 5 });
   saveMenuCategories.mockResolvedValue({ success: true });
   // jsdom has no object-URL support.
   URL.createObjectURL = vi.fn(() => "blob:mock");
@@ -103,6 +103,7 @@ describe("MenuManager save", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[makeItem()]}
       />,
@@ -128,6 +129,7 @@ describe("MenuManager save", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[makeItem()]}
       />,
@@ -138,6 +140,7 @@ describe("MenuManager save", () => {
       expect(saveMenuItems).toHaveBeenCalledWith(
         BOOTH_ID,
         expect.arrayContaining([expect.objectContaining({ name: "Kopi O" })]),
+        4,
       ),
     );
     expect(toastSuccess).toHaveBeenCalledWith("Menu saved");
@@ -157,6 +160,7 @@ describe("MenuManager save", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[makeItem()]}
       />,
@@ -178,6 +182,7 @@ describe("MenuManager save", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[makeItem()]}
         isNewBooth
@@ -202,6 +207,7 @@ describe("MenuManager save", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[makeItem()]}
         initialCategories={[{ id: "c1", label: "Drinks" }]}
@@ -227,6 +233,7 @@ describe("MenuManager save", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[makeItem()]}
       />,
@@ -250,6 +257,7 @@ describe("MenuManager save", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[makeItem()]}
       />,
@@ -273,12 +281,17 @@ describe("MenuManager sample menu", () => {
       makeItem({ id: "s2", name: "Teh" }),
       makeItem({ id: "s3", name: "Milo" }),
     ];
-    seedSampleMenu.mockResolvedValue({ success: true, items: added });
+    seedSampleMenu.mockResolvedValue({
+      success: true,
+      items: added,
+      revision: 5,
+    });
     render(
       <MenuManager
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[]}
         isNewBooth
@@ -290,7 +303,7 @@ describe("MenuManager sample menu", () => {
     );
 
     await waitFor(() => expect(screen.getByText("Milo")).toBeInTheDocument());
-    expect(seedSampleMenu).toHaveBeenCalledWith(BOOTH_ID);
+    expect(seedSampleMenu).toHaveBeenCalledWith(BOOTH_ID, 4);
     expect(
       screen.queryByRole("button", { name: "Start with a sample menu" }),
     ).toBeNull();
@@ -302,6 +315,7 @@ describe("MenuManager sample menu", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[makeItem()]}
       />,
@@ -321,6 +335,7 @@ describe("MenuManager CSV export", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[]}
       />,
@@ -338,6 +353,7 @@ describe("MenuManager CSV export", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[makeItem()]}
       />,
@@ -359,6 +375,7 @@ describe("MenuManager CSV import", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[]}
       />,
@@ -387,6 +404,7 @@ describe("MenuManager CSV import", () => {
           vendorId="v1"
           boothId={BOOTH_ID}
           boothName="Kopitiam Cart"
+          menuRevision={4}
           entitlement={ENTITLEMENT}
           initialItems={[]}
         />
@@ -420,6 +438,7 @@ describe("MenuManager CSV import", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[]}
       />,
@@ -441,6 +460,7 @@ describe("MenuManager CSV import", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[]}
       />,
@@ -461,6 +481,7 @@ describe("MenuManager CSV import", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[makeItem({ name: "Kopi O", price_cents: 180 })]}
       />,
@@ -483,6 +504,7 @@ describe("MenuManager CSV import", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[]}
       />,
@@ -513,6 +535,7 @@ describe("MenuManager CSV customization import", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[]}
       />,
@@ -530,6 +553,7 @@ describe("MenuManager CSV customization import", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[]}
       />,
@@ -559,6 +583,7 @@ describe("MenuManager CSV customization import", () => {
             ],
           }),
         ]),
+        4,
       ),
     );
   });
@@ -570,6 +595,7 @@ describe("MenuManager CSV customization import", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[
           makeItem({
@@ -601,6 +627,7 @@ describe("MenuManager CSV customization import", () => {
             option_groups: [expect.objectContaining({ label: "Style" })],
           }),
         ]),
+        4,
       ),
     );
   });
@@ -615,6 +642,7 @@ describe("MenuManager CSV customization import", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[
           makeItem({ name: "Kopi", option_groups: existingGroups }),
@@ -638,6 +666,7 @@ describe("MenuManager CSV customization import", () => {
             option_groups: existingGroups,
           }),
         ]),
+        4,
       ),
     );
   });
@@ -649,6 +678,7 @@ describe("MenuManager CSV customization import", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[]}
       />,
@@ -671,6 +701,7 @@ describe("MenuManager unsaved changes", () => {
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Kopitiam Cart"
+        menuRevision={4}
         entitlement={ENTITLEMENT}
         initialItems={[makeItem()]}
       />,

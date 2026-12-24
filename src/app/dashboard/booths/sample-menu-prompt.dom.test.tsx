@@ -21,7 +21,14 @@ beforeEach(() => {
 
 describe("SampleMenuPrompt", () => {
   it("shows the button and its helper copy", () => {
-    render(<SampleMenuPrompt boothId="b-1" onAdded={vi.fn()} />);
+    render(
+      <SampleMenuPrompt
+        boothId="b-1"
+        getRevision={() => 3}
+        onConflict={vi.fn()}
+        onAdded={vi.fn()}
+      />,
+    );
     expect(
       screen.getByRole("button", { name: "Start with a sample menu" }),
     ).toBeInTheDocument();
@@ -36,16 +43,23 @@ describe("SampleMenuPrompt", () => {
     const items = [
       { id: "i1", name: "Kopi", description: "", available: true },
     ];
-    seedSampleMenu.mockResolvedValue({ success: true, items });
+    seedSampleMenu.mockResolvedValue({ success: true, items, revision: 4 });
     const onAdded = vi.fn();
-    render(<SampleMenuPrompt boothId="b-1" onAdded={onAdded} />);
+    render(
+      <SampleMenuPrompt
+        boothId="b-1"
+        getRevision={() => 3}
+        onConflict={vi.fn()}
+        onAdded={onAdded}
+      />,
+    );
 
     await userEvent.click(
       screen.getByRole("button", { name: "Start with a sample menu" }),
     );
 
-    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(items));
-    expect(seedSampleMenu).toHaveBeenCalledWith("b-1");
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(items, 4));
+    expect(seedSampleMenu).toHaveBeenCalledWith("b-1", 3);
   });
 
   it("toasts the server's refusal and adds nothing", async () => {
@@ -54,7 +68,14 @@ describe("SampleMenuPrompt", () => {
       error: "This booth already has menu items",
     });
     const onAdded = vi.fn();
-    render(<SampleMenuPrompt boothId="b-1" onAdded={onAdded} />);
+    render(
+      <SampleMenuPrompt
+        boothId="b-1"
+        getRevision={() => 3}
+        onConflict={vi.fn()}
+        onAdded={onAdded}
+      />,
+    );
 
     await userEvent.click(
       screen.getByRole("button", { name: "Start with a sample menu" }),

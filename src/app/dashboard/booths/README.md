@@ -20,6 +20,9 @@ free-plan total-booth cap under concurrent writes.
 - `[boothId]/page.tsx` loads an owned booth, what the vendor has on file in
   PayKit, and booking status.
 - `[boothId]/menu/` owns item and category editing through `MenuManager`.
+- `booth-cap.ts` holds the open-booth cap checks; `menu-item-error.ts` words the
+  message for an invalid menu item, numbered as the editor shows it
+  (`menu-display-order.ts`, the grouping `MenuEditor` renders).
 - `plan-patch.ts` holds what `saveBooth` writes for the plan-gated columns (the daily item limit and the print switch).
 - `[boothId]/qr/` renders printable/downloadable posters and confirmed QR
   rotation. Rotating the code invalidates existing printed links.
@@ -50,7 +53,18 @@ and stripped on save without stock caps); `OptionGroupsEditor`
 owns choices, prices, costs and allergens. These are the exclusive application
 write paths for menu columns; a booth-metadata save does not overwrite them.
 Item and category writes are separate operations, so callers handle partial
-success and retain retry availability.
+success and retain retry availability: items go first, and categories are
+written only once the items are accepted.
+
+Menu writes (`saveMenuItems`, `saveModifierGroups`, `seedSampleMenu`) take the
+`menu_revision` the editor loaded, not one read at save time, and return the new
+one for the next save. A stale revision writes nothing: the editor keeps the
+draft and offers "Reload latest" (`menu-conflict.ts`), so a sold-out set on the
+board or another device is never undone.
+
+`saveBooth` writes `is_active` only when it is sent. The form sends it on create;
+a saved booth is opened and paused by `CloseBoothControl` alone. The open-booth
+cap applies only to a booth going from closed to open.
 
 `actions.ts` also exposes `saveModifierGroups` (writes `booths.modifier_groups` and the re-expanded `menu_items` in one update; `saveMenuItems` re-expands linked copies from the stored library too), `seedSampleMenu` (in `seed-sample-menu.ts`, kept out of `actions.ts` for its line cap: the one-tap Kopi/Teh/Milo starter menu: only on an empty menu, within the item cap, guarded on `menu_revision` so a double tap adds nothing twice), `toggleBoothActive`, `regenerateShortCode`,
 `startNewService` (resets the daily item count through the
