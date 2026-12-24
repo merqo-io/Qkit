@@ -26,7 +26,9 @@ surfaces a loyalty "earn a stamp" link once the order completes.
   missing (checked before the order read). Distinguishes three non-error outcomes a `ready`
   order can already be in: `"Not ready yet."` (still `preparing`/etc.),
   `"Already collected."` (a double-scan, `status === "completed"`), and a
-  successful `{ success: true, status: "completed" }` for the one legal
+  successful `{ success: true, status: "completed", displayNumber }` (the
+  number on the customer's ticket, from `vendorFacingOrderNumber`, so a
+  daily-reset number where the vendor uses them) for the one legal
   transition — flips the order to `completed` via the same
   `buildAdvancePatch`/guarded-UPDATE/re-read-on-0-rows pattern
   `advanceOrder` (`src/app/dashboard/order-advance-actions.ts`) uses, then logs a

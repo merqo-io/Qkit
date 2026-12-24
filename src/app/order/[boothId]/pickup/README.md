@@ -49,16 +49,21 @@ page.tsx`), then reads the booth's `pickup_scan_enabled` flag (service client, t
   The input is genuinely `disabled` (not just visually suppressed) from the
   Enter keystroke until that call resolves, so a rapid second scan's
   keystrokes can never land mid-request and corrupt the parse — cleared and
-  re-focused only once the result (success or a specific failure message)
-  is flashed beneath the input.
+  re-focused only once the result is shown beneath the input. A success shows
+  the ticket's number large (`displayNumber` from the action, not the number
+  in the scanned link); a failure shows its message. Both are announced by
+  the `@merqo/ui` `LiveRegion` and clear after 15 s (`CLEAR_MS`) so the next
+  customer never reads the previous result; a new scan drops the old one and
+  restarts the timer.
 - `loading.tsx` — Skeleton fallback (merqo-ui) matching the centred scanner layout while the booth flag loads.
 - `pickup-scanner.tsx` uses the merqo-ui `Input`; the ref, `autoFocus` and onBlur refocus are kept so the kiosk scanner never loses focus.
 - `pickup-scanner.dom.test.tsx` — RTL tests for the auto-focus-on-mount, a
-  well-formed same-booth scan (calls `confirmCollection`, flashes "Order #N
+  well-formed same-booth scan (calls `confirmCollection`, announces "Order #N
   collected", clears the input), a different-booth scan (never calls the
   server, flashes "Wrong booth"), the input staying disabled for the
   duration of an in-flight call and re-enabling once it resolves, and an
-  unparseable scan (flashes "Couldn't read that scan").
+  unparseable scan (flashes "Couldn't read that scan"), plus the large ticket
+  number, the 15 s clear and the timer restarting on a new scan.
 
 ## Connectivity
 

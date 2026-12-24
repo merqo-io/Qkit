@@ -539,3 +539,67 @@ describe("QueueDisplay", () => {
     expect(section).toHaveTextContent("+3 more ready");
   });
 });
+
+describe("QueueDisplay lost connection", () => {
+  const ALERT = /Reconnecting\. Orders may be out of date\./;
+
+  const wait = (ms: number) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T06:30:00Z"));
+    getBoothQueueDisplay.mockResolvedValue([PREPARING]);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("warns after 3 failed refreshes with the last update time, keeps the queue and clears on success", async () => {
+    renderDisplay([PREPARING]);
+    await wait(5_000);
+    getBoothQueueDisplay
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(null);
+
+    await wait(10_000);
+    expect(screen.queryByText(ALERT)).toBeNull();
+
+    await wait(5_000);
+    expect(screen.getByRole("alert")).toHaveTextContent(ALERT);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Last updated 2:30\spm/i,
+    );
+    expect(
+      screen.getByText(byOrderNumber("001"), PREPARING_TILE_OPTS),
+    ).toBeInTheDocument();
+
+    await wait(5_000);
+    expect(screen.queryByText(ALERT)).toBeNull();
+  });
+
+  it("counts only failures in a row", async () => {
+    getBoothQueueDisplay
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce([PREPARING])
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    renderDisplay([PREPARING]);
+    await wait(20_000);
+
+    expect(screen.queryByText(ALERT)).toBeNull();
+  });
+
+  it("counts a refresh that never answers as a failure", async () => {
+    getBoothQueueDisplay.mockReturnValue(new Promise(() => {}));
+    renderDisplay([PREPARING]);
+    await wait(45_000);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(ALERT);
+  });
+});
