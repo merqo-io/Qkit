@@ -33,6 +33,13 @@ import { fail, ok, type ActionResult } from "@/lib/action-result";
 import type { Database, PaymentKind } from "@/lib/types";
 import { paymentMarker } from "@/lib/payment-marker";
 import { validateMinOrderQty } from "@/lib/min-order-qty";
+import { MENU_CONFLICT_ERROR } from "./menu-conflict";
+import {
+  findInvalidItem,
+  menuItemError,
+  type InvalidItem,
+} from "./menu-item-error";
+import { checkActiveBoothCap, checkOpeningCap } from "./booth-cap";
 import { dailyCapPatch, printPatch } from "./plan-patch";
 
 type BoothRow = Database["qkit"]["Tables"]["booths"]["Update"] & {
@@ -89,8 +96,13 @@ async function syncPrintLocation(
   }
 }
 
-const RELOAD_ERROR =
-  "This menu changed in another tab or device. Reload the page and try again.";
+// The revision the editor loaded. The server must compare against this, never
+// against one it reads at save time, or a stale draft overwrites newer changes.
+const revisionSchema = z.number().int().nonnegative();
+
+type MenuSaveResult =
+  | { success: true; revision: number }
+  | { success: false; error: string; invalidItem?: InvalidItem };
 
 /**
  * The stored library, or null when it is non-empty but unreadable: falling
@@ -181,41 +193,6 @@ async function upsertBoothRow(
     return fail("Could not create booth");
   }
   return ok({ boothId: inserted.id });
-}
-
-/**
- * Free-plan single-active-booth cap, shared by saveBooth (activating via the
- * full edit form) and toggleBoothActive (the quick pause/resume toggle).
- * Fails closed on a count-read error so a flaky read cannot open a second booth.
- * Returns an error message, or null when the save/toggle may proceed.
- */
-async function checkActiveBoothCap(
-  supabase: Awaited<ReturnType<typeof createServerClient>>,
-  {
-    vendorId,
-    maxBooths,
-    excludeBoothId,
-  }: {
-    vendorId: string;
-    maxBooths: number;
-    excludeBoothId: string | undefined;
-  },
-  context: string,
-): Promise<string | null> {
-  let q = supabase
-    .from("booths")
-    .select("id", { count: "exact", head: true })
-    .eq("vendor_id", vendorId)
-    .eq("is_active", true);
-  if (excludeBoothId) q = q.neq("id", excludeBoothId);
-  const { count, error } = await q;
-  if (error) {
-    console.error(`${context} active-cap count failed`, error.message);
-    return "We couldn't check your open booths. Please try again.";
-  }
-  if ((count ?? 0) >= maxBooths)
-    return `Your plan serves ${maxBooths} open booth at a time. Pause another booth first.`;
-  return null;
 }
 
 type SaveBoothResult = ActionResult<{ boothId: string }>;
@@ -411,12 +388,12 @@ async function persistBooth(input: BoothFormInput): Promise<SaveBoothResult> {
   // activating a second (they swap by deactivating another). RLS booth_servable
   // is the real backstop; this gives a clear error instead of a silent pause.
   if (data.is_active && entitlement.maxBooths !== null) {
-    const capError = await checkActiveBoothCap(
+    const capError = await checkOpeningCap(
       supabase,
       {
         vendorId: user.id,
         maxBooths: entitlement.maxBooths,
-        excludeBoothId: data.boothId,
+        boothId: data.boothId,
       },
       "saveBooth",
     );
@@ -426,7 +403,10 @@ async function persistBooth(input: BoothFormInput): Promise<SaveBoothResult> {
   const row = {
     name: data.name,
     image_url: data.image_url,
-    is_active: data.is_active,
+    // Left out of an update unless sent, so a pause set elsewhere survives.
+    ...(data.boothId && data.is_active === undefined
+      ? {}
+      : { is_active: data.is_active ?? false }),
     hours,
     social_links: data.social_links,
     requires_arrival_confirm: data.requires_arrival_confirm,
@@ -463,10 +443,16 @@ async function persistBooth(input: BoothFormInput): Promise<SaveBoothResult> {
 export async function saveMenuItems(
   boothId: string,
   items: MenuItemFormInput[],
-): Promise<ActionResult> {
+  revision: number,
+): Promise<MenuSaveResult> {
   if (!uuidSchema.safeParse(boothId).success) return fail("Invalid booth");
+  if (!revisionSchema.safeParse(revision).success)
+    return fail("Invalid menu revision");
   const parsed = menuItemsInputSchema.safeParse(items);
-  if (!parsed.success) return fail("Invalid menu items");
+  if (!parsed.success) {
+    const invalidItem = findInvalidItem(parsed.error.issues[0]);
+    return { ...fail(menuItemError(items, invalidItem)), invalidItem };
+  }
 
   const { user, entitlement } = await loadEntitlement();
   if (!user) return fail("Not authenticated");
@@ -495,6 +481,7 @@ export async function saveMenuItems(
     .eq("id", boothId)
     .maybeSingle();
   if (!prev) return fail("Booth not found");
+  if (prev.menu_revision !== revision) return fail(MENU_CONFLICT_ERROR);
 
   const minError = validateMinOrderQty(stripped, prev.max_items_per_order);
   if (minError) return fail(minError);
@@ -509,13 +496,13 @@ export async function saveMenuItems(
 
   const { data: updated, error } = await supabase
     .from("booths")
-    .update({ menu_items, menu_revision: prev.menu_revision + 1 })
+    .update({ menu_items, menu_revision: revision + 1 })
     .eq("id", boothId)
-    .eq("menu_revision", prev.menu_revision)
+    .eq("menu_revision", revision)
     .select("id")
     .maybeSingle();
   if (error) return fail("Could not save menu");
-  if (!updated) return fail(RELOAD_ERROR);
+  if (!updated) return fail(MENU_CONFLICT_ERROR);
 
   await removeBoothImages(
     supabase,
@@ -523,7 +510,7 @@ export async function saveMenuItems(
     "saveMenuItems",
   );
   after(() => sweepUnsavedUploads(supabase, user));
-  return ok();
+  return ok({ revision: revision + 1 });
 }
 
 type RawItem = { option_groups?: OptionGroup[] };
@@ -550,8 +537,11 @@ function expandRawItem(raw: unknown, library: OptionGroup[]): RawItem {
 export async function saveModifierGroups(
   boothId: string,
   library: OptionGroup[],
-): Promise<ActionResult> {
+  revision: number,
+): Promise<MenuSaveResult> {
   if (!uuidSchema.safeParse(boothId).success) return fail("Invalid booth");
+  if (!revisionSchema.safeParse(revision).success)
+    return fail("Invalid menu revision");
   const parsed = modifierGroupsSchema.safeParse(library);
   if (!parsed.success) return fail("Invalid modifier groups");
 
@@ -565,6 +555,7 @@ export async function saveModifierGroups(
     .eq("id", boothId)
     .maybeSingle();
   if (!prev) return fail("Booth not found");
+  if (prev.menu_revision !== revision) return fail(MENU_CONFLICT_ERROR);
   if (!Array.isArray(prev.menu_items)) return fail("Could not read the menu");
 
   const menu_items = prev.menu_items.map((raw) =>
@@ -580,15 +571,15 @@ export async function saveModifierGroups(
     .update({
       menu_items,
       modifier_groups: parsed.data,
-      menu_revision: prev.menu_revision + 1,
+      menu_revision: revision + 1,
     })
     .eq("id", boothId)
-    .eq("menu_revision", prev.menu_revision)
+    .eq("menu_revision", revision)
     .select("id")
     .maybeSingle();
   if (error) return fail("Could not save modifier groups");
-  if (!updated) return fail(RELOAD_ERROR);
-  return ok();
+  if (!updated) return fail(MENU_CONFLICT_ERROR);
+  return ok({ revision: revision + 1 });
 }
 
 /** Exclusive write path for `booths.menu_categories`, `saveBooth`'s row

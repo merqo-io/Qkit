@@ -2,6 +2,7 @@
 
 import {
   AsyncSubmitButton,
+  FormError,
   PageHeader,
   downloadCsv,
   useLeaveGuard,
@@ -29,6 +30,8 @@ import {
   saveMenuItems,
   saveModifierGroups,
 } from "./actions";
+import { MENU_CONFLICT_ERROR } from "./menu-conflict";
+import { menuItemError } from "./menu-item-error";
 import {
   libraryGroupDomId,
   ModifierLibrarySection,
@@ -61,6 +64,8 @@ interface Props {
   hasBoothLimit?: boolean;
   maxItemsPerOrder?: number | null;
   initialItems: MenuItemFormInput[];
+  // menu_revision as loaded; every menu write is checked against it.
+  menuRevision: number;
   initialCategories?: MenuCategory[];
   initialLibrary?: OptionGroup[];
   // Set when this menu save follows a booth's first-ever creation (booth-form's
@@ -77,6 +82,7 @@ export function MenuManager({
   hasBoothLimit = false,
   maxItemsPerOrder = null,
   initialItems,
+  menuRevision,
   initialCategories = [],
   initialLibrary = [],
   isNewBooth = false,
@@ -91,6 +97,9 @@ export function MenuManager({
   );
   const libraryDirty = JSON.stringify(library) !== savedLibrary;
   const { pending: savingLibrary, run: runLibrarySave } = useAsyncAction();
+  const revisionRef = useRef(menuRevision);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const { pending: reloading, run: runReload } = useAsyncAction();
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [importPreview, setImportPreview] = useState<CsvMenuRow[] | null>(null);
@@ -223,6 +232,13 @@ export function MenuManager({
     el?.querySelector("input")?.focus({ preventScroll: true });
   }
 
+  // The message stays beside the save button after a toast would be gone. A
+  // conflict is inline only, next to the reload that resolves it.
+  function reportFailure(error: string) {
+    setSaveError(error);
+    if (error !== MENU_CONFLICT_ERROR) toast.error(error);
+  }
+
   // Items re-expand from the stored library on save, so the library has to
   // land first or a link to a brand-new group would be dropped.
   async function persistLibrary(): Promise<OptionGroup[] | null> {
@@ -233,11 +249,17 @@ export function MenuManager({
       );
       return null;
     }
-    const result = await saveModifierGroups(boothId, sanitized);
+    setSaveError(null);
+    const result = await saveModifierGroups(
+      boothId,
+      sanitized,
+      revisionRef.current,
+    );
     if (!result.success) {
-      toast.error(result.error);
+      reportFailure(result.error);
       return null;
     }
+    revisionRef.current = result.revision;
     setLibrary(sanitized);
     setSavedLibrary(JSON.stringify(sanitized));
     applyDerivedItems((cur) => expandLinkedGroups(cur, sanitized));
@@ -252,6 +274,7 @@ export function MenuManager({
 
   function onSave() {
     return runSave(async () => {
+      setSaveError(null);
       let source = items;
       if (libraryDirty) {
         const saved = await persistLibrary();
@@ -279,18 +302,28 @@ export function MenuManager({
         ...it,
         image_url: committed.urls[index] ?? null,
       }));
-      const [itemsResult, categoriesResult] = await Promise.all([
-        saveMenuItems(boothId, withPhotos),
-        saveMenuCategories(boothId, categories),
-      ]);
+      // Items first: categories carry no revision, so they are only written
+      // once the items have proved this draft is not stale.
+      const itemsResult = await saveMenuItems(
+        boothId,
+        withPhotos,
+        revisionRef.current,
+      );
       if (!itemsResult.success) {
         // saveMenuItems writes nothing when it fails, so every photo this
         // save uploaded is unreferenced.
         void removeUnsavedImages(committed.uploaded);
-        toast.error(itemsResult.error);
+        const { invalidItem, error } = itemsResult;
+        reportFailure(
+          invalidItem
+            ? menuItemError(withPhotos, invalidItem, categories)
+            : error,
+        );
         return;
       }
+      revisionRef.current = itemsResult.revision;
       setItems(withPhotos);
+      const categoriesResult = await saveMenuCategories(boothId, categories);
       if (!categoriesResult.success) {
         toast.error(categoriesResult.error);
         return;
@@ -392,8 +425,12 @@ export function MenuManager({
       {items.length === 0 && (
         <SampleMenuPrompt
           boothId={boothId}
+          getRevision={() => revisionRef.current}
           disabled={busy}
-          onAdded={(added) => {
+          onConflict={() => setSaveError(MENU_CONFLICT_ERROR)}
+          onAdded={(added, revision) => {
+            revisionRef.current = revision;
+            setSaveError(null);
             setItems(added);
             setMenuBaseline(JSON.stringify([added, categories]));
           }}
@@ -424,6 +461,23 @@ export function MenuManager({
         onRemove={removeFromLibrary}
         onSave={onSaveLibrary}
       />
+
+      <div className="space-y-2">
+        <FormError message={saveError} />
+        {saveError === MENU_CONFLICT_ERROR && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 rounded-xl"
+            disabled={reloading}
+            // The page keys this component on the revision, so fresh server
+            // data replaces the stale draft.
+            onClick={() => void runReload(async () => router.refresh())}
+          >
+            Reload latest
+          </Button>
+        )}
+      </div>
 
       <form
         className="flex items-center gap-3 rounded-2xl border border-border bg-card px-6 py-6"

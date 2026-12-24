@@ -98,7 +98,9 @@ export function useBoothSave(
         boothId,
         name: values.name,
         image_url: committedBanner ?? null,
-        is_active: values.isActive,
+        // A saved booth is opened and paused by CloseBoothControl, which
+        // writes at once. Sending it here would undo a pause set elsewhere.
+        ...(isCreate ? { is_active: values.isActive } : {}),
         hours: values.hours,
         takes_payment: values.takesPayment,
         social_links: values.socialLinks,
