@@ -12,6 +12,7 @@ The "Getting started" user-guide article: build a first booth, print the QR and 
 
 - Keep `uiLabels` and `covers` in step with the text; the drift test in `../help-content.test.ts` checks them.
 - Bump `reviewed` whenever the article is re-checked.
+- The setup steps follow onboarding (`src/app/onboarding`): the first booth is created paused, with sample items and Hold prep until arrival on, and lands on its QR page.
 
 ## Parent
 

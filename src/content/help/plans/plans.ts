@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "plans",
   title: "Plans",
   summary: "What Free and Pro include and what Over plan limit means.",
-  reviewed: "2026-12-17",
+  reviewed: "2026-12-24",
   uiLabels: ["Event pass", "Over plan limit", "New booth"],
   covers: [
     "src/lib/plan.ts",
@@ -40,7 +40,7 @@ export const article: HelpArticle = {
     },
     {
       type: "note",
-      text: "Plans are managed in your merqo account, not in QKit. The Plan page shows your current plan and what each plan includes.",
+      text: "Plans are managed in your merqo account, not in QKit. The Plan page shows your current plan and what each plan includes, and links to your merqo account.",
     },
 
     { type: "heading", level: 2, text: "Where you meet a limit" },

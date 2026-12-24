@@ -28,14 +28,14 @@ const DESKTOP: TourStep[] = [
     element: sel("order-board"),
     title: "Your live order board",
     description:
-      "Orders land here the moment a customer taps Order, no refresh needed. Tap Start now to accept one, Mark Ready when it's done, and Mark Picked Up once they collect it. If a customer pays you first, tap Review payment to confirm it in PayKit." +
+      "Orders land here the moment a customer taps Order, no refresh needed. Tap Start to accept one, Mark ready when it's done, and Complete once they collect it. If a customer says they paid, tap Check payment to confirm it in PayKit." +
       `<div class="tour-example"><div class="tour-example-label">Example order</div><div class="tour-example-row" style="margin-top:0.35rem"><strong>No. 118 &middot; Oat Flat White &times;2</strong>${examplePreparingBadge}</div></div>`,
   },
   {
     element: sel("order-board"),
     title: "Two more things worth knowing",
     description:
-      "Need to jump someone to the front? Tap the bump icon on their card. And don't worry about forgetting a ready order: one you don't clear yourself auto-completes after your configured timeout, which you can tune from Settings, so the board never clutters up.",
+      "Need to jump someone to the front? Open the three-dot menu on their ticket and choose Bump to front. Worried about forgetting ready orders? Turn on auto-clear in Settings and they complete themselves after the minutes you set.",
   },
   {
     element: sel("new-order"),

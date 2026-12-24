@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Menu and stock",
   summary:
     "Set up items, the daily item limit, basket holds and the per-order item limit.",
-  reviewed: "2026-12-06",
+  reviewed: "2026-12-24",
   uiLabels: [
     "Add item",
     "Add section",
@@ -31,6 +31,8 @@ export const article: HelpArticle = {
     "Create code",
     "Free item",
     "All booths",
+    "New order",
+    "Manage stock",
   ],
   covers: [
     "src/app/dashboard/booths/menu-manager.tsx",
@@ -100,6 +102,7 @@ export const article: HelpArticle = {
       type: "bullets",
       items: [
         "Hide it by turning off the Available switch on the item. Customers do not see it until you turn it back on. Use this when you have run out for the day.",
+        "Mid-service, tap New order on the board, then Manage stock, and tap an item to mark it sold out or back in stock. This is also where you find what is sold out now.",
         "Give it a Sold-out limit. Once that many are sold in the current service, customers see Sold out on the item and cannot add it. The count starts again at midnight and when you tap Start new service. Leave the limit blank for unlimited.",
       ],
     },
@@ -182,7 +185,7 @@ export const article: HelpArticle = {
         "A Free item code takes one unit of that item off the order, at its base price. Priced options on the item are still charged. It only works while the item is in the customer's basket, and the discount disappears if they remove it.",
         "The board and the customer's status page show the discount as Free: followed by the item name.",
         "A code's booth and item cannot be changed after it is created. Create a new code instead.",
-        "Walk-up orders do not take discount codes.",
+        "Walk-up orders take codes too: type it under Discount code (optional) in the New order window.",
       ],
     },
 

@@ -21,10 +21,10 @@ function describePlans(currentSlug: string) {
 export default async function PlanPage() {
   const { entitlement } = await requireEntitledVendor();
   const { tier, eventPass } = entitlement;
-  const catalog = await fetchPlanCatalog(
-    process.env.MERQO_BASE_URL ?? "https://www.merqo.io",
-    { headers: merqoAuthHeaders() },
-  ).catch(() => null);
+  const merqoUrl = process.env.MERQO_BASE_URL ?? "https://www.merqo.io";
+  const catalog = await fetchPlanCatalog(merqoUrl, {
+    headers: merqoAuthHeaders(),
+  }).catch(() => null);
   const currentListed = catalog?.plans.some((plan) => plan.slug === tier);
 
   return (
@@ -54,7 +54,14 @@ export default async function PlanPage() {
       )}
 
       <p className="rounded-xl border border-dashed border-border px-4 py-3 text-center text-xs text-muted-foreground">
-        Change plan from your merqo account.
+        <a
+          href={`${merqoUrl}/dashboard`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-primary underline underline-offset-4"
+        >
+          Change plan from your merqo account
+        </a>
       </p>
 
       {catalog && !currentListed && (

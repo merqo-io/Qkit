@@ -12,6 +12,7 @@ The "Plans" user-guide article: what Free and Pro include, the optional Event Pa
 
 - Keep `uiLabels` and `covers` in step with the text; the drift test in `../help-content.test.ts` checks them.
 - Bump `reviewed` whenever the article is re-checked, in particular after a plan or limit change in `src/lib/plan.ts`.
+- Plan changes happen in the merqo account, which the Plan page links to.
 
 ## Parent
 

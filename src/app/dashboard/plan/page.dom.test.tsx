@@ -191,6 +191,12 @@ describe("PlanPage", () => {
     requireEntitledVendor.mockResolvedValue(entitlement("qkit"));
     const { container } = render(await PlanPage());
     expect(container.textContent).toContain("Change plan from your merqo");
+    expect(
+      screen.getByRole("link", { name: "Change plan from your merqo account" }),
+    ).toHaveAttribute(
+      "href",
+      `${process.env.MERQO_BASE_URL ?? "https://www.merqo.io"}/dashboard`,
+    );
   });
 
   it("describes a scheduled Event Pass without a countdown", async () => {
