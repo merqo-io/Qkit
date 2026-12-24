@@ -219,4 +219,4 @@ Eligible orders send one label per persisted item unit to PrintKit using its `la
 
 ## Plans
 
-merqo owns subscriptions and billing. QKit caches each vendor's tier (free, starter, QKit, plus an Event Pass window) from `POST /api/merqo/entitlement` and gates features from that cache; the app shows no prices.
+merqo owns subscriptions and billing. QKit caches each vendor's tier (free, starter, QKit, plus an Event Pass window) from `POST /api/merqo/entitlement` and gates features from that cache; the app shows no prices. merqo's vendor dashboard reads each vendor's own figures from `GET /api/merqo/vendor-metrics` (see [its README](src/app/api/merqo/vendor-metrics/README.md)).

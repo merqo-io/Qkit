@@ -52,6 +52,9 @@ notifyRef)`/`notifyCustomer(vendorId, notifyRef, message, button?)` (optional Te
 - `find-vendor.ts`: `findVendorByEmail`, the email-to-`vendors`-row lookup shared
   by the `vendor-activity` and `vendor-metrics` routes (found, not found or
   read unavailable).
+- `overview.ts`: `readOverview`/`buildOverview`, the sales and setup figures
+  behind the `overview` object of `GET /api/merqo/vendor-metrics`; tested through
+  that route.
 - `vendor-metrics.ts` (+ test): `computeVendorMetrics` and `metricsWindow`, the
   plan-aware order and sales figures behind `GET /api/merqo/vendor-metrics`.
 - `vendor-activity.test.ts` — tests the 30d order/revenue rollup, the
