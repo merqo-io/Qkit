@@ -155,12 +155,14 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   render. **Fails closed**: a missing `MERQO_CUSTOMER_SECRET`, an unreachable
   merqo, a non-2xx, or a malformed body all resolve to "not current", which
   `requireCurrentLegalAcceptance` turns into a `redirect("/legal/accept")`.
+  The one exception: when merqo gives no answer (unreachable, non-2xx or
+  malformed body), a cached current acceptance under 24 hours old still stands.
   Wired into `requireVendor`/`requireEntitledVendor` (`supabase/`) and
   `dashboard/layout.tsx`.
 - `legal-gate.test.ts` — covers the TTL cache short-circuit (no fetch within
   the window), the re-check-and-cache path, a stale/out-of-date accepted
-  version, and every fail-closed branch (network error, non-2xx, missing
-  secret).
+  version, the outage exception on either side of 24 hours, and every
+  fail-closed branch (network error, non-2xx, missing secret).
 - `menu-csv.ts` — `menuItemsToCsv(items)`/`csvToMenuItems(text)`/
   `optionGroupsFromCsvChoices(choices)`/`pastedTextToCsv(text)` (tab-separated spreadsheet text or CSV to headed CSV): the qkit-side of the menu-manager's
   CSV bulk export/import (cells escaped by the shared `csvCell` after
