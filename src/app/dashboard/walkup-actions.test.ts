@@ -127,6 +127,8 @@ describe("placeWalkupOrder", () => {
       success: true,
       orderNumber: "0001",
       accessToken: "tok",
+      replayed: false,
+      cancelled: false,
       payment: null,
     });
   });
@@ -387,5 +389,44 @@ describe("placeWalkupOrder idempotency", () => {
     expect(res.success).toBe(false);
     expect(rpcMock).toHaveBeenCalledTimes(1);
     errorSpy.mockRestore();
+  });
+
+  it("reports a replay and collects the stored order's amount", async () => {
+    rpcMock.mockResolvedValue(placed({ replayed: true, status: "preparing" }));
+    orderLookupMock.mockResolvedValue(PENDING_ORDER);
+    createCheckoutMock.mockResolvedValue({
+      ok: true,
+      data: { transactionId: "tx-1" },
+    });
+    const res = await placeWalkupOrder(BOOTH_ID, makeInput(), false, KEY);
+    expect(res).toMatchObject({
+      success: true,
+      replayed: true,
+      cancelled: false,
+      payment: { amountCents: 550 },
+    });
+  });
+
+  it("reports a cancelled replay without opening a checkout", async () => {
+    rpcMock.mockResolvedValue(placed({ replayed: true, status: "cancelled" }));
+    orderLookupMock.mockResolvedValue(PENDING_ORDER);
+    const res = await placeWalkupOrder(BOOTH_ID, makeInput(), false, KEY);
+    expect(res).toMatchObject({
+      success: true,
+      replayed: true,
+      cancelled: true,
+      payment: null,
+    });
+    expect(createCheckoutMock).not.toHaveBeenCalled();
+  });
+
+  it("opens no checkout for an order cancelled before the lookup", async () => {
+    rpcMock.mockResolvedValue(placed());
+    orderLookupMock.mockResolvedValue({
+      data: { ...PENDING_ORDER.data, status: "cancelled" },
+    });
+    const res = await placeWalkupOrder(BOOTH_ID, makeInput(), false, KEY);
+    expect(res).toMatchObject({ success: true, payment: null });
+    expect(createCheckoutMock).not.toHaveBeenCalled();
   });
 });

@@ -111,5 +111,25 @@ select is(
      "options":[{"group":"Size","choice":"Large"}]}]'::jsonb,
   'unknown keys are dropped and name and price come from the menu');
 
+select is((select result->>'status' from placed where attempt = 'again'),
+  'preparing', 'a repeat reports the order''s status');
+
+update qkit.orders set status = 'cancelled' where customer_name = 'Keyed';
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"0153d000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+insert into placed values ('after cancel', qkit.place_walkup_order(
+  '0153d000-0000-0000-0000-0000000000b1', 'Keyed',
+  '[{"menuItemId":"coffee","quantity":2}]',
+  false, null, null, false, '0153d000-0000-0000-0000-00000000aaaa'));
+reset role;
+
+select is(
+  (select (result->>'replayed') || ',' || (result->>'status') from placed
+   where attempt = 'after cancel'),
+  'true,cancelled', 'a repeat of a cancelled order says it is cancelled');
+select is((select count(*)::int from qkit.orders where customer_name = 'Keyed'),
+  1, 'a repeat of a cancelled order places nothing');
+
 select * from finish();
 rollback;

@@ -1,8 +1,9 @@
 -- A double tap or a retry on bad network must not create two walk-up orders.
 -- qkit.place_walkup_order (0152) gains p_idempotency_key, stored in the
 -- existing orders.idempotency_key (unique per booth, 0030): a repeat of a key
--- at the same booth returns the first order with "replayed": true, so the app
--- does not print or notify again. Stored lines are also rebuilt from known
+-- at the same booth returns the first order with "replayed": true and its
+-- current status, so the app does not print or notify again and can tell the
+-- vendor when that order has since been cancelled. Stored lines are also rebuilt from known
 -- keys, with quantity as a number.
 --
 -- Apply after 0152, by hand, AFTER the app that calls it is live. That app
@@ -58,6 +59,7 @@ DECLARE
   v_line jsonb;
   v_existing_number text;
   v_existing_token uuid;
+  v_existing_status qkit.order_status;
 BEGIN
   IF p_customer_name IS NULL OR length(trim(p_customer_name)) = 0 THEN
     RAISE EXCEPTION 'ORDER_INVALID: name required';
@@ -81,7 +83,8 @@ BEGIN
   -- Ahead of the rate limit, numbering, discount and stock: a replay must
   -- cost nothing.
   IF p_idempotency_key IS NOT NULL THEN
-    SELECT order_number, access_token INTO v_existing_number, v_existing_token
+    SELECT order_number, access_token, status
+    INTO v_existing_number, v_existing_token, v_existing_status
     FROM qkit.orders
     WHERE booth_id = b.id AND idempotency_key = p_idempotency_key;
     IF FOUND THEN
@@ -89,7 +92,8 @@ BEGIN
         'order_number', v_existing_number,
         'booth_id', b.id,
         'access_token', v_existing_token,
-        'replayed', true);
+        'replayed', true,
+        'status', v_existing_status);
     END IF;
   END IF;
 

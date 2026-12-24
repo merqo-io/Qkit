@@ -178,6 +178,7 @@ interface Props {
   onIncrement: (key: string) => void;
   onSubmit: () => void;
   onCancel: () => void;
+  cancelDisabled: boolean;
 }
 
 /** The order summary pane: cart lines, customer name and the submit button. */
@@ -204,6 +205,7 @@ export function WalkupOrderSummary({
   onIncrement,
   onSubmit,
   onCancel,
+  cancelDisabled,
 }: Props) {
   const hasItems = entries.length > 0;
   return (
@@ -289,6 +291,7 @@ export function WalkupOrderSummary({
             size="lg"
             variant="outline"
             className="h-12 rounded-xl px-3 pointer-coarse:h-14"
+            disabled={cancelDisabled}
             onClick={onCancel}
           >
             Cancel
