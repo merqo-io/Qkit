@@ -30,7 +30,6 @@ test.describe("order entry code", () => {
 // service-role key, so a non-local Supabase is a hard error and a missing
 // local stack skips, like order-concurrency.spec.ts.
 const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const sbAnon = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const sbSecret = process.env.SUPABASE_SECRET_KEY;
 
 const SOCIALS = {
@@ -81,7 +80,7 @@ test.describe("social links row", () => {
   test.beforeAll(async () => {
     // Skipped on purpose when the local stack is absent, like the other specs that need it.
     test.skip(
-      !sbUrl || !sbAnon || !sbSecret,
+      !sbUrl || !sbSecret,
       "Supabase environment variables are not set",
     );
     const host = new URL(sbUrl as string).hostname;
@@ -115,7 +114,7 @@ test.describe("social links row", () => {
 
     // The status page needs a real order, so it uses an open booth.
     const open = await insertBooth(true);
-    const placed = await sbClient(sbAnon as string).rpc("place_order", {
+    const placed = await admin.rpc("place_order", {
       p_short_code: open.shortCode,
       p_customer_name: "Socials",
       p_items: [{ menuItemId: "kopi", quantity: 1 }],

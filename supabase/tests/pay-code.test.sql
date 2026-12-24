@@ -21,7 +21,7 @@ insert into qkit.booths (id, vendor_id, name, short_code, payment, menu_items) v
    'Counter', 'payCodeC1', null,
    '[{"id":"coffee","name":"Coffee","available":true,"price_cents":500}]');
 
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select lives_ok(
   $$ select qkit.place_order('payCodeP1', 'Pay one',

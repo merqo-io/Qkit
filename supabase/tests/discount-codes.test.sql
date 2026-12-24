@@ -79,7 +79,7 @@ select throws_like($$ select qkit.preview_discount('discPaid1', 'OLD', 1000) $$,
   '%DISCOUNT_INVALID%', 'an expired code reads as not valid, not as expired');
 reset role;
 
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 select lives_ok(
@@ -239,7 +239,7 @@ select isnt(
 -- 0132: the release matches the code id, never the text.
 insert into qkit.discount_codes (id, vendor_id, code, kind, value) values
   ('0129d000-0000-0000-0000-0000000000c1', '0129d000-0000-0000-0000-000000000001', 'RECYC', 'fixed', 1);
-set local role anon;
+set local role service_role;
 select qkit.place_order('discPaid1', 'Recycle', '[{"menuItemId":"coffee","quantity":1}]',
   '0129d000-0000-0000-0000-0000000000f1', null, 'RECYC');
 reset role;
@@ -375,7 +375,7 @@ select throws_like(
        null, 'loopkit:fi2', '0129d000-0000-0000-0000-0000000000b3', 'coffee') $$,
   '%DISCOUNT_INVALID%', 'a reward code cannot target another vendor''s booth');
 
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select lives_ok(
   $$ select qkit.place_order('discPaid1', 'FreeCof', '[{"menuItemId":"coffee","quantity":2}]',

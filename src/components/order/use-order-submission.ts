@@ -18,14 +18,12 @@ import {
 } from "@/lib/pending-order";
 import { addRecentOrder } from "@/lib/recent-orders";
 import type { CheckoutFormValues } from "./checkout-sheet";
-import type { useCartAvailability } from "./use-cart-availability";
 
 interface Args {
   code: string;
   boothId: string;
   closed: boolean;
   cartItems: PlaceOrderInput["items"];
-  holdSession: ReturnType<typeof useCartAvailability>["holdSession"];
   discountCode?: string;
 }
 
@@ -114,7 +112,6 @@ export function useOrderSubmission({
   boothId,
   closed,
   cartItems,
-  holdSession,
   discountCode,
 }: Args) {
   const router = useRouter();
@@ -176,13 +173,7 @@ export function useOrderSubmission({
     // One retry on a transient network failure (patchy event-site signal) so a
     // dropped request doesn't lose the order. The DB order number is atomic, so
     // a retried submit can't duplicate.
-    // The basket's hold, when the booth has stock to hold, goes with the
-    // order so placing it lets the hold go.
-    const session = holdSession();
-    const submit = () =>
-      session
-        ? placeOrder(code, input, idem, session)
-        : placeOrder(code, input, idem);
+    const submit = () => placeOrder(code, input, idem);
     let result: Awaited<ReturnType<typeof placeOrder>>;
     try {
       result = await submit();

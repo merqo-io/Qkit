@@ -55,6 +55,33 @@ export function rateLimit(
   return sharedRateLimit(store, key, limit, windowSeconds);
 }
 
+// PostgREST's "no such function".
+const FUNCTION_NOT_FOUND = "PGRST202";
+
+/**
+ * Whether a bucket is already full, without counting a hit. Fails CLOSED like
+ * rateLimitStrict, except that a missing function (migration 0154 not applied
+ * yet) reads as not full.
+ */
+export async function rateLimitReached(
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  try {
+    const supabase = await createServiceClient();
+    const { data, error } = await supabase.rpc("rate_limit_reached", {
+      p_key: key,
+      p_limit: limit,
+      p_window_seconds: windowSeconds,
+    });
+    if (error) return error.code !== FUNCTION_NOT_FOUND;
+    return data === true;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Same check, but fails CLOSED: a limiter error denies the call. For anonymous
  * paths that create orders or reach paykit, where an attacker who can degrade

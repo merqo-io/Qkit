@@ -190,7 +190,7 @@ export function OrderForm({
     );
   }, [cart, boothId]);
 
-  const { availability: heldAvailability, holdSession } = useCartAvailability(
+  const { availability: heldAvailability } = useCartAvailability(
     boothId,
     initialAvailability,
     cartItems.map((it) => ({
@@ -309,7 +309,6 @@ export function OrderForm({
     boothId,
     closed,
     cartItems,
-    holdSession,
     discountCode,
   });
 

@@ -6,7 +6,7 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get, set }),
 }));
 
-import { orderSessionId } from "./order-session";
+import { orderSessionId, peekOrderSessionId } from "./order-session";
 
 const SID = "22222222-2222-4222-8222-222222222222";
 
@@ -42,5 +42,17 @@ describe("orderSessionId", () => {
     const sid = await orderSessionId();
     expect(sid).not.toBe("not-a-uuid");
     expect(set).toHaveBeenCalled();
+  });
+});
+
+describe("peekOrderSessionId", () => {
+  it("reads an existing id and never mints one", async () => {
+    get.mockReturnValue({ value: SID });
+    expect(await peekOrderSessionId()).toBe(SID);
+    get.mockReturnValue({ value: "forged" });
+    expect(await peekOrderSessionId()).toBeNull();
+    get.mockReturnValue(undefined);
+    expect(await peekOrderSessionId()).toBeNull();
+    expect(set).not.toHaveBeenCalled();
   });
 });

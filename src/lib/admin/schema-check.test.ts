@@ -153,15 +153,28 @@ describe("checkMigrations", () => {
 });
 
 describe("checkGrants", () => {
-  it("accepts the ordering RPCs open to anon and authenticated (0033, 0041)", () => {
+  it("accepts the customer RPCs open to anon and authenticated (0033, 0041)", () => {
     const p = probe({
       functions: [
-        fn("place_order", true, true, "p_short_code text"),
+        fn("submit_feedback", true, true, "p_type text"),
         fn("get_booth_for_order", true, true, "p_short_code text"),
       ],
     });
     expect(checkGrants(p)).toEqual([]);
   });
+
+  it.each(["place_order", "hold_cart", "booth_availability"])(
+    "flags %s while anon or authenticated can still execute it (0154)",
+    (name) => {
+      const roles = checkGrants(
+        probe({ functions: [fn(name, true, true)] }),
+      ).map((f) => f.role);
+      expect(roles.sort()).toEqual(["anon", "authenticated"]);
+      expect(
+        checkGrants(probe({ functions: [fn(name, false, false)] })),
+      ).toEqual([]);
+    },
+  );
 
   it("flags anon execute on a walk-up order RPC (0088, 0089)", () => {
     const p = probe({ functions: [fn("place_walkup_order", true, true)] });
@@ -180,13 +193,13 @@ describe("checkGrants", () => {
     expect(roles.sort()).toEqual(["anon", "authenticated"]);
   });
 
-  it("flags an ordering RPC that lost authenticated execute (0042)", () => {
-    const p = probe({ functions: [fn("place_order", true, false)] });
+  it("flags a customer RPC that lost authenticated execute (0042)", () => {
+    const p = probe({ functions: [fn("get_booth_for_order", true, false)] });
     expect(checkGrants(p)).toEqual([
       expect.objectContaining({
         kind: "missing_execute",
         role: "authenticated",
-        name: "place_order",
+        name: "get_booth_for_order",
       }),
     ]);
   });
