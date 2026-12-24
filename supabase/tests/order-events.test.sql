@@ -51,8 +51,7 @@ values ('01580000-0000-0000-0000-0000000000f1', '01580000-0000-0000-0000-0000000
         'Private Name',
         '[{"menuItemId":"tea","quantity":2},
           {"menuItemId":"bun","quantity":1},
-          {"menuItemId":"tea","quantity":1},
-          {"quantity":4}]', 1100);
+          {"menuItemId":"tea","quantity":1}]', 1100);
 update qkit.orders set status = 'preparing'
 where id = '01580000-0000-0000-0000-0000000000f1';
 update qkit.orders set status = 'ready'
@@ -74,7 +73,7 @@ select is(
     "booth_id":"01580000-0000-0000-0000-0000000000b1",
     "is_test":false,
     "items":[{"menu_item_id":"bun","qty":1},{"menu_item_id":"tea","qty":3}]}'::jsonb,
-  'the payload pools quantities, drops lines without an item id and has no personal data');
+  'the payload pools quantities per item and has no personal data');
 select ok(
   (select (data->>'emitted_at')::timestamptz between transaction_timestamp() and clock_timestamp()
    from event_calls),
@@ -107,13 +106,19 @@ select results_eq(
   'cancelling a completed order emits order_uncompleted');
 
 truncate event_calls;
+-- Only a test order can hold a line with no item id: the stock counter rejects
+-- one on any other order.
 insert into qkit.orders (id, booth_id, customer_name, items, total_cents, status, is_test)
 values ('01580000-0000-0000-0000-0000000000f2', '01580000-0000-0000-0000-0000000000b1',
-        'Test order', '[{"menuItemId":"tea","quantity":1}]', 300, 'completed', true);
+        'Test order', '[{"menuItemId":"tea","quantity":1},{"quantity":4}]', 300, 'completed', true);
 select results_eq(
   $$ select event_type, (data->>'is_test')::boolean from event_calls $$,
   $$ values ('order_completed', true) $$,
   'an insert as completed emits, and a test order says so');
+select is(
+  (select data->'items' from event_calls),
+  '[{"menu_item_id":"tea","qty":1}]'::jsonb,
+  'a line without an item id is left out');
 
 -- The stock triggers would reject this data on insert, before the event runs.
 alter table qkit.orders disable trigger user;
