@@ -122,6 +122,56 @@ describe("MenuManager stale draft", () => {
   });
 });
 
+describe("MenuManager invalid item in a sectioned menu", () => {
+  const row = (id: string, name: string, category: string | null) => ({
+    id,
+    name,
+    description: "",
+    image_url: null,
+    available: true,
+    category,
+  });
+
+  // Stored order differs from the order the editor shows: Drinks, Food, rest.
+  const items = [
+    row("a", "Toast", "food"),
+    row("b", "Water", null),
+    row("c", "", "drinks"),
+  ];
+
+  it.each([
+    [2, "name", "Item 1 in Drinks: add a name"],
+    [0, "price_cents", "Item 1 in Food (Toast): enter a valid price"],
+    [1, "stock", "Item 1 in No section (Water): enter a valid stock number"],
+  ])(
+    "numbers index %i where the editor shows it",
+    async (index, field, text) => {
+      saveMenuItems.mockResolvedValue({
+        success: false,
+        error: "unused",
+        invalidItem: { index, field },
+      });
+      render(
+        <MenuManager
+          vendorId="v1"
+          boothId={BOOTH_ID}
+          boothName="Kopitiam Cart"
+          entitlement={ENTITLEMENTS.free}
+          menuRevision={4}
+          initialItems={items}
+          initialCategories={[
+            { id: "drinks", label: "Drinks" },
+            { id: "food", label: "Food" },
+          ]}
+        />,
+      );
+      await saveMenu();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    },
+  );
+});
+
 describe("MenuManager revision tracking", () => {
   it("sends the returned revision on the next save from the same tab", async () => {
     saveMenuCategories.mockResolvedValueOnce({

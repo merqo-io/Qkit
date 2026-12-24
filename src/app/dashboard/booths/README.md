@@ -21,7 +21,8 @@ free-plan total-booth cap under concurrent writes.
   PayKit, and booking status.
 - `[boothId]/menu/` owns item and category editing through `MenuManager`.
 - `booth-cap.ts` holds the open-booth cap checks; `menu-item-error.ts` words the
-  message for an invalid menu item.
+  message for an invalid menu item, numbered as the editor shows it
+  (`menu-display-order.ts`, the grouping `MenuEditor` renders).
 - `plan-patch.ts` holds what `saveBooth` writes for the plan-gated columns (the daily item limit and the print switch).
 - `[boothId]/qr/` renders printable/downloadable posters and confirmed QR
   rotation. Rotating the code invalidates existing printed links.

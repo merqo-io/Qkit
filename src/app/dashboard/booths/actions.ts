@@ -34,7 +34,11 @@ import type { Database, PaymentKind } from "@/lib/types";
 import { paymentMarker } from "@/lib/payment-marker";
 import { validateMinOrderQty } from "@/lib/min-order-qty";
 import { MENU_CONFLICT_ERROR } from "./menu-conflict";
-import { menuItemError } from "./menu-item-error";
+import {
+  findInvalidItem,
+  menuItemError,
+  type InvalidItem,
+} from "./menu-item-error";
 import { checkActiveBoothCap, checkOpeningCap } from "./booth-cap";
 import { dailyCapPatch, printPatch } from "./plan-patch";
 
@@ -96,7 +100,9 @@ async function syncPrintLocation(
 // against one it reads at save time, or a stale draft overwrites newer changes.
 const revisionSchema = z.number().int().nonnegative();
 
-type MenuSaveResult = ActionResult<{ revision: number }>;
+type MenuSaveResult =
+  | { success: true; revision: number }
+  | { success: false; error: string; invalidItem?: InvalidItem };
 
 /**
  * The stored library, or null when it is non-empty but unreadable: falling
@@ -443,8 +449,10 @@ export async function saveMenuItems(
   if (!revisionSchema.safeParse(revision).success)
     return fail("Invalid menu revision");
   const parsed = menuItemsInputSchema.safeParse(items);
-  if (!parsed.success)
-    return fail(menuItemError(items, parsed.error.issues[0]));
+  if (!parsed.success) {
+    const invalidItem = findInvalidItem(parsed.error.issues[0]);
+    return { ...fail(menuItemError(items, invalidItem)), invalidItem };
+  }
 
   const { user, entitlement } = await loadEntitlement();
   if (!user) return fail("Not authenticated");

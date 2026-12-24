@@ -31,6 +31,7 @@ import {
   saveModifierGroups,
 } from "./actions";
 import { MENU_CONFLICT_ERROR } from "./menu-conflict";
+import { menuItemError } from "./menu-item-error";
 import {
   libraryGroupDomId,
   ModifierLibrarySection,
@@ -312,7 +313,12 @@ export function MenuManager({
         // saveMenuItems writes nothing when it fails, so every photo this
         // save uploaded is unreferenced.
         void removeUnsavedImages(committed.uploaded);
-        reportFailure(itemsResult.error);
+        const { invalidItem, error } = itemsResult;
+        reportFailure(
+          invalidItem
+            ? menuItemError(withPhotos, invalidItem, categories)
+            : error,
+        );
         return;
       }
       revisionRef.current = itemsResult.revision;

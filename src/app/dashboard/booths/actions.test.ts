@@ -369,7 +369,10 @@ describe("saveMenuItems", () => {
       [{ id: "i1", name: "", description: "", available: true }],
       2,
     );
-    expect(res).toEqual({ success: false, error: "Item 1: add a name" });
+    expect(res).toMatchObject({
+      success: false,
+      error: "Item 1: add a name",
+    });
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 
@@ -1363,9 +1366,10 @@ describe("saveMenuItems invalid item message", () => {
     [{ name: "a".repeat(101) }, "Item 3: shorten the name to 100 characters"],
   ])("names the item and the problem for %o", async (bad, error) => {
     const items = [makeItem(), makeItem({ id: "i2" }), makeItem(bad)];
-    expect(await saveMenuItems(BOOTH_ID, items, 0)).toEqual({
+    expect(await saveMenuItems(BOOTH_ID, items, 0)).toMatchObject({
       success: false,
       error,
+      invalidItem: { index: 2 },
     });
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
