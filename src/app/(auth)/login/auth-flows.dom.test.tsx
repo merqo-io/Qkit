@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const { auth, push, refresh, params, toast } = vi.hoisted(() => ({
@@ -22,7 +22,14 @@ vi.mock("next/navigation", () => ({
 vi.mock("sonner", () => ({ toast }));
 import LoginPage from "./page";
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
+  // An ordinary date, so no festive decoration depends on when this runs.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-04-15T04:00:00Z"));
   vi.clearAllMocks();
   params.mode = "";
   auth.signInWithPassword.mockResolvedValue({ error: null });

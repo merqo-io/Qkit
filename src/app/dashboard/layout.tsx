@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { accountLabel } from "@merqo/ui";
+import { accountLabel, FestiveBackdrop, FestiveStrip } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadEntitlement } from "@/lib/supabase/get-entitlement";
 import { isAdmin } from "@/lib/admin/access";
@@ -55,6 +55,9 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  // One instant for every decoration, so the server HTML already holds them.
+  const now = new Date().toISOString();
+
   return (
     <div className="min-h-screen flex flex-col">
       {/*
@@ -84,10 +87,14 @@ export default async function DashboardLayout({
           accountLabel={accountLabel(user, vendor.name)}
           avatarUrl={avatarUrl}
           tier={entitlement.tier}
+          now={now}
         />
       </div>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-7">
+      <FestiveStrip now={now} />
+      {/* A flex column so the festive pattern can fill the room under a short page. */}
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-5 py-7 print:block">
         {children}
+        <FestiveBackdrop now={now} />
       </main>
       <div className="contents print:hidden">
         <SiteFooter />
