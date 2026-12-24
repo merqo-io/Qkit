@@ -13,6 +13,7 @@ function database(rows: Record<string, unknown>[], failAfter?: number) {
       return query;
     }),
     eq: vi.fn(() => query),
+    or: vi.fn(() => query),
     gte: vi.fn(() => query),
     lt: vi.fn(() => query),
     neq: vi.fn(() => query),

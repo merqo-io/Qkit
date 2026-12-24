@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The CSV statement ends with two new columns, Booth and Discount (SGD).
 - `GET /api/merqo/vendor-metrics?email=` returns a vendor's orders and sales for the last 7 days and orders today, so the qkit tile on the Merqo dashboard shows their own numbers. Free vendors get orders today only, matching what their plan shows in qkit.
 
 ### Changed
@@ -28,6 +29,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- History, the CSV statement, Insights Overview and the sales summary count the same orders: test orders and checkouts that were never paid or claimed no longer show as sales. Overview says "No orders in this period", not "No orders yet", when you have older orders.
 - A started order of a printing booth that has no label offers "Print label" in the ticket menu.
 - Long item options or names are shortened on the label instead of stopping every label in the order.
 - A vendor whose plan has lapsed can turn a booth's printing off.

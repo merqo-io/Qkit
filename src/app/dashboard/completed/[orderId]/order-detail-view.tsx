@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@merqo/ui";
 import { Ticket } from "@/components/widgets/ticket";
 import { OrderStatusBadge } from "@/components/board/order-status-badge";
 import {
@@ -208,9 +209,10 @@ export function OrderDetailView({
 
       <Section title="Items">
         {items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No item details were saved for this order.
-          </p>
+          <EmptyState
+            size="compact"
+            title="No item details were saved for this order."
+          />
         ) : (
           <ul className="divide-y">
             {items.map((item, i) => {

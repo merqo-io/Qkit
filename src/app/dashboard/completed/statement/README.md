@@ -11,7 +11,7 @@ The CSV behind the History "Download statement" button.
   `parseHistoryFilters` and reads through `loadStatement`, so it sees exactly
   the orders the list shows, under the vendor's RLS session and plan floor. Without a session or
   finished onboarding it answers 401 (no redirect), so the client never saves a
-  login page as a CSV.
+  login page as a CSV. The last two columns are Booth and Discount (SGD).
 
 ## Connectivity
 

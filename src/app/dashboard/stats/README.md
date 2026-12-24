@@ -14,7 +14,7 @@ order read helper the sales summary API shares.
 - `queries.ts` — `fetchOrders(supabase, boothIds, gte, lt?)`: this vendor's
   order rows for a window, items parsed, paginated in a stable id order through
   the API row cap, booth-ID filters deduplicated and split into batches of at
-  most 100. A failed page raises an error rather than returning partial totals.
+  most 100. Test orders and abandoned checkouts are left out. A failed page raises an error rather than returning partial totals.
   Used by `src/app/api/v1/sales/summary/route.ts`.
 - `queries.test.ts` — covers row caps, large booth filters and later-page
   failures.
