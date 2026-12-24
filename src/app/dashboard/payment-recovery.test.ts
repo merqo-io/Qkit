@@ -12,6 +12,7 @@ type Row = Record<string, unknown>;
 const h = vi.hoisted(() => ({
   db: {} as Record<string, Record<string, unknown>[]>,
   hits: new Map<string, number>(),
+  strictHits: vi.fn(),
   tasks: [] as Promise<unknown>[],
   getCheckout: vi.fn(),
   notifyVendor: vi.fn(),
@@ -107,14 +108,21 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/supabase/get-user", () => ({
   getUser: () => Promise.resolve(h.user),
 }));
-vi.mock("@/lib/rate-limit", () => ({
-  clientIp: () => "203.0.113.5",
-  rateLimit: (key: string, limit: number) => {
+vi.mock("@/lib/rate-limit", () => {
+  const hit = (key: string, limit: number) => {
     const n = (h.hits.get(key) ?? 0) + 1;
     h.hits.set(key, n);
     return Promise.resolve(n <= limit);
-  },
-}));
+  };
+  return {
+    clientIp: () => "203.0.113.5",
+    rateLimit: hit,
+    rateLimitStrict: (key: string, limit: number, windowSeconds: number) => {
+      h.strictHits(key, limit, windowSeconds);
+      return hit(key, limit);
+    },
+  };
+});
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: (task: () => Promise<unknown>) => {
@@ -225,6 +233,7 @@ const looked = () => h.getCheckout.mock.calls.map((c) => c[0] as string);
 const opsEvents = () => h.db.ops_events;
 
 beforeEach(() => {
+  h.strictHits.mockClear();
   h.db = {
     orders: [],
     ops_events: [],
@@ -748,5 +757,56 @@ describe("money on a cancelled order", () => {
     holds("confirmed");
     await callback(id(1));
     expect(h.notifyVendor).not.toHaveBeenCalled();
+  });
+});
+
+describe("the background lookup cap", () => {
+  const KEY = "paykit-background-lookup";
+  const useUp = () => h.hits.set(KEY, 60);
+
+  it("leaves an unpaid order alone when the sweep is refused", async () => {
+    const order = addOrder(1, { created_at: ago(31) });
+    holds("pending");
+    useUp();
+    await sweep();
+    expect(h.getCheckout).not.toHaveBeenCalled();
+    expect(order.status).toBe("pending");
+  });
+
+  it("ends the reconcile run at the first refusal", async () => {
+    addOrder(1);
+    addOrder(2);
+    holds("confirmed");
+    useUp();
+    await reconcile();
+    expect(h.getCheckout).not.toHaveBeenCalled();
+    expect(h.hits.has(`paykit-reconcile-order:${id(2)}`)).toBe(false);
+  });
+
+  it("is not spent on an order that is not due", async () => {
+    addOrder(1);
+    h.hits.set(`paykit-reconcile-order:${id(1)}`, 1);
+    await reconcile();
+    expect(h.strictHits).not.toHaveBeenCalled();
+  });
+
+  it("is one key and limit for both loops", async () => {
+    addOrder(1, { created_at: ago(31) });
+    holds("pending");
+    await reconcile();
+    await sweep();
+    expect(h.strictHits.mock.calls).toEqual([
+      [KEY, 60, 60],
+      [KEY, 60, 60],
+    ]);
+  });
+
+  it("is not used by a vendor cancel", async () => {
+    addOrder(1);
+    holds("pending");
+    useUp();
+    await cancelOrder(id(1));
+    expect(h.getCheckout).toHaveBeenCalled();
+    expect(h.strictHits).not.toHaveBeenCalled();
   });
 });

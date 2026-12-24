@@ -893,6 +893,7 @@ export type Database = {
           p_customer_name: string
           p_customer_phone?: string
           p_discount_code?: string
+          p_idempotency_key?: string
           p_is_test?: boolean
           p_items: Json
           p_paid?: boolean

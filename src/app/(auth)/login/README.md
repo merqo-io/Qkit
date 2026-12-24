@@ -12,6 +12,7 @@ Vendor sign-in page — combines email/password sign-in, sign-up, Google OAuth, 
   - Callbacks validate with `loginSchema` (`@/lib/schemas`, 8-character password minimum) and call `supabase.auth.signInWithPassword`, `signUp`, `signInWithOAuth` (Google, `/auth/callback`) and `resetPasswordForEmail` (`/auth/callback?next=/reset-password`). Supabase errors are returned as `{ error }` objects, never as messages.
   - Sign-up without a session returns `{ confirmEmail }`, so the form shows its "Check your email" panel; the reset request returns an inline `{ notice }`.
   - Sign-up mode shows the shared `PasswordRequirementsHint` beside the password label via `passwordLabelSlot`.
+  - During a festival run the shell takes `FestiveLoginDecoration` as `decoration`, a corner `FestiveMotif` as `signature` and a second motif beside the wordmark, outside the home link. None is given `now`, so the server HTML is plain and the browser clock decides after hydration.
 - `auth-errors.ts` - `mapAuthErrorObject` and `mapAuthError` turn Supabase error codes, status and weak-password reasons into safe copy (wrong credentials, unconfirmed email, rate limit, rule-specific weak password) and fall back to the per-context generic line. The raw `error.message` never reaches the UI.
 
 ## Connectivity

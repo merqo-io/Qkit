@@ -34,13 +34,17 @@ export interface WalkupPayment {
 type Result = ActionResult<{
   orderNumber: string;
   accessToken: string;
+  // The order was placed by an earlier send of the same key, so nothing typed
+  // since then is on it. `cancelled` is only ever true for such a replay.
+  replayed?: boolean;
+  cancelled?: boolean;
   payment: WalkupPayment | null;
 }>;
 
 /**
  * The payment still owed on a walk-up order that was just placed, or null
  * when there is nothing to collect (the booth takes no payment, the order is
- * free, or staff already marked it paid). Runs after the order exists, so it
+ * free or cancelled, or staff already marked it paid). Runs after the order exists, so it
  * never throws and never fails the placement: a miss here only means the
  * dialog skips its payment step and the ticket keeps its own "Review payment".
  */
@@ -54,11 +58,15 @@ async function pendingPayment(
     // RPC handed back a moment ago, so it names exactly this order.
     const { data: order } = await supabase
       .from("orders")
-      .select("id, total_cents, payment_status, created_at, order_number")
+      .select(
+        "id, status, total_cents, payment_status, created_at, order_number",
+      )
       .eq("booth_id", boothId)
       .eq("access_token", accessToken)
       .maybeSingle();
-    if (!order || order.payment_status !== "pending") return null;
+    // Cancelling leaves payment_status pending, so status is checked too.
+    if (!order || order.status === "cancelled") return null;
+    if (order.payment_status !== "pending") return null;
 
     const {
       data: { user },
@@ -91,6 +99,27 @@ async function pendingPayment(
   }
 }
 
+async function sendWalkupOrder(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  args: {
+    p_booth_id: string;
+    p_customer_name: string;
+    p_items: PlaceOrderInput["items"];
+    p_paid: boolean;
+    p_discount_code?: string;
+  },
+  idempotencyKey?: string,
+) {
+  const keyed = await supabase.rpc("place_walkup_order", {
+    ...args,
+    p_idempotency_key: idempotencyKey,
+  });
+  // Migration 0153 is applied by hand after this code is live; until then
+  // PostgREST knows no function that takes the key.
+  if (keyed.error?.code !== "PGRST202") return keyed;
+  return supabase.rpc("place_walkup_order", args);
+}
+
 // Map a place_walkup_order RAISE prefix to a vendor-facing message. Mirrors
 // o/[code]/actions.ts#messageFor, minus the customer-only cases (ORDER_
 // EXPIRED, ORDER_UNSERVABLE) that don't apply here — staff standing at the
@@ -121,15 +150,21 @@ function messageFor(raw: string): string {
  * not_required order). The dialog always passes false and collects payment
  * afterwards instead: an unpaid order comes back with `payment`, which is
  * what its payment step shows the customer.
+ *
+ * `idempotencyKey` is one per cart: a repeat of it returns the order already
+ * placed (migration 0153), which must not print or notify a second time.
  */
 export async function placeWalkupOrder(
   boothId: string,
   input: PlaceOrderInput,
   paid: boolean,
+  idempotencyKey?: string,
 ): Promise<Result> {
   if (!uuidSchema.safeParse(boothId).success) return fail("Invalid booth");
   if (!z.boolean().safeParse(paid).success)
     return fail("Invalid payment state");
+  if (!uuidSchema.optional().safeParse(idempotencyKey).success)
+    return fail("Invalid order details");
   const code = input.discountCode?.trim();
   const parsed = placeOrderSchema.safeParse({
     ...input,
@@ -139,13 +174,14 @@ export async function placeWalkupOrder(
 
   const supabase = await createServerClient();
 
-  const { data, error } = await supabase.rpc("place_walkup_order", {
+  const args = {
     p_booth_id: boothId,
     p_customer_name: parsed.data.customerName,
     p_items: parsed.data.items,
     p_paid: paid,
     p_discount_code: parsed.data.discountCode,
-  });
+  };
+  const { data, error } = await sendWalkupOrder(supabase, args, idempotencyKey);
   if (error) {
     const message = messageFor(error.message);
     if (message === "Could not place order. Please try again.")
@@ -154,21 +190,33 @@ export async function placeWalkupOrder(
   }
 
   const out = z
-    .object({ order_number: z.string(), access_token: z.string() })
+    .object({
+      order_number: z.string(),
+      access_token: z.string(),
+      replayed: z.boolean().optional(),
+      status: z.string().optional(),
+    })
     .safeParse(data);
   if (!out.success) {
     console.error("placeWalkupOrder: malformed RPC output");
     return fail("Could not place order. Please try again.");
   }
 
-  if (paid) await notifyPrintkit(boothId, out.data.order_number);
+  const replayed = out.data.replayed === true;
+  // Only a replay carries a status.
+  const cancelled = out.data.status === "cancelled";
+
+  if (paid && !replayed) await notifyPrintkit(boothId, out.data.order_number);
 
   return ok({
     orderNumber: out.data.order_number,
     accessToken: out.data.access_token,
-    payment: paid
-      ? null
-      : await pendingPayment(supabase, boothId, out.data.access_token),
+    replayed,
+    cancelled,
+    payment:
+      paid || cancelled
+        ? null
+        : await pendingPayment(supabase, boothId, out.data.access_token),
   });
 }
 

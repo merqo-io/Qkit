@@ -1,7 +1,7 @@
 "use client";
 
-import { Money } from "@merqo/ui";
-import { Minus, Search } from "lucide-react";
+import { Money, SearchField } from "@merqo/ui";
+import { Minus } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Button, Input, cn } from "@merqo/ui/primitives";
+import { Button, cn } from "@merqo/ui/primitives";
 
 import { cartKey } from "@/lib/cart";
 import type { useCart } from "@/hooks/use-cart";
@@ -436,20 +436,13 @@ function MenuBody({
           </p>
         )}
         {searchable && (
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search items"
-              aria-label="Search items"
-              className="h-10 rounded-xl pl-9 pointer-coarse:h-11"
-            />
-          </div>
+          <SearchField
+            aria-label="Search items"
+            placeholder="Search items"
+            className="h-10 pointer-coarse:h-11"
+            value={query}
+            onValueChange={setQuery}
+          />
         )}
         {showNav && (
           <div className="md:hidden">
