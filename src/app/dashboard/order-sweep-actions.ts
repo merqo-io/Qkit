@@ -7,6 +7,7 @@ import { boardSettingsSchema } from "@/lib/schemas";
 import { ABANDONED_PAYMENT_MS } from "@/lib/orders";
 import { recordOrderStatusEvent } from "@/lib/audit";
 import { reconcileOrder } from "@/lib/paykit/reconcile";
+import { takeBackgroundLookup } from "@/lib/paykit/background-lookups";
 import { rateLimit } from "@/lib/rate-limit";
 
 type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
@@ -135,6 +136,7 @@ async function cancelUnpaid(supabase: ServerClient, vendorId: string) {
   const startedAt = Date.now();
   for (const { id } of candidates ?? []) {
     if (Date.now() - startedAt > PAYKIT_RUN_BUDGET_MS) return;
+    if (!(await takeBackgroundLookup())) return;
     // A paid or claimed order was just recorded as such; an unknown one is
     // left for a later run.
     if ((await reconcileOrder(id, vendorId)) !== "unpaid") continue;
@@ -220,6 +222,7 @@ async function reconcileAwaiting(supabase: ServerClient, vendorId: string) {
       RECHECK_SECONDS,
     );
     if (!due) continue;
+    if (!(await takeBackgroundLookup())) return;
     checked += 1;
     await reconcileOrder(id, vendorId);
   }
