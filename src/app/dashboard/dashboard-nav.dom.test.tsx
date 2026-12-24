@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DashboardNav } from "./dashboard-nav";
@@ -35,14 +35,28 @@ beforeEach(() => {
   mocks.submitSupportMessage.mockResolvedValue({ success: true });
 });
 
-describe("DashboardNav", () => {
-  const baseProps = {
-    signOut: vi.fn(async () => {}),
-    accountLabel: "Kopi Corner",
-    avatarUrl: null,
-    tier: "free" as const,
-  };
+// Decorations follow the calendar, so the clock is pinned: ORDINARY_DAY by
+// default, CHRISTMAS_DAY where a run is wanted.
+const ORDINARY_DAY = new Date("2027-04-15T04:00:00Z");
+const CHRISTMAS_DAY = new Date("2026-12-10T04:00:00Z");
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(ORDINARY_DAY);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const baseProps = {
+  signOut: vi.fn(async () => {}),
+  accountLabel: "Kopi Corner",
+  avatarUrl: null,
+  tier: "free" as const,
+};
+
+describe("DashboardNav", () => {
   it("renders Orders, Booths, Codes, and Insights as inline nav links in that order, with no Plan link", () => {
     render(<DashboardNav {...baseProps} />);
     expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
@@ -220,5 +234,34 @@ describe("DashboardNav", () => {
       category: "payment",
       body: "My pass didn't activate",
     });
+  });
+});
+
+describe("DashboardNav festive switch", () => {
+  beforeEach(() => {
+    vi.setSystemTime(CHRISTMAS_DAY);
+  });
+
+  const openMenu = async () => {
+    const user = userEvent.setup();
+    render(<DashboardNav {...baseProps} />);
+    await user.pointer({
+      keys: "[TouchA]",
+      target: screen.getByRole("button", { name: /account menu/i }),
+    });
+  };
+  const row = () =>
+    screen.queryByRole("menuitem", { name: /Festive decorations/ });
+
+  it("offers the decorations choice in the account menu during a run", async () => {
+    await openMenu();
+    expect(row()).toHaveTextContent("Subtle");
+  });
+
+  it("offers no choice outside a run", async () => {
+    vi.setSystemTime(ORDINARY_DAY);
+    await openMenu();
+    expect(screen.getByRole("menuitem", { name: /Theme/ })).toBeInTheDocument();
+    expect(row()).toBeNull();
   });
 });
