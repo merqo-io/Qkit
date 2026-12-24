@@ -140,6 +140,7 @@ export type DbFunctions = {
       p_paid?: boolean;
       p_customer_phone?: string;
       p_discount_code?: string;
+      p_idempotency_key?: string;
     };
     Returns: Json;
   };
