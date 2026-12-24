@@ -9,6 +9,7 @@ import {
   buildStatementQuery,
   readStatementRows,
 } from "@/lib/vendor-orders/query";
+import { REAL_ORDER_FILTER } from "@/lib/vendor-orders/real-orders";
 import {
   dropPartialOldestDay,
   matchesStatementSearch,
@@ -39,6 +40,8 @@ async function hasOlderOrders(
     .from("orders")
     .select("id")
     .in("booth_id", boothIds)
+    .eq("is_test", false)
+    .or(REAL_ORDER_FILTER)
     .lt("created_at", beforeIso)
     .limit(1);
   return (data?.length ?? 0) > 0;

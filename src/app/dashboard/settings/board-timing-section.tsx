@@ -43,7 +43,7 @@ export function BoardTimingSection({
     <Section
       icon={<Clock className="size-5" />}
       title="Board timing"
-      description="How fast a waiting ticket changes color, how long staff have to undo an accidental tap, and whether a forgotten ready order clears itself."
+      description="How fast a waiting ticket changes color, and whether a forgotten ready order clears itself."
     >
       <div className="space-y-5">
         {/* Two groups, not one flat grid: amber/red are slow aging
@@ -130,7 +130,7 @@ export function BoardTimingSection({
                   Undo window
                 </Label>
                 <InfoTooltip
-                  content="Mark Ready / Mark Picked Up applies right away. For this many seconds after, the button turns into Undo instead, in case of a wrong tap."
+                  content="The board does not use this: Mark ready and Complete apply right away. To fix a wrong tap, open the ticket menu and choose Move back before you tap Complete."
                   ariaLabel="About undoing a tap"
                   trigger="tap"
                 />
@@ -161,7 +161,7 @@ export function BoardTimingSection({
                   Auto-clear after
                 </Label>
                 <InfoTooltip
-                  content="A ready order nobody marks Picked Up clears itself after this many minutes. Leave blank to turn off. Restore a wrongly-cleared order from History."
+                  content="A ready order nobody taps Complete on is completed after this many minutes and leaves the board. Leave blank to turn off."
                   ariaLabel="About clearing ready orders"
                   trigger="tap"
                 />

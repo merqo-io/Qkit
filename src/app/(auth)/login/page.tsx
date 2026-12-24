@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AuthShell,
   ElevatedCard,
+  FestiveLoginDecoration,
+  FestiveMotif,
   LoginForm,
   PasswordRequirementsHint,
   navigatingAway,
@@ -116,14 +118,21 @@ function LoginScreen() {
   return (
     <AuthShell
       wordmark={
-        <Link
-          href="/"
-          aria-label="QKit home"
-          className="inline-block transition-opacity hover:opacity-80"
-        >
-          <Wordmark size="xl" />
-        </Link>
+        <span className="relative inline-block">
+          <Link
+            href="/"
+            aria-label="QKit home"
+            className="inline-block transition-opacity hover:opacity-80"
+          >
+            <Wordmark size="xl" />
+          </Link>
+          <FestiveMotif />
+        </span>
       }
+      // No `now`: the device clock alone decides here, so there is nothing to
+      // hydrate differently.
+      signature={<FestiveMotif placement="corner" />}
+      decoration={<FestiveLoginDecoration />}
       tagline="Run your booth. Watch orders land live."
       title={confirming ? "Almost there" : heading.title}
       subtitle={confirming ? undefined : heading.subtitle}

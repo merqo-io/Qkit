@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
@@ -22,6 +22,20 @@ vi.mock("@/lib/supabase/client", () => ({
 }));
 
 import LoginPage from "./page";
+
+// Decorations follow the calendar, so the clock is pinned: ORDINARY_DAY by
+// default, CHRISTMAS_DAY where a run is wanted.
+const ORDINARY_DAY = new Date("2027-04-15T04:00:00Z");
+const CHRISTMAS_DAY = new Date("2026-12-10T04:00:00Z");
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(ORDINARY_DAY);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("LoginPage", () => {
   it("shows the expired-link message only for ?error=link", () => {
@@ -127,5 +141,47 @@ describe("LoginPage", () => {
     const user = userEvent.setup();
     await user.pointer({ keys: "[TouchA]", target: toggle });
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  });
+});
+
+describe("LoginPage festive decorations", () => {
+  // jsdom has no matchMedia, which the festive strip reads to size itself.
+  beforeEach(() => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: false })),
+    );
+    vi.setSystemTime(CHRISTMAS_DAY);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("decorates the page, the card corner and the wordmark during a run", () => {
+    search.value = "";
+    const { container } = render(<LoginPage />);
+
+    expect(
+      container.querySelector('[data-festive="login"]'),
+    ).toBeInTheDocument();
+    const motif = container.querySelector(".festive-beside")!;
+    expect(motif).not.toBeNull();
+    expect(motif.closest("a")).toBeNull();
+    expect(
+      container
+        .querySelector("h1")!
+        .previousElementSibling!.querySelector("svg"),
+    ).not.toBeNull();
+  });
+
+  it("renders nothing festive outside a run", () => {
+    vi.setSystemTime(ORDINARY_DAY);
+    search.value = "";
+    const { container } = render(<LoginPage />);
+
+    expect(
+      container.querySelector("[data-festive], .festive-beside"),
+    ).toBeNull();
   });
 });

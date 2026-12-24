@@ -55,9 +55,6 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
   in-progress customer cart to `sessionStorage` (keyed `qkit:cart:{boothId}`)
   as compact `ReorderLine`s, validated on read via `isValidLine`; best-effort
   (silently no-ops without `window` or on quota/private-mode errors).
-  `holdSessionId(boothId)` is the random id the tab's basket holds stock under
-  (`qkit:hold:{boothId}`), kept across a refresh so a customer never sees
-  their own held items as someone else's.
 - `cart-storage.test.ts` — tests save/load/clear round-tripping and malformed
   or missing storage.
 - `powered-by.ts` — `showPoweredByMerqo(vendorId)` and
@@ -158,12 +155,14 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   render. **Fails closed**: a missing `MERQO_CUSTOMER_SECRET`, an unreachable
   merqo, a non-2xx, or a malformed body all resolve to "not current", which
   `requireCurrentLegalAcceptance` turns into a `redirect("/legal/accept")`.
+  The one exception: when merqo gives no answer (unreachable, non-2xx or
+  malformed body), a cached current acceptance under 24 hours old still stands.
   Wired into `requireVendor`/`requireEntitledVendor` (`supabase/`) and
   `dashboard/layout.tsx`.
 - `legal-gate.test.ts` — covers the TTL cache short-circuit (no fetch within
   the window), the re-check-and-cache path, a stale/out-of-date accepted
-  version, and every fail-closed branch (network error, non-2xx, missing
-  secret).
+  version, the outage exception on either side of 24 hours, and every
+  fail-closed branch (network error, non-2xx, missing secret).
 - `menu-csv.ts` — `menuItemsToCsv(items)`/`csvToMenuItems(text)`/
   `optionGroupsFromCsvChoices(choices)`/`pastedTextToCsv(text)` (tab-separated spreadsheet text or CSV to headed CSV): the qkit-side of the menu-manager's
   CSV bulk export/import (cells escaped by the shared `csvCell` after
@@ -388,12 +387,21 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   which calls the `check_rate_limit` RPC and fails OPEN (with a logged error)
   on limiter failure so a degraded limiter never blocks real customers.
 - `rateLimitStrict` (same file) is the fail-CLOSED variant: a limiter error denies the call. Used by the anonymous order, hold and pay-page actions. `clientIp` trusts `x-vercel-forwarded-for`, then `x-real-ip`, then the last `x-forwarded-for` hop.
+- `rateLimitReached` (same file) asks whether a bucket is full without counting
+  a hit (`rate_limit_reached`, migration `0154`); it fails closed, except that a
+  missing function reads as not full.
 - `rate-limit.test.ts` — tests the fail-open behavior and IP extraction.
 - `order-session.ts` — `orderSessionId()`: reads or mints (and sets) the httpOnly,
   SameSite=Lax `qkit_order_sid` cookie (Secure in production), a server-made
-  UUID that keys the per-browser order rate limit so customers behind one
-  venue IP do not share a bucket. Server-minted; the per-IP cap bounds
-  clients that forge or drop it.
+  UUID that keys the per-browser order and discount-code rate limits (so
+  customers behind one venue IP do not share a bucket) and the basket's stock
+  hold. Server-minted; the per-IP cap bounds clients that forge or drop it.
+  `peekOrderSessionId()` reads it without minting, for calls that must not set
+  a cookie.
+- `ordering-rpc.ts` — `serverOnlyRpc(call)`: runs `place_order`, `hold_cart` or
+  `booth_availability` on the service-role client, and repeats it on the
+  visitor's client only when Postgres answers `42501`, which is the state before
+  migration `0154` is applied.
 - `order-session.test.ts` — cookie created when absent, reused when valid,
   replaced when malformed.
 - `realtime-orders.ts` — `parseRealtimeOrderEvent`/`applyRealtimeOrderEvent`:
@@ -453,7 +461,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   stores: `pointer` or `paynow`. QKit keeps no rule about payee names, UENs,
   mobile numbers, links or QR images; PayKit validates those, in the one form
   that edits them. `boothFormSchema` carries the form's switch as
-  `takes_payment`), `placeOrderSchema`, `orderRowSchema`/
+  `takes_payment`; `is_active` is optional, absent keeping the stored value), `placeOrderSchema`, `orderRowSchema`/
   `parseRealtimeOrderEvent`'s dependency, `parseOrderRef` (validates the
   boothId/orderNumber/token triple every customer order action receives),
   `parsePreClaimRef` (same shape minus `orderNumber`, for the pre-claim flow

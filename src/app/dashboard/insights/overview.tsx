@@ -8,7 +8,7 @@ import {
   ChevronRight,
   CircleAlert,
 } from "lucide-react";
-import { formatMoney } from "@merqo/ui";
+import { EmptyState, formatMoney } from "@merqo/ui";
 import {
   Alert,
   AlertDescription,
@@ -248,7 +248,7 @@ function SoldRow({ item }: { item: SoldView }) {
 function SoldTab({ model }: { model: OverviewModel }) {
   const { items, noSales } = model.sold;
   if (items.length === 0)
-    return <p className="text-sm text-muted-foreground">Nothing sold.</p>;
+    return <EmptyState size="compact" title="Nothing sold." />;
   return (
     <div className="flex flex-col gap-2.5">
       <p className="text-sm text-muted-foreground">

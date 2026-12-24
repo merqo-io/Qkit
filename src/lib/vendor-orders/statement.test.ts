@@ -22,6 +22,7 @@ function row(over: Partial<StatementRow> = {}): StatementRow {
     total_cents: 300,
     payment_status: "confirmed",
     payment_method_kind: "paynow",
+    discount_cents: 0,
     created_at: "2026-06-10T10:00:00.000Z",
     ...over,
   };
@@ -115,17 +116,19 @@ describe("statementCsv", () => {
           total_cents: 450,
           payment_method_kind: null,
           payment_status: "not_required",
+          discount_cents: 50,
         }),
       ],
       PAYMENT_LABELS,
       () => "12",
+      () => "=Cart, A",
     );
     const [header, line] = csv.split("\n");
     expect(header).toBe(
-      "Order,Date,Time (SGT),Customer,Items,Method,Status,Payment,Amount (SGD)",
+      "Order,Date,Time (SGT),Customer,Items,Method,Status,Payment,Amount (SGD),Booth,Discount (SGD)",
     );
     expect(line).toBe(
-      `12,2026-06-11,02:30,"'=cmd,""x""",2 x Kopi,Not paid online,completed,No payment due,4.50`,
+      `12,2026-06-11,02:30,"'=cmd,""x""",2 x Kopi,Not paid online,completed,No payment due,4.50,"'=Cart, A",0.50`,
     );
   });
 });

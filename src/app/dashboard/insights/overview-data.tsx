@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EmptyState } from "@merqo/ui";
 import { listDaysOut } from "@/lib/insights/day-summary";
 import { rangeStartMs } from "@/lib/stats";
 import { parseMenuItems } from "@/lib/schemas";
@@ -6,7 +7,7 @@ import { readAllRows } from "@/lib/supabase/read-all";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import { createServerClient } from "@/lib/supabase/server";
 import { Overview } from "./overview";
-import { fetchInsightOrders } from "./overview-orders";
+import { fetchInsightOrders, hasAnyOrder } from "./overview-orders";
 import { alignToBusinessDay, buildOverview, pickDay } from "./overview-model";
 
 const UUID = z.string().uuid();
@@ -65,10 +66,17 @@ export async function OverviewData({
   const selected = pickDay(day, days);
 
   if (selected === null) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No orders yet. Your first day out will show up here.
-      </p>
+    const hasEarlier = await hasAnyOrder(
+      supabase,
+      booths.map((b) => b.id),
+    );
+    return hasEarlier ? (
+      <EmptyState title="No orders in this period" />
+    ) : (
+      <EmptyState
+        title="No orders yet"
+        description="Your first day out will show up here."
+      />
     );
   }
 

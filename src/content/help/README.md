@@ -15,6 +15,8 @@ The text of the vendor user guide, one typed module per article. Rendered by `sr
 - `stale.ts` — `staleHelpArticles` and `HELP_STALE_AFTER_DAYS` (90): published articles whose `reviewed` date is past the threshold, oldest first. Shown on the admin dashboard (`src/app/admin/help-freshness-section.tsx`).
 - `help-content.test.ts` — the drift test. Its source text is `src/` plus the shipped `.js`/`.mjs` build of `@merqo/ui`, because the sign-in labels ("Create account", "Continue with Google") are rendered by the shared `LoginForm`.
 
+- `retired-labels.test.ts` — fails when a button name the app no longer has (or a claim that stopped being true) appears in any user-readable text under `src/`: help, tour, tooltips, FAQ and landing alike. Add to its list when a label is renamed.
+
 ## Keeping articles current
 
 - On commit, `.husky/lib/help-coupling.sh` reads each article's `covers` list and prints a non-blocking note naming the articles whose covered files are staged. Re-check them and bump `reviewed`.

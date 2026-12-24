@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Render the layout to catch duplicate landmarks outside the shared nav.
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { ENTITLEMENTS } from "@/lib/plan.fixtures";
 import DashboardLayout from "./layout";
 
@@ -51,6 +52,20 @@ vi.mock("@/components/tour/dashboard-tour", () => ({
   DashboardTour: () => null,
 }));
 
+// Decorations follow the calendar, so the clock is pinned: ORDINARY_DAY by
+// default, CHRISTMAS_DAY where a run is wanted.
+const ORDINARY_DAY = new Date("2027-04-15T04:00:00Z");
+const CHRISTMAS_DAY = new Date("2026-12-10T04:00:00Z");
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(ORDINARY_DAY);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("DashboardLayout", () => {
   it("renders exactly one <header> landmark (@merqo/ui's DashboardNav owns it — layout.tsx must not wrap it in its own)", async () => {
     const jsx = await DashboardLayout({ children: <div>page content</div> });
@@ -94,5 +109,60 @@ describe("DashboardLayout", () => {
     expect(container).toHaveTextContent("Ann Lee");
     expect(container).not.toHaveTextContent("Your booth");
     entitlementMock.vendorName = "Kopi Corner";
+  });
+});
+
+describe("DashboardLayout festive decorations", () => {
+  // jsdom has no matchMedia, which the festive strip reads to size itself.
+  beforeEach(() => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: false })),
+    );
+    vi.setSystemTime(CHRISTMAS_DAY);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const page = () => DashboardLayout({ children: <div>page content</div> });
+
+  it("puts the strip between the nav and main, and the pattern last in main", async () => {
+    const { container } = render(await page());
+
+    const main = container.querySelector("main")!;
+    expect(main.previousElementSibling).toHaveAttribute(
+      "data-festive",
+      "strip",
+    );
+    expect(main.lastElementChild).toHaveAttribute("data-festive", "backdrop");
+    expect(main).toHaveClass("flex", "flex-col", "w-full", "print:block");
+  });
+
+  it("hangs the ornament beside the wordmark, outside the link's hover fade", async () => {
+    const { container } = render(await page());
+
+    const motif = container.querySelector("header .festive-beside")!;
+    expect(motif).not.toBeNull();
+    expect(motif.closest("a")).toBeNull();
+  });
+
+  it("includes the decorations in the server HTML", async () => {
+    const html = renderToString(await page());
+
+    expect(html).toContain('data-festive="strip"');
+    expect(html).toContain('data-festive="backdrop"');
+    expect(html).toContain("festive-beside");
+  });
+
+  it("renders nothing festive outside a run", async () => {
+    vi.setSystemTime(ORDINARY_DAY);
+    const { container } = render(await page());
+
+    expect(
+      container.querySelector("[data-festive], .festive-beside"),
+    ).toBeNull();
+    expect(container.querySelector("main")!.childElementCount).toBe(1);
   });
 });

@@ -1,5 +1,4 @@
-import { BackButton } from "@merqo/ui";
-import { Ticket } from "@/components/widgets/ticket";
+import { BackButton, EmptyState } from "@merqo/ui";
 import {
   HISTORY_PAGE_SIZE,
   overviewBackHref,
@@ -53,7 +52,7 @@ function TruncatedNote({ className }: { className: string }) {
   );
 }
 
-function EmptyState({
+function NoOrders({
   filtered,
   olderHidden,
   truncated,
@@ -74,14 +73,13 @@ function EmptyState({
     hint = "Your plan shows today and yesterday.";
   }
   return (
-    <Ticket shadow="none" dashed className="mt-4 py-16 text-center">
-      <p className="font-display text-xl font-semibold">{title}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
+    <div className="mt-4 text-center">
+      <EmptyState title={title} description={hint} />
       {olderHidden && <OlderHiddenNote />}
       {truncated && (
         <TruncatedNote className="mt-2 text-sm text-muted-foreground" />
       )}
-    </Ticket>
+    </div>
   );
 }
 
@@ -113,7 +111,7 @@ export async function OrderHistory({
     body = <LoadError />;
   } else if (total === 0) {
     body = (
-      <EmptyState
+      <NoOrders
         filtered={hasActiveFilters(filters)}
         olderHidden={data.olderHidden}
         truncated={data.truncated}

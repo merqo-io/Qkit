@@ -25,11 +25,16 @@ grouping rows into the day-by-day statement and its CSV.
   applies the filters to one `STATEMENT_CHUNK` (1000, PostgREST's response cap) of `orders`, newest first; `readStatementRows` reads the first chunk, then the remaining chunks in parallel, up to `STATEMENT_ROW_LIMIT` and reports `truncated`. `windowFloorIso` is the plan's history floor and
   is applied in the query. A booth filter outside the vendor's own booths is
   ignored. Search text is not part of the query.
+- `real-orders.ts`: `REAL_ORDER_FILTER`, the PostgREST `or` group that drops
+  checkouts never claimed and never numbered. Every History, CSV, Insights and
+  stats read applies it beside `is_test = false`, so their totals agree. A
+  second `or` group on the same query is ANDed with it.
 - `statement.ts`: pure statement logic. `groupByBusinessDay` (days run to 04:00
   SGT; unpaid and to-check orders pinned first; received and pending totals),
   `paginateDays` (a split day keeps whole-day totals), `matchesStatementSearch` (also a bank reference such as `007-18DEC`, see `@/lib/payment-reference`; a payment-first order's four-letter `pay_code` matches too, alone or with the date)
   (shown number, customer, item names, amount) and `statementCsv` (one line per
-  order, SGT time, formula-safe cells).
+  order, SGT time, formula-safe cells; new columns go at the end so existing
+  spreadsheet imports keep working, currently Booth and Discount).
 - `display.ts`: payment/print labels, `itemsSummary`, `shortItems`, `shownOrderNumber`
   (the board's display number for today's orders).
 - `drilldown.ts`: `ordersDrilldownHref` (Insights Orders URL for a stats window, booth and optional `active`/`paid`/status filters; the window is an exact `since` instant plus a `from` date for the picker, and optional exact-exclusive `until`, payment `kind` (`paynow`/`pointer`/`none`) and `back=overview` so History offers a way back to the Overview), `requestTimeMs` and `insightsTabHref` (tab links that keep booth and window), plus `sgtDateOf`. Tested in `drilldown.test.ts`; `drilldown-parity.test.ts` checks that each linked tile's number equals the list the link opens (via `matchesHistoryFilters` in `filters.ts`, the predicate form of the query's status, payment and window conditions).

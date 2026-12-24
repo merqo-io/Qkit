@@ -103,6 +103,7 @@ function item(id: string, groups: OptionGroup[]): MenuItemFormInput {
 function renderManager() {
   render(
     <MenuManager
+      menuRevision={4}
       vendorId="v1"
       boothId={BOOTH_ID}
       boothName="Cart"
@@ -118,9 +119,9 @@ function renderManager() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  saveMenuItems.mockResolvedValue({ success: true });
+  saveMenuItems.mockResolvedValue({ success: true, revision: 5 });
   saveMenuCategories.mockResolvedValue({ success: true });
-  saveModifierGroups.mockResolvedValue({ success: true });
+  saveModifierGroups.mockResolvedValue({ success: true, revision: 5 });
 });
 
 describe("MenuManager reusable groups", () => {
@@ -149,9 +150,11 @@ describe("MenuManager reusable groups", () => {
     );
 
     await waitFor(() =>
-      expect(saveModifierGroups).toHaveBeenCalledWith(BOOTH_ID, [
-        expect.objectContaining({ label: "Sugar levels" }),
-      ]),
+      expect(saveModifierGroups).toHaveBeenCalledWith(
+        BOOTH_ID,
+        [expect.objectContaining({ label: "Sugar levels" })],
+        4,
+      ),
     );
     expect(toastSuccess).toHaveBeenCalledWith("Reusable groups saved");
   });
@@ -257,9 +260,11 @@ describe("MenuManager reusable groups save coordination", () => {
     await user.click(screen.getByRole("button", { name: "Save menu" }));
 
     await waitFor(() => expect(saveMenuItems).toHaveBeenCalled());
-    expect(saveModifierGroups).toHaveBeenCalledWith(BOOTH_ID, [
-      expect.objectContaining({ label: "Sugar level" }),
-    ]);
+    expect(saveModifierGroups).toHaveBeenCalledWith(
+      BOOTH_ID,
+      [expect.objectContaining({ label: "Sugar level" })],
+      4,
+    );
     expect(saveMenuItems.mock.calls[0]![1][0].option_groups).toEqual([
       expect.objectContaining({ label: "Sugar level", shared_id: "lib-sugar" }),
     ]);
@@ -269,6 +274,7 @@ describe("MenuManager reusable groups save coordination", () => {
     const user = userEvent.setup();
     render(
       <MenuManager
+        menuRevision={4}
         vendorId="v1"
         boothId={BOOTH_ID}
         boothName="Cart"

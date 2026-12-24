@@ -41,7 +41,7 @@ const SAMPLE_ORDERS: BoardOrder[] = [
       },
       { menuItemId: "toast", name: "Kaya Toast", quantity: 1 },
     ],
-    action: { label: "Mark Ready", act: null },
+    action: { label: "Mark ready", act: null },
   },
   {
     number: "0040",
@@ -56,14 +56,14 @@ const SAMPLE_ORDERS: BoardOrder[] = [
         options: [{ group: "Temperature", choice: "Hot" }],
       },
     ],
-    action: { label: "Mark Picked Up", act: null },
+    action: { label: "Complete", act: null },
   },
 ];
 
 const ACTION_OF_STAGE: Record<number, { label: string; act: StoryAct }> = {
-  1: { label: "Start now", act: "start" },
-  2: { label: "Mark Ready", act: "ready" },
-  3: { label: "Mark Picked Up", act: "pickup" },
+  1: { label: "Start", act: "start" },
+  2: { label: "Mark ready", act: "ready" },
+  3: { label: "Complete", act: "pickup" },
 };
 
 const STATUS_OF_STAGE: Record<number, OrderStatus> = {

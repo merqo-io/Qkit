@@ -10,11 +10,13 @@ bulk export/import, split out of the main booth-edit form.
 - `loading.tsx`: Suspense skeleton mirroring this route's page layout, built from `src/components/skeletons/`.
 - `page.tsx` — `BoothMenuPage({ params })` (server, `revalidate = 0`): calls
   `requireEntitledVendor()`, loads the booth (`id, name, menu_items,
-menu_categories, modifier_groups`) RLS-scoped (foreign id → `null` → `notFound()`), parses
+menu_categories, modifier_groups, menu_revision`) RLS-scoped (foreign id → `null` → `notFound()`), parses
   stored JSON via `parseMenuItems`/`parseMenuCategories` (2026-09-02, the
   latter added alongside `menu-editor.tsx`'s section management), and renders `MenuManager`
   (from `../../menu-manager`) pre-filled with the booth's items and category
   sections and the booth's reusable modifier groups (`parseModifierGroups`).
+  `MenuManager` is keyed on `menu_revision` and checks every menu write against
+  it, so "Reload latest" after a conflict remounts it on fresh data.
 
 The empty-menu "Start with a sample menu" button is rendered by `MenuManager` (see `../../sample-menu-prompt.tsx`).
 

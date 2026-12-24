@@ -1,10 +1,11 @@
 "use server";
 import { z } from "zod";
 import { headers } from "next/headers";
-import { createServerClient } from "@/lib/supabase/server";
 import { clientIp, rateLimitStrict } from "@/lib/rate-limit";
 import { parseAvailability, type Availability } from "@/lib/availability";
 import { uuidSchema } from "@/lib/schemas";
+import { orderSessionId, peekOrderSessionId } from "@/lib/order-session";
+import { serverOnlyRpc } from "@/lib/ordering-rpc";
 
 // Only what a hold counts: which item and how many. Options and prices are
 // irrelevant to stock, which is pooled per menu item.
@@ -24,30 +25,30 @@ export type HoldLine = z.infer<typeof holdLinesSchema>[number];
  * customer can still add, net of other baskets (hold_cart, migration 0096).
  * An empty basket releases the hold. Returns null when the call could not be
  * made; the caller keeps whatever it was showing, since a hold is a courtesy
- * to other customers and place_order is the real limit.
+ * to other customers and place_order is the real limit. The basket is this
+ * browser's, by its server cookie, never an id the caller names.
  */
 export async function holdCart(
   boothId: string,
-  session: string,
   lines: HoldLine[],
 ): Promise<Availability | null> {
   if (!uuidSchema.safeParse(boothId).success) return null;
-  if (!uuidSchema.safeParse(session).success) return null;
   const parsed = holdLinesSchema.safeParse(lines);
   if (!parsed.success) return null;
 
   // The honest-path per-IP guard. Generous, since a venue's shared wifi puts a
-  // whole queue behind one address; hold_cart carries its own booth-scoped
-  // guard for a direct RPC call that skips this action.
+  // whole queue behind one address; hold_cart also carries a booth-scoped guard.
   const ip = clientIp(await headers());
   if (!(await rateLimitStrict(`hold:${boothId}:${ip}`, 240, 60))) return null;
 
-  const supabase = await createServerClient();
-  const { data, error } = await supabase.rpc("hold_cart", {
-    p_booth_id: boothId,
-    p_session: session,
-    p_items: parsed.data,
-  });
+  const session = await orderSessionId();
+  const { data, error } = await serverOnlyRpc((client) =>
+    client.rpc("hold_cart", {
+      p_booth_id: boothId,
+      p_session: session,
+      p_items: parsed.data,
+    }),
+  );
   if (error) {
     console.error("hold_cart failed", error.message);
     return null;
@@ -61,16 +62,16 @@ export async function holdCart(
  */
 export async function readAvailability(
   boothId: string,
-  session: string,
 ): Promise<Availability | null> {
   if (!uuidSchema.safeParse(boothId).success) return null;
-  if (!uuidSchema.safeParse(session).success) return null;
 
-  const supabase = await createServerClient();
-  const { data, error } = await supabase.rpc("booth_availability", {
-    p_booth_id: boothId,
-    p_session: session,
-  });
+  const session = await peekOrderSessionId();
+  const { data, error } = await serverOnlyRpc((client) =>
+    client.rpc("booth_availability", {
+      p_booth_id: boothId,
+      p_session: session,
+    }),
+  );
   if (error) {
     console.error("booth_availability failed", error.message);
     return null;

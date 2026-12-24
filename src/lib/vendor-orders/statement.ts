@@ -20,6 +20,7 @@ export type StatementRow = {
   payment_method_kind: PaymentKind | null;
   created_at: string;
   pay_code?: string | null;
+  discount_cents: number;
 };
 
 export type StatementDay = {
@@ -129,6 +130,8 @@ const CSV_HEADER = [
   "Status",
   "Payment",
   "Amount (SGD)",
+  "Booth",
+  "Discount (SGD)",
 ] as const;
 
 const METHOD_LABELS: Record<PaymentKind, string> = {
@@ -171,6 +174,7 @@ export function statementCsv(
   rows: StatementRow[],
   paymentLabels: Record<PaymentStatus, string>,
   numberOf: (row: StatementRow) => string | null,
+  boothNameOf: (row: StatementRow) => string,
 ): string {
   const lines = rows.map((row) => {
     const { date, time } = sgtParts(row.created_at);
@@ -187,6 +191,8 @@ export function statementCsv(
       row.status,
       paymentLabels[row.payment_status],
       amountText(row.total_cents),
+      boothNameOf(row),
+      amountText(row.discount_cents),
     ]
       .map(csvCell)
       .join(",");

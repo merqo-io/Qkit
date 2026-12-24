@@ -4,6 +4,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { z } from "zod";
 // eslint-disable-next-line no-restricted-imports -- anonymous customer flow; the order token or booth id is the credential
 import { createServerClient, createServiceClient } from "@/lib/supabase/server";
+import { serverOnlyRpc } from "@/lib/ordering-rpc";
 import {
   parseMenuItems,
   parseMenuCategories,
@@ -59,14 +60,15 @@ const boothForOrder = z.object({
  * are the real limits, so a failure here costs a warning, never correctness.
  */
 async function loadBasketLimits(
-  supabase: Awaited<ReturnType<typeof createServerClient>>,
   boothId: string,
 ): Promise<{ left: number | null; maxPerOrder: number | null }> {
   try {
-    const { data, error } = await supabase.rpc("booth_availability", {
-      p_booth_id: boothId,
-      p_session: null,
-    });
+    const { data, error } = await serverOnlyRpc((client) =>
+      client.rpc("booth_availability", {
+        p_booth_id: boothId,
+        p_session: null,
+      }),
+    );
     if (error) console.error("booth_availability failed", error.message);
     const availability = error ? null : parseAvailability(data);
     if (!availability) return { left: null, maxPerOrder: null };
@@ -135,7 +137,6 @@ export async function generateMetadata(
 
 export default async function OrderEntryPage({ params }: Props) {
   const { code } = await params;
-  const supabase = await createServerClient();
   const { data, error } = await fetchBoothForOrder(code);
   // A DB/RPC error is NOT the same as an unresolved code: the code may be valid
   // and telling the customer to rescan sends them in a loop. Log it and show the
@@ -160,7 +161,7 @@ export default async function OrderEntryPage({ params }: Props) {
   const reopen = open
     ? null
     : nextOpenLabel({ is_active: booth.is_active, hours }, nowIso);
-  const limits = await loadBasketLimits(supabase, booth.booth_id);
+  const limits = await loadBasketLimits(booth.booth_id);
   const itemsLeft = capsApply ? limits.left : null;
   const maxPerOrder = limits.maxPerOrder;
   const soldOutToday = itemsLeft === 0;

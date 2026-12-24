@@ -448,6 +448,9 @@ select ok(
   'get_booth_for_order never exposes short_code');
 
 -- place_order: happy path succeeds and inserts exactly one row.
+-- The ordering and hold functions are service-role only (0154).
+reset role;
+set local role service_role;
 select lives_ok(
   $$ select qkit.place_order(
        'rlstestcode1', 'Ada',
@@ -461,8 +464,7 @@ select lives_ok(
 -- permission (the deny tests above already cover that). They verify what the
 -- SECURITY DEFINER RPCs wrote, so run them as the privileged test role; the
 -- RPCs behave identically regardless of caller (definer). anon-callability
--- stays asserted by the place_order lives_ok above and the anon-scoped
--- submit_feedback test below.
+-- stays asserted by the anon-scoped submit_feedback test below.
 reset role;
 select is(
   (select count(*)::int from qkit.orders
@@ -731,7 +733,7 @@ select is(
   (select count(*)::int from merqo.customers),
   0, 'baseline: merqo.customers is empty before any phone-linked order');
 
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
 select lives_ok(
   $$ select qkit.place_order(
@@ -754,7 +756,7 @@ select is(
 
 -- The key "genuinely optional" proof: a second order with the phone
 -- OMITTED must not add or touch any merqo.customers row at all.
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
 select lives_ok(
   $$ select qkit.place_order(
@@ -855,7 +857,7 @@ select is(
 reset role;
 update qkit.booths set is_active = false
 where id = '00000000-0000-0000-0000-0000000b0004';
-set local role anon;
+set local role service_role;
 select set_config(
   'request.jwt.claims',
   json_build_object('role', 'anon')::text,
@@ -1016,7 +1018,7 @@ values (
      "available":true}]'::jsonb
 );
 
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
 select lives_ok(
   $$ select qkit.place_order(
@@ -1074,7 +1076,7 @@ select throws_like(
 -- 0088: the freeze trigger alone doesn't stop a vendor from setting a still-
 -- NULL order_number directly, since it only exempts that one transition --
 -- the actual gate is authenticated's column grant, tested here as vendor D.
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
 select lives_ok(
   $$ select qkit.place_order(
@@ -1305,9 +1307,12 @@ select throws_ok(
   'anon cannot read basket holds directly'
 );
 
+-- The ordering and hold functions are service-role only (0154).
+reset role;
+set local role service_role;
 select lives_ok(
   $$ select qkit.booth_availability('00000000-0000-0000-0000-0000000b0011', '00000000-0000-0000-0000-0000000e5501') $$,
-  'anon can read availability through the RPC'
+  'the server can read availability through the RPC'
 );
 
 reset role;

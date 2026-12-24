@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { BookOpen } from "lucide-react";
 import {
   DashboardNav as SharedDashboardNav,
+  FestiveMotif,
   getSwitchKits,
   TierChip,
 } from "@merqo/ui";
@@ -74,24 +75,32 @@ export function DashboardNav({
   accountLabel,
   avatarUrl = null,
   tier = "free",
+  now,
 }: {
   signOut: () => Promise<void>;
   accountLabel: string;
   avatarUrl?: string | null;
   tier?: Tier;
+  /** The server's current instant, so the festive ornament is in its HTML. */
+  now?: string;
 }) {
   const path = usePathname();
 
   return (
     <SharedDashboardNav
+      festiveSwitch
       wordmark={
-        <Link
-          href="/dashboard"
-          aria-label="QKit dashboard home"
-          className="font-display shrink-0 text-3xl font-semibold tracking-tight transition-opacity hover:opacity-80"
-        >
-          <span className="text-primary">Q</span>Kit
-        </Link>
+        // The ornament sits beside the link so the hover fade leaves it alone.
+        <span className="relative flex shrink-0">
+          <Link
+            href="/dashboard"
+            aria-label="QKit dashboard home"
+            className="font-display text-3xl font-semibold tracking-tight transition-opacity hover:opacity-80"
+          >
+            <span className="text-primary">Q</span>Kit
+          </Link>
+          <FestiveMotif now={now} />
+        </span>
       }
       navLinks={LINKS}
       isActiveHref={(href) => isActive(path, href)}
