@@ -119,6 +119,25 @@ describe("checkLegalAcceptance", () => {
     expect(await checkLegalAcceptance("vendor@example.com")).toBe(false);
   });
 
+  it.each([
+    ["keeps a vendor in", 60 * 60 * 1000, true],
+    ["fails closed for a vendor", 25 * 60 * 60 * 1000, false],
+  ])(
+    "%s through a merqo outage by the age of the cached acceptance",
+    async (_outcome, age, expected) => {
+      const { client } = clientWith({
+        cached: {
+          checked_at: new Date(Date.now() - age).toISOString(),
+          is_current: true,
+        },
+      });
+      vi.mocked(createServiceClient).mockResolvedValue(client as never);
+      global.fetch = vi.fn().mockRejectedValue(new Error("network")) as never;
+
+      expect(await checkLegalAcceptance("vendor@example.com")).toBe(expected);
+    },
+  );
+
   it("fails closed (returns false) when merqo is unreachable", async () => {
     const { client } = clientWith({ cached: null });
     vi.mocked(createServiceClient).mockResolvedValue(client as never);

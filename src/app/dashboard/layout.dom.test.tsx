@@ -137,7 +137,7 @@ describe("DashboardLayout festive decorations", () => {
       "strip",
     );
     expect(main.lastElementChild).toHaveAttribute("data-festive", "backdrop");
-    expect(main).toHaveClass("flex", "flex-col", "w-full");
+    expect(main).toHaveClass("flex", "flex-col", "w-full", "print:block");
   });
 
   it("hangs the ornament beside the wordmark, outside the link's hover fade", async () => {
