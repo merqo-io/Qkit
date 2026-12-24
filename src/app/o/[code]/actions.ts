@@ -1,11 +1,11 @@
 "use server";
 import { z } from "zod";
 import { headers } from "next/headers";
-import { createServerClient } from "@/lib/supabase/server";
-// eslint-disable-next-line no-restricted-imports -- the preview RPC is service-role only so the per-IP limit cannot be bypassed
+// eslint-disable-next-line no-restricted-imports -- the preview RPC is service-role only so the code limits cannot be bypassed
 import { createServiceClient } from "@/lib/supabase/server";
 import { clientIp, rateLimitStrict } from "@/lib/rate-limit";
 import { orderSessionId } from "@/lib/order-session";
+import { serverOnlyRpc } from "@/lib/ordering-rpc";
 import {
   placeOrderSchema,
   type PlaceOrderInput,
@@ -52,34 +52,70 @@ function messageFor(raw: string): string {
   return GENERIC_FAILURE;
 }
 
+// What a wrong code gets, so a locked caller cannot tell the two apart.
+const LOCKED_CODE = "Code not valid";
+const CODE_WINDOW_SECONDS = 600;
+
+/**
+ * Counts one attempt carrying a discount code, against this browser and then
+ * its address (loose: an event shares one). Shared by the preview and the order
+ * so neither can be used to guess past the other.
+ */
+async function discountAttemptAllowed(
+  code: string,
+  ip: string,
+  sid: string,
+): Promise<boolean> {
+  return (
+    (await rateLimitStrict(
+      `discount-try:${code}:${ip}:${sid}`,
+      10,
+      CODE_WINDOW_SECONDS,
+    )) &&
+    (await rateLimitStrict(
+      `discount-try:${code}:${ip}`,
+      60,
+      CODE_WINDOW_SECONDS,
+    ))
+  );
+}
+
 /**
  * Let go of the basket hold the order came from (qkit.cart_holds, migration
  * 0096): the order now counts against stock itself, and leaving the hold up
  * would count the same items twice for its remaining minutes. Best-effort
  * and never throws; an unreleased hold simply expires.
  */
-async function releaseHold(
-  supabase: Awaited<ReturnType<typeof createServerClient>>,
-  boothId: string,
-  holdSession: string | undefined,
-): Promise<void> {
-  if (!uuidSchema.safeParse(holdSession).success) return;
+async function releaseHold(boothId: string, session: string): Promise<void> {
   try {
-    await supabase.rpc("hold_cart", {
-      p_booth_id: boothId,
-      p_session: holdSession as string,
-      p_items: [],
-    });
+    await serverOnlyRpc((client) =>
+      client.rpc("hold_cart", {
+        p_booth_id: boothId,
+        p_session: session,
+        p_items: [],
+      }),
+    );
   } catch {
     // The hold lapses by itself within five minutes.
   }
+}
+
+/** Counts a newly placed order and alerts the vendor; neither can fail it. */
+async function announceOrder(
+  boothId: string,
+  orderNumber: string | null,
+): Promise<void> {
+  // Funnel: an order landed. Paired with booth_view (QR landing) to measure
+  // scan→order conversion. logEvent is best-effort and never throws, so
+  // awaiting it can't fail a placed order.
+  await logEvent("order_placed", { boothId });
+  if (orderNumber) await notifyVendorTelegram(boothId, orderNumber);
 }
 
 export async function placeOrder(
   code: string,
   input: PlaceOrderInput,
   idempotencyKey: string,
-  holdSession?: string,
 ): Promise<Result> {
   if (!codeSchema.safeParse(code).success)
     return fail("This code expired. Please rescan.");
@@ -87,8 +123,6 @@ export async function placeOrder(
     return fail("Invalid request");
   const parsed = placeOrderSchema.safeParse(input);
   if (!parsed.success) return fail("Invalid order details");
-
-  const supabase = await createServerClient();
 
   // Per-session key keeps shared venue Wi-Fi apart; per-IP cap bounds cookie-dropping clients.
   const ip = clientIp(await headers());
@@ -99,6 +133,12 @@ export async function placeOrder(
   if (!allowed)
     return fail("Too many orders too fast. Wait a moment and try again.");
 
+  if (
+    parsed.data.discountCode &&
+    !(await discountAttemptAllowed(code, ip, sid))
+  )
+    return fail(LOCKED_CODE);
+
   // Blank ("" or whitespace-only, from a field left empty) is treated the same
   // as omitted — both skip the merqo.customers write. See placeOrderSchema's
   // customerPhone comment for why this normalization lives here, not in the
@@ -108,14 +148,16 @@ export async function placeOrder(
       ? parsed.data.customerPhone
       : undefined;
 
-  const { data, error } = await supabase.rpc("place_order", {
-    p_short_code: code,
-    p_customer_name: parsed.data.customerName,
-    p_items: parsed.data.items,
-    p_idempotency_key: idempotencyKey,
-    p_customer_phone: phone,
-    p_discount_code: parsed.data.discountCode,
-  });
+  const { data, error } = await serverOnlyRpc((client) =>
+    client.rpc("place_order", {
+      p_short_code: code,
+      p_customer_name: parsed.data.customerName,
+      p_items: parsed.data.items,
+      p_idempotency_key: idempotencyKey,
+      p_customer_phone: phone,
+      p_discount_code: parsed.data.discountCode,
+    }),
+  );
   if (error) {
     const message = messageFor(error.message);
     // Log only unexpected failures (those that fall through to the generic
@@ -130,6 +172,8 @@ export async function placeOrder(
       order_number: z.string().nullable(),
       booth_id: z.string(),
       access_token: z.string(),
+      // Absent until 0154, which reads as a first placement.
+      replayed: z.boolean().optional(),
     })
     .safeParse(data);
   if (!out.success) {
@@ -137,15 +181,11 @@ export async function placeOrder(
     console.error("placeOrder: malformed RPC output");
     return fail("Could not place order. Please try again.");
   }
-  // Funnel: an order landed. Paired with booth_view (QR landing) to measure
-  // scan→order conversion. logEvent is best-effort and never throws, so awaiting
-  // it can't fail a placed order.
-  await logEvent("order_placed", { boothId: out.data.booth_id });
-  await releaseHold(supabase, out.data.booth_id, holdSession);
+  await releaseHold(out.data.booth_id, sid);
 
-  if (out.data.order_number) {
-    await notifyVendorTelegram(out.data.booth_id, out.data.order_number);
-  }
+  // A replayed order was already counted and announced by its first placement.
+  if (!out.data.replayed)
+    await announceOrder(out.data.booth_id, out.data.order_number);
 
   return ok({
     orderNumber: out.data.order_number,
@@ -178,8 +218,8 @@ export async function checkDiscountCode(
     return fail("Code not valid");
 
   const ip = clientIp(await headers());
-  if (!(await rateLimitStrict(`discount:${code}:${ip}`, 20, 60)))
-    return fail("Too many tries. Wait a moment and try again.");
+  if (!(await discountAttemptAllowed(code, ip, await orderSessionId())))
+    return fail(LOCKED_CODE);
 
   const supabase = await createServiceClient();
 

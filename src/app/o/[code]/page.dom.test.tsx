@@ -11,6 +11,7 @@ const { rpc, form, expired, recent, poweredBy, capsApply } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: async () => ({ rpc }),
+  createServiceClient: async () => ({ rpc }),
 }));
 vi.mock("@/lib/booth-caps", () => ({ boothCapsApply: capsApply }));
 vi.mock("@/lib/powered-by", () => ({
@@ -134,6 +135,29 @@ describe("public QR entry", () => {
       expect(screen.queryByText(/Only .* left/)).not.toBeInTheDocument();
     },
   );
+  // The service client and the visitor's share `rpc` here: the second call is
+  // the refused service-role read, the third the visitor's repeat of it.
+  it("reads basket limits as the visitor when the service role is refused", async () => {
+    rpc
+      .mockReset()
+      .mockResolvedValueOnce({ data: booth, error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: "42501" } })
+      .mockResolvedValue({
+        data: {
+          remaining: {},
+          held: {},
+          left: 3,
+          left_held: 0,
+          max_per_order: 4,
+        },
+        error: null,
+      });
+    render(await entry());
+    expect(rpc).toHaveBeenCalledTimes(3);
+    expect(form).toHaveBeenCalledWith(
+      expect.objectContaining({ left: 3, maxPerOrder: 4 }),
+    );
+  });
   it("does not block browsing when decorative stock lookup fails", async () => {
     rpc
       .mockReset()

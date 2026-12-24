@@ -7,7 +7,6 @@ import {
   readAvailability,
   type HoldLine,
 } from "@/app/o/[code]/hold-actions";
-import { holdSessionId } from "@/lib/cart-storage";
 import { holdsApply, type Availability } from "@/lib/availability";
 
 // Long enough that tapping + four times is one call, short enough that the
@@ -37,7 +36,6 @@ export function useCartAvailability(
 ) {
   const [availability, setAvailability] = useState(initial);
   const enabled = ordering && holdsApply(initial);
-  const session = useRef<string | null>(null);
   // Answers can land out of order on a patchy connection; only the newest
   // request may set state, or a stale one would put back stock just taken.
   const newest = useRef(0);
@@ -46,10 +44,9 @@ export function useCartAvailability(
   useEffect(() => {
     if (!enabled) return;
     const timer = setTimeout(() => {
-      session.current ??= holdSessionId(boothId);
       const request = ++newest.current;
       const held: HoldLine[] = JSON.parse(linesKey);
-      holdCart(boothId, session.current, held)
+      holdCart(boothId, held)
         .then((next) => {
           if (next && request === newest.current) setAvailability(next);
         })
@@ -60,10 +57,9 @@ export function useCartAvailability(
 
   usePolling(
     async () => {
-      session.current ??= holdSessionId(boothId);
       const request = ++newest.current;
       try {
-        const next = await readAvailability(boothId, session.current);
+        const next = await readAvailability(boothId);
         if (next && request === newest.current) setAvailability(next);
       } catch {
         // The next interval retries; the shown counts stay as they were.
@@ -72,9 +68,5 @@ export function useCartAvailability(
     { intervalMs: REFRESH_MS, enabled, refetchOnFocus: true },
   );
 
-  return {
-    availability,
-    // Read at submit, so placeOrder can release the hold with the order.
-    holdSession: () => session.current ?? undefined,
-  };
+  return { availability };
 }

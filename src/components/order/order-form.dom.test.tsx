@@ -1134,11 +1134,9 @@ describe("OrderForm booth limits and basket holds", () => {
 
     await waitFor(
       () =>
-        expect(holdCart).toHaveBeenCalledWith(
-          "b1",
-          expect.stringMatching(UUID),
-          [{ menuItemId: "kopi", quantity: 2 }],
-        ),
+        expect(holdCart).toHaveBeenCalledWith("b1", [
+          { menuItemId: "kopi", quantity: 2 },
+        ]),
       { timeout: 3000 },
     );
     expect(
@@ -1161,7 +1159,6 @@ describe("OrderForm booth limits and basket holds", () => {
         expect.objectContaining({
           items: [expect.objectContaining({ menuItemId: "kopi", quantity: 2 })],
         }),
-        expect.stringMatching(UUID),
         expect.stringMatching(UUID),
       ),
     );
@@ -1284,37 +1281,6 @@ describe("OrderForm booth limits and basket holds", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
     expect(toast.error).toHaveBeenCalledWith("This booth has sold out.");
     expect(placeOrder).not.toHaveBeenCalled();
-  });
-
-  it("sends the hold's session with the order so placing it releases the hold", async () => {
-    const user = userEvent.setup();
-    render(
-      <OrderForm
-        code="code123"
-        boothId="b1"
-        menuItems={[KOPI]}
-        remaining={{ kopi: 5 }}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "Add" }));
-    await waitFor(() => expect(holdCart).toHaveBeenCalled(), { timeout: 3000 });
-    const session = holdCart.mock.calls[0][1];
-
-    await user.click(screen.getByRole("button", { name: /Continue/ }));
-    const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Name for pickup"), "Ada");
-    await user.click(
-      within(dialog).getByRole("button", { name: /Place order/ }),
-    );
-
-    await waitFor(() =>
-      expect(placeOrder).toHaveBeenCalledWith(
-        "code123",
-        expect.objectContaining({ customerName: "Ada" }),
-        expect.stringMatching(UUID),
-        session,
-      ),
-    );
   });
 
   it("does not hold for a booth that is closed", async () => {

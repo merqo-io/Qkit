@@ -23,6 +23,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- Customers can no longer call the ordering and stock-hold functions directly with the public key and skip the rate limits: the server makes every such call, and migration `0154` removes the direct grants. Apply `0154` only after this code is live in that environment, or ordering stops.
+- Discount code attempts are limited (10 per 10 minutes per browser, 60 per address, per booth), and a basket's stock hold now belongs to the server cookie instead of an id the page sends.
+- A placed order stores only known line fields, and a retried order no longer alerts the vendor a second time (both need `0154`).
 - Bump vite to 6.4.6 for GHSA-p4f5-76q4-ffq7 (network-exposed dev server remote code execution).
 - Pin semver to 6.3.2 and 7.8.6 to close the semver ReDoS alerts (Dependabot #91 and #92).
 - Pin parse5 to 8.1.1 (via jsdom) to close GHSA-wp8c-jm64-5g84, a high-severity parse5 denial of service.

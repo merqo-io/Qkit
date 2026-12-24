@@ -55,9 +55,6 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
   in-progress customer cart to `sessionStorage` (keyed `qkit:cart:{boothId}`)
   as compact `ReorderLine`s, validated on read via `isValidLine`; best-effort
   (silently no-ops without `window` or on quota/private-mode errors).
-  `holdSessionId(boothId)` is the random id the tab's basket holds stock under
-  (`qkit:hold:{boothId}`), kept across a refresh so a customer never sees
-  their own held items as someone else's.
 - `cart-storage.test.ts` — tests save/load/clear round-tripping and malformed
   or missing storage.
 - `powered-by.ts` — `showPoweredByMerqo(vendorId)` and
@@ -391,9 +388,15 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
 - `rate-limit.test.ts` — tests the fail-open behavior and IP extraction.
 - `order-session.ts` — `orderSessionId()`: reads or mints (and sets) the httpOnly,
   SameSite=Lax `qkit_order_sid` cookie (Secure in production), a server-made
-  UUID that keys the per-browser order rate limit so customers behind one
-  venue IP do not share a bucket. Server-minted; the per-IP cap bounds
-  clients that forge or drop it.
+  UUID that keys the per-browser order and discount-code rate limits (so
+  customers behind one venue IP do not share a bucket) and the basket's stock
+  hold. Server-minted; the per-IP cap bounds clients that forge or drop it.
+  `peekOrderSessionId()` reads it without minting, for calls that must not set
+  a cookie.
+- `ordering-rpc.ts` — `serverOnlyRpc(call)`: runs `place_order`, `hold_cart` or
+  `booth_availability` on the service-role client, and repeats it on the
+  visitor's client only when Postgres answers `42501`, which is the state before
+  migration `0154` is applied.
 - `order-session.test.ts` — cookie created when absent, reused when valid,
   replaced when malformed.
 - `realtime-orders.ts` — `parseRealtimeOrderEvent`/`applyRealtimeOrderEvent`:

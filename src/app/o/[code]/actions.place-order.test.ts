@@ -90,6 +90,9 @@ const serviceFrom = vi.fn((table: string) => {
   throw new Error(`unexpected table: ${table}`);
 });
 
+// The service role runs the function unless a test refuses it (0154 not applied).
+const serviceRpc = vi.fn((name: string, args: unknown) => rpc(name, args));
+
 const notifyVendor = vi.fn().mockResolvedValue(undefined);
 const createPrintJob = vi
   .fn()
@@ -97,7 +100,10 @@ const createPrintJob = vi
 
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: async () => ({ rpc }),
-  createServiceClient: async () => ({ from: serviceFrom, rpc }),
+  createServiceClient: async () => ({
+    from: serviceFrom,
+    rpc: (name: string, args: unknown) => serviceRpc(name, args),
+  }),
 }));
 vi.mock("@/lib/merqo/customer-notify", () => ({
   notifyVendor: (...args: unknown[]) => notifyVendor(...args),
@@ -108,6 +114,10 @@ vi.mock("@/lib/printkit/client", () => ({
 vi.mock("next/headers", () => ({
   headers: async () => new Map<string, string>(),
   cookies: async () => ({ get: () => undefined, set: () => undefined }),
+}));
+const logEvent = vi.fn();
+vi.mock("@/app/actions/events", () => ({
+  logEvent: (...args: unknown[]) => logEvent(...args),
 }));
 const SID = "22222222-2222-4222-8222-222222222222";
 vi.mock("@/lib/order-session", () => ({
@@ -122,6 +132,8 @@ beforeEach(() => {
   orderQueue = [];
   vendorQueue = [];
   serviceFrom.mockClear();
+  serviceRpc.mockReset().mockImplementation((name, args) => rpc(name, args));
+  logEvent.mockClear();
   notifyVendor.mockClear();
   createPrintJob.mockClear();
   orderUpdateMock.mockClear();
@@ -553,7 +565,6 @@ describe("placeOrder", () => {
 
 describe("placeOrder basket hold", () => {
   const BOOTH = "22222222-2222-4222-8222-222222222222";
-  const SESSION = "33333333-3333-4333-8333-333333333333";
 
   function mockRpc(release: () => Promise<unknown>) {
     rpc.mockImplementation((name: string) => {
@@ -568,31 +579,21 @@ describe("placeOrder basket hold", () => {
     });
   }
 
-  it("releases the basket's hold once the order lands", async () => {
+  it("releases this browser's hold once the order lands", async () => {
     mockRpc(() => Promise.resolve({ data: null, error: null }));
-    const res = await placeOrder("code123", validInput, IDEM, SESSION);
+    const res = await placeOrder("code123", validInput, IDEM);
 
     expect(res.success).toBe(true);
     expect(rpc).toHaveBeenCalledWith("hold_cart", {
       p_booth_id: BOOTH,
-      p_session: SESSION,
+      p_session: SID,
       p_items: [],
     });
   });
 
-  it("makes no hold call without a session, or with one that is not an id", async () => {
-    rpc.mockClear();
-    mockRpc(() => Promise.reject(new Error("should not be called")));
-    expect((await placeOrder("code123", validInput, IDEM)).success).toBe(true);
-    expect(
-      (await placeOrder("code123", validInput, IDEM, "nope")).success,
-    ).toBe(true);
-    expect(rpc).not.toHaveBeenCalledWith("hold_cart", expect.anything());
-  });
-
   it("still places the order when releasing the hold throws", async () => {
     mockRpc(() => Promise.reject(new Error("network")));
-    const res = await placeOrder("code123", validInput, IDEM, SESSION);
+    const res = await placeOrder("code123", validInput, IDEM);
     expect(res.success).toBe(true);
   });
 
@@ -636,7 +637,7 @@ describe("discount codes", () => {
     let args: Record<string, unknown> | undefined;
     rpc.mockImplementation((name: string, a: Record<string, unknown>) => {
       if (name === "check_rate_limit") return Promise.resolve({ data: true });
-      args = a;
+      if (name === "place_order") args = a;
       return Promise.resolve({
         data: { order_number: "0007", booth_id: "b1", access_token: "tok7" },
         error: null,
@@ -742,5 +743,154 @@ describe("discount codes", () => {
       success: false,
       error: "Code not valid",
     });
+  });
+});
+
+describe("placeOrder through the server only", () => {
+  const placed = { order_number: "0007", booth_id: "b1", access_token: "tok7" };
+  const denied = { data: null, error: { code: "42501", message: "denied" } };
+
+  // The visitor's client and the service client share `rpc`, so record which
+  // one place_order went through.
+  function mockPlaced(data: object = placed) {
+    rpc
+      .mockReset()
+      .mockImplementation((name: string) =>
+        Promise.resolve(
+          name === "check_rate_limit" ? { data: true } : { data, error: null },
+        ),
+      );
+  }
+  const named = (mock: typeof rpc, fn: string) =>
+    mock.mock.calls.filter(([name]) => name === fn);
+
+  it("places the order on the service client alone", async () => {
+    mockPlaced();
+    serviceRpc.mockImplementation((name, args) =>
+      name === "check_rate_limit"
+        ? rpc(name, args)
+        : Promise.resolve({ data: placed, error: null }),
+    );
+    expect((await placeOrder("code123", validInput, IDEM)).success).toBe(true);
+    expect(named(serviceRpc, "place_order")).toHaveLength(1);
+    expect(named(rpc, "place_order")).toHaveLength(0);
+  });
+
+  it("repeats it as the visitor when the service role is refused", async () => {
+    mockPlaced();
+    serviceRpc.mockImplementation((name, args) =>
+      name === "check_rate_limit" ? rpc(name, args) : Promise.resolve(denied),
+    );
+    expect((await placeOrder("code123", validInput, IDEM)).success).toBe(true);
+    expect(named(rpc, "place_order")).toHaveLength(1);
+    expect(named(rpc, "hold_cart")).toHaveLength(1);
+  });
+
+  it("sends only known keys with a numeric quantity", async () => {
+    mockPlaced();
+    const extra = {
+      ...validInput,
+      items: [{ ...validInput.items[0], cost_cents: 1, note: "x" }],
+    };
+    await placeOrder("code123", extra, IDEM);
+    expect(rpc).toHaveBeenCalledWith(
+      "place_order",
+      expect.objectContaining({ p_items: validInput.items }),
+    );
+  });
+
+  it.each([
+    ["absent before 0154", placed],
+    ["false", { ...placed, replayed: false }],
+  ])("alerts and counts a new order (replayed %s)", async (_label, data) => {
+    mockPlaced(data);
+    boothQueue.push({ data: { vendor_id: "v1" } });
+    orderQueue.push({ data: { total_cents: 200 } });
+    await placeOrder("code123", validInput, IDEM);
+    expect(logEvent).toHaveBeenCalledWith("order_placed", { boothId: "b1" });
+    expect(notifyVendor).toHaveBeenCalledTimes(1);
+  });
+
+  it("neither alerts nor counts a replayed order, and still releases the hold", async () => {
+    mockPlaced({ ...placed, replayed: true });
+    boothQueue.push({ data: { vendor_id: "v1" } });
+    const res = await placeOrder("code123", validInput, IDEM);
+    expect(res).toEqual({
+      success: true,
+      orderNumber: "0007",
+      boothId: "b1",
+      accessToken: "tok7",
+    });
+    expect(logEvent).not.toHaveBeenCalled();
+    expect(notifyVendor).not.toHaveBeenCalled();
+    expect(named(rpc, "hold_cart")).toHaveLength(1);
+  });
+});
+
+describe("discount code limits", () => {
+  const SESSION_KEY = `discount-try:code123:unknown:${SID}`;
+  const IP_KEY = "discount-try:code123:unknown";
+  const locked = { success: false, error: "Code not valid" };
+  const withCode = { ...validInput, discountCode: "TEST10" };
+
+  // Refuses the named buckets and records every limiter hit and other call.
+  function mockLimits(refused: string[] = []) {
+    const hits: [string, number, number][] = [];
+    const calls: string[] = [];
+    rpc.mockReset().mockImplementation((name: string, a: never) => {
+      if (name === "check_rate_limit") {
+        const { p_key, p_limit, p_window_seconds } = a as {
+          p_key: string;
+          p_limit: number;
+          p_window_seconds: number;
+        };
+        if (p_key.startsWith("discount"))
+          hits.push([p_key, p_limit, p_window_seconds]);
+        return Promise.resolve({ data: !refused.includes(p_key) });
+      }
+      calls.push(name);
+      return Promise.resolve({
+        data:
+          name === "preview_discount"
+            ? { code: "TEST10", discount_cents: 40 }
+            : { order_number: "1", booth_id: "b1", access_token: "t" },
+        error: null,
+      });
+    });
+    return { hits, calls };
+  }
+
+  it("counts both actions against the same session and address buckets", async () => {
+    const { hits } = mockLimits();
+    await checkDiscountCode("code123", "TEST10", 400);
+    await placeOrder("code123", withCode, IDEM);
+    const pair = [
+      [SESSION_KEY, 10, 600],
+      [IP_KEY, 60, 600],
+    ];
+    expect(hits).toEqual([...pair, ...pair]);
+  });
+
+  it.each([SESSION_KEY, IP_KEY])(
+    "answers a locked caller like a wrong code (%s)",
+    async (bucket) => {
+      const { calls } = mockLimits([bucket]);
+      expect(await checkDiscountCode("code123", "TEST10", 400)).toEqual(locked);
+      expect(await placeOrder("code123", withCode, IDEM)).toEqual(locked);
+      expect(calls).toEqual([]);
+    },
+  );
+
+  it("does not spend the address budget once the session is locked", async () => {
+    const { hits } = mockLimits([SESSION_KEY]);
+    await checkDiscountCode("code123", "TEST10", 400);
+    expect(hits.map(([key]) => key)).toEqual([SESSION_KEY]);
+  });
+
+  it("still places an order without a code, counting nothing", async () => {
+    const { hits, calls } = mockLimits([SESSION_KEY, IP_KEY]);
+    expect((await placeOrder("code123", validInput, IDEM)).success).toBe(true);
+    expect(calls).toContain("place_order");
+    expect(hits).toEqual([]);
   });
 });

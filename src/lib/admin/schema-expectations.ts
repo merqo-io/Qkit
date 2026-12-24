@@ -347,6 +347,16 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
       },
     ],
   },
+  "0154": {
+    file: "0154_server_only_ordering",
+    markers: [
+      {
+        kind: "unverifiable",
+        reason:
+          "Changes grants and a function body; until it is applied the Grants section lists anon and authenticated on place_order, hold_cart and booth_availability.",
+      },
+    ],
+  },
 };
 
 /**
@@ -357,10 +367,7 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
  */
 export const PUBLIC_RPCS: readonly string[] = [
   "get_booth_for_order",
-  "place_order",
   "submit_feedback",
-  "hold_cart",
-  "booth_availability",
   "get_showcase_vendors",
   "booth_cups_today",
   "booth_cups_left",
