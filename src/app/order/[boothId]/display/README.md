@@ -63,6 +63,11 @@ notice.
   realtime here either, same rationale). Diffs each poll against the
   previous status snapshot (seeded from `initialOrders` on mount, so
   orders already `ready` before the page loaded never falsely flash).
+  After `STALE_AFTER_FAILURES` (3) failed refreshes in a row it keeps the last
+  good queue and shows an `Alert`, "Reconnecting. Orders may be out of date.",
+  with the last successful update time in Singapore time; the next success
+  clears it. A refresh with no answer after `REFRESH_TIMEOUT_MS` (10 s) counts
+  as failed, since `usePolling` starts no new tick while one is pending.
   Forces the app's own `.dark` theme on this page regardless of the
   viewing device's OS setting — a genuine digital-signage board reads
   better on a dark ground with bright accents than a light one, and the
@@ -133,7 +138,9 @@ notice.
   silent-by-default chime behavior, the "Enable sound" button's own click
   effect, a transient poll failure (`getBoothQueueDisplay` returning
   `null`) keeping the last good state instead of clearing the screen,
-  each column's own render cap plus its "+N more" line, and that a
+  the lost-connection alert (after 3 failures in a row, queue kept, gone on
+  the next success, a hung request counted), each column's own render cap
+  plus its "+N more" line, and that a
   fresh tile keeps its server position rather than moving to the front.
   The ordering QR is a full-screen overlay (`role="dialog"`: booth name,
   "Order here", the QR built from `orderPath(code)` on the client origin, the

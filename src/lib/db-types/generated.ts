@@ -911,6 +911,10 @@ export type Database = {
       }
       purge_ops_events: { Args: never; Returns: undefined }
       purge_order_idempotency_keys: { Args: never; Returns: number }
+      rate_limit_reached: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number }
+        Returns: boolean
+      }
       regenerate_short_code: { Args: { p_booth_id: string }; Returns: number }
       resolve_discount: {
         Args: {

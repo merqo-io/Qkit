@@ -85,6 +85,9 @@ select throws_ok(
   $$ select qkit.place_walkup_order('01520000-0000-0000-0000-0000000000b1', 'TEST ORDER',
        '[{"menuItemId":"tea","quantity":1}]', false, null, null, true) $$,
   '42501', null, 'anon cannot call place_walkup_order');
+-- The ordering and hold functions are service-role only (0154).
+reset role;
+set local role service_role;
 select throws_ok(
   $$ select qkit.place_order('isTest02', 'Sneaky',
        '[{"menuItemId":"tea","quantity":1}]',

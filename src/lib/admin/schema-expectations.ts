@@ -347,6 +347,10 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
       },
     ],
   },
+  "0154": {
+    file: "0154_server_only_ordering",
+    markers: [{ kind: "function", name: "rate_limit_reached" }],
+  },
 };
 
 /**
@@ -357,10 +361,7 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
  */
 export const PUBLIC_RPCS: readonly string[] = [
   "get_booth_for_order",
-  "place_order",
   "submit_feedback",
-  "hold_cart",
-  "booth_availability",
   "get_showcase_vendors",
   "booth_cups_today",
   "booth_cups_left",

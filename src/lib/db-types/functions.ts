@@ -72,6 +72,10 @@ export type DbFunctions = {
     Args: { p_key: string; p_limit: number; p_window_seconds: number };
     Returns: boolean;
   };
+  rate_limit_reached: {
+    Args: { p_key: string; p_limit: number; p_window_seconds: number };
+    Returns: boolean;
+  };
   apply_vendor_entitlement: {
     Args: {
       p_vendor: string;

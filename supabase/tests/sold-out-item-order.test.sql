@@ -33,6 +33,9 @@ select is(
     qkit.get_booth_for_order('soldOut01')->'menu_items') mi where mi ? 'cost_cents'),
   0, 'cost_cents is still stripped from every item');
 
+-- The ordering and hold functions are service-role only (0154).
+reset role;
+set local role service_role;
 select throws_like(
   $$ select qkit.place_order('soldOut01', 'Eve',
        '[{"menuItemId":"kopi","quantity":1}]',

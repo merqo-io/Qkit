@@ -6,17 +6,19 @@ export const article: HelpArticle = {
   title: "Running a service",
   summary:
     "Work the live board, log walk-up orders, restart the count, use a second screen and show the TV screen.",
-  reviewed: "2026-12-23",
+  reviewed: "2026-12-24",
   uiLabels: [
     "Live orders",
     "Incoming",
     "Preparing",
     "Ready",
-    "Start now",
+    "Start",
     "Start all",
-    "Mark Ready",
-    "Mark Picked Up",
+    "Mark ready",
+    "Complete",
+    "Move back",
     "Undo",
+    "Check payment",
     "Bump to front",
     "Cancel order",
     "Select",
@@ -27,6 +29,11 @@ export const article: HelpArticle = {
     "New walk-up order",
     "Customer name",
     "Add items to order",
+    "Add order",
+    "Discount code (optional)",
+    "Apply",
+    "Manage stock",
+    "Discard this order?",
     "Open payment screen",
     "Done",
     "Walk-up entry by default",
@@ -79,14 +86,14 @@ export const article: HelpArticle = {
     {
       type: "steps",
       items: [
-        "A new order appears under Incoming. Tap Start now to begin making it.",
-        "When the order is ready, tap Mark Ready. The customer sees it change on their status page.",
-        "When they collect it, tap Mark Picked Up. The order leaves the board.",
+        "A new order appears under Incoming. Tap Start to begin making it.",
+        "When the order is ready, tap Mark ready. The customer sees it change on their status page.",
+        "When they collect it, tap Complete. The order leaves the board.",
       ],
     },
     {
       type: "tip",
-      text: "Tapped too early? For a few seconds the button turns into Undo. Tap it to put the order back one step.",
+      text: "Tapped too early? Open the three-dot menu on the ticket and choose Move back to put the order back one step. Once you tap Complete the ticket leaves the board, so check the number first.",
     },
     {
       type: "paragraph",
@@ -100,7 +107,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Orders with a payment to check" },
     {
       type: "paragraph",
-      text: "A ticket that needs a payment check shows payment buttons. Marking an order ready or picked up does not mark it paid, so confirm the payment on the ticket.",
+      text: "A ticket that needs a payment check shows payment buttons. Marking an order ready or complete does not mark it paid, so tap Check payment on the ticket to confirm it.",
     },
     {
       type: "link",
@@ -120,9 +127,14 @@ export const article: HelpArticle = {
         "With more than one booth, pick the booth first.",
         "Tap the items the customer wants. Items with options open a short picker. If your menu has sections, tap a section name at the top to jump to it.",
         "Optionally type a Customer name. If you leave it blank the order is called Walk-up.",
-        "Tap the button at the bottom, which reads Add items to order until you add something, then shows the item count and total.",
+        "If you have a discount code, type it under Discount code (optional) and tap Apply.",
+        "Tap the button at the bottom, which reads Add items to order until you add something, then reads Add order with the item count and total.",
         "If the booth takes payment, the window then shows the amount and an Open payment screen link to PayKit, where you take and confirm the payment. Tap Done to carry on; the ticket updates once PayKit confirms.",
       ],
+    },
+    {
+      type: "paragraph",
+      text: "While the window has items in it, tapping outside does not close it. Cancel, the close button and the Escape key ask Discard this order? first.",
     },
     {
       type: "paragraph",
@@ -143,7 +155,7 @@ export const article: HelpArticle = {
       items: [
         "Tap Select on the board. A bar appears along the bottom.",
         "Tick the preparing or ready orders you want, or tap Select all. Tap Clear all to untick everything.",
-        "Tap Mark N Ready for ones still being made, or Mark N Picked Up for ones already ready. N is the number of ticked orders the button will move. With nothing ticked the button reads Pick orders.",
+        "Tap Mark N ready for ones still being made, or Complete N for ones already ready. N is the number of ticked orders the button will move. With nothing ticked the button reads Pick orders.",
         "A message confirms how many moved and carries an Undo button for a few seconds.",
       ],
     },
@@ -155,19 +167,19 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Start or restart the service count" },
     {
       type: "paragraph",
-      text: "If a booth has a daily item limit, it counts every item sold today and starts again from zero at midnight. If you run a morning and an afternoon service, you can restart it yourself.",
+      text: "A daily item limit counts every item sold today, and each Sold-out limit counts that item. Both start again from zero at midnight. If you run a morning and an afternoon service, you can restart them yourself.",
     },
     {
       type: "steps",
       items: [
         "Find the booth in the board's booth list and tap its New service button (it shows the day's count when the booth has a daily limit, and just the label when it only has Sold-out limits), or open the booth's edit page and tap Start new service under Limits.",
         "Check the booth name in the Start a new service? window, then confirm with Start new service.",
-        "The item count goes back to 0, so the booth can take a full daily limit again. Orders already placed are not changed.",
+        "The counts go back to 0, so the daily item limit and every Sold-out limit are full again. Orders already placed are not changed.",
       ],
     },
     {
       type: "note",
-      text: "The restart button only appears for a booth that has a daily item limit set.",
+      text: "The restart button only appears for a booth that has a daily item limit or a Sold-out limit on at least one item.",
     },
     {
       type: "link",
@@ -178,7 +190,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Use a second screen for prep" },
     {
       type: "paragraph",
-      text: "The live board works as a prep display. Sign in to qkit on a second phone, tablet or laptop with the same email and password as the counter device. Both devices show the same Live orders, and each new order and each change, such as Start now, Mark Ready or Undo, appears on the other within a moment, with no refresh.",
+      text: "The live board works as a prep display. Sign in to qkit on a second phone, tablet or laptop with the same email and password as the counter device. Both devices show the same Live orders, and each new order and each change, such as Start, Mark ready or Move back, appears on the other within a moment, with no refresh.",
     },
     {
       type: "steps",
@@ -191,7 +203,7 @@ export const article: HelpArticle = {
     },
     {
       type: "tip",
-      text: "Signing in on a second device does not sign out the first. The prep device can tap Start now and Mark Ready while the counter takes walk-up orders.",
+      text: "Signing in on a second device does not sign out the first. The prep device can tap Start and Mark ready while the counter takes walk-up orders.",
     },
     {
       type: "paragraph",

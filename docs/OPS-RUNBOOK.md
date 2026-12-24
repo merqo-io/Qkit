@@ -28,20 +28,27 @@ any of these as a bug, check the var is set on Vercel → Production first:
 | No Telegram ping to vendor or customer                   | `MERQO_CUSTOMER_SECRET`, `MERQO_BASE_URL`                                                            |
 | "Earn a stamp" link missing on order-status              | `NEXT_PUBLIC_LOOPKIT_URL`                                                                            |
 
-## Migration-bearing PRs: staging first
+## Releasing: staging, then main
 
-Before merging a PR that adds a file under `supabase/migrations/`:
+Changes go into `staging` first and reach production by promoting `staging` to
+`main`. Vercel's git integration deploys both branches: `staging` to
+`qkit-staging.merqo.io` (staging Supabase) and `main` to `qkit.merqo.io`. Branch
+and PR previews are off.
 
-1. Apply only the new file(s) to the staging project, from the PR branch
-   checkout, with `STAGING_DB_URL` set to the staging session pooler URI
-   (merqo's `docs/STAGING.md`, setup step 2):
-   `docker run --rm -e STAGING_DB_URL -v "${PWD}:/repo:ro" postgres:17.6-alpine sh /repo/scripts/staging-migrate.sh supabase/migrations/<new-file>.sql`
-2. Check the PR's preview end to end. Git no longer deploys branches (only
-   `main` deploys), so deploy the branch on demand with the `vercel` CLI, see
-   `docs/DEPLOY.md`. Its `Preview` env vars already point at the staging
-   project and merqo's staging host.
-3. Merge the PR.
-4. Apply the same file to production the usual way (Supabase SQL Editor).
+1. Open the PR into `staging`; CI runs on it.
+2. For a new file under `supabase/migrations/`, apply only that file to the
+   staging project, from the PR branch checkout, with `STAGING_DB_URL` set to the
+   staging session pooler URI (merqo's `docs/STAGING.md`, setup step 2):
+   `docker run --rm -e STAGING_DB_URL -v "${PWD}:/repo:ro" postgres:17.6-alpine sh /repo/scripts/staging-migrate.sh supabase/migrations/<new-file>.sql`.
+   The migration header says whether it goes in before or after the code is live.
+3. Merge the PR, then test on `qkit-staging.merqo.io`. The sign-in cookie only
+   works on merqo.io hosts, so do not test on a `*.vercel.app` link.
+4. Promote with a PR from `staging` to `main`, merged as a merge commit (never
+   squash or rebase) so `staging-sync` can fast-forward `staging`.
+5. Apply the same migration file to production (Supabase SQL Editor), in the
+   order its header says.
+6. Check the change on `qkit.merqo.io`. If the deployment shows as Staged,
+   promote it in Vercel (see `DEPLOY.md`).
 
 ## Payment incident codes
 

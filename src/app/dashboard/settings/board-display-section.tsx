@@ -89,7 +89,7 @@ export function BoardDisplaySection({
           id="show-unpaid-border"
           label="Highlight unpaid orders"
           help="Blue border: not paid yet. Blue background: the customer says they paid."
-          tooltip="Blue background means the customer says they paid: check your payment app, then tap Review payment on the order. Blue border means not paid yet, and only shows while this is on."
+          tooltip="Blue background means the customer says they paid: check your payment app, then tap Check payment on the order. Blue border means not paid yet, and only shows while this is on."
           checked={showUnpaidBorder}
           onChange={onShowUnpaidBorderChange}
           disabled={saving}

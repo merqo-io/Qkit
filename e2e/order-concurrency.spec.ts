@@ -4,13 +4,12 @@ import { createClient } from "@supabase/supabase-js";
 
 // The order RPC under real concurrency against local Postgres. The server path
 // (booth row lock, idempotency conflict, cap trigger) is what must hold, so
-// these call qkit.place_order directly: anon clients for customers, the
-// service-role client only for fixtures and assertions. Every test gets a fresh
+// these call qkit.place_order directly, on a service-role client per order
+// because only the service role may execute it (0154). Every test gets a fresh
 // booth so the SQL limiters (booth flood 120/60s, cart hold 180/60s) and the
 // order counter never bleed between cases.
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
 
 const MENU = [
@@ -35,8 +34,8 @@ type OrderRow = {
 // Returns why the suite cannot run, or null. Fixtures write to the database,
 // so a non-local project is a hard error, not a skip.
 async function unavailableReason(): Promise<string | null> {
-  if (!url || !anonKey || !secretKey) {
-    return "NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY are not set";
+  if (!url || !secretKey) {
+    return "NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY are not set";
   }
   const host = new URL(url).hostname;
   if (host !== "127.0.0.1" && host !== "localhost") {
@@ -121,7 +120,7 @@ test.describe("place_order under concurrency", () => {
     items: Line[],
     key: string = randomUUID(),
   ): PromiseLike<Outcome> {
-    return newClient(anonKey as string)
+    return newClient(secretKey as string)
       .rpc("place_order", {
         p_short_code: shortCode,
         p_customer_name: name,

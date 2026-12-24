@@ -168,9 +168,11 @@ describe("LoginPage festive decorations", () => {
     const motif = container.querySelector(".festive-beside")!;
     expect(motif).not.toBeNull();
     expect(motif.closest("a")).toBeNull();
-    expect(container.querySelector("h1")!.previousElementSibling).toContainHTML(
-      "<svg",
-    );
+    expect(
+      container
+        .querySelector("h1")!
+        .previousElementSibling!.querySelector("svg"),
+    ).not.toBeNull();
   });
 
   it("renders nothing festive outside a run", () => {

@@ -12,7 +12,10 @@ import { createServiceClient } from "@/lib/supabase/server";
  * qkit does not own the acceptance record (merqo does), so the shared check
  * calls merqo's GET /api/merqo/legal-status and caches the answer in
  * qkit.legal_check_state for a short TTL. It fails closed: any failure
- * resolves to `false`, which routes the vendor to /legal/accept.
+ * resolves to `false`, which routes the vendor to /legal/accept. The one
+ * exception: when merqo gives no answer and the cached row says current and is
+ * under 24 hours old, it resolves to `true`, so a merqo outage does not lock
+ * out recently accepted vendors.
  */
 export function checkLegalAcceptance(email: string): Promise<boolean> {
   return sharedCheckLegalAcceptance(email, {

@@ -28,8 +28,8 @@ export const STORY_STEPS: {
     n: 3,
     tab: "Ready",
     who: "On both",
-    heading: "You tap Mark Ready. Their phone tells them.",
+    heading: "You tap Mark ready. Their phone tells them.",
     body: "No shouting numbers over the noise. They walk up when it's ready, and the next order is already waiting.",
-    try: "Tap Mark Ready, then Mark Picked Up when they collect. Or wait 10 seconds: this sample clears itself, and you set the real delay.",
+    try: "Tap Mark ready, then Complete when they collect. Or wait 10 seconds: this sample clears itself, and you set the real delay.",
   },
 ];
