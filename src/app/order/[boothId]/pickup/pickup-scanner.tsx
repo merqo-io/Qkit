@@ -1,5 +1,6 @@
 "use client";
 
+import { LiveRegion } from "@merqo/ui";
 import { Input } from "@merqo/ui/primitives";
 import { useEffect, useRef, useState } from "react";
 import { confirmCollection } from "../[orderNumber]/collect-actions";
@@ -7,6 +8,14 @@ import { confirmCollection } from "../[orderNumber]/collect-actions";
 interface Props {
   boothId: string;
 }
+
+// How long a result stays up on an unattended kiosk before the next customer
+// could mistake it for their own.
+const CLEAR_MS = 15_000;
+
+type Result =
+  | { ok: true; displayNumber: string }
+  | { ok: false; message: string };
 
 interface ParsedScan {
   boothId: string;
@@ -44,9 +53,9 @@ function parseScan(raw: string): ParsedScan | null {
  */
 export function PickupScanner({ boothId }: Props) {
   const [value, setValue] = useState("");
-  const [flash, setFlash] = useState<{ ok: boolean; message: string } | null>(
-    null,
-  );
+  const [result, setResult] = useState<Result | null>(null);
+  // Lets the screen reader hear the same message again on a repeated scan.
+  const [scanCount, setScanCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -54,18 +63,26 @@ export function PickupScanner({ boothId }: Props) {
     if (!busy) inputRef.current?.focus();
   }, [busy]);
 
+  useEffect(() => {
+    if (!result) return;
+    const timer = setTimeout(() => setResult(null), CLEAR_MS);
+    return () => clearTimeout(timer);
+  }, [result]);
+
   async function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key !== "Enter" || busy) return;
     const raw = value;
     setValue("");
+    setResult(null);
+    setScanCount((n) => n + 1);
 
     const parsed = parseScan(raw);
     if (!parsed) {
-      setFlash({ ok: false, message: "Couldn't read that scan. Try again." });
+      setResult({ ok: false, message: "Couldn't read that scan. Try again." });
       return;
     }
     if (parsed.boothId !== boothId) {
-      setFlash({
+      setResult({
         ok: false,
         message: "Wrong booth. This code is for a different one.",
       });
@@ -79,13 +96,13 @@ export function PickupScanner({ boothId }: Props) {
         parsed.orderNumber,
         parsed.token,
       );
-      setFlash(
+      setResult(
         res.success
-          ? { ok: true, message: `Order #${parsed.orderNumber} collected` }
+          ? { ok: true, displayNumber: res.displayNumber }
           : { ok: false, message: res.error ?? "Could not complete order." },
       );
     } catch {
-      setFlash({
+      setResult({
         ok: false,
         message: "Could not complete order. Scan again to check.",
       });
@@ -93,6 +110,12 @@ export function PickupScanner({ boothId }: Props) {
       setBusy(false);
     }
   }
+
+  let announcement = "";
+  if (result)
+    announcement = result.ok
+      ? `Order #${result.displayNumber} collected`
+      : result.message;
 
   return (
     <div className="w-full max-w-md space-y-4 text-center">
@@ -108,10 +131,17 @@ export function PickupScanner({ boothId }: Props) {
         className="h-12 bg-card text-center"
         aria-label="Scan input"
       />
-      {flash && (
-        <p className={flash.ok ? "text-status-ready" : "text-destructive"}>
-          {flash.message}
-        </p>
+      <LiveRegion message={announcement} announceKey={scanCount} />
+      {result?.ok === true && (
+        <div data-testid="collected" className="text-status-ready">
+          <p className="font-mono text-7xl font-bold break-all sm:text-8xl">
+            #{result.displayNumber}
+          </p>
+          <p className="text-xl font-semibold">Collected</p>
+        </div>
+      )}
+      {result?.ok === false && (
+        <p className="text-destructive">{result.message}</p>
       )}
     </div>
   );

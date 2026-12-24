@@ -6,6 +6,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { parseOrderRef } from "@/lib/schemas";
 import { recordOrderStatusEvent } from "@/lib/audit";
+import { vendorFacingOrderNumber } from "@/lib/daily-order-number";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 
 /**
@@ -21,7 +22,7 @@ export async function confirmCollection(
   boothId: string,
   orderNumber: string,
   token: string,
-): Promise<ActionResult<{ status: "completed" }>> {
+): Promise<ActionResult<{ status: "completed"; displayNumber: string }>> {
   const parsed = parseOrderRef(boothId, orderNumber, token);
   if (!parsed.ok)
     return fail(parsed.field === "booth" ? "Invalid booth" : "Invalid order");
@@ -34,7 +35,7 @@ export async function confirmCollection(
 
   const { data: booth } = await supabase
     .from("booths")
-    .select("pickup_scan_enabled")
+    .select("pickup_scan_enabled, vendor_id")
     .eq("id", boothId)
     .maybeSingle();
   if (!booth?.pickup_scan_enabled)
@@ -42,7 +43,7 @@ export async function confirmCollection(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status")
+    .select("id, status, created_at")
     .eq("booth_id", boothId)
     .eq("order_number", orderNumber)
     .eq("access_token", token)
@@ -72,5 +73,14 @@ export async function confirmCollection(
     actor: null,
   });
 
-  return ok({ status: "completed" });
+  // The number on the customer's ticket, which is not orderNumber when the
+  // vendor resets numbering daily.
+  const displayNumber = await vendorFacingOrderNumber(
+    supabase,
+    booth.vendor_id,
+    boothId,
+    { orderNumber, createdAt: order.created_at },
+  );
+
+  return ok({ status: "completed", displayNumber });
 }

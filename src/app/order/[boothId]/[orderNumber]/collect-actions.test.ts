@@ -16,6 +16,7 @@ const {
   rateLimitMock,
   clientIpMock,
   recordOrderStatusEventMock,
+  vendorFacingOrderNumberMock,
 } = vi.hoisted(() => {
   const ordersMaybeSingle = vi.fn();
   const boothMaybeSingle = vi.fn();
@@ -51,6 +52,7 @@ const {
     rateLimitMock: vi.fn(),
     clientIpMock: vi.fn(() => "1.2.3.4"),
     recordOrderStatusEventMock: vi.fn(),
+    vendorFacingOrderNumberMock: vi.fn(),
   };
 });
 
@@ -60,6 +62,9 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: rateLimitMock,
   clientIp: clientIpMock,
+}));
+vi.mock("@/lib/daily-order-number", () => ({
+  vendorFacingOrderNumber: vendorFacingOrderNumberMock,
 }));
 vi.mock("@/lib/audit", () => ({
   recordOrderStatusEvent: recordOrderStatusEventMock,
@@ -74,11 +79,17 @@ beforeEach(() => {
   createServiceClientMock.mockClear();
   update.mockClear();
   readEqMock.mockClear();
-  boothMaybeSingle
-    .mockReset()
-    .mockResolvedValue({ data: { pickup_scan_enabled: true } });
+  boothMaybeSingle.mockReset().mockResolvedValue({
+    data: { pickup_scan_enabled: true, vendor_id: "v1" },
+  });
+  vendorFacingOrderNumberMock.mockReset().mockResolvedValue("007");
   ordersMaybeSingle.mockReset().mockResolvedValue({
-    data: { id: "o1", status: "ready", payment_status: "claimed" },
+    data: {
+      id: "o1",
+      status: "ready",
+      payment_status: "claimed",
+      created_at: "2026-01-01T00:00:00Z",
+    },
   });
   writeSelect
     .mockReset()
@@ -91,7 +102,17 @@ beforeEach(() => {
 describe("confirmCollection", () => {
   it("completes a ready order and logs a null-actor event", async () => {
     const result = await confirmCollection(BOOTH, ORDER, TOKEN);
-    expect(result).toEqual({ success: true, status: "completed" });
+    expect(result).toEqual({
+      success: true,
+      status: "completed",
+      displayNumber: "007",
+    });
+    expect(vendorFacingOrderNumberMock).toHaveBeenCalledWith(
+      expect.anything(),
+      "v1",
+      BOOTH,
+      { orderNumber: ORDER, createdAt: "2026-01-01T00:00:00Z" },
+    );
     expect(readEqMock.mock.calls).toEqual([
       ["booth_id", BOOTH],
       ["order_number", ORDER],
