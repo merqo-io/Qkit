@@ -50,6 +50,12 @@ const ROW_CAP = 1000;
 
 // The only `or` syntax the route sends; anything else fails loudly.
 function matches(row: Row, clause: string): boolean {
+  const all = /^and\(([^)]*)\)$/.exec(clause);
+  if (all) return all[1].split(",").every((c) => matches(row, c));
+  const compare = /^(\w+)\.(eq|neq)\.(\w+)$/.exec(clause);
+  if (compare) {
+    return (row[compare[1]] === compare[3]) === (compare[2] === "eq");
+  }
   const notNull = /^(\w+)\.not\.is\.null$/.exec(clause);
   if (notNull) return (row[notNull[1]] ?? null) !== null;
   const oneOf = /^(\w+)\.in\.\(([^)]*)\)$/.exec(clause);
@@ -345,13 +351,18 @@ describe("GET /api/merqo/vendor-metrics", () => {
     order({ total_cents: 3200, payment_status: "pending", order_number: null }),
     order({ total_cents: 6400, status: "cancelled" }),
     order({ total_cents: 12800, is_test: true }),
+    order({
+      total_cents: 25600,
+      status: "cancelled",
+      payment_status: "not_required",
+    }),
   ];
 
-  it("counts only settled, live, non-test orders as sales", async () => {
+  it("counts settled non-test orders, and cancelled ones once paid, as sales", async () => {
     tables.orders = mixed();
     const { sales, has_sales } = await overview();
-    expect(sales.today).toEqual(total(2, 300));
-    expect(sales.week).toEqual(total(2, 300));
+    expect(sales.today).toEqual(total(3, 6700));
+    expect(sales.week).toEqual(total(3, 6700));
     expect(has_sales).toBe(true);
   });
 
@@ -365,7 +376,10 @@ describe("GET /api/merqo/vendor-metrics", () => {
   });
 
   it.each([
-    ["a cancelled order", { status: "cancelled" }],
+    [
+      "a cancelled counter order",
+      { status: "cancelled", payment_status: "not_required" },
+    ],
     ["a test order", { is_test: true }],
     ["a claimed payment", { payment_status: "claimed" }],
     ["a pending payment", { payment_status: "pending" }],
@@ -385,8 +399,14 @@ describe("GET /api/merqo/vendor-metrics", () => {
     expect((await overview()).has_sales).toBe(false);
   });
 
-  it("finds a sale older than every period", async () => {
-    tables.orders = [order({ created_at: "2025-01-01T00:00:00.000Z" })];
+  it.each([
+    ["a confirmed payment", {}],
+    ["a cancelled but paid order", { status: "cancelled" }],
+    ["a counter order", { payment_status: "not_required" }],
+  ])("finds %s older than every period", async (_name, over) => {
+    tables.orders = [
+      order({ created_at: "2025-01-01T00:00:00.000Z", ...over }),
+    ];
     const result = await overview();
     expect(result.has_sales).toBe(true);
     expect(result.sales.week).toEqual(total(0));
@@ -408,6 +428,12 @@ describe("GET /api/merqo/vendor-metrics", () => {
       yesterday: total(2, 6),
       week: total(5, 31),
     });
+  });
+
+  it("reads back far enough for the tile, past the overview's week", async () => {
+    tables.orders = [order({ created_at: "2026-06-03T05:00:00.000Z" })];
+    expect((await overview()).sales.week).toEqual(total(0));
+    expect((await values())[0]).toEqual(["orders_7d", "1"]);
   });
 
   const twoDays = () => [
@@ -603,6 +629,17 @@ describe("GET /api/merqo/vendor-metrics", () => {
       expect(vi.getTimerCount()).toBe(0);
     },
   );
+
+  it("drops an overview finished after the deadline", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    lookupDelayMs = 1500;
+    const pending = call();
+    await vi.advanceTimersByTimeAsync(1500);
+    const body = contract.parse(await (await pending).json());
+    expect(body).not.toHaveProperty("overview");
+    expect(body.metrics).toHaveLength(3);
+  });
 
   it("leaves no timer behind when the overview is in time", async () => {
     vi.useFakeTimers();

@@ -26,16 +26,17 @@ type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
 async function beforeDeadline<T>(work: Promise<T>, deadlineAt: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expired = new Promise<null>((resolve) => {
-    timer = setTimeout(
-      () => {
-        console.error("merqo vendor-metrics: overview deadline passed");
-        resolve(null);
-      },
-      Math.max(0, deadlineAt - Date.now()),
-    );
+    const expire = () => {
+      console.error("merqo vendor-metrics: overview deadline passed");
+      resolve(null);
+    };
+    const left = deadlineAt - Date.now();
+    if (left > 0) timer = setTimeout(expire, left);
+    else expire();
   });
   try {
-    return await Promise.race([work, expired]);
+    // `expired` goes first so that it beats work which has already settled.
+    return await Promise.race([expired, work]);
   } finally {
     clearTimeout(timer);
   }

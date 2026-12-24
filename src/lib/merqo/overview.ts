@@ -65,8 +65,11 @@ export function buildOverview(input: OverviewInput): Overview {
     plan,
     now,
   );
-  const sales = orders.filter(
-    (o) => o.status !== "cancelled" && isRevenueOrder(o),
+  // A cancelled order paid for still counts: the hub subtracts its refund.
+  const sales = orders.filter((o) =>
+    o.status === "cancelled"
+      ? o.payment_status === "confirmed"
+      : isRevenueOrder(o),
   );
   const totalIn = (from: number, to = Infinity): DayTotal => {
     const rows = sales.filter((o) => {
@@ -111,9 +114,10 @@ async function readHasSales(supabase: ServiceClient, boothIds: string[]) {
       .in("booth_id", boothIds.slice(offset, offset + 100))
       .eq("is_test", false)
       .or(REAL_ORDER_FILTER)
-      .neq("status", "cancelled")
-      // The statuses `isRevenueOrder` accepts; the column is NOT NULL.
-      .in("payment_status", ["confirmed", "not_required"])
+      // The same sale rule as `buildOverview`; `payment_status` is NOT NULL.
+      .or(
+        "payment_status.eq.confirmed,and(payment_status.eq.not_required,status.neq.cancelled)",
+      )
       .limit(1);
     if (error || !data) throw new Error(error?.message ?? "data missing");
     if (data.length > 0) return true;
