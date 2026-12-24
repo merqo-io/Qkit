@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The `order_completed` kit event now says what was sold (booth, test flag, time and items), and a new `order_uncompleted` event fires when a completed order is moved back or cancelled. Apply `0158_order_events_items.sql` by hand; it does not depend on 0153 to 0157.
 - `GET /api/merqo/vendor-metrics?email=` returns a vendor's orders and sales for the last 7 days and orders today, so the qkit tile on the Merqo dashboard shows their own numbers. Free vendors get orders today only, matching what their plan shows in qkit.
 
 ### Changed
