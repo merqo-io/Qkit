@@ -1,8 +1,8 @@
 // Deliberately NOT a "use server" file, for the reason at the top of
 // src/app/o/[code]/notify.ts: every export of one is a client-callable Server
-// Action. Called only by loadPreClaimContext (./payment-actions.ts) and the paykit
-// callback route (src/app/api/paykit/payment-status/route.ts), each of which
-// has already established that paykit holds the payment being recorded.
+// Action. Called only by src/lib/paykit/reconcile.ts, whose callers (the paykit
+// callback route and reconcileOrder) have already established that paykit
+// holds the payment being recorded.
 
 // eslint-disable-next-line no-restricted-imports -- anonymous customer flow; the order token or booth id is the credential
 import { createServiceClient } from "@/lib/supabase/server";

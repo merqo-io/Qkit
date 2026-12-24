@@ -69,10 +69,15 @@ amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`pay
   repair for a lost callback: it reads PayKit (3 s timeout, never creating a
   checkout), applies the answer and reports `confirmed`, `claimed`, `unpaid`
   or `unknown` (`unpaid` for a 404 only when it is PayKit's own `Not found`
-  body; `onlyMoney` never clears a claim). Callers: `reconcilePayments` (board poll: the vendor's open QR
-  orders between a minute and 6 hours old, at most 10 a run, `pending` before
-  `claimed`, oldest first within each, each at most
-  every 2 minutes, one run per vendor per 25 s), `sweepAbandonedPayments`
+  body; `onlyMoney` never clears a claim). On a `completed` order only the
+  payment mirror is written: no number, start, print or alert. Callers:
+  `reconcilePayments` (board poll, one run per vendor per 25 s, orders between
+  a minute and 6 hours old: first open QR orders, at most 10 a run, `pending`
+  before `claimed`, oldest first within each, each at most every 2 minutes;
+  then, from a separate query, walk-ups and completed orders, at most 2 a run,
+  newest first, each at most every 10 minutes, because a cash walk-up is stored
+  like a PayKit one and stays `pending`), the customer pay step (`payStep`,
+  when PayKit says money was sent), `sweepAbandonedPayments`
   (cancels only on `unpaid`) and `cancelOrder` (refuses on `confirmed`, and on
   a `claimed` that QKit still showed as `pending`). The two background callers
   share one cap across all vendors (`background-lookups.ts`). The database job

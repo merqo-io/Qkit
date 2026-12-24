@@ -6,6 +6,7 @@ import {
   sweepAbandonedPayments,
 } from "./order-sweep-actions";
 import { reconcileOrder } from "@/lib/paykit/reconcile";
+import { loadPreClaimContext } from "@/app/order/[boothId]/[orderNumber]/payment-actions";
 
 type Row = Record<string, unknown>;
 
@@ -15,6 +16,7 @@ const h = vi.hoisted(() => ({
   strictHits: vi.fn(),
   tasks: [] as Promise<unknown>[],
   getCheckout: vi.fn(),
+  createCheckout: vi.fn(),
   notifyVendor: vi.fn(),
   newOrderAlert: vi.fn(),
   print: vi.fn(),
@@ -37,13 +39,14 @@ function query(table: string) {
   const filters: ((row: Row) => boolean)[] = [];
   let patch: Row | null = null;
   const sortBy: string[] = [];
+  const descending = new Set<string>();
   let max = Infinity;
   const run = () => {
     let rows = (h.db[table] ?? []).filter((r) => filters.every((f) => f(r)));
     rows = [...rows].sort((a, b) => {
       for (const key of sortBy) {
         const diff = sortKey(key, a[key]).localeCompare(sortKey(key, b[key]));
-        if (diff !== 0) return diff;
+        if (diff !== 0) return descending.has(key) ? -diff : diff;
       }
       return 0;
     });
@@ -74,9 +77,16 @@ function query(table: string) {
     gt: (c: string, v: string) => where((r) => String(r[c]) > v),
     not: (c: string, _op: string, list: string) =>
       where((r) => !list.slice(1, -1).split(",").includes(String(r[c]))),
-    // Only finalize-paid-order's "not yet confirmed, or no paid_at" clause.
-    or: () => where((r) => r.payment_status !== "confirmed" || !r.paid_at),
-    order: (c: string) => {
+    // Equality clauses, else finalize-paid-order's "not yet confirmed, or no
+    // paid_at".
+    or: (clauses: string) => {
+      const parts = clauses.split(",").map((part) => part.split("."));
+      return parts.every(([, op]) => op === "eq")
+        ? where((r) => parts.some(([c, , v]) => String(r[c]) === v))
+        : where((r) => r.payment_status !== "confirmed" || !r.paid_at);
+    },
+    order: (c: string, options?: { ascending: boolean }) => {
+      if (options?.ascending === false) descending.add(c);
       sortBy.push(c);
       return q;
     },
@@ -131,6 +141,10 @@ vi.mock("next/server", async (importOriginal) => ({
 }));
 vi.mock("@/lib/paykit/client", () => ({
   getCheckoutByOrderRef: h.getCheckout,
+  createCheckout: h.createCheckout,
+}));
+vi.mock("@/lib/payment-reference", () => ({
+  paymentReferenceForOrder: () => Promise.resolve(null),
 }));
 vi.mock("@/lib/merqo/customer-notify", () => ({
   notifyVendor: h.notifyVendor,
@@ -245,6 +259,7 @@ beforeEach(() => {
   h.hits.clear();
   h.tasks.length = 0;
   h.getCheckout.mockReset();
+  h.createCheckout.mockReset();
   h.notifyVendor.mockReset().mockResolvedValue(true);
   h.newOrderAlert.mockReset().mockResolvedValue(undefined);
   h.print.mockReset().mockResolvedValue(undefined);
@@ -348,7 +363,7 @@ describe("reconcilePayments", () => {
     expect(looked()).toEqual([id(1)]);
   });
 
-  it("only looks at open QR orders older than a minute that await payment", async () => {
+  it("skips settled, cancelled and too-new orders, and reads open QR ones first", async () => {
     addOrder(1, { created_at: ago(0.5) });
     addOrder(2, { status: "cancelled" });
     addOrder(3, { status: "completed", payment_status: "claimed" });
@@ -358,7 +373,7 @@ describe("reconcilePayments", () => {
     addOrder(7, { status: "preparing", payment_status: "claimed" });
     fails(404);
     await reconcile();
-    expect(looked()).toEqual([id(7)]);
+    expect(looked()).toEqual([id(7), id(3), id(6)]);
     expect(h.getCheckout.mock.calls[0][1]).toBeLessThanOrEqual(3000);
   });
 
@@ -405,6 +420,130 @@ describe("reconcilePayments", () => {
     fails(404);
     await Promise.all([reconcile(), reconcile()]);
     expect(h.getCheckout).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("reconcilePayments for walk-ups and completed orders", () => {
+  const walkup = (n: number, overrides: Row = {}) =>
+    addOrder(n, {
+      source: "walkup",
+      status: "preparing",
+      order_number: "0007",
+      ...overrides,
+    });
+
+  it("repairs a walk-up paid through paykit, without restarting it", async () => {
+    const order = walkup(1);
+    holds("confirmed");
+    await reconcile();
+    expect(order).toMatchObject({
+      payment_status: "confirmed",
+      status: "preparing",
+      paid_at: "2026-08-11T00:00:05Z",
+    });
+    expect(h.statusEvent).not.toHaveBeenCalled();
+  });
+
+  it("leaves a cash walk-up as it is", async () => {
+    const order = walkup(1);
+    const before = { ...order };
+    fails(404);
+    await reconcile();
+    expect(order).toEqual(before);
+  });
+
+  it.each([
+    ["qr", "pending"],
+    ["qr", "claimed"],
+    ["walkup", "pending"],
+  ])(
+    "updates payment only on a completed %s order marked %s",
+    async (source, paymentStatus) => {
+      const order = addOrder(1, {
+        source,
+        status: "completed",
+        order_number: "0007",
+        payment_status: paymentStatus,
+      });
+      holds("confirmed");
+      await reconcile();
+      expect(order).toMatchObject({
+        payment_status: "confirmed",
+        status: "completed",
+      });
+      expect(h.print).not.toHaveBeenCalled();
+      expect(h.newOrderAlert).not.toHaveBeenCalled();
+      expect(h.notifyVendor).not.toHaveBeenCalled();
+      expect(h.statusEvent).not.toHaveBeenCalled();
+    },
+  );
+
+  it("neither numbers nor alerts a completed order without a number", async () => {
+    const order = addOrder(1, { status: "completed" });
+    holds("claimed");
+    await reconcile();
+    expect(order).toMatchObject({
+      payment_status: "claimed",
+      order_number: null,
+    });
+    expect(h.newOrderAlert).not.toHaveBeenCalled();
+  });
+
+  it("checks open QR orders first, then at most 2 others, newest first", async () => {
+    for (let n = 1; n <= 4; n++) walkup(n, { created_at: ago(30 - n) });
+    addOrder(5);
+    fails(404);
+    await reconcile();
+    expect(looked()).toEqual([id(5), id(4), id(3)]);
+    h.getCheckout.mockClear();
+    h.hits.delete("paykit-reconcile:v1");
+    await reconcile();
+    expect(looked()).toEqual([id(2), id(1)]);
+  });
+
+  it("does not let cash walk-ups take the place of a new QR order", async () => {
+    for (let n = 1; n <= 60; n++) walkup(n, { created_at: ago(60) });
+    addOrder(61);
+    fails(404);
+    await reconcile();
+    expect(looked()[0]).toBe(id(61));
+    expect(looked()).toHaveLength(3);
+  });
+
+  it("skips cancelled, settled, week-old and other vendors' walk-ups", async () => {
+    walkup(1, { status: "cancelled" });
+    walkup(2, { payment_status: "confirmed" });
+    walkup(3, { payment_status: "not_required" });
+    walkup(4, { created_at: ago(7 * 60) });
+    walkup(5, { booth_id: "b2" });
+    walkup(6, { created_at: ago(0.5) });
+    fails(404);
+    await reconcile();
+    expect(looked()).toEqual([]);
+  });
+});
+
+describe("the pay step for a paid order", () => {
+  it("starts a confirmed order whose callback was lost, and numbers it", async () => {
+    const order = addOrder(1, { access_token: id(99), booth_id: id(50) });
+    h.db.booths.push({
+      id: id(50),
+      vendor_id: "v1",
+      name: "Kopi",
+      requires_arrival_confirm: false,
+    });
+    h.createCheckout.mockResolvedValue({
+      ok: true,
+      data: { transactionId: "tx", status: "confirmed" },
+    });
+    holds("confirmed");
+    expect(
+      await loadPreClaimContext(id(50), id(99), "https://qkit.test"),
+    ).toEqual({ state: "placed", orderNumber: "0007" });
+    expect(order).toMatchObject({
+      payment_status: "confirmed",
+      status: "preparing",
+    });
   });
 });
 
@@ -781,6 +920,24 @@ describe("the background lookup cap", () => {
     await reconcile();
     expect(h.getCheckout).not.toHaveBeenCalled();
     expect(h.hits.has(`paykit-reconcile-order:${id(2)}`)).toBe(false);
+  });
+
+  it("stops walk-ups and completed orders from being looked up", async () => {
+    addOrder(1, { source: "walkup" });
+    addOrder(2, { status: "completed" });
+    holds("confirmed");
+    useUp();
+    await reconcile();
+    expect(h.getCheckout).not.toHaveBeenCalled();
+  });
+
+  it("is asked before each walk-up lookup, and ends the run when spent", async () => {
+    addOrder(1, { source: "walkup", created_at: ago(5) });
+    addOrder(2, { source: "walkup", created_at: ago(6) });
+    fails(404);
+    h.hits.set("paykit-background-lookup", 59);
+    await reconcile();
+    expect(looked()).toEqual([id(1)]);
   });
 
   it("is not spent on an order that is not due", async () => {
