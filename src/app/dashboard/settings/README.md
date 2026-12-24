@@ -4,7 +4,7 @@
 
 Lets a vendor tune how their live order board gets their attention and what
 customers see while they wait: the amber/red aging thresholds, how long
-staff have to undo a tap, how long an uncollected ready order sits before
+staff have to undo a tap (stored, but no longer read by the board), how long an uncollected ready order sits before
 auto-clearing, whether the customer Telegram "order ready" ping is on for
 this vendor, the new-order sound, desktop notifications, whether order
 numbers reset daily, whether a wait-time estimate shows at all, and a
@@ -171,8 +171,9 @@ failures and keep entered values available for retry. The action revalidates the
 `/dashboard` layout so the
 order board (`src/app/dashboard`) and the customer status page
 (`src/app/order/[boothId]/[orderNumber]`) pick up the new settings on next
-render — `OrderCard` reads `agingMin`/`overdueMin`/`undoMs` (the last as
-`undo_seconds * 1000`), the dashboard's realtime listener plays the chosen
+render — `OrderCard` reads `agingMin`/`overdueMin`
+(`undo_seconds` is stored but not read: "Move back" replaced the timed undo,
+and the card's tooltip says so), the dashboard's realtime listener plays the chosen
 sound / fires notifications, `daily_order_number_reset` feeds
 `displayOrderNumber` on both the board and the status page,
 `default_prep_minutes` feeds `getWaitEstimate`'s fallback and

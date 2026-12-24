@@ -72,7 +72,7 @@ export function PrintingSection({
     <div className="space-y-3">
       <SettingRow
         label="Print via PrintKit"
-        hint="Auto-print a label for every QR order placed on this booth. While off, new orders wait in Incoming until you tap Start now."
+        hint="Auto-print a label for every QR order placed on this booth. While off, new orders wait in Incoming until you tap Start."
         hintLabel="About printing via PrintKit"
       >
         <Switch
