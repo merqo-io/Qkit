@@ -74,10 +74,16 @@ amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`pay
   `claimed`, oldest first within each, each at most
   every 2 minutes, one run per vendor per 25 s), `sweepAbandonedPayments`
   (cancels only on `unpaid`) and `cancelOrder` (refuses on `confirmed`, and on
-  a `claimed` that QKit still showed as `pending`). The database job
+  a `claimed` that QKit still showed as `pending`). The two background callers
+  share one cap across all vendors (`background-lookups.ts`). The database job
   `qkit.sweep_stale_orders` runs by pg_cron every 5 minutes whether or not a
   board is open and cannot call PayKit, so it can cancel a paid order whose
   claim callback was lost before the app has repaired it.
+- `background-lookups.ts` — server-only. `takeBackgroundLookup` is the cap of
+  60 background PayKit lookups a minute across all vendors; it refuses when the
+  cap is used up or the limiter errors, and the caller ends its run. Lookups a
+  customer or vendor is waiting on do not use it.
+- `background-lookups.test.ts` — the cap's key, limit and window.
 - `cancelled-payment-alert.ts` — `alertIfPaidOrderCancelled` sends the vendor
   one Telegram message when money arrives for a cancelled order, then records
   `paid_after_cancel` in `ops_events`. A failed send records
