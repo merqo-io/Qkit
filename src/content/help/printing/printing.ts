@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Printing",
   summary:
     "Turn on per-item labels and see what the board shows when a label fails.",
-  reviewed: "2026-12-23",
+  reviewed: "2026-12-24",
   uiLabels: [
     "Print via PrintKit",
     "Printer connected",
@@ -14,7 +14,7 @@ export const article: HelpArticle = {
     "Turn on anyway",
     "Open PrintKit",
     "Label did not print",
-    "Start now",
+    "Start",
   ],
   covers: [
     "src/app/dashboard/booths/printing-section.tsx",
@@ -59,7 +59,7 @@ export const article: HelpArticle = {
         "One label for every unit of every item, so an order of three coffees prints three labels. Each carries the item name and any option choices.",
         "Labels print only after the order is paid, or, for a booth that takes no payment, once the order is started.",
         "A customer saying they paid does not print anything. You confirm the payment first.",
-        "With printing off, new orders wait in Incoming until you tap Start now.",
+        "With printing off, new orders wait in Incoming until you tap Start.",
         "Very large orders, over 100 labels, are not printed and show as a failed print.",
         "Very long option choices are shortened on the label and end with an ellipsis. The ticket still shows them in full.",
       ],

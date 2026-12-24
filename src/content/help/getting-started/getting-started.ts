@@ -5,11 +5,18 @@ export const article: HelpArticle = {
   category: "getting-started",
   title: "Getting started",
   summary: "Build your first booth, print the QR and take your first order.",
-  reviewed: "2026-12-06",
+  reviewed: "2026-12-24",
   uiLabels: [
     "Create account",
     "Continue with Google",
+    "Set up your booth",
+    "Business name",
+    "What do you sell?",
+    "Open my booth",
     "Add your first booth",
+    "Go live",
+    "Hold prep until arrival",
+    "I'm here, start my order",
     "New booth",
     "Booth name",
     "Open for orders",
@@ -40,7 +47,7 @@ export const article: HelpArticle = {
   body: [
     {
       type: "paragraph",
-      text: "This page takes you from a new account to your first order on the board. It needs about ten minutes: sign up, make a booth, add a few menu items, then put the QR where customers can scan it.",
+      text: "This page takes you from a new account to your first order on the board. It needs about ten minutes: sign up, name your business, change the sample menu to yours, open the booth, then put the QR where customers can scan it.",
     },
 
     { type: "heading", level: 2, text: "Create your account" },
@@ -49,7 +56,7 @@ export const article: HelpArticle = {
       items: [
         "Open the QKit sign-up page and choose Create account, or choose Continue with Google.",
         "If you used an email and password, open the confirmation email and click the link, then sign in. Google sign-in skips this step.",
-        "You land on your dashboard, which shows No booths yet until you make one.",
+        "You land on Set up your booth. Type your Business name, pick an answer to What do you sell?, then tap Open my booth.",
       ],
     },
     {
@@ -58,24 +65,26 @@ export const article: HelpArticle = {
       href: "/dashboard/help/troubleshooting",
     },
 
-    { type: "heading", level: 2, text: "Create your first booth" },
+    { type: "heading", level: 2, text: "Your first booth" },
     {
       type: "paragraph",
-      text: "A booth is one counter that takes its own orders, with its own menu and QR.",
+      text: "A booth is one counter that takes its own orders, with its own menu and QR. Setting up creates your first one for you: it is named after your business, has a few sample items, and starts paused, so nobody can order yet. You land on its QR page.",
+    },
+    {
+      type: "paragraph",
+      text: "If you see No booths yet instead, tap Add your first booth. Later booths are added from the Booths page with New booth.",
     },
     {
       type: "steps",
       items: [
-        "On the dashboard, tap Add your first booth. Later booths are added from the Booths page with New booth.",
-        "Type your Booth name. Customers see it at the top of the ordering page. You can add a banner photo too.",
-        "On a new booth, leave the Open for orders box ticked to take orders as soon as it is saved. Untick it to keep the booth paused for now.",
-        "Everything else on the form can wait. Opening hours that open and close the booth automatically are available on the Pro plan and during an Event Pass.",
-        "Tap Save booth.",
+        "To change the booth, go to Booths and tap Edit. Customers see the Booth name at the top of the ordering page, and you can add a banner photo.",
+        "When you add a booth yourself, leave the Open for orders box ticked to take orders as soon as it is saved, then tap Save booth.",
+        "Opening hours that open and close the booth automatically are available on the Pro plan and during an Event Pass.",
       ],
     },
     {
       type: "note",
-      text: "Payment and printing sections sit further down the same form. Both are optional. Payments are covered in the Payments guide and label printing in the Printing guide.",
+      text: "Payment and printing sit under More settings when you edit a booth. Both are optional. Payments are covered in the Payments guide and label printing in the Printing guide.",
     },
     {
       type: "link",
@@ -91,12 +100,12 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Add your menu" },
     {
       type: "paragraph",
-      text: "Saving a new booth takes you straight to its menu page. With an empty menu, tap Start with a sample menu to add Kopi, Teh and Milo in one tap, then change their names and prices or delete them. Nothing is added until you tap it.",
+      text: "Change the sample items to your own: go to Booths, tap Edit, then open the Menu card. A booth you add yourself goes straight to its menu page after you save it, and with an empty menu you can tap Start with a sample menu to add Kopi, Teh and Milo in one tap.",
     },
     {
       type: "steps",
       items: [
-        "Or tap Add item, then fill in the Item name. Price is optional: leave it blank for a booth that only runs a queue.",
+        "Tap Add item, then fill in the Item name. Price is optional: leave it blank for a booth that only runs a queue.",
         "Repeat for each item. You can also add sections, or import a whole menu from a CSV file.",
         "Tap Save menu. For a new booth this takes you to the booth's QR page.",
       ],
@@ -110,7 +119,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Print or display the QR" },
     {
       type: "paragraph",
-      text: "Above the poster, the Go live card ticks off Menu ready and Payment set up from your real setup, and has a button to open your booth page for a test order.",
+      text: "Above the poster, the Go live card ticks off what is ready from your real setup. Tap Open for orders there when your menu is right, then use the card to place a test order.",
     },
     {
       type: "paragraph",
@@ -126,7 +135,7 @@ export const article: HelpArticle = {
     },
     {
       type: "note",
-      text: "If the booth is paused, the poster warns you that customers cannot order yet. Open the booth editor and use Resume booth before you print.",
+      text: "If the booth is paused, the poster warns you that customers cannot order yet. Tap Open for orders on the Go live card, or use Resume booth in the booth editor, before you print.",
     },
     {
       type: "tip",
@@ -139,7 +148,8 @@ export const article: HelpArticle = {
       items: [
         "Scan your own QR on a phone and place a test order.",
         "Open your dashboard. The order shows up on the board under Incoming straight away, with no refresh.",
-        "Once you start an order it moves under Preparing. Mark it ready and it moves under Ready, then mark it picked up.",
+        "A new booth has Hold prep until arrival turned on, so the order waits under Incoming until you tap I'm here, start my order on the phone. It then moves under Preparing by itself. With the setting off, you tap Start.",
+        "Tap Mark ready and it moves under Ready. Tap Complete once it is collected.",
       ],
     },
     {

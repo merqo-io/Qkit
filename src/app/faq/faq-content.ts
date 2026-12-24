@@ -20,11 +20,11 @@ export const FAQ_GROUPS: FaqGroup[] = [
       },
       {
         q: "How do I get set up?",
-        a: "Sign up with Google or an email and password, make a booth, add your menu items, then print or download the QR poster. Scan your own QR and place a test order to check it works.",
+        a: "Sign up with Google or an email and password, then name your business and pick what you sell. That makes a paused booth with sample items: change them to yours, open the booth, then print or download the QR poster. Scan your own QR and place a test order to check it works.",
       },
       {
         q: "What do my customers have to give me?",
-        a: "Their name. A phone number is optional, so you can recognise them next time. The order form tells them what the details are used for. If they give a number, merqo may use it to recognise them across other merqo kits too.",
+        a: "Their name. The order form tells them what it is used for.",
       },
     ],
   },

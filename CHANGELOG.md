@@ -31,6 +31,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Help articles, the dashboard tour, Settings tooltips, the landing samples and the public FAQ use the board's button names (Start, Mark ready, Complete, Check payment) and describe what the app does today: the new onboarding, Move back instead of a timed Undo, discount codes on walk-up orders, and New service for Sold-out limits too. The batch bar reads "Mark N ready" and "Complete N". The FAQ no longer mentions a phone number, the Plan page links to your merqo account, and the operations runbook describes releasing through `staging`, then `main`.
 - History, the CSV statement, Insights Overview and the sales summary count the same orders: test orders and checkouts that were never paid or claimed no longer show as sales. Overview says "No orders in this period", not "No orders yet", when you have older orders.
 - Saving a menu from a stale tab or phone no longer undoes a sold-out item set elsewhere. Nothing is written, the draft stays, and "Reload latest" fetches the current menu.
 - Saving a booth no longer reopens a booth paused elsewhere, and editing an open booth works while over the open-booth limit.

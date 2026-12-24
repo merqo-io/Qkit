@@ -13,6 +13,7 @@ The "Printing" user-guide article: turn on per-item labels and see what the boar
 - Keep `uiLabels` and `covers` in step with the text; the drift test in `../help-content.test.ts` checks them.
 - Bump `reviewed` whenever the article is re-checked.
 - Print logic belongs to PrintKit; the article only describes what the vendor sees.
+- Name the ticket buttons exactly as the board does (`ADVANCE` in `src/lib/orders.ts`).
 
 ## Parent
 
