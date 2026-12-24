@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMoney } from "@merqo/ui";
+import { ConfirmDialog, formatMoney } from "@merqo/ui";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -74,6 +74,66 @@ interface PayStep extends WalkupPayment {
   orderNumber: string;
 }
 
+// Holds a close back behind a confirm while there is something to lose: a cart
+// that is not yet an order. Once placed (the payment step) closing loses nothing.
+// While the order is being sent nothing closes: it may already be placed, so
+// the confirm could not say otherwise, and a late answer would land on the next
+// cart.
+function useCloseGuard(
+  onOpenChange: (open: boolean) => void,
+  hasItems: boolean,
+  placed: boolean,
+  sending: boolean,
+) {
+  const [confirming, setConfirming] = useState(false);
+  const unsaved = hasItems && !placed;
+  return {
+    holdOpen: unsaved || sending,
+    confirming,
+    setConfirming,
+    request(next: boolean) {
+      if (!next && sending) return;
+      if (!next && unsaved) setConfirming(true);
+      else onOpenChange(next);
+    },
+    discard() {
+      setConfirming(false);
+      onOpenChange(false);
+    },
+  };
+}
+
+interface Attempt {
+  cart: ReturnType<typeof useCart>["cart"];
+  key: string;
+}
+
+// The key of the last send while the cart is the same, else a new one. Every
+// cart change makes a new Map, so the Map tells a retry from a different order.
+function attemptFor(last: Attempt | null, cart: Attempt["cart"]): Attempt {
+  return last?.cart === cart ? last : { cart, key: crypto.randomUUID() };
+}
+
+// Tells staff what the send came to. False means there is no live order: the
+// one an earlier send placed has since been cancelled.
+function announceResult(
+  shown: string,
+  res: { replayed?: boolean; cancelled?: boolean },
+): boolean {
+  if (res.cancelled) {
+    toast.error(
+      `Order #${shown} was cancelled. Add it again to place a new order.`,
+    );
+    return false;
+  }
+  toast.success(
+    res.replayed
+      ? `Order #${shown} was already placed. Later changes to the name or discount were not applied.`
+      : `Order #${shown} added to the board`,
+  );
+  return true;
+}
+
 /**
  * Staff-entered order for a customer at the counter. Same menu/cart/pricing
  * rules as the customer's own ordering flow (place_walkup_order re-derives
@@ -94,6 +154,9 @@ interface PayStep extends WalkupPayment {
  * closes, except at an event booth (walkup_default), where it clears for the
  * next customer: there the dialog is the till, and reopening it per order is
  * a wasted tap in a queue.
+ *
+ * A stray tap must not lose a cart: with items in it, outside taps are
+ * ignored and every other way of closing asks first.
  *
  * Split-pane layout (menu left, order summary right) rather than a single
  * scrolling column: a staff member building a multi-item order needs to see
@@ -130,9 +193,17 @@ export function WalkupOrderDialog({
   } = useCart();
   const subtotal = cartTotal(cartItems);
   const discount = useWalkupDiscount(boothId, subtotal, cartItems);
+  const hasItems = cartItems.length > 0;
+  const [submitting, setSubmitting] = useState(false);
+  const closeGuard = useCloseGuard(
+    onOpenChange,
+    hasItems,
+    payStep !== null,
+    submitting,
+  );
   const [customizing, setCustomizing] = useState<MenuItem | null>(null);
   const [customerName, setCustomerName] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const attempt = useRef<Attempt | null>(null);
   // Numbers each menu request, so a slow answer for an earlier booth, opening
   // or customer is dropped instead of overwriting the current one.
   const menuRequest = useRef(0);
@@ -147,6 +218,8 @@ export function WalkupOrderDialog({
     setCustomerName("");
     discount.reset();
     setPayStep(null);
+    closeGuard.setConfirming(false);
+    attempt.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the open transition resets the dialog
   }, [open]);
 
@@ -243,10 +316,13 @@ export function WalkupOrderDialog({
       prev.map((m) => (m.id === item.id ? { ...m, available } : m)),
     );
     if (!available) {
-      setCart(
-        (prev) =>
-          new Map([...prev].filter(([, line]) => line.menuItemId !== item.id)),
-      );
+      setCart((prev) => {
+        const kept = [...prev].filter(
+          ([, line]) => line.menuItemId !== item.id,
+        );
+        // The same Map when nothing was removed, so the order keeps its key.
+        return kept.length === prev.size ? prev : new Map(kept);
+      });
     }
   }
 
@@ -277,13 +353,13 @@ export function WalkupOrderDialog({
   }
 
   function finishOrder() {
+    closeGuard.setConfirming(false);
     if (staysOpen) nextCustomer();
     else onOpenChange(false);
   }
 
   const total = subtotal - discount.discountCents;
   const itemCount = cartItems.reduce((n, it) => n + it.quantity, 0);
-  const hasItems = cartItems.length > 0;
   const cartPriced = orderHasPricing(cartItems);
 
   let submitLabel: string;
@@ -310,17 +386,25 @@ export function WalkupOrderDialog({
     }
     setSubmitting(true);
     let placedNumber: string | null = null;
-    onPlacing?.();
     try {
-      const res = await placeWalkupOrder(boothId, parsed.data, false);
+      onPlacing?.();
+      attempt.current = attemptFor(attempt.current, cart);
+      const res = await placeWalkupOrder(
+        boothId,
+        parsed.data,
+        false,
+        attempt.current.key,
+      );
       if (!res.success) {
         toast.error(res.error);
         return;
       }
+      const shown = displayNumber(boothId, res.orderNumber);
+      attempt.current = null;
+      // The cart stays, and with the key dropped the next send is a new order.
+      if (!announceResult(shown, res)) return;
       placedNumber = res.orderNumber;
       writeLastBoardBooth(boothId);
-      const shown = displayNumber(boothId, res.orderNumber);
-      toast.success(`Order #${shown} added to the board`);
       if (res.payment && res.payment.amountCents > 0)
         setPayStep({ ...res.payment, orderNumber: shown });
       else finishOrder();
@@ -329,17 +413,20 @@ export function WalkupOrderDialog({
         "Could not confirm the order. Check the board before trying again.",
       );
     } finally {
-      onPlaced?.(boothId, placedNumber);
       setSubmitting(false);
+      onPlaced?.(boothId, placedNumber);
     }
   }
 
   const multiBooth = booths.length > 1;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={closeGuard.request}>
       <DialogContent
         showCloseButton
+        onInteractOutside={(e) => {
+          if (closeGuard.holdOpen) e.preventDefault();
+        }}
         className="flex max-h-[90dvh] w-full max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl xl:max-w-[min(80rem,calc(100vw-2rem))] 2xl:max-w-[min(95vw,110rem)] md:h-[640px] md:max-h-[85vh]"
       >
         <DialogHeader className="border-b border-border px-6 py-4">
@@ -364,9 +451,9 @@ export function WalkupOrderDialog({
         )}
 
         {!payStep && (
-          <div className="flex flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
             {/* Menu pane */}
-            <div className="flex-1 space-y-4 px-6 pb-6 md:overflow-y-auto">
+            <div className="shrink-0 space-y-4 px-6 pb-6 md:flex-1 md:shrink md:overflow-y-auto">
               <WalkupMenuSection
                 boothCount={booths.length}
                 loading={loadingMenu}
@@ -428,6 +515,8 @@ export function WalkupOrderDialog({
               onDecrement={decrement}
               onIncrement={increment}
               onSubmit={onSubmit}
+              onCancel={() => closeGuard.request(false)}
+              cancelDisabled={submitting}
             />
           </div>
         )}
@@ -436,6 +525,14 @@ export function WalkupOrderDialog({
           item={customizing}
           onClose={() => setCustomizing(null)}
           onAdd={addConfigured}
+        />
+        <ConfirmDialog
+          open={closeGuard.confirming}
+          onOpenChange={closeGuard.setConfirming}
+          title="Discard this order?"
+          description="The items in it have not been placed and will be cleared."
+          confirmLabel="Discard order"
+          onConfirm={closeGuard.discard}
         />
       </DialogContent>
     </Dialog>
