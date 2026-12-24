@@ -3,6 +3,7 @@ import { parseOrderItems } from "@/lib/schemas";
 import type { StatsOrder } from "@/lib/stats";
 import type { Database } from "@/lib/types";
 import { readAllRows } from "@/lib/supabase/read-all";
+import { REAL_ORDER_FILTER } from "@/lib/vendor-orders/real-orders";
 
 async function readBoothBatches<T>(
   boothIds: string[],
@@ -33,6 +34,7 @@ export async function fetchOrders(
         )
         .in("booth_id", ids)
         .eq("is_test", false)
+        .or(REAL_ORDER_FILTER)
         .gte("created_at", gte);
       if (lt) query = query.lt("created_at", lt);
       return query.order("id").range(from, to);

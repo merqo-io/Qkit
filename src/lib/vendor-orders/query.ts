@@ -4,6 +4,7 @@ import {
   PAID_PAYMENT_STATUSES,
   type HistoryFilters,
 } from "@/lib/vendor-orders/filters";
+import { REAL_ORDER_FILTER } from "@/lib/vendor-orders/real-orders";
 
 type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
 
@@ -31,7 +32,9 @@ function filteredOrders<C extends string>(
   let query = supabase
     .from("orders")
     .select(columns)
-    .in("booth_id", scopedBooths);
+    .in("booth_id", scopedBooths)
+    .eq("is_test", false)
+    .or(REAL_ORDER_FILTER);
 
   const floor = [window.fromIso, windowFloorIso]
     .filter((v): v is string => v !== null)
@@ -52,7 +55,7 @@ function filteredOrders<C extends string>(
 }
 
 export const STATEMENT_COLUMNS =
-  "id, booth_id, order_number, customer_name, items, status, total_cents, payment_status, payment_method_kind, created_at, pay_code" as const;
+  "id, booth_id, order_number, customer_name, items, status, total_cents, payment_status, payment_method_kind, created_at, pay_code, discount_cents" as const;
 
 /** Rows the day totals and the CSV read: far past one page, but bounded. */
 export const STATEMENT_ROW_LIMIT = 5000;

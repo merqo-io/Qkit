@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { InsightOrder } from "@/lib/insights/day-summary";
 import { parseOrderItems } from "@/lib/schemas";
+import { REAL_ORDER_FILTER } from "@/lib/vendor-orders/real-orders";
 import type { Database } from "@/lib/types";
 
 /** PostgREST silently truncates any select at max_rows (1000), so read in pages of that size. */
@@ -27,6 +28,7 @@ async function readPage(
     .select(COLUMNS)
     .in("booth_id", boothIds)
     .eq("is_test", false)
+    .or(REAL_ORDER_FILTER)
     .gte("created_at", sinceIso)
     .order("created_at")
     .order("id")
@@ -64,4 +66,23 @@ export async function fetchInsightOrders(
     }
   }
   throw new Error("Too many orders to summarise");
+}
+
+/** Whether any sale exists at all, to tell a quiet period from a new vendor. */
+export async function hasAnyOrder(
+  supabase: SupabaseClient<Database>,
+  boothIds: string[],
+): Promise<boolean> {
+  if (boothIds.length === 0) return false;
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id")
+    .in("booth_id", boothIds)
+    .eq("is_test", false)
+    .or(REAL_ORDER_FILTER)
+    .limit(1);
+  if (error || !data) {
+    throw new Error("Could not check for earlier orders");
+  }
+  return data.length > 0;
 }

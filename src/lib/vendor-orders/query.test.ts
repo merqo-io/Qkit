@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseHistoryFilters } from "@/lib/vendor-orders/filters";
+import { REAL_ORDER_FILTER } from "@/lib/vendor-orders/real-orders";
 import {
   STATEMENT_CHUNK,
   readStatementRows,
@@ -19,6 +20,7 @@ function recordingClient() {
     "eq",
     "neq",
     "is",
+    "or",
     "order",
     "range",
   ]) {
@@ -223,7 +225,9 @@ describe("buildStatementQuery", () => {
       windowFloorIso: null,
       now: NOW,
     });
-    expect(calls.some((c) => c[0] === "or")).toBe(false);
+    expect(calls.filter((c) => c[0] === "or")).toEqual([
+      ["or", REAL_ORDER_FILTER],
+    ]);
   });
 });
 

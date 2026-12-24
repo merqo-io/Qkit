@@ -34,7 +34,12 @@ describe("GET /dashboard/completed/statement", () => {
   });
 
   it("returns the CSV for the parsed filters", async () => {
-    load.mockResolvedValue({ failed: false, rows: [], numberOf: () => null });
+    load.mockResolvedValue({
+      failed: false,
+      booths: [],
+      rows: [],
+      numberOf: () => null,
+    });
     const res = await GET(req("?kind=paynow"));
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/csv");

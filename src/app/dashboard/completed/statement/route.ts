@@ -36,7 +36,14 @@ export async function GET(request: Request) {
   if (data.failed) {
     return new Response("Could not load your orders.", { status: 500 });
   }
-  return new Response(statementCsv(data.rows, PAYMENT_LABELS, data.numberOf), {
+  const boothNames = new Map(data.booths.map((b) => [b.id, b.name]));
+  const csv = statementCsv(
+    data.rows,
+    PAYMENT_LABELS,
+    data.numberOf,
+    (row) => boothNames.get(row.booth_id) ?? "",
+  );
+  return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Cache-Control": "no-store",

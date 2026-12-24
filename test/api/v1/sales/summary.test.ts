@@ -44,6 +44,7 @@ function queryResult(table: string, data: unknown) {
       queryFilter(table, "in", column, value);
       return b;
     },
+    or: () => b,
     gte: () => b,
     lt: () => b,
     order: () => b,

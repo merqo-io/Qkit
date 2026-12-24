@@ -22,8 +22,10 @@ structured so more sections can be added next to the existing views.
   days of orders, starting at a 04:00 SGT business-day boundary so the oldest day is whole (clamped to the plan's widest stats range and an event pass's
   start) through the RLS session client with only the `InsightOrder` columns,
   validates `day` (Zod) and `booth`, falls back to the latest business day with
-  orders, and renders `Overview`.
-- `overview-orders.ts`: `fetchInsightOrders`, the order read in 1000-row pages (PostgREST max_rows; the first alone, then four at a time) ordered by `created_at` then `id`; a failed page or more than 100k rows throws instead of understating totals. Tested in `overview-orders.test.ts`.
+  orders, and renders `Overview`. With no order in the window it shows "No
+  orders in this period" if the vendor has older ones, else the first-time
+  "No orders yet" state.
+- `overview-orders.ts`: `fetchInsightOrders`, the order read in 1000-row pages (PostgREST max_rows; the first alone, then four at a time) ordered by `created_at` then `id`; a failed page or more than 100k rows throws instead of understating totals; `hasAnyOrder` is the older-orders probe. Both drop test orders and abandoned checkouts. Tested in `overview-orders.test.ts`.
 - `overview-model.ts`: pure `buildOverview` that turns orders into serializable
   props (month-grouped days, hero, both comparisons, money rows, what sold, rush
   hours) plus `pickDay`, `dayBoundsMs` and `businessHourMs`. Every row links to
@@ -36,7 +38,8 @@ structured so more sections can be added next to the existing views.
   weekday last week.
 - `use-basis.ts`: the comparison basis, remembered in `localStorage`
   (`qkit.insights.basis`, browser-local, no server round trip).
-- `overview-model.test.ts`, `overview.dom.test.tsx`: tests for the model and UI.
+- `overview-model.test.ts`, `overview.dom.test.tsx`, `overview-data.dom.test.tsx`:
+  tests for the model, UI and loader empty states.
 - `redirect-target.ts`: `parseInsightsView` and `insightsHref`, which build the
   Insights URL (view pinned, params kept) used by the redirecting
   `/dashboard/stats` and `/dashboard/completed` pages.
