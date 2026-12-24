@@ -66,6 +66,7 @@ function renderManager() {
       vendorId="v1"
       boothId={BOOTH_ID}
       boothName="Kopitiam Cart"
+      menuRevision={4}
       entitlement={ENTITLEMENT}
       initialItems={[]}
     />,

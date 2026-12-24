@@ -10,6 +10,7 @@ import {
   deleteBooth,
 } from "./actions";
 import { seedSampleMenu } from "./seed-sample-menu";
+import { MENU_CONFLICT_ERROR } from "./menu-conflict";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -242,13 +243,15 @@ describe("unsaved-upload sweep scheduling", () => {
   });
 
   it("sweeps after a successful menu save, not after a rejected one", async () => {
-    h.state.prevResult = { data: { menu_items: [] } };
-    expect((await saveMenuItems(BOOTH_ID, [makeItem()])).success).toBe(true);
+    h.state.prevResult = { data: { menu_items: [], menu_revision: 2 } };
+    expect((await saveMenuItems(BOOTH_ID, [makeItem()], 2)).success).toBe(true);
     expect(sweepUnsavedUploadsMock).toHaveBeenCalledTimes(1);
 
     sweepUnsavedUploadsMock.mockClear();
     h.state.updateResult = { data: null, error: { message: "boom" } };
-    expect((await saveMenuItems(BOOTH_ID, [makeItem()])).success).toBe(false);
+    expect((await saveMenuItems(BOOTH_ID, [makeItem()], 2)).success).toBe(
+      false,
+    );
     expect(sweepUnsavedUploadsMock).not.toHaveBeenCalled();
   });
 });
@@ -351,20 +354,22 @@ describe("saveBooth entitlement enforcement", () => {
 
 describe("saveMenuItems", () => {
   beforeEach(() => {
-    h.state.prevResult = { data: { menu_items: [] } };
+    h.state.prevResult = { data: { menu_items: [], menu_revision: 2 } };
   });
 
   it("rejects an invalid booth id without any DB calls", async () => {
-    const res = await saveMenuItems("not-a-uuid", [makeItem()]);
+    const res = await saveMenuItems("not-a-uuid", [makeItem()], 2);
     expect(res).toEqual({ success: false, error: "Invalid booth" });
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 
   it("rejects malformed item data before any DB write", async () => {
-    const res = await saveMenuItems(BOOTH_ID, [
-      { id: "i1", name: "", description: "", available: true },
-    ]);
-    expect(res).toEqual({ success: false, error: "Invalid menu items" });
+    const res = await saveMenuItems(
+      BOOTH_ID,
+      [{ id: "i1", name: "", description: "", available: true }],
+      2,
+    );
+    expect(res).toEqual({ success: false, error: "Item 1: add a name" });
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 
@@ -372,7 +377,7 @@ describe("saveMenuItems", () => {
     const items = Array.from({ length: 7 }, (_, i) =>
       makeItem({ id: `i${i}`, name: `Item ${i}` }),
     );
-    const res = await saveMenuItems(BOOTH_ID, items);
+    const res = await saveMenuItems(BOOTH_ID, items, 2);
 
     expect(res).toEqual({
       success: false,
@@ -387,7 +392,7 @@ describe("saveMenuItems", () => {
       label: `Group ${i}`,
       choices: [{ id: "c", label: "Choice" }],
     }));
-    const res = await saveMenuItems(BOOTH_ID, [makeItem({ option_groups })]);
+    const res = await saveMenuItems(BOOTH_ID, [makeItem({ option_groups })], 2);
 
     expect(res).toEqual({
       success: false,
@@ -401,9 +406,11 @@ describe("saveMenuItems", () => {
       user: { id: "v1" },
       entitlement: ENTITLEMENTS.qkit,
     });
-    const res = await saveMenuItems(BOOTH_ID, [
-      makeItem({ name: "Skewer", stock: 3, minOrderQty: 4 }),
-    ]);
+    const res = await saveMenuItems(
+      BOOTH_ID,
+      [makeItem({ name: "Skewer", stock: 3, minOrderQty: 4 })],
+      2,
+    );
 
     expect(res).toEqual({
       success: false,
@@ -416,27 +423,35 @@ describe("saveMenuItems", () => {
     h.state.prevResult = {
       data: { menu_items: [], max_items_per_order: 3 },
     };
-    const res = await saveMenuItems(BOOTH_ID, [
-      makeItem({ name: "Skewer", minOrderQty: 4 }),
-    ]);
+    const res = await saveMenuItems(
+      BOOTH_ID,
+      [makeItem({ name: "Skewer", minOrderQty: 4 })],
+      2,
+    );
 
     expect(res.success).toBe(false);
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 
   it("rejects a minimum order above the 20-per-line cap", async () => {
-    const res = await saveMenuItems(BOOTH_ID, [
-      makeItem({ name: "Skewer", minOrderQty: 21 }),
-    ]);
+    const res = await saveMenuItems(
+      BOOTH_ID,
+      [makeItem({ name: "Skewer", minOrderQty: 21 })],
+      2,
+    );
 
     expect(res.success).toBe(false);
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 
   it("saves a valid minimum order on any plan", async () => {
-    const res = await saveMenuItems(BOOTH_ID, [makeItem({ minOrderQty: 2 })]);
+    const res = await saveMenuItems(
+      BOOTH_ID,
+      [makeItem({ minOrderQty: 2 })],
+      2,
+    );
 
-    expect(res).toEqual({ success: true });
+    expect(res).toEqual({ success: true, revision: 3 });
     const row = h.updateSpy.mock.calls[0]![0] as {
       menu_items: Array<Record<string, unknown>>;
     };
@@ -444,9 +459,9 @@ describe("saveMenuItems", () => {
   });
 
   it("strips per-item stock on a free-plan save", async () => {
-    const res = await saveMenuItems(BOOTH_ID, [makeItem({ stock: 10 })]);
+    const res = await saveMenuItems(BOOTH_ID, [makeItem({ stock: 10 })], 2);
 
-    expect(res).toEqual({ success: true });
+    expect(res).toEqual({ success: true, revision: 3 });
     expect(h.updateSpy).toHaveBeenCalledTimes(1);
     const row = h.updateSpy.mock.calls[0]![0] as {
       menu_items: Array<Record<string, unknown>>;
@@ -459,9 +474,9 @@ describe("saveMenuItems", () => {
       user: { id: "v1" },
       entitlement: ENTITLEMENTS.qkit,
     });
-    const res = await saveMenuItems(BOOTH_ID, [makeItem({ stock: 10 })]);
+    const res = await saveMenuItems(BOOTH_ID, [makeItem({ stock: 10 })], 2);
 
-    expect(res).toEqual({ success: true });
+    expect(res).toEqual({ success: true, revision: 3 });
     const row = h.updateSpy.mock.calls[0]![0] as {
       menu_items: Array<Record<string, unknown>>;
     };
@@ -470,14 +485,14 @@ describe("saveMenuItems", () => {
 
   it("returns 'Booth not found' when the booth doesn't exist or isn't owned", async () => {
     h.state.prevResult = { data: null };
-    const res = await saveMenuItems(BOOTH_ID, [makeItem()]);
+    const res = await saveMenuItems(BOOTH_ID, [makeItem()], 2);
     expect(res).toEqual({ success: false, error: "Booth not found" });
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 
   it("returns an error when the update matches no row", async () => {
     h.state.updateResult = { data: null, error: { message: "boom" } };
-    const res = await saveMenuItems(BOOTH_ID, [makeItem()]);
+    const res = await saveMenuItems(BOOTH_ID, [makeItem()], 2);
     expect(res).toEqual({ success: false, error: "Could not save menu" });
   });
 });
@@ -488,7 +503,7 @@ describe("seedSampleMenu", () => {
   });
 
   it("adds Kopi, Teh and Milo to an empty booth", async () => {
-    const res = await seedSampleMenu(BOOTH_ID);
+    const res = await seedSampleMenu(BOOTH_ID, 4);
 
     expect(res.success).toBe(true);
     const row = h.updateSpy.mock.calls[0]![0] as {
@@ -509,7 +524,7 @@ describe("seedSampleMenu", () => {
     h.state.prevResult = {
       data: { menu_items: [{ id: "i1", name: "Coffee" }], menu_revision: 1 },
     };
-    const res = await seedSampleMenu(BOOTH_ID);
+    const res = await seedSampleMenu(BOOTH_ID, 1);
 
     expect(res).toEqual({
       success: false,
@@ -520,7 +535,7 @@ describe("seedSampleMenu", () => {
 
   it("refuses a second request that lost the revision race", async () => {
     h.state.updateResult = { data: null, error: null };
-    const res = await seedSampleMenu(BOOTH_ID);
+    const res = await seedSampleMenu(BOOTH_ID, 4);
 
     expect(res.success).toBe(false);
   });
@@ -530,7 +545,7 @@ describe("seedSampleMenu", () => {
       user: null,
       entitlement: ENTITLEMENTS.free,
     });
-    const res = await seedSampleMenu(BOOTH_ID);
+    const res = await seedSampleMenu(BOOTH_ID, 4);
 
     expect(res).toEqual({ success: false, error: "Not authenticated" });
     expect(h.updateSpy).not.toHaveBeenCalled();
@@ -541,7 +556,7 @@ describe("seedSampleMenu", () => {
       user: { id: "v1" },
       entitlement: { ...ENTITLEMENTS.free, maxMenuItems: 2 },
     });
-    const res = await seedSampleMenu(BOOTH_ID);
+    const res = await seedSampleMenu(BOOTH_ID, 4);
 
     expect(res).toEqual({
       success: false,
@@ -551,14 +566,14 @@ describe("seedSampleMenu", () => {
   });
 
   it("rejects an invalid booth id", async () => {
-    const res = await seedSampleMenu("nope");
+    const res = await seedSampleMenu("nope", 4);
 
     expect(res).toEqual({ success: false, error: "Invalid booth" });
   });
 
   it("returns 'Booth not found' for a booth the vendor does not own", async () => {
     h.state.prevResult = { data: null };
-    const res = await seedSampleMenu(BOOTH_ID);
+    const res = await seedSampleMenu(BOOTH_ID, 4);
 
     expect(res).toEqual({ success: false, error: "Booth not found" });
   });
@@ -579,12 +594,18 @@ const staleCopy = {
 describe("saveMenuItems linked modifier groups", () => {
   it("re-expands linked copies from the stored library", async () => {
     h.state.prevResult = {
-      data: { menu_items: [], modifier_groups: [LIB_GROUP] },
+      data: {
+        menu_items: [],
+        modifier_groups: [LIB_GROUP],
+        menu_revision: 3,
+      },
     };
-    const res = await saveMenuItems(BOOTH_ID, [
-      makeItem({ option_groups: [staleCopy] }),
-    ]);
-    expect(res).toEqual({ success: true });
+    const res = await saveMenuItems(
+      BOOTH_ID,
+      [makeItem({ option_groups: [staleCopy] })],
+      3,
+    );
+    expect(res).toEqual({ success: true, revision: 4 });
     const row = h.updateSpy.mock.calls[0]![0] as {
       menu_items: Array<{ option_groups: unknown[] }>;
     };
@@ -595,11 +616,17 @@ describe("saveMenuItems linked modifier groups", () => {
 
   it("fails instead of unlinking copies when the stored library is unreadable", async () => {
     h.state.prevResult = {
-      data: { menu_items: [], modifier_groups: [{ nonsense: true }] },
+      data: {
+        menu_items: [],
+        modifier_groups: [{ nonsense: true }],
+        menu_revision: 3,
+      },
     };
-    const res = await saveMenuItems(BOOTH_ID, [
-      makeItem({ option_groups: [staleCopy] }),
-    ]);
+    const res = await saveMenuItems(
+      BOOTH_ID,
+      [makeItem({ option_groups: [staleCopy] })],
+      3,
+    );
     expect(res.success).toBe(false);
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
@@ -608,7 +635,7 @@ describe("saveMenuItems linked modifier groups", () => {
     h.state.prevResult = {
       data: { menu_items: [], modifier_groups: [], menu_revision: 3 },
     };
-    await saveMenuItems(BOOTH_ID, [makeItem()]);
+    await saveMenuItems(BOOTH_ID, [makeItem()], 3);
     expect(h.updateSpy).toHaveBeenCalledWith(
       expect.objectContaining({ menu_revision: 4 }),
     );
@@ -620,13 +647,19 @@ describe("saveMenuItems linked modifier groups", () => {
       data: { menu_items: [], modifier_groups: [], menu_revision: 3 },
     };
     h.state.updateResult = { data: null, error: null };
-    const res = await saveMenuItems(BOOTH_ID, [makeItem()]);
+    const res = await saveMenuItems(BOOTH_ID, [makeItem()], 3);
     expect(res).toMatchObject({ error: expect.stringContaining("Reload") });
   });
 
   it("keeps a copy but drops an unknown shared_id", async () => {
-    h.state.prevResult = { data: { menu_items: [], modifier_groups: [] } };
-    await saveMenuItems(BOOTH_ID, [makeItem({ option_groups: [staleCopy] })]);
+    h.state.prevResult = {
+      data: { menu_items: [], modifier_groups: [], menu_revision: 3 },
+    };
+    await saveMenuItems(
+      BOOTH_ID,
+      [makeItem({ option_groups: [staleCopy] })],
+      3,
+    );
     const row = h.updateSpy.mock.calls[0]![0] as {
       menu_items: Array<{ option_groups: Array<Record<string, unknown>> }>;
     };
@@ -643,24 +676,25 @@ describe("saveModifierGroups", () => {
   });
 
   it("rejects an invalid booth id", async () => {
-    const res = await saveModifierGroups("nope", [LIB_GROUP]);
+    const res = await saveModifierGroups("nope", [LIB_GROUP], 7);
     expect(res).toEqual({ success: false, error: "Invalid booth" });
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 
   it("rejects duplicate library labels before any write", async () => {
-    const res = await saveModifierGroups(BOOTH_ID, [
-      LIB_GROUP,
-      { ...LIB_GROUP, id: "lib2", label: " sugar " },
-    ]);
+    const res = await saveModifierGroups(
+      BOOTH_ID,
+      [LIB_GROUP, { ...LIB_GROUP, id: "lib2", label: " sugar " }],
+      7,
+    );
     expect(res).toEqual({ success: false, error: "Invalid modifier groups" });
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 
   it("writes the library and re-expanded items in one update", async () => {
     const edited = { ...LIB_GROUP, choices: [{ id: "z", label: "Zero" }] };
-    const res = await saveModifierGroups(BOOTH_ID, [edited]);
-    expect(res).toEqual({ success: true });
+    const res = await saveModifierGroups(BOOTH_ID, [edited], 7);
+    expect(res).toEqual({ success: true, revision: 8 });
     expect(h.updateSpy).toHaveBeenCalledTimes(1);
     expect(h.updateSpy).toHaveBeenCalledWith({
       modifier_groups: [edited],
@@ -688,9 +722,11 @@ describe("saveModifierGroups", () => {
         ],
       },
     };
-    const res = await saveModifierGroups(BOOTH_ID, [
-      { ...LIB_GROUP, label: "ice" },
-    ]);
+    const res = await saveModifierGroups(
+      BOOTH_ID,
+      [{ ...LIB_GROUP, label: "ice" }],
+      7,
+    );
     expect(res.success).toBe(false);
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
@@ -702,9 +738,12 @@ describe("saveModifierGroups", () => {
       choices: LIB_GROUP.choices,
     }));
     h.state.prevResult = {
-      data: { menu_items: [makeItem({ option_groups: groups })] },
+      data: {
+        menu_items: [makeItem({ option_groups: groups })],
+        menu_revision: 7,
+      },
     };
-    const res = await saveModifierGroups(BOOTH_ID, [LIB_GROUP]);
+    const res = await saveModifierGroups(BOOTH_ID, [LIB_GROUP], 7);
     expect(res).toEqual({
       success: false,
       error: "Your plan allows up to 3 customization groups per item.",
@@ -721,7 +760,7 @@ describe("saveModifierGroups", () => {
       option_groups: [staleCopy],
     };
     h.state.prevResult = { data: { menu_items: [legacy], menu_revision: 7 } };
-    await saveModifierGroups(BOOTH_ID, [LIB_GROUP]);
+    await saveModifierGroups(BOOTH_ID, [LIB_GROUP], 7);
     const row = h.updateSpy.mock.calls[0]![0] as {
       menu_items: Array<Record<string, unknown>>;
     };
@@ -735,14 +774,14 @@ describe("saveModifierGroups", () => {
 
   it("asks the vendor to reload when another save won the race", async () => {
     h.state.updateResult = { data: null, error: null };
-    const res = await saveModifierGroups(BOOTH_ID, [LIB_GROUP]);
+    const res = await saveModifierGroups(BOOTH_ID, [LIB_GROUP], 7);
     expect(res.success).toBe(false);
     expect(res).toMatchObject({ error: expect.stringContaining("Reload") });
   });
 
   it("returns 'Booth not found' for a foreign booth", async () => {
     h.state.prevResult = { data: null };
-    const res = await saveModifierGroups(BOOTH_ID, [LIB_GROUP]);
+    const res = await saveModifierGroups(BOOTH_ID, [LIB_GROUP], 7);
     expect(res).toEqual({ success: false, error: "Booth not found" });
   });
 });
@@ -1273,5 +1312,91 @@ describe("toggleBoothActive", () => {
     expect(res).toEqual({ success: true });
     expect(h.neqSpy).toHaveBeenCalledWith("id", BOOTH_ID);
     expect(h.updateSpy).toHaveBeenCalledWith({ is_active: true });
+  });
+});
+
+describe("saving from a stale editor", () => {
+  const conflict = { success: false, error: MENU_CONFLICT_ERROR };
+
+  beforeEach(() => {
+    // The board marked the item sold out after the editor loaded revision 4.
+    h.state.prevResult = {
+      data: {
+        menu_items: [makeItem({ available: false })],
+        modifier_groups: [],
+        menu_revision: 5,
+      },
+    };
+  });
+
+  it("writes no items, so the item stays sold out", async () => {
+    expect(await saveMenuItems(BOOTH_ID, [makeItem()], 4)).toEqual(conflict);
+    expect(h.updateSpy).not.toHaveBeenCalled();
+    expect(h.removeSpy).not.toHaveBeenCalled();
+  });
+
+  it("writes no reusable groups", async () => {
+    expect(await saveModifierGroups(BOOTH_ID, [], 4)).toEqual(conflict);
+    expect(h.updateSpy).not.toHaveBeenCalled();
+  });
+
+  it("writes no sample menu", async () => {
+    expect(await seedSampleMenu(BOOTH_ID, 4)).toEqual(conflict);
+    expect(h.updateSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns the new revision, which the next save is accepted with", async () => {
+    const first = await saveMenuItems(BOOTH_ID, [makeItem()], 5);
+    expect(first).toEqual({ success: true, revision: 6 });
+    h.state.prevResult = { data: { menu_items: [], menu_revision: 6 } };
+    expect(await saveMenuItems(BOOTH_ID, [makeItem()], 6)).toEqual({
+      success: true,
+      revision: 7,
+    });
+  });
+});
+
+describe("saveMenuItems invalid item message", () => {
+  it.each([
+    [{ name: "" }, "Item 3: add a name"],
+    [{ price_cents: -1 }, "Item 3 (Coffee): enter a valid price"],
+    [{ name: "a".repeat(101) }, "Item 3: shorten the name to 100 characters"],
+  ])("names the item and the problem for %o", async (bad, error) => {
+    const items = [makeItem(), makeItem({ id: "i2" }), makeItem(bad)];
+    expect(await saveMenuItems(BOOTH_ID, items, 0)).toEqual({
+      success: false,
+      error,
+    });
+    expect(h.updateSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveBooth open state", () => {
+  const edit = (over: Partial<BoothFormInput> = {}) => {
+    const { is_active: _isActive, ...booth } = makeBooth();
+    return { ...booth, boothId: BOOTH_ID, ...over };
+  };
+
+  beforeEach(() => {
+    h.state.count = 1;
+  });
+
+  it("saves a name while over the cap without touching is_active", async () => {
+    expect((await saveBooth(edit({ name: "New name" }))).success).toBe(true);
+    const row = h.updateSpy.mock.calls[0]![0] as Record<string, unknown>;
+    expect(row).toHaveProperty("name", "New name");
+    expect(row).not.toHaveProperty("is_active");
+  });
+
+  it("does not check the cap for a booth that is already open", async () => {
+    h.state.prevResult = { data: { is_active: true } };
+    expect((await saveBooth(edit({ is_active: true }))).success).toBe(true);
+    expect(h.neqSpy).not.toHaveBeenCalled();
+  });
+
+  it("checks the cap when a closed booth is opened", async () => {
+    h.state.prevResult = { data: { is_active: false } };
+    expect((await saveBooth(edit({ is_active: true }))).success).toBe(false);
+    expect(h.updateSpy).not.toHaveBeenCalled();
   });
 });

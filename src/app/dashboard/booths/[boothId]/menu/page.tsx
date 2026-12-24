@@ -26,7 +26,7 @@ export default async function BoothMenuPage({ params, searchParams }: Props) {
   const { data: booth } = await supabase
     .from("booths")
     .select(
-      "id, name, menu_items, menu_categories, modifier_groups, daily_cup_cap, max_items_per_order",
+      "id, name, menu_items, menu_categories, modifier_groups, menu_revision, daily_cup_cap, max_items_per_order",
     )
     .eq("id", boothId)
     .maybeSingle();
@@ -53,6 +53,8 @@ export default async function BoothMenuPage({ params, searchParams }: Props) {
   return (
     <PageContainer width="form">
       <MenuManager
+        key={booth.menu_revision}
+        menuRevision={booth.menu_revision}
         vendorId={vendor.id}
         boothId={booth.id}
         boothName={booth.name}

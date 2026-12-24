@@ -101,3 +101,26 @@ describe("useBoothSave navigation", () => {
     expect(assign).toHaveBeenCalledWith("/dashboard/booths");
   });
 });
+
+describe("useBoothSave open state", () => {
+  async function submitted(boothId: string | undefined) {
+    const { result, unmount } = renderHook(() =>
+      useBoothSave(boothId, { ...VALUES, isActive: true }),
+    );
+    await act(async () => {
+      void result.current.onSubmit(submit);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    unmount();
+    return saveBooth.mock.calls[0]![0] as Record<string, unknown>;
+  }
+
+  it("leaves is_active out of an update, so a pause set elsewhere stays", async () => {
+    const input = await submitted("00000000-0000-4000-8000-000000000001");
+    expect(input).not.toHaveProperty("is_active");
+  });
+
+  it("sends is_active when the booth is created", async () => {
+    expect(await submitted(undefined)).toHaveProperty("is_active", true);
+  });
+});

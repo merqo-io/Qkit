@@ -23,7 +23,7 @@ broken dashboard.
 - `seed-first-booth.ts` — `seedFirstBooth(supabase, vendorId, stallName, boothType)`:
   when the vendor has zero booths, creates one paused (`is_active: false`)
   booth named for the stall (pay at counter, "Hold prep until arrival" on) through `saveBooth` and writes the starter menu
-  for the chosen booth type (`starterMenuItems(boothType)`, option groups included) through `saveMenuItems`, so plan caps
+  for the chosen booth type (`starterMenuItems(boothType)`, option groups included) through `saveMenuItems` (at menu revision 0, the new booth's default), so plan caps
   and RLS apply as in the normal flows. The vendor opens it from the Go live
   page. Returns the booth id, or null if the booth or menu write fails;
   never throws, so a failure leaves the vendor on the empty dashboard

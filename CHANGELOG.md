@@ -28,6 +28,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Saving a menu from a stale tab or phone no longer undoes a sold-out item set elsewhere. Nothing is written, the draft stays, and "Reload latest" fetches the current menu.
+- Saving a booth no longer reopens a booth paused elsewhere, and editing an open booth works while over the open-booth limit.
+- An invalid menu item now says which item and what to fix, for example "Item 3: add a name".
 - A started order of a printing booth that has no label offers "Print label" in the ticket menu.
 - Long item options or names are shortened on the label instead of stopping every label in the order.
 - A vendor whose plan has lapsed can turn a booth's printing off.

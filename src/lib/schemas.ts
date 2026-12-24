@@ -379,7 +379,8 @@ export const boothFormSchema = z.object({
   boothId: uuidSchema.optional(),
   name: z.string().min(1, "Booth name is required").max(100),
   image_url: imageUrlString.nullable(),
-  is_active: z.boolean(),
+  // Absent on an update keeps the stored value.
+  is_active: z.boolean().optional(),
   hours: boothHoursSchema.default(null),
   // Not menu_items — saveMenuItems owns that column exclusively now.
   menu_categories: menuCategoriesSchema.default([]),
