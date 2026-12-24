@@ -28,6 +28,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Open boards now share one limit on background payment lookups at PayKit, so busy booths cannot delay payment callbacks, customer claims or cancels.
 - A started order of a printing booth that has no label offers "Print label" in the ticket menu.
 - Long item options or names are shortened on the label instead of stopping every label in the order.
 - A vendor whose plan has lapsed can turn a booth's printing off.
