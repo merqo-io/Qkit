@@ -18,10 +18,14 @@ the current (non-legacy) customer ordering entry point.
   a blank/whitespace-only `customerPhone` to `undefined` (so "left blank" and
   "never typed" are indistinguishable to the RPC), then calls the
   `place_order` RPC with `p_customer_phone`, on the service-role client (see
-  `@/lib/ordering-rpc`). An attempt carrying a discount code is also counted,
-  in buckets shared with `checkDiscountCode`: 10 per 10 minutes per booth and
-  browser session, 60 per booth and IP. A locked caller gets the wrong-code
-  message ("Code not valid"); an order without a code is not counted. Maps known Postgres `RAISE`
+  `@/lib/ordering-rpc`). Wrong
+  discount codes are counted in buckets shared with `checkDiscountCode`: 10 per
+  10 minutes per booth, IP and browser session, 60 per booth and IP. A full
+  bucket (`rateLimitReached`, read before the code is evaluated) gets the
+  wrong-code message ("Code not valid"); only an answer of that message counts,
+  so a good code is free however often it is re-checked, and an order without a
+  code is never affected. The preview also keeps a 20 per minute per IP flood
+  limit. Maps known Postgres `RAISE`
   prefixes (`ORDER_EXPIRED`/`ORDER_UNSERVABLE`/`ORDER_SOLD_OUT`/
   `ORDER_ITEM_UNAVAILABLE`/`ORDER_RATE_LIMITED`) to customer-facing messages
   via `messageFor()`, logs only the genuinely-unexpected failures, and on
@@ -108,7 +112,7 @@ the current (non-legacy) customer ordering entry point.
   `print_status`. Print eligibility and terminal-state guards are tested in
   `notify.test.ts`; confirmation and Start dispatch have their own action tests. It also covers the
   service-role call and its `42501` fallback, known keys only reaching the RPC,
-  a replayed order (no alert, no event) and the discount-code limits shared with
+  a replayed order (no alert, no event) and the wrong-code limits shared with
   `checkDiscountCode`.
 - `page.tsx` — `generateMetadata` titles the tab with the booth name ("Order" for unknown codes or RPC errors), sharing a React-cached `get_booth_for_order` call with `OrderEntryPage` (route entry, `revalidate=0`): renders the
   "Powered by merqo" line under the form when `showPoweredByMerqoForBooth`

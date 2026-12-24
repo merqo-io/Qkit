@@ -204,10 +204,7 @@ select lives_ok(
        '[{"menuItemId":"tea","quantity":1,"options":[{"group":"Size","choice":"Small"},{"group":"Extras","choice":"A"},{"group":"Extras","choice":"B"}]}]') $$,
   'walkup preserves legitimate multi-select groups');
 reset role;
-set local role anon;
-select set_config('request.jwt.claims', '{"role":"anon"}', true);
 -- The ordering and hold functions are service-role only (0154).
-reset role;
 set local role service_role;
 select lives_ok(
   $$ select qkit.place_order('reviewBooth1', 'Optional options',

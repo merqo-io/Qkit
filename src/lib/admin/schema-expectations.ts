@@ -349,13 +349,7 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
   },
   "0154": {
     file: "0154_server_only_ordering",
-    markers: [
-      {
-        kind: "unverifiable",
-        reason:
-          "Changes grants and a function body; until it is applied the Grants section lists anon and authenticated on place_order, hold_cart and booth_availability.",
-      },
-    ],
+    markers: [{ kind: "function", name: "rate_limit_reached" }],
   },
 };
 

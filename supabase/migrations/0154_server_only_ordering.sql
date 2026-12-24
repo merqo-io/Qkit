@@ -8,10 +8,23 @@
 -- depend on 0153. The live app calls with the service role first and repeats
 -- the call as the visitor on 42501, so it works on both sides of this file.
 --
+-- Once applied, rolling back or promoting to a deployment from before that code
+-- stops ordering. Run these first:
+--   GRANT EXECUTE ON FUNCTION qkit.place_order(text, text, jsonb, uuid, text, text)
+--     TO anon, authenticated;
+--   GRANT EXECUTE ON FUNCTION qkit.hold_cart(uuid, uuid, jsonb)
+--     TO anon, authenticated;
+--   GRANT EXECUTE ON FUNCTION qkit.booth_availability(uuid, uuid)
+--     TO anon, authenticated;
+--
 -- place_order is 0151's verbatim plus: stored lines are rebuilt from known keys
 -- with a numeric quantity, and the result carries "replayed" (true when the
 -- idempotency key already placed an order), so the app does not alert the
 -- vendor twice.
+--
+-- rate_limit_reached reads a limiter bucket without counting, so the app can
+-- refuse a locked discount-code caller before evaluating the code and count
+-- only the wrong ones.
 
 CREATE OR REPLACE FUNCTION qkit.place_order(
   p_short_code      text,
@@ -320,3 +333,29 @@ GRANT EXECUTE ON FUNCTION qkit.hold_cart(uuid, uuid, jsonb) TO service_role;
 REVOKE ALL ON FUNCTION qkit.hold_cart(uuid, uuid, jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION qkit.booth_availability(uuid, uuid) TO service_role;
 REVOKE ALL ON FUNCTION qkit.booth_availability(uuid, uuid) FROM PUBLIC, anon, authenticated;
+
+-- Same fixed-window formula as check_rate_limit, or the two would read and
+-- count different buckets.
+CREATE OR REPLACE FUNCTION qkit.rate_limit_reached(
+  p_key text,
+  p_limit int,
+  p_window_seconds int
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = qkit
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM qkit.rate_limits
+    WHERE key = p_key
+      AND window_start = to_timestamp(
+            floor(extract(epoch FROM now()) / p_window_seconds) * p_window_seconds
+          )
+      AND count >= p_limit
+  );
+$$;
+
+REVOKE ALL ON FUNCTION qkit.rate_limit_reached(text, int, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION qkit.rate_limit_reached(text, int, int) TO service_role;

@@ -385,6 +385,9 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   which calls the `check_rate_limit` RPC and fails OPEN (with a logged error)
   on limiter failure so a degraded limiter never blocks real customers.
 - `rateLimitStrict` (same file) is the fail-CLOSED variant: a limiter error denies the call. Used by the anonymous order, hold and pay-page actions. `clientIp` trusts `x-vercel-forwarded-for`, then `x-real-ip`, then the last `x-forwarded-for` hop.
+- `rateLimitReached` (same file) asks whether a bucket is full without counting
+  a hit (`rate_limit_reached`, migration `0154`); it fails closed, except that a
+  missing function reads as not full.
 - `rate-limit.test.ts` — tests the fail-open behavior and IP extraction.
 - `order-session.ts` — `orderSessionId()`: reads or mints (and sets) the httpOnly,
   SameSite=Lax `qkit_order_sid` cookie (Secure in production), a server-made

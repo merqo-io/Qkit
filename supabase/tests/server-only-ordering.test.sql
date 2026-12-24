@@ -1,6 +1,7 @@
 -- 0154: the ordering and stock-hold functions are service-role only, a placed
--- order stores known keys with a numeric quantity, and both replay branches of
--- place_order say so. Fixtures roll back with the transaction.
+-- order stores known keys with a numeric quantity, both replay branches of
+-- place_order say so, and rate_limit_reached reads a bucket without counting.
+-- Fixtures roll back with the transaction.
 begin;
 select no_plan();
 
@@ -105,6 +106,30 @@ select is(
   (select count(*)::int from qkit.orders
    where booth_id = '0154d000-0000-0000-0000-0000000000b1'),
   2, 'no replay added a row');
+
+-- now() is fixed for the transaction, so the seeded window is the current one.
+insert into qkit.rate_limits (key, window_start, count) values
+  ('t0154:below', to_timestamp(floor(extract(epoch from now()) / 600) * 600), 9),
+  ('t0154:at',    to_timestamp(floor(extract(epoch from now()) / 600) * 600), 10),
+  ('t0154:over',  to_timestamp(floor(extract(epoch from now()) / 600) * 600), 11),
+  ('t0154:old',   to_timestamp(floor(extract(epoch from now()) / 600) * 600 - 600), 50);
+
+set local role service_role;
+select is(qkit.rate_limit_reached('t0154:below', 10, 600), false, 'below the limit');
+select is(qkit.rate_limit_reached('t0154:at', 10, 600), true, 'at the limit');
+select is(qkit.rate_limit_reached('t0154:over', 10, 600), true, 'over the limit');
+select is(qkit.rate_limit_reached('t0154:old', 10, 600), false,
+          'a full bucket in an expired window no longer counts');
+select is(qkit.rate_limit_reached('t0154:none', 10, 600), false, 'no bucket yet');
+reset role;
+select is((select count from qkit.rate_limits where key = 't0154:below'), 9,
+          'reading a bucket counts no hit');
+select ok(not has_function_privilege('anon', 'qkit.rate_limit_reached(text,int,int)', 'EXECUTE'),
+          'anon cannot read limiter buckets');
+select ok(not has_function_privilege('authenticated', 'qkit.rate_limit_reached(text,int,int)', 'EXECUTE'),
+          'authenticated cannot read limiter buckets');
+select ok(has_function_privilege('service_role', 'qkit.rate_limit_reached(text,int,int)', 'EXECUTE'),
+          'service_role can read limiter buckets');
 
 select * from finish();
 rollback;

@@ -3,7 +3,12 @@ import { z } from "zod";
 import { headers } from "next/headers";
 // eslint-disable-next-line no-restricted-imports -- the preview RPC is service-role only so the code limits cannot be bypassed
 import { createServiceClient } from "@/lib/supabase/server";
-import { clientIp, rateLimitStrict } from "@/lib/rate-limit";
+import {
+  clientIp,
+  rateLimit,
+  rateLimitReached,
+  rateLimitStrict,
+} from "@/lib/rate-limit";
 import { orderSessionId } from "@/lib/order-session";
 import { serverOnlyRpc } from "@/lib/ordering-rpc";
 import {
@@ -53,31 +58,45 @@ function messageFor(raw: string): string {
 }
 
 // What a wrong code gets, so a locked caller cannot tell the two apart.
-const LOCKED_CODE = "Code not valid";
+const WRONG_CODE = "Code not valid";
 const CODE_WINDOW_SECONDS = 600;
 
-/**
- * Counts one attempt carrying a discount code, against this browser and then
- * its address (loose: an event shares one). Shared by the preview and the order
- * so neither can be used to guess past the other.
- */
-async function discountAttemptAllowed(
+// Wrong codes allowed per window: this browser, then its address (loose: an
+// event shares one). Shared by the preview and the order so neither can be used
+// to guess past the other.
+function codeBuckets(code: string, ip: string, sid: string) {
+  return [
+    { key: `discount-try:${code}:${ip}:${sid}`, limit: 10 },
+    { key: `discount-try:${code}:${ip}`, limit: 60 },
+  ];
+}
+
+/** Asked before a code is evaluated, so a refused guess learns nothing. */
+async function codeLocked(
   code: string,
   ip: string,
   sid: string,
 ): Promise<boolean> {
-  return (
-    (await rateLimitStrict(
-      `discount-try:${code}:${ip}:${sid}`,
-      10,
-      CODE_WINDOW_SECONDS,
-    )) &&
-    (await rateLimitStrict(
-      `discount-try:${code}:${ip}`,
-      60,
-      CODE_WINDOW_SECONDS,
-    ))
-  );
+  for (const { key, limit } of codeBuckets(code, ip, sid)) {
+    if (await rateLimitReached(key, limit, CODE_WINDOW_SECONDS)) return true;
+  }
+  return false;
+}
+
+/**
+ * Counts only a guess that was answered as wrong: a customer with a good code
+ * has it re-checked on every basket change and must not run out.
+ */
+async function countIfWrongCode(
+  raw: string,
+  code: string,
+  ip: string,
+  sid: string,
+): Promise<void> {
+  if (discountErrorMessage(raw) !== WRONG_CODE) return;
+  for (const { key, limit } of codeBuckets(code, ip, sid)) {
+    await rateLimit(key, limit, CODE_WINDOW_SECONDS);
+  }
 }
 
 /**
@@ -133,11 +152,8 @@ export async function placeOrder(
   if (!allowed)
     return fail("Too many orders too fast. Wait a moment and try again.");
 
-  if (
-    parsed.data.discountCode &&
-    !(await discountAttemptAllowed(code, ip, sid))
-  )
-    return fail(LOCKED_CODE);
+  if (parsed.data.discountCode && (await codeLocked(code, ip, sid)))
+    return fail(WRONG_CODE);
 
   // Blank ("" or whitespace-only, from a field left empty) is treated the same
   // as omitted — both skip the merqo.customers write. See placeOrderSchema's
@@ -159,6 +175,7 @@ export async function placeOrder(
     }),
   );
   if (error) {
+    await countIfWrongCode(error.message, code, ip, sid);
     const message = messageFor(error.message);
     // Log only unexpected failures (those that fall through to the generic
     // message). Known business raises — sold out, expired, unservable, rate
@@ -218,8 +235,11 @@ export async function checkDiscountCode(
     return fail("Code not valid");
 
   const ip = clientIp(await headers());
-  if (!(await discountAttemptAllowed(code, ip, await orderSessionId())))
-    return fail(LOCKED_CODE);
+  // Concurrent guesses can overshoot the wrong-code buckets; this bounds them.
+  if (!(await rateLimitStrict(`discount:${code}:${ip}`, 20, 60)))
+    return fail("Too many tries. Wait a moment and try again.");
+  const sid = await orderSessionId();
+  if (await codeLocked(code, ip, sid)) return fail(WRONG_CODE);
 
   const supabase = await createServiceClient();
 
@@ -230,6 +250,7 @@ export async function checkDiscountCode(
     p_lines: parsedLines.data,
   });
   if (error) {
+    await countIfWrongCode(error.message, code, ip, sid);
     return fail(
       discountErrorMessage(error.message) ?? "Could not check that code.",
     );

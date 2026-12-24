@@ -654,6 +654,8 @@ describe("discount codes", () => {
   it("maps a used-up raise to a customer message", async () => {
     rpc.mockImplementation((name: string) => {
       if (name === "check_rate_limit") return Promise.resolve({ data: true });
+      if (name === "rate_limit_reached")
+        return Promise.resolve({ data: false });
       return Promise.resolve({
         data: null,
         error: { message: "DISCOUNT_USED_UP" },
@@ -830,67 +832,133 @@ describe("placeOrder through the server only", () => {
 describe("discount code limits", () => {
   const SESSION_KEY = `discount-try:code123:unknown:${SID}`;
   const IP_KEY = "discount-try:code123:unknown";
-  const locked = { success: false, error: "Code not valid" };
-  const withCode = { ...validInput, discountCode: "TEST10" };
+  const FLOOD_KEY = "discount:code123:unknown";
+  const wrong = { success: false, error: "Code not valid" };
+  const withCode = (discountCode: string) => ({ ...validInput, discountCode });
 
-  // Refuses the named buckets and records every limiter hit and other call.
-  function mockLimits(refused: string[] = []) {
-    const hits: [string, number, number][] = [];
-    const calls: string[] = [];
+  // A limiter that really counts, plus a database that knows one good code.
+  // `flood` is left unlimited unless a test fills it.
+  function mockDatabase({ migrated = true, full = [] as string[] } = {}) {
+    const counts = new Map<string, number>(full.map((key) => [key, 1000]));
+    const evaluated: string[] = [];
     rpc.mockReset().mockImplementation((name: string, a: never) => {
+      const args = a as {
+        p_key: string;
+        p_limit: number;
+        p_window_seconds: number;
+        p_code?: string;
+        p_discount_code?: string;
+      };
       if (name === "check_rate_limit") {
-        const { p_key, p_limit, p_window_seconds } = a as {
-          p_key: string;
-          p_limit: number;
-          p_window_seconds: number;
-        };
-        if (p_key.startsWith("discount"))
-          hits.push([p_key, p_limit, p_window_seconds]);
-        return Promise.resolve({ data: !refused.includes(p_key) });
+        if (!args.p_key.startsWith("discount"))
+          return Promise.resolve({ data: true });
+        const n = (counts.get(args.p_key) ?? 0) + 1;
+        counts.set(args.p_key, n);
+        // The flood window is a minute; these tests span many of them.
+        return Promise.resolve({
+          data: args.p_key === FLOOD_KEY ? n < 1000 : n <= args.p_limit,
+        });
       }
-      calls.push(name);
+      if (name === "rate_limit_reached")
+        return Promise.resolve(
+          migrated
+            ? { data: (counts.get(args.p_key) ?? 0) >= args.p_limit }
+            : { data: null, error: { code: "PGRST202" } },
+        );
+      if (name === "hold_cart") return Promise.resolve({ data: null });
+      evaluated.push(name);
+      const code = args.p_code ?? args.p_discount_code;
+      if (code && code !== "GOOD")
+        return Promise.resolve({
+          data: null,
+          error: {
+            message: code === "OLD" ? "DISCOUNT_EXPIRED" : "DISCOUNT_INVALID",
+          },
+        });
       return Promise.resolve({
         data:
           name === "preview_discount"
-            ? { code: "TEST10", discount_cents: 40 }
+            ? { code: "GOOD", discount_cents: 40 }
             : { order_number: "1", booth_id: "b1", access_token: "t" },
         error: null,
       });
     });
-    return { hits, calls };
+    return { counts, evaluated };
   }
 
-  it("counts both actions against the same session and address buckets", async () => {
-    const { hits } = mockLimits();
-    await checkDiscountCode("code123", "TEST10", 400);
-    await placeOrder("code123", withCode, IDEM);
-    const pair = [
-      [SESSION_KEY, 10, 600],
-      [IP_KEY, 60, 600],
-    ];
-    expect(hits).toEqual([...pair, ...pair]);
+  const check = (code: string) => checkDiscountCode("code123", code, 400);
+  const order = (code: string) => placeOrder("code123", withCode(code), IDEM);
+
+  it("never charges a good code, however often it is re-checked", async () => {
+    const { counts } = mockDatabase();
+    for (let i = 0; i < 30; i++)
+      expect((await check("GOOD")).success).toBe(true);
+    expect((await order("GOOD")).success).toBe(true);
+    expect(counts.get(SESSION_KEY)).toBeUndefined();
+    expect(counts.get(IP_KEY)).toBeUndefined();
   });
 
-  it.each([SESSION_KEY, IP_KEY])(
-    "answers a locked caller like a wrong code (%s)",
-    async (bucket) => {
-      const { calls } = mockLimits([bucket]);
-      expect(await checkDiscountCode("code123", "TEST10", 400)).toEqual(locked);
-      expect(await placeOrder("code123", withCode, IDEM)).toEqual(locked);
-      expect(calls).toEqual([]);
+  it.each([
+    ["preview", check],
+    ["order", order],
+  ])(
+    "locks both actions, good code included, after 10 wrong codes by %s",
+    async (_label, guess) => {
+      const { counts, evaluated } = mockDatabase();
+      for (let i = 0; i < 10; i++) expect(await guess("BAD")).toEqual(wrong);
+      expect(counts.get(SESSION_KEY)).toBe(10);
+      expect(counts.get(IP_KEY)).toBe(10);
+      evaluated.length = 0;
+      expect(await check("GOOD")).toEqual(wrong);
+      expect(await order("GOOD")).toEqual(wrong);
+      expect(evaluated).toEqual([]);
     },
   );
 
-  it("does not spend the address budget once the session is locked", async () => {
-    const { hits } = mockLimits([SESSION_KEY]);
-    await checkDiscountCode("code123", "TEST10", 400);
-    expect(hits.map(([key]) => key)).toEqual([SESSION_KEY]);
+  it("locks a fresh session once its address is full", async () => {
+    const { evaluated } = mockDatabase({ full: [IP_KEY] });
+    expect(await check("GOOD")).toEqual(wrong);
+    expect(evaluated).toEqual([]);
   });
 
-  it("still places an order without a code, counting nothing", async () => {
-    const { hits, calls } = mockLimits([SESSION_KEY, IP_KEY]);
+  it("does not charge a code the order page names as expired", async () => {
+    const { counts } = mockDatabase();
+    expect(await order("OLD")).toEqual({
+      success: false,
+      error: "Code expired",
+    });
+    expect(counts.get(SESSION_KEY)).toBeUndefined();
+  });
+
+  it("is not locked while the read function is missing", async () => {
+    mockDatabase({ migrated: false, full: [SESSION_KEY, IP_KEY] });
+    expect((await check("GOOD")).success).toBe(true);
+    expect((await order("GOOD")).success).toBe(true);
+  });
+
+  it("treats any other limiter error as locked", async () => {
+    mockDatabase();
+    const base = rpc.getMockImplementation()!;
+    rpc.mockImplementation((name: string, args: never) =>
+      name === "rate_limit_reached"
+        ? Promise.resolve({ data: null, error: { code: "XX000" } })
+        : base(name, args),
+    );
+    expect(await check("GOOD")).toEqual(wrong);
+  });
+
+  it("keeps the preview's per-address flood limit", async () => {
+    const { evaluated } = mockDatabase({ full: [FLOOD_KEY] });
+    expect(await check("GOOD")).toEqual({
+      success: false,
+      error: "Too many tries. Wait a moment and try again.",
+    });
+    expect(evaluated).toEqual([]);
+  });
+
+  it("still places an order without a code, whatever is locked", async () => {
+    const { evaluated } = mockDatabase({ full: [SESSION_KEY, IP_KEY] });
     expect((await placeOrder("code123", validInput, IDEM)).success).toBe(true);
-    expect(calls).toContain("place_order");
-    expect(hits).toEqual([]);
+    expect(evaluated).toContain("place_order");
   });
 });
