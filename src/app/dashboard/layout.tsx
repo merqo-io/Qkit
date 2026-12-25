@@ -45,10 +45,24 @@ export default async function DashboardLayout({
   // The booths tour needs to know if a booth already exists, and new-order
   // alerts listen to these and no others.
   const supabase = await createServerClient();
-  const { data: booths } = await supabase
-    .from("booths")
-    .select("id, name")
-    .eq("vendor_id", vendor.id);
+  // Ordered so the alert subscription's booth filter does not change between
+  // renders. Without booths there is no listener, hence the second attempt.
+  const readBooths = () =>
+    supabase
+      .from("booths")
+      .select("id, name")
+      .eq("vendor_id", vendor.id)
+      .order("id");
+  let { data: booths, error: boothsError } = await readBooths();
+  if (boothsError) {
+    console.error("dashboard layout booths read failed", boothsError.message);
+    ({ data: booths, error: boothsError } = await readBooths());
+    if (boothsError)
+      console.error(
+        "dashboard layout booths retry failed",
+        boothsError.message,
+      );
+  }
 
   async function signOut() {
     "use server";

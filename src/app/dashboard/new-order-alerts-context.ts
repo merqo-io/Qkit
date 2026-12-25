@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { ProvidedAlerter } from "./use-new-order-alerts";
+import type { OrderAlerter } from "./use-new-order-alerts";
 
 export type OrderAlertsContextValue = {
-  alerter: ProvidedAlerter;
+  alerter: OrderAlerter;
   soundSuspended: boolean;
 };
 

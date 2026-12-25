@@ -60,8 +60,8 @@ entries, items, add, increment, decrement }` (`add` takes an optional quantity):
 - `use-now.dom.test.tsx` — SSR renders `null` without calling `Date.now()`;
   the clock is set on mount and ticks per interval; `enabled=false` sets it
   once without ticking.
-- `use-realtime-orders.ts` — `useRealtimeOrders(boothIds, initialOrders, onChange?, retryUntilSynced?)`
-  returns `{ orders, status, online, synced }` (`synced` turns true once a full read has landed; with `retryUntilSynced` it keeps polling until then even while connected, for a caller with no server-read orders; `online` follows the browser's `online`/`offline` events; coming back online or the tab turning visible refetches the active orders like a reconnect does; `RealtimeStatus = "connecting" | "connected" |
+- `use-realtime-orders.ts` — `useRealtimeOrders(boothIds, initialOrders, onChange?, { retryUntilSynced?, onEvent? })`
+  returns `{ orders, status, online, synced }` (`synced` turns true once a full read has landed; `onEvent` gets each live change as it arrives; with `retryUntilSynced` it keeps polling until then even while connected, for a caller with no server-read orders; `online` follows the browser's `online`/`offline` events; coming back online or the tab turning visible refetches the active orders like a reconnect does; `RealtimeStatus = "connecting" | "connected" |
 "disconnected"`). Subscribes to a Supabase Realtime `postgres_changes` channel
   (`vendor-orders`, schema `qkit`, table `orders`, filtered to
   `booth_id=in.(...)`), validates every payload through

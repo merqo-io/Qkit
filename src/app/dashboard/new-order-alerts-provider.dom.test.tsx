@@ -22,6 +22,10 @@ type Channel = {
 const db = vi.hoisted(() => ({
   channels: [] as Channel[],
   rows: [] as unknown[],
+  reads: 0,
+  // Set to hold reads back, or to fail them.
+  read: undefined as (() => Promise<unknown>) | undefined,
+  segment: null as string | null,
   authEvent: undefined as ((event: string) => void) | undefined,
 }));
 vi.mock("@/lib/supabase/client", () => ({
@@ -42,7 +46,10 @@ vi.mock("@/lib/supabase/client", () => ({
         gt: () => ({
           limit: () => Promise.resolve({ data: [], error: null }),
         }),
-        limit: () => Promise.resolve({ data: db.rows, error: null }),
+        limit: () => {
+          db.reads += 1;
+          return db.read?.() ?? Promise.resolve({ data: db.rows, error: null });
+        },
       };
       return query;
     },
@@ -87,7 +94,10 @@ vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
 }));
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  useSelectedLayoutSegment: () => db.segment,
+}));
 vi.mock("./booths/actions", () => ({
   setBoothActive: vi.fn(),
   startNewService: vi.fn(),
@@ -157,12 +167,13 @@ function Probe() {
 const booths = [{ id: BOOTH, name: "Kopi Corner" }];
 
 function app(
-  page: "board" | "other",
+  page: "board" | "loading" | "other",
   {
     settings = DEFAULT_BOARD_SETTINGS,
     initialOrders = [] as BoardOrder[],
   } = {},
 ) {
+  db.segment = page === "other" ? "settings" : null;
   return (
     <TooltipProvider>
       <NewOrderAlertsProvider booths={booths} boardSettings={settings}>
@@ -182,7 +193,7 @@ function app(
             boardSettings={settings}
           />
         ) : (
-          <p>Settings</p>
+          <p>{page}</p>
         )}
       </NewOrderAlertsProvider>
     </TooltipProvider>
@@ -210,6 +221,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   db.channels = [];
   db.rows = [];
+  db.reads = 0;
+  db.read = undefined;
   localStorage.clear();
 });
 
@@ -222,6 +235,76 @@ describe("NewOrderAlertsProvider", () => {
     render(app("board"));
     await settle();
     expect(db.channels).toHaveLength(1);
+  });
+
+  it("does not subscribe on the board page while the board is still loading", async () => {
+    const view = render(app("loading"));
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(db.channels).toHaveLength(0);
+    expect(db.reads).toBe(0);
+
+    view.rerender(app("board"));
+    await connect();
+    expect(db.channels).toHaveLength(1);
+    expect(db.reads).toBe(1);
+  });
+
+  it("alerts an order inserted while the first read is pending", async () => {
+    let finish!: (value: unknown) => void;
+    db.read = () => new Promise((resolve) => (finish = resolve));
+    render(app("other"));
+    await connect();
+    await insert(second);
+    expect(toasts()).toEqual(["New order #0002 · Priya"]);
+
+    db.read = undefined;
+    await act(async () => finish({ data: [first], error: null }));
+    await settle();
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledTimes(1);
+  });
+
+  it("alerts orders that arrive while the first read has failed", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.read = () => Promise.resolve({ data: null, error: { message: "down" } });
+    render(app("other"));
+    await connect();
+    await insert(order(ID2, null));
+    expect(playSound).not.toHaveBeenCalled();
+    // The update that first numbers a pay-first order.
+    await act(async () =>
+      open()
+        .at(-1)!
+        .emit({ eventType: "UPDATE", new: second, old: { id: ID2 } }),
+    );
+    await settle();
+    expect(toasts()).toEqual(["New order #0002 · Priya"]);
+
+    db.read = undefined;
+    db.rows = [first, second];
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+
+  it("shows the permanent number when the lookup never answers", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    vi.mocked(resolveAlertNumbers).mockReturnValueOnce(new Promise(() => {}));
+    render(
+      app("other", {
+        settings: {
+          ...DEFAULT_BOARD_SETTINGS,
+          daily_order_number_reset: true,
+        },
+      }),
+    );
+    await connect();
+    await insert(order(ID1, "0231"));
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(toast).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(toasts()).toEqual(["New order #0231 · Priya"]);
   });
 
   it("takes the first snapshot away from the board as read, then alerts", async () => {

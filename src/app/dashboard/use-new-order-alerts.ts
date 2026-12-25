@@ -142,10 +142,9 @@ export function useOrderAlerter(awaySource: RefObject<AlertSource>) {
     }
 
     // True when any order was new to the vendor.
-    function observe(orders: BoardOrder[]): boolean {
+    function announceNew(orders: BoardOrder[]): boolean {
       const fresh = take(orders);
       if (fresh.length === 0) return false;
-      hasBaseline.current = true;
       announce(
         fresh.filter(
           (order) =>
@@ -158,8 +157,19 @@ export function useOrderAlerter(awaySource: RefObject<AlertSource>) {
       return true;
     }
 
+    function observe(orders: BoardOrder[]): boolean {
+      const found = announceNew(orders);
+      if (found) hasBaseline.current = true;
+      return found;
+    }
+
     return {
       observe,
+      // An order known to have just arrived, so it is new even before there is
+      // a read to compare it against. It is no such read itself.
+      observeArrival(order: BoardOrder) {
+        announceNew([order]);
+      },
       // A page's full read of the active orders.
       observeSnapshot(orders: BoardOrder[]) {
         if (hasBaseline.current) return void observe(orders);
@@ -190,11 +200,6 @@ export function useOrderAlerter(awaySource: RefObject<AlertSource>) {
 }
 
 export type OrderAlerter = ReturnType<typeof useOrderAlerter>;
-
-export type ProvidedAlerter = OrderAlerter & {
-  // Tells the provider the board is feeding it, so it stops listening itself.
-  setBoardMounted: (mounted: boolean) => void;
-};
 
 // booths is not in the realtime publication, so another device's Start new
 // service only reaches this board through a server re-read. Throttled with a
@@ -264,11 +269,7 @@ export function useNewOrderAlerts({
       opened.current.initialOrders,
       opened.current.loadError,
     );
-    alerter.setBoardMounted(true);
-    return () => {
-      detach();
-      alerter.setBoardMounted(false);
-    };
+    return detach;
   }, [alerter]);
 
   return useMemo(

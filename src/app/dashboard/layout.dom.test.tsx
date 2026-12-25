@@ -11,13 +11,19 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
   redirect: vi.fn(),
 }));
+const readBooths = vi.hoisted(() =>
+  vi.fn(
+    async (): Promise<unknown> => ({
+      data: [{ id: "b1", name: "Kopi Corner" }],
+      error: null,
+    }),
+  ),
+);
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: vi.fn(async () => ({
     auth: { signOut: vi.fn() },
     from: () => ({
-      select: () => ({
-        eq: async () => ({ data: [{ id: "b1", name: "Kopi Corner" }] }),
-      }),
+      select: () => ({ eq: () => ({ order: readBooths }) }),
     }),
   })),
 }));
@@ -118,6 +124,26 @@ describe("DashboardLayout", () => {
     expect(providedBooths).toHaveBeenCalledWith([
       { id: "b1", name: "Kopi Corner" },
     ]);
+  });
+
+  it("reads the booths again when the first read fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    providedBooths.mockClear();
+    readBooths.mockResolvedValueOnce({
+      data: null,
+      error: { message: "down" },
+    });
+    const jsx = await DashboardLayout({ children: <div>page content</div> });
+    render(jsx);
+
+    expect(providedBooths).toHaveBeenCalledWith([
+      { id: "b1", name: "Kopi Corner" },
+    ]);
+    expect(log).toHaveBeenCalledWith(
+      "dashboard layout booths read failed",
+      "down",
+    );
+    log.mockRestore();
   });
 
   it("labels the account menu with the stall name", async () => {

@@ -448,7 +448,7 @@ describe("useRealtimeOrders synced", () => {
       makeOrdersQuery({ data: null, error: { message: "down" } }),
     );
     const { result } = renderHook(() =>
-      useRealtimeOrders(BOOTHS, NONE, undefined, true),
+      useRealtimeOrders(BOOTHS, NONE, undefined, { retryUntilSynced: true }),
     );
     await act(async () => statusCallback?.("SUBSCRIBED"));
     expect(result.current.synced).toBe(false);

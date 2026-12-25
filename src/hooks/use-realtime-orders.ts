@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   applyRealtimeOrderEvent,
   parseRealtimeOrderEvent,
+  type RealtimeOrderEvent,
 } from "@/lib/realtime-orders";
 import { BOARD_ORDER_COLUMNS, isTerminal } from "@/lib/orders";
 import type { BoardOrder } from "@/lib/types";
@@ -159,9 +160,16 @@ export function useRealtimeOrders(
   // null when the booth is unknown (a delete) or after a resync, which can
   // carry changes to any booth.
   onChange?: (boothId: string | null) => void,
-  // For a caller with no server-read initialOrders: keep polling until one
-  // read has landed, even while the channel is up.
-  retryUntilSynced = false,
+  {
+    retryUntilSynced = false,
+    onEvent,
+  }: {
+    // For a caller with no server-read initialOrders: keep polling until one
+    // read has landed, even while the channel is up.
+    retryUntilSynced?: boolean;
+    // Each live change as it arrives, before any read has landed too.
+    onEvent?: (event: RealtimeOrderEvent) => void;
+  } = {},
 ): {
   orders: BoardOrder[];
   status: RealtimeStatus;
@@ -181,8 +189,10 @@ export function useRealtimeOrders(
   // Hold the latest callback in a ref so a fresh closure each render doesn't
   // force a channel re-subscribe.
   const onChangeRef = useRef(onChange);
+  const onEventRef = useRef(onEvent);
   useEffect(() => {
     onChangeRef.current = onChange;
+    onEventRef.current = onEvent;
   });
 
   // Re-fetch the active-order set (mirrors the dashboard server query in
@@ -250,6 +260,7 @@ export function useRealtimeOrders(
           const id = event.type === "DELETE" ? event.id : event.order.id;
           changedAt.current.set(id, ++eventVersion.current);
           setOrders((prev) => applyRealtimeOrderEvent(prev, event));
+          onEventRef.current?.(event);
           onChangeRef.current?.(
             event.type === "DELETE" ? null : event.order.booth_id,
           );
