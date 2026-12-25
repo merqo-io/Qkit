@@ -9,6 +9,7 @@ import { createCheckout, unclaimCheckout } from "@/lib/paykit/client";
 import { paymentReferenceForOrder } from "@/lib/payment-reference";
 import { transactionIdForOrder } from "@/lib/paykit/transaction-for-order";
 import { isAbandonedPayment, paymentDeadline } from "@/lib/orders";
+import { reconcileOrder } from "@/lib/paykit/reconcile";
 import { finalizePaidOrder } from "./finalize-paid-order";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import type { PaymentStatus } from "@/lib/types";
@@ -147,6 +148,19 @@ async function payStep(input: PayStepInput): Promise<PreClaimContext> {
   if (!checkout.ok) return { state: "unavailable" };
 
   if (checkout.data.status && checkout.data.status !== "pending") {
+    // Reconcile rather than only number it, so a confirmed order is started
+    // even when paykit's callback never arrives.
+    await reconcileOrder(order.id, input.vendorId);
+    const { data: paid, error } = await input.supabase
+      .from("orders")
+      .select("order_number")
+      .eq("id", order.id)
+      .maybeSingle();
+    if (error) console.error("payStep: order re-read failed", error.message);
+    if (paid?.order_number)
+      return { state: "placed", orderNumber: paid.order_number };
+    // Reconcile reads paykit a second time and may learn nothing. The customer
+    // has paid, so the order is still numbered on the first answer.
     const finalized = await finalizePaidOrder(
       { id: order.id, boothId },
       { status: checkout.data.status },
@@ -172,8 +186,8 @@ async function payStep(input: PayStepInput): Promise<PreClaimContext> {
  *
  * Coming back, paykit may have claimed the payment before its callback
  * reached `/api/paykit/payment-status`. The answer to `createCheckout` says
- * where the payment stands, so this finalizes the order itself in that case;
- * `finalizePaidOrder` repeats safely when the callback arrives as well.
+ * whether money has been sent, so this reconciles the order itself in that
+ * case, which repeats safely when the callback arrives as well.
  */
 export async function loadPreClaimContext(
   boothId: string,

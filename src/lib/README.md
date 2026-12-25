@@ -86,7 +86,7 @@ baselines)`: the one place that picks which baseline an order's display number
   (ids already read under RLS), because the user-session read of the restart
   log did not return its rows on prod. The state carries `degraded: true` when the
   restart log or booths could not be read, and the pages then show "Order
-  numbers may be off. Refresh to retry."
+  numbers may be off. Refresh to retry." `ownBoothOrderNumber` is `vendorFacingOrderNumber` through the same client, for the away-from-board new-order toasts.
 - `display-name.ts` — `formatDisplayName(name)`: first whitespace-delimited word, max 12 characters plus an ellipsis, `undefined` when blank; the only form of a customer name the public queue screen receives.
 - `daily-order-number.ts` — `serviceStartsByBooth(client, boothIds)`: today's
   restart times from `booth_service_starts` (0110) plus `booths.cap_reset_at`,
@@ -247,11 +247,11 @@ orderId, code)` opens its own service client, resolves the vendor from the
   with the server's web push so both coalesce into one popup),
   `fireReadyNotification`/`fireNewOrderNotification` (service-worker
   `showNotification` with a page-level `Notification` fallback),
-  `isAudioSuspended`/`watchAudioState` (for the board's sound chip),
+  `isAudioSuspended`/`watchAudioState`/`resumeAudio` (for the dashboard's sound unlock),
   `unlockAudio` + `playReadyChime`/`playSound` (a shared, gesture-unlocked
   `AudioContext` playing one of eight square-wave presets — chime/bell/ding/
   horn/triple/pager/queue_call/alarm — via WebAudio oscillators). Audio unlock failures are contained
-  so browser restrictions cannot interrupt a customer or vendor gesture.
+  so browser restrictions cannot interrupt a customer or vendor gesture. A context a later tap still cannot get running is closed and replaced.
 - `order-alerts.test.ts` — tests permission gating, notification dispatch
   fallback, sound-preset scheduling and synchronous/rejected audio-resume
   failures against mocked WebAudio/Notification APIs.

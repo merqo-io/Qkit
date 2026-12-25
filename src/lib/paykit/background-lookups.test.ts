@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { takeBackgroundLookup } from "./background-lookups";
+import {
+  takeBackgroundLookup,
+  takeLateBackgroundLookup,
+} from "./background-lookups";
 
 const rateLimitStrict = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/rate-limit", () => ({ rateLimitStrict }));
@@ -17,4 +20,16 @@ describe("takeBackgroundLookup", () => {
       );
     },
   );
+});
+
+describe("takeLateBackgroundLookup", () => {
+  it("draws on its own smaller cap", async () => {
+    rateLimitStrict.mockResolvedValueOnce(true);
+    await expect(takeLateBackgroundLookup()).resolves.toBe(true);
+    expect(rateLimitStrict).toHaveBeenLastCalledWith(
+      "paykit-background-late",
+      15,
+      60,
+    );
+  });
 });
