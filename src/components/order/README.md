@@ -121,7 +121,8 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   "Add" then a stepper for a plain item, or the customizer button and an "N in
   your order" line for an item with at least one option group that has a
   choice (`itemHasChoices`); empty groups count as plain. An item with
-  `available: false` is greyed out as "Sold out", and a closed or paused booth
+  `available: false` reads "Sold out" with only its photo dimmed (the text
+  keeps full contrast), and a closed or paused booth
   shows no Add control. Moved out of `order-form.tsx`, which now passes it the
   item's basket and stock state.
 - `allergen-badges.tsx` — `AllergenBadges({ tags })`: icon-only allergen row
