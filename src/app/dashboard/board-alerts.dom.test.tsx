@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { act, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
+import { renderWithAlerts as render } from "./alerts.fixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@merqo/ui/primitives";
 import { toast } from "sonner";
@@ -52,6 +53,10 @@ vi.mock("@/lib/order-alerts", () => ({
   isAudioSuspended: () => audio.suspended,
   watchAudioState: () => () => undefined,
   unlockAudio: vi.fn(),
+  resumeAudio: vi.fn(),
+}));
+vi.mock("./alert-number-actions", () => ({
+  resolveAlertNumbers: vi.fn(async () => ({})),
 }));
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
