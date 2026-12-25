@@ -40,6 +40,9 @@ function slugify(value: string): string {
   );
 }
 
+// The blank border, in modules, that the QR standard asks for around a code.
+const QUIET_MODULES = 4;
+
 export function BoothQrPoster({
   boothId,
   name,
@@ -80,7 +83,13 @@ export function BoothQrPoster({
       if (!ctx) return;
       ctx.fillStyle = "white";
       ctx.fillRect(0, 0, size, size);
-      ctx.drawImage(img, 0, 0, size, size);
+      // Scanners need a blank border 4 modules wide. Whole pixels per module
+      // keep the edges sharp.
+      const modules = Number(svg.getAttribute("viewBox")?.split(" ")[2]);
+      const cell = Math.floor(size / (modules + QUIET_MODULES * 2));
+      const side = cell * modules;
+      const offset = Math.floor((size - side) / 2);
+      ctx.drawImage(img, offset, offset, side, side);
       canvas.toBlob((blob) => {
         if (!blob) return;
         downloadBlob(blob, `${slugify(name)}-qr.png`);
@@ -108,9 +117,11 @@ export function BoothQrPoster({
         </h1>
 
         <div className="my-7 flex justify-center">
+          {/* 44px covers 4 modules of the smallest code an order link makes
+              (25 modules drawn at 256px). */}
           <div
             ref={qrRef}
-            className="rounded-xl border border-border bg-paper p-4"
+            className="rounded-xl border border-border bg-white p-11"
           >
             {url ? (
               <QRCode

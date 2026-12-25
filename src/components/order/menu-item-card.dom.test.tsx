@@ -82,4 +82,19 @@ describe("MenuItemCard", () => {
       screen.queryByRole("button", { name: "Add" }),
     ).not.toBeInTheDocument();
   });
+
+  it("dims the photo of a sold-out item and leaves its text alone", () => {
+    renderCard({
+      available: false,
+      image_url: "https://example.com/teh.webp",
+    });
+    expect(screen.getByRole("img", { name: "Teh" }).parentElement).toHaveClass(
+      "opacity-50",
+    );
+    let node: HTMLElement | null = screen.getByText("Teh");
+    while (node) {
+      expect(node.className).not.toMatch(/opacity-/);
+      node = node.parentElement;
+    }
+  });
 });

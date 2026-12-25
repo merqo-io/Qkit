@@ -20,8 +20,10 @@ import {
   TwoColumnSections,
   FORM_ERROR_CLASS,
   FORM_LABEL_CLASS,
+  useLeaveGuard,
 } from "@merqo/ui";
 import { useAsyncAction } from "@/hooks/use-async-action";
+import { UNSAVED_CHANGES_MESSAGE } from "@/hooks/leave-message";
 import { boardSettingsSchema } from "@/lib/schemas";
 import { playSound, unlockAudio } from "@/lib/order-alerts";
 
@@ -50,6 +52,13 @@ const SOUND_OPTIONS: { id: SoundId; label: string }[] = [
   { id: "none", label: "Off" },
 ];
 
+// Compares values, not text, so "05" stored as 5 does not read as unsaved.
+// A blank field means off, which is not the same as 0.
+function sameNumber(typed: string, stored: number | null): boolean {
+  if (typed.trim() === "") return stored === null;
+  return Number(typed) === stored;
+}
+
 export function SettingsForm({
   initial,
   prepEstimate,
@@ -64,7 +73,6 @@ export function SettingsForm({
   const router = useRouter();
   const [agingMin, setAgingMin] = useState(String(initial.aging_min));
   const [overdueMin, setOverdueMin] = useState(String(initial.overdue_min));
-  const [undoSeconds, setUndoSeconds] = useState(String(initial.undo_seconds));
   const [readyAutoClearMin, setReadyAutoClearMin] = useState(
     initial.ready_auto_clear_min !== null &&
       initial.ready_auto_clear_min !== undefined
@@ -173,7 +181,8 @@ export function SettingsForm({
       overdue_min: Number(overdueMin),
       sound_id: soundId,
       desktop_notify: desktopNotify,
-      undo_seconds: Number(undoSeconds),
+      // No field and never sent; here only because the schema asks for it.
+      undo_seconds: initial.undo_seconds,
       daily_order_number_reset: dailyReset,
       show_wait_estimate: showWaitEstimate,
       default_prep_minutes:
@@ -200,7 +209,6 @@ export function SettingsForm({
       keys: [
         "aging_min",
         "overdue_min",
-        "undo_seconds",
         "ready_auto_clear_min",
         "pending_expire_min",
       ],
@@ -245,25 +253,25 @@ export function SettingsForm({
   }
 
   const thresholdsUnchanged =
-    agingMin === String(initial.aging_min) &&
-    overdueMin === String(initial.overdue_min) &&
-    undoSeconds === String(initial.undo_seconds) &&
-    readyAutoClearMin ===
-      (initial.ready_auto_clear_min !== null &&
-      initial.ready_auto_clear_min !== undefined
-        ? String(initial.ready_auto_clear_min)
-        : "") &&
-    pendingExpireMin ===
-      (initial.pending_expire_min === null
-        ? ""
-        : String(initial.pending_expire_min ?? 30));
+    sameNumber(agingMin, initial.aging_min) &&
+    sameNumber(overdueMin, initial.overdue_min) &&
+    sameNumber(readyAutoClearMin, initial.ready_auto_clear_min ?? null) &&
+    sameNumber(
+      pendingExpireMin,
+      initial.pending_expire_min === null
+        ? null
+        : (initial.pending_expire_min ?? 30),
+    );
 
-  const displayUnchanged =
-    defaultPrepMin ===
-    (initial.default_prep_minutes !== null &&
-    initial.default_prep_minutes !== undefined
-      ? String(initial.default_prep_minutes)
-      : "");
+  const displayUnchanged = sameNumber(
+    defaultPrepMin,
+    initial.default_prep_minutes ?? null,
+  );
+
+  useLeaveGuard(
+    !thresholdsUnchanged || !displayUnchanged,
+    UNSAVED_CHANGES_MESSAGE,
+  );
 
   // Column rule: column one is the board itself (timing, display, card
   // style); column two is alerts and customer-facing settings (sound,
@@ -285,8 +293,6 @@ export function SettingsForm({
             onAgingMinChange={setAgingMin}
             overdueMin={overdueMin}
             onOverdueMinChange={setOverdueMin}
-            undoSeconds={undoSeconds}
-            onUndoSecondsChange={setUndoSeconds}
             readyAutoClearMin={readyAutoClearMin}
             onReadyAutoClearMinChange={setReadyAutoClearMin}
             pendingExpireMin={pendingExpireMin}

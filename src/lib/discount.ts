@@ -144,6 +144,15 @@ export const createDiscountCodeSchema = z
     ),
   })
   .superRefine((d, ctx) => {
+    // Judged on the instant the code would be stored with, so today in
+    // Singapore is still accepted.
+    const expires = d.expiresOn && expiryInstant(d.expiresOn);
+    if (expires && Date.parse(expires) <= Date.now())
+      ctx.addIssue({
+        code: "custom",
+        path: ["expiresOn"],
+        message: "Pick a last day that is today or later",
+      });
     if (d.kind === "free_item") {
       if (!d.boothId)
         ctx.addIssue({
