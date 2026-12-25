@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { renderWithAlerts as render } from "./alerts.fixtures";
 import userEvent from "@testing-library/user-event";
 import { RealtimeOrderBoard } from "./realtime-order-board";
 import { TooltipProvider } from "@merqo/ui/primitives";
@@ -59,6 +60,7 @@ vi.mock("@/lib/order-alerts", () => ({
   isAudioSuspended: () => false,
   watchAudioState: () => () => undefined,
   unlockAudio: vi.fn(),
+  resumeAudio: vi.fn(),
 }));
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
@@ -86,6 +88,9 @@ vi.mock("@/lib/supabase/client", () => ({
   }),
 }));
 
+vi.mock("./alert-number-actions", () => ({
+  resolveAlertNumbers: vi.fn(async () => ({})),
+}));
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), {
     error: vi.fn(),

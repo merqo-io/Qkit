@@ -121,6 +121,7 @@ export function RealtimeOrderBoard({
     boothName,
     boardSettings,
     initialOrders,
+    loadError,
   });
 
   // Each capped booth's item count, re-read as its orders change so the

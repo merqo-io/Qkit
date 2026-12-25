@@ -135,15 +135,37 @@ function audioCtor(): AudioCtor | undefined {
 function sharedCtx(): AudioContext | null {
   const Ctor = audioCtor();
   if (!Ctor) return null;
-  const w = window as Window & { __qkitAudioCtx?: AudioContext };
-  if (!w.__qkitAudioCtx) {
+  const w = window as AudioWindow;
+  if (!w.__qkitAudioCtx || w.__qkitAudioCtx.state === "closed") {
     try {
       w.__qkitAudioCtx = new Ctor();
     } catch {
       return null;
     }
   }
+  watchContext(w, w.__qkitAudioCtx);
   return w.__qkitAudioCtx;
+}
+
+type AudioWindow = Window & {
+  __qkitAudioCtx?: AudioContext;
+  // When a gesture first asked the context to resume without it running since.
+  __qkitResumeAsked?: number;
+  __qkitAudioWatchers?: Set<() => void>;
+  __qkitWatchedCtx?: WeakSet<AudioContext>;
+};
+
+// Watchers belong to the page, not to one context, so they survive a stuck
+// context being replaced.
+function watchContext(w: AudioWindow, ctx: AudioContext): void {
+  w.__qkitWatchedCtx ??= new WeakSet();
+  if (w.__qkitWatchedCtx.has(ctx)) return;
+  w.__qkitWatchedCtx.add(ctx);
+  ctx.addEventListener?.("statechange", () => {
+    if (ctx !== w.__qkitAudioCtx) return;
+    if (ctx.state === "running") delete w.__qkitResumeAsked;
+    for (const notify of w.__qkitAudioWatchers ?? []) notify();
+  });
 }
 
 // Anything short of running is mute until resumed: WebKit also reports
@@ -152,15 +174,43 @@ function needsResume(ctx: AudioContext): boolean {
   return ctx.state !== "running" && ctx.state !== "closed";
 }
 
-/** Create + resume the shared AudioContext. Call from a user gesture (tap). */
-export function unlockAudio(): void {
+/** Asks the shared AudioContext to run again, without counting it as a tap. */
+export function resumeAudio(): void {
   const ctx = sharedCtx();
   if (!ctx || !needsResume(ctx)) return;
   try {
     ctx.resume().catch(() => undefined);
   } catch {
-    // Audio is optional; browser restrictions must not interrupt the gesture.
+    // Audio is optional; browser restrictions must not interrupt the caller.
   }
+}
+
+// Longer than one tap's press and release, both of which unlock.
+const STUCK_AFTER_MS = 1500;
+
+/**
+ * Create + resume the shared AudioContext. Call from a user gesture (tap). A
+ * context that an earlier tap could not get running is replaced, since some
+ * WebKit builds never leave "interrupted".
+ */
+export function unlockAudio(): void {
+  let ctx = sharedCtx();
+  if (!ctx) return;
+  const w = window as AudioWindow;
+  if (!needsResume(ctx)) {
+    delete w.__qkitResumeAsked;
+    return;
+  }
+  const asked = w.__qkitResumeAsked;
+  if (asked !== undefined && Date.now() - asked > STUCK_AFTER_MS) {
+    void ctx.close?.().catch(() => undefined);
+    delete w.__qkitAudioCtx;
+    delete w.__qkitResumeAsked;
+    ctx = sharedCtx();
+    if (!ctx) return;
+  }
+  w.__qkitResumeAsked ??= Date.now();
+  resumeAudio();
 }
 
 /** True while the browser is holding sound back until the next gesture. */
@@ -171,10 +221,13 @@ export function isAudioSuspended(): boolean {
 
 /** Calls back when the shared AudioContext changes state. Returns a stop fn. */
 export function watchAudioState(notify: () => void): () => void {
-  const ctx = sharedCtx();
-  if (!ctx) return () => undefined;
-  ctx.addEventListener("statechange", notify);
-  return () => ctx.removeEventListener("statechange", notify);
+  if (!sharedCtx()) return () => undefined;
+  const w = window as AudioWindow;
+  const watchers = (w.__qkitAudioWatchers ??= new Set());
+  watchers.add(notify);
+  return () => {
+    watchers.delete(notify);
+  };
 }
 
 // Notes still ringing from a previous playNotes call on a given context —

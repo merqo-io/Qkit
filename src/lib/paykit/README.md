@@ -69,10 +69,18 @@ amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`pay
   repair for a lost callback: it reads PayKit (3 s timeout, never creating a
   checkout), applies the answer and reports `confirmed`, `claimed`, `unpaid`
   or `unknown` (`unpaid` for a 404 only when it is PayKit's own `Not found`
-  body; `onlyMoney` never clears a claim). Callers: `reconcilePayments` (board poll: the vendor's open QR
-  orders between a minute and 6 hours old, at most 10 a run, `pending` before
-  `claimed`, oldest first within each, each at most
-  every 2 minutes, one run per vendor per 25 s), `sweepAbandonedPayments`
+  body; `onlyMoney` never clears a claim). On a `completed` order only the
+  payment mirror is written: no number, start, print or alert. Callers:
+  `reconcilePayments` (board poll, one run per vendor per 25 s, orders between
+  a minute and 6 hours old: first open QR orders, at most 10 a run, `pending`
+  before `claimed`, oldest first within each, each at most every 2 minutes;
+  then, from a separate query over the whole 6 hours, walk-ups and completed
+  orders, at most 2 lookups a run, each order at most every 10 minutes. A cash
+  walk-up is stored like a PayKit one and stays `pending`, so none can be left
+  out: completed and claimed orders take one turn a run and open pending
+  walk-ups the other (both when one group is empty), each group in rotation,
+  `late-turns.ts`), the customer pay step (`payStep`,
+  when PayKit says money was sent), `sweepAbandonedPayments`
   (cancels only on `unpaid`) and `cancelOrder` (refuses on `confirmed`, and on
   a `claimed` that QKit still showed as `pending`). The two background callers
   share one cap across all vendors (`background-lookups.ts`). The database job
@@ -82,7 +90,13 @@ amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`pay
 - `background-lookups.ts` — server-only. `takeBackgroundLookup` is the cap of
   60 background PayKit lookups a minute across all vendors; it refuses when the
   cap is used up or the limiter errors, and the caller ends its run. Lookups a
-  customer or vendor is waiting on do not use it.
+  customer or vendor is waiting on do not use it. `takeLateBackgroundLookup` is
+  asked first for walk-ups and completed orders: at most 15 of the 60.
+- `late-turns.ts` — server-only. `nextTurns` / `passTurn` rotate through those
+  orders with a cursor per vendor and group, held in the server instance (a new
+  instance starts at a random place), so passing over an order costs no
+  database call.
+- `late-turns.test.ts` — wrapping, orders joining and leaving, separate lanes.
 - `background-lookups.test.ts` — the cap's key, limit and window.
 - `cancelled-payment-alert.ts` — `alertIfPaidOrderCancelled` sends the vendor
   one Telegram message when money arrives for a cancelled order, then records

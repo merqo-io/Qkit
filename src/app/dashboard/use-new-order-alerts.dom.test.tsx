@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, renderHook } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { playSound } from "@/lib/order-alerts";
 import { DEFAULT_BOARD_SETTINGS } from "@/lib/types";
 import type { BoardOrder } from "@/lib/types";
 import { useNewOrderAlerts } from "./use-new-order-alerts";
+import { renderHookWithAlerts } from "./alerts.fixtures";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -13,7 +14,12 @@ vi.mock("sonner", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/order-alerts", () => ({
   playSound: vi.fn(async () => true),
   fireNewOrderNotification: vi.fn(async () => undefined),
+  isAudioSuspended: () => false,
+  resumeAudio: vi.fn(),
+  unlockAudio: vi.fn(),
+  watchAudioState: () => () => undefined,
 }));
+vi.mock("./alert-number-actions", () => ({ resolveAlertNumbers: vi.fn() }));
 
 function order(id: string, overrides: Partial<BoardOrder> = {}): BoardOrder {
   return {
@@ -29,7 +35,7 @@ function order(id: string, overrides: Partial<BoardOrder> = {}): BoardOrder {
 }
 
 function setup(initialOrders: BoardOrder[] = []) {
-  return renderHook(() =>
+  return renderHookWithAlerts(() =>
     useNewOrderAlerts({
       boothName: new Map([["b1", "Kopi Corner"]]),
       boardSettings: DEFAULT_BOARD_SETTINGS,
