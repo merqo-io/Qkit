@@ -88,7 +88,7 @@ export function BoothQrPoster({
       const modules = Number(svg.getAttribute("viewBox")?.split(" ")[2]);
       const cell = Math.floor(size / (modules + QUIET_MODULES * 2));
       const side = cell * modules;
-      const offset = (size - side) / 2;
+      const offset = Math.floor((size - side) / 2);
       ctx.drawImage(img, offset, offset, side, side);
       canvas.toBlob((blob) => {
         if (!blob) return;

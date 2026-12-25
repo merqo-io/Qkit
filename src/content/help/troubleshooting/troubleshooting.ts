@@ -161,7 +161,7 @@ export const article: HelpArticle = {
         "Sorry, an item just sold out. Please adjust your order. An item ran out or was switched off while they were ordering.",
         "This booth has served everything it had. The booth reached its Daily item limit. It starts again at midnight, or sooner when you tap the New service button beside the booth on the board.",
         "That is more than this booth takes in one order. The order is over the booth's Max items per order. You can raise or clear the limit on the booth's edit page, and orders you key in yourself are not limited.",
-        "Code not valid. The discount code is wrong or switched off. After 10 wrong tries in 10 minutes from one phone, even a good code gets this answer for a few minutes, so ask them to order without it or wait.",
+        "Code not valid. The code is wrong, switched off, expired or used up, belongs to another booth, or is for a free item that is not in the basket. A zero total, or a plan that no longer includes codes, gives the same answer. So do 10 wrong tries in 10 minutes from one phone, or 60 from one network, even for a good code: ask them to order without it or wait.",
         "Too many orders too fast. Wait a moment and try again. One phone can place about 8 orders a minute and one network about 60, so a shared wifi rarely hits it. It clears within a minute.",
       ],
     },

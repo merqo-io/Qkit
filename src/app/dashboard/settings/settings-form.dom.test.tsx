@@ -191,6 +191,31 @@ describe("SettingsForm thresholds", () => {
     confirm.mockRestore();
   });
 
+  it("does not ask before leaving once a save has landed", async () => {
+    updateBoardSettings.mockResolvedValue({ success: true });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const user = userEvent.setup();
+    const page = (initial: BoardSettings) => (
+      <>
+        <a href="/dashboard">Board</a>
+        <SettingsForm initial={initial} prepEstimate={PREP_ESTIMATE} />
+      </>
+    );
+    const { rerender } = render(page(DEFAULTS));
+    const aging = screen.getByLabelText(/turn amber after/i);
+    await user.clear(aging);
+    await user.type(aging, "07");
+    await user.click(screen.getByRole("button", { name: /save timing/i }));
+    // What router.refresh() brings back after the save.
+    rerender(page({ ...DEFAULTS, aging_min: 7 }));
+
+    expect(fireEvent.click(screen.getByRole("link", { name: "Board" }))).toBe(
+      true,
+    );
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+
   it("saves a blank unaccepted-order expiry as null (off)", async () => {
     updateBoardSettings.mockResolvedValue({ success: true });
     render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);

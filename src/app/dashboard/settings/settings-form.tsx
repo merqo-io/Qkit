@@ -52,6 +52,13 @@ const SOUND_OPTIONS: { id: SoundId; label: string }[] = [
   { id: "none", label: "Off" },
 ];
 
+// Compares values, not text, so "05" stored as 5 does not read as unsaved.
+// A blank field means off, which is not the same as 0.
+function sameNumber(typed: string, stored: number | null): boolean {
+  if (typed.trim() === "") return stored === null;
+  return Number(typed) === stored;
+}
+
 export function SettingsForm({
   initial,
   prepEstimate,
@@ -246,24 +253,20 @@ export function SettingsForm({
   }
 
   const thresholdsUnchanged =
-    agingMin === String(initial.aging_min) &&
-    overdueMin === String(initial.overdue_min) &&
-    readyAutoClearMin ===
-      (initial.ready_auto_clear_min !== null &&
-      initial.ready_auto_clear_min !== undefined
-        ? String(initial.ready_auto_clear_min)
-        : "") &&
-    pendingExpireMin ===
-      (initial.pending_expire_min === null
-        ? ""
-        : String(initial.pending_expire_min ?? 30));
+    sameNumber(agingMin, initial.aging_min) &&
+    sameNumber(overdueMin, initial.overdue_min) &&
+    sameNumber(readyAutoClearMin, initial.ready_auto_clear_min ?? null) &&
+    sameNumber(
+      pendingExpireMin,
+      initial.pending_expire_min === null
+        ? null
+        : (initial.pending_expire_min ?? 30),
+    );
 
-  const displayUnchanged =
-    defaultPrepMin ===
-    (initial.default_prep_minutes !== null &&
-    initial.default_prep_minutes !== undefined
-      ? String(initial.default_prep_minutes)
-      : "");
+  const displayUnchanged = sameNumber(
+    defaultPrepMin,
+    initial.default_prep_minutes ?? null,
+  );
 
   useLeaveGuard(
     !thresholdsUnchanged || !displayUnchanged,

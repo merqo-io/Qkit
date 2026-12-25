@@ -13,7 +13,7 @@ export type WeakPasswordInput = {
   message?: string;
 };
 
-/** Toast text for a signup or password-update error: friendly if weak or unchanged, else the given safe fallback. The server message is never returned. */
+/** Toast text for a signup or password-update error: friendly if weak or unchanged, else the given fallback. The server message is returned only if the caller passes it as that fallback. */
 export function passwordErrorToast(
   error: { code?: string; message: string } & WeakPasswordInput,
   fallback: string,

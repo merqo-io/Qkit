@@ -88,9 +88,12 @@ describe("ProfileForm social links", () => {
 });
 
 describe("ProfileForm password", () => {
-  it("says when the new password is the current one, not the raw error", async () => {
+  it.each([
+    ["same_password", "That is already your password. Choose a different one."],
+    ["reauthentication_needed", "raw server text"],
+  ])("answers a %s error", async (code, shown) => {
     updateUser.mockResolvedValue({
-      error: { code: "same_password", message: "raw server text" },
+      error: { code, message: "raw server text" },
     });
     const user = userEvent.setup();
     render(
@@ -109,10 +112,6 @@ describe("ProfileForm password", () => {
       "Same-pass-1!",
     );
     await user.click(screen.getByRole("button", { name: /password/i }));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "That is already your password. Choose a different one.",
-      ),
-    );
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(shown));
   });
 });

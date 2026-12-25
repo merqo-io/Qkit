@@ -76,7 +76,8 @@ describe("BoothQrPoster", () => {
     expect(x).toBe(y);
     expect(width).toBe(height);
     expect(x).toBeGreaterThanOrEqual((width / modules) * 4);
-    expect(x * 2 + width).toBe(1024);
+    expect(Number.isInteger(x)).toBe(true);
+    expect(1024 - (x * 2 + width)).toBeLessThanOrEqual(1);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });

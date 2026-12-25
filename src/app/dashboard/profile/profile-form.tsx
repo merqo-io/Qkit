@@ -194,12 +194,9 @@ export function ProfileForm({
         password: parsed.data.password,
       });
       if (error) {
-        toast.error(
-          passwordErrorToast(
-            error,
-            "Could not update your password. Please try again.",
-          ),
-        );
+        // Any other server message stays: a reauthentication or rate limit
+        // error cannot be fixed by simply retrying.
+        toast.error(passwordErrorToast(error, error.message));
         return;
       }
       toast.success("Password updated");
