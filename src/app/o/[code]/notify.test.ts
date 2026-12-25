@@ -7,9 +7,12 @@ const {
   updateMock,
   updateFilters,
   createPrintJobMock,
+  requeuePrintJobMock,
+  updateResult,
   countResult,
 } = vi.hoisted(() => {
   const updateFilters: unknown[][] = [];
+  const updateResult = vi.fn();
   const updateMock = vi.fn((..._patch: unknown[]) => {
     const node = {
       in: (...args: unknown[]) => {
@@ -20,8 +23,12 @@ const {
         updateFilters.push(args);
         return node;
       },
-      then: (resolve: (value: { error: null }) => unknown) =>
-        Promise.resolve({ error: null }).then(resolve),
+      is: (...args: unknown[]) => {
+        updateFilters.push(["is", ...args]);
+        return node;
+      },
+      then: (resolve: (value: unknown) => unknown) =>
+        Promise.resolve(updateResult()).then(resolve),
     };
     return node;
   });
@@ -31,6 +38,8 @@ const {
     updateMock,
     updateFilters,
     createPrintJobMock: vi.fn(),
+    requeuePrintJobMock: vi.fn(),
+    updateResult,
     countResult: vi.fn(),
   };
 });
@@ -65,6 +74,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/printkit/client", () => ({
   createPrintJob: createPrintJobMock,
+  requeuePrintJob: requeuePrintJobMock,
 }));
 vi.mock("@/lib/daily-order-number", () => ({
   vendorFacingOrderNumber: () => Promise.resolve("007"),
@@ -77,6 +87,8 @@ let errorSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   updateMock.mockClear();
   updateFilters.length = 0;
+  updateResult.mockReset().mockReturnValue({ error: null });
+  requeuePrintJobMock.mockReset();
   boothsMaybeSingle
     .mockReset()
     .mockResolvedValue({ data: { vendor_id: "v1", print_enabled: true } });
@@ -479,5 +491,138 @@ describe("notifyPrintkit outcome", () => {
   it("fails rather than throws when a read blows up", async () => {
     boothsMaybeSingle.mockRejectedValue(new Error("down"));
     expect(await run()).toEqual({ status: "failed", reason: "error" });
+  });
+});
+
+describe("notifyPrintkit requeueing a failed label", () => {
+  const FAILED_AT = "2026-12-20T03:00:00.123456+00:00";
+  const ATTEMPT_AT = "2026-12-20T03:05:00.654321Z";
+  const stored = (over: Record<string, unknown> = {}) =>
+    ordersMaybeSingle.mockResolvedValue({
+      data: {
+        id: "o1",
+        customer_name: "Sam",
+        status: "preparing",
+        payment_status: "not_required",
+        items: [{ name: "Kopi", quantity: 1 }],
+        print_status: "failed",
+        print_status_updated_at: FAILED_AT,
+        ...over,
+      },
+    });
+  const answer = (status: "queued" | "printed") =>
+    requeuePrintJobMock.mockResolvedValue({
+      ok: true,
+      data: { id: "job1", status, requeued: 1, attempt_at: ATTEMPT_AT },
+    });
+  const run = () => notifyPrintkit(BOOTH, "0007", { requeue: true });
+
+  beforeEach(() => {
+    stored();
+    answer("queued");
+  });
+
+  it.each(["queued", "printed"] as const)(
+    "writes %s with PrintKit's attempt time, only over the failure it read",
+    async (status) => {
+      answer(status);
+      expect(await run()).toEqual({ status });
+      expect(requeuePrintJobMock).toHaveBeenCalledWith("v1", "o1", BOOTH);
+      expect(createPrintJobMock).not.toHaveBeenCalled();
+      expect(updateMock).toHaveBeenCalledExactlyOnceWith({
+        print_status: status,
+        print_status_updated_at: ATTEMPT_AT,
+      });
+      expect(updateFilters).toEqual([
+        ["id", "o1"],
+        ["print_status", "failed"],
+        ["print_status_updated_at", FAILED_AT],
+      ]);
+    },
+  );
+
+  it("filters on a null failure time with is-null", async () => {
+    stored({ print_status_updated_at: null });
+    expect(await run()).toEqual({ status: "queued" });
+    expect(updateFilters).toContainEqual([
+      "is",
+      "print_status_updated_at",
+      null,
+    ]);
+  });
+
+  it("still says queued when the write does not land, and logs it", async () => {
+    updateResult.mockReturnValue({ error: { message: "boom" } });
+    expect(await run()).toEqual({ status: "queued" });
+    expect(errorSpy).toHaveBeenCalledWith(
+      "notifyPrintkit: print_status update failed",
+    );
+  });
+
+  it("creates the job instead when PrintKit answers 404, JSON or HTML", async () => {
+    requeuePrintJobMock.mockResolvedValue({
+      ok: false,
+      status: 404,
+      error: "PrintKit returned an invalid response",
+    });
+    expect(await run()).toEqual({ status: "retried" });
+    expect(createPrintJobMock).toHaveBeenCalledTimes(1);
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["not_entitled", { status: 403, error: "x", code: "labels_not_entitled" }],
+    ["expired", { status: 410, error: "x", code: "payload_expired" }],
+    ["unreachable", { status: null, error: "fetch failed" }],
+    ["error", { status: 400, error: "bad" }],
+    ["error", { status: 401, error: "Unauthorized" }],
+    ["error", { status: 422, error: "x" }],
+    ["error", { status: 429, error: "Too many requests" }],
+    ["error", { status: 503, error: "down" }],
+    ["error", { status: 200, error: "unexpected" }],
+  ])("fails as %s for %o without writing", async (reason, result) => {
+    requeuePrintJobMock.mockResolvedValue({ ok: false, ...result });
+    expect(await run()).toEqual({ status: "failed", reason });
+    expect(createPrintJobMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, {}, { requeue: false }])(
+    "never requeues for an automatic caller (%o)",
+    async (options) => {
+      expect(await notifyPrintkit(BOOTH, "0007", options)).toEqual({
+        status: "retried",
+      });
+      expect(requeuePrintJobMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["not_required", "queued"])(
+    "does not requeue a %s label",
+    async (print_status) => {
+      stored({ print_status });
+      await run();
+      expect(requeuePrintJobMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["order_closed", { status: "cancelled" }],
+    ["test_order", { is_test: true }],
+    ["not_printable", { status: "pending" }],
+  ])("skips as %s before requeueing", async (reason, over) => {
+    stored(over);
+    expect(await run()).toEqual({ status: "skipped", reason });
+    expect(requeuePrintJobMock).not.toHaveBeenCalled();
+  });
+
+  it("checks printing and the plan before requeueing", async () => {
+    counterOpsMock.mockResolvedValue(false);
+    expect(await run()).toEqual({ status: "skipped", reason: "no_plan" });
+    boothsMaybeSingle.mockResolvedValue({
+      data: { vendor_id: "v1", print_enabled: false },
+    });
+    expect(await run()).toEqual({ status: "skipped", reason: "printing_off" });
+    expect(requeuePrintJobMock).not.toHaveBeenCalled();
   });
 });
