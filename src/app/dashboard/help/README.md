@@ -4,7 +4,7 @@
 
 The vendor user guide at `/dashboard/help`. It lives inside the dashboard, not on the public site, so it can name plans and limits and stays out of search engines (`robots: { index: false }`). `src/proxy.ts` already sends a signed-out visitor to `/login`.
 
-The page title is the shared `PageHeader` h1 (title, optional description and action).
+The page title is the shared `PageHeader` h1 (title, optional description and action). The page spaces its sections with `space-y-*`, whose margin `mb-0` would cancel, so the hero header sets `mb-4` to keep a gap above the search.
 
 ## Contents
 

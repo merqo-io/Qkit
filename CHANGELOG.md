@@ -38,6 +38,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The page heading no longer touches what is below it on the Menu page, the user guide and its articles, and the discount codes loading placeholder.
 - A lost PayKit callback is now repaired for walk-up orders and completed orders too (completed orders get the payment status only), and a customer returning to the pay step after a confirmed payment has the order started, not only numbered.
 - The pickup kiosk shows the same number as the customer's ticket (the daily number where the vendor resets numbering), large and announced to screen readers, and clears itself after 15 seconds.
 - Help articles, the dashboard tour, Settings tooltips, the landing samples and the public FAQ use the board's button names (Start, Mark ready, Complete, Check payment) and describe what the app does today: the new onboarding, Move back instead of a timed Undo, discount codes on walk-up orders, and New service for Sold-out limits too. The batch bar reads "Mark N ready" and "Complete N". The FAQ no longer mentions a phone number, the Plan page links to your merqo account, and the operations runbook describes releasing through `staging`, then `main`.

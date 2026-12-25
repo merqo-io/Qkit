@@ -348,7 +348,7 @@ export function MenuManager({
         LinkComponent={Link}
       />
 
-      <PageHeader className="mb-0" title="Menu" />
+      <PageHeader title="Menu" />
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"

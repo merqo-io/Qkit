@@ -9,7 +9,7 @@ export default function Loading() {
   return (
     <PageContainer width="full">
       <LoadingRegion className="block" contentClassName="space-y-8">
-        <PageHeaderSkeleton back className="mb-0" />
+        <PageHeaderSkeleton back className="mb-8" />
         <CardSkeleton lines={2} />
         <CardSkeleton lines={3} />
       </LoadingRegion>

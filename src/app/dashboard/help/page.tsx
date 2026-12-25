@@ -28,7 +28,7 @@ export default function HelpIndexPage() {
       <section className="space-y-4 rounded-2xl border border-border bg-card px-5 py-8 sm:px-8 sm:py-10">
         <PageHeader
           title="User guide"
-          className="mb-0"
+          className="mb-4"
           description={
             <ReadableColumn cap="blurb">
               <p className="leading-relaxed">
