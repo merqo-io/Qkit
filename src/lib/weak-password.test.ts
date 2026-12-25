@@ -102,4 +102,10 @@ describe("passwordErrorToast", () => {
     );
     expect(passwordErrorToast({ message: "y" }, "safe")).toBe("safe");
   });
+
+  it("says when the new password is the current one", () => {
+    expect(
+      passwordErrorToast({ code: "same_password", message: "raw" }, "safe"),
+    ).toBe("That is already your password. Choose a different one.");
+  });
 });

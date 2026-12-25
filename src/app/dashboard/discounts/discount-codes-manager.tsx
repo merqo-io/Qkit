@@ -2,7 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { ConfirmDialog, SegmentedControl, formatDate } from "@merqo/ui";
+import {
+  ConfirmDialog,
+  EmptyState,
+  SegmentedControl,
+  formatDate,
+} from "@merqo/ui";
 import { Button, Input, Label, Switch } from "@merqo/ui/primitives";
 
 import { ProLock } from "@/components/widgets/pro-lock";
@@ -316,7 +321,7 @@ export function DiscountCodesManager({
       <section className="space-y-3">
         <h2 className="font-display text-lg font-semibold">Your codes</h2>
         {codes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No codes yet.</p>
+          <EmptyState size="compact" title="No codes yet." />
         ) : (
           <ul className="space-y-2">
             {codes.map((row) => (

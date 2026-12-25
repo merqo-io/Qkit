@@ -19,7 +19,10 @@ primary button; there is no undo window, a tap moves the card at once.
   collected (a Ready order, or a Completed one that was auto-completed, when
   no payment is expected), a divider, then the red Cancel order. Paid orders
   have no Cancel order. Cancel asks "Cancel order?" with "Go back" and a red
-  "Yes, cancel".
+  "Yes, cancel". When the payment is claimed (the customer says they paid, not
+  yet confirmed), the cancel dialog warns that cancelling does not refund them,
+  and the no-show dialog (reachable then only if the claim lands while it is
+  open) says the order can't be marked as not collected.
 - Ready cards with auto-clear on drain the whole primary button; "Restore to
   ready" brings back an auto-completed order.
 - Footer: the timer bottom-left (clock icon; a triangle and "· Late" when

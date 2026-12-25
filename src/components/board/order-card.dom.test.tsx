@@ -1075,3 +1075,61 @@ describe("OrderCard reprint menu item", () => {
     },
   );
 });
+
+describe("OrderCard claimed payment warning", () => {
+  const warning = /The customer says they paid/;
+  const card = (overrides: Partial<BoardOrder>) => (
+    <TooltipProvider>
+      <OrderCard order={makeOrder(overrides)} />
+    </TooltipProvider>
+  );
+
+  it("warns in the cancel dialog that cancelling does not refund", async () => {
+    const user = userEvent.setup();
+    render(card({ payment_status: "claimed" }));
+    await openMore(user);
+    await user.click(menuItem(/cancel order/i)!);
+    expect(await screen.findByText(warning)).toHaveTextContent(
+      "cancelling does not refund them",
+    );
+  });
+
+  it.each(["pending", "not_required"] as const)(
+    "keeps the plain cancel copy for a %s payment",
+    async (payment_status) => {
+      const user = userEvent.setup();
+      render(card({ payment_status }));
+      await openMore(user);
+      await user.click(menuItem(/cancel order/i)!);
+      expect(
+        await screen.findByText("The customer sees it as cancelled."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(warning)).toBeNull();
+    },
+  );
+
+  it("adds the warning when the claim arrives with the dialog open", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(card({ payment_status: "pending" }));
+    await openMore(user);
+    await user.click(menuItem(/cancel order/i)!);
+    expect(screen.queryByText(warning)).toBeNull();
+    rerender(card({ payment_status: "claimed" }));
+    expect(await screen.findByText(warning)).toBeInTheDocument();
+  });
+
+  it("warns in the no-show dialog when a claim arrives while it is open", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(card({ status: "ready" }));
+    await openMore(user);
+    await user.click(menuItem(/not collected/i)!);
+    expect(
+      await screen.findByText(/counts it as a no-show/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(warning)).toBeNull();
+    rerender(card({ status: "ready", payment_status: "claimed" }));
+    expect(await screen.findByText(warning)).toHaveTextContent(
+      "can't be marked as not collected",
+    );
+  });
+});

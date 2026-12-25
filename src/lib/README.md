@@ -143,7 +143,7 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   time `onUpload` runs, so there's nothing left to close over.
 - `image-upload-adapter.test.ts` — tests a successful upload/public-URL
   round trip and that a storage error propagates as a rejection.
-- `weak-password.ts` — `PASSWORD_REQUIREMENTS_HINT` (the single statement of password rules shown to users), `weakPasswordMessage({ reasons, message })` (friendly, rule-specific copy built from the `weak_password` reasons and message Supabase returns, with no hardcoded policy numbers), and `passwordErrorToast(error, fallback)` (the toast text: friendly if weak, else the caller's safe fallback; the server message is never returned).
+- `weak-password.ts` — `PASSWORD_REQUIREMENTS_HINT` (the single statement of password rules shown to users), `weakPasswordMessage({ reasons, message })` (friendly, rule-specific copy built from the `weak_password` reasons and message Supabase returns, with no hardcoded policy numbers), and `passwordErrorToast(error, fallback)` (the toast text: friendly if weak, a "choose a different one" line for `same_password`, else the caller's fallback). The reset password form passes a generic line; the profile form passes the server message.
 - `weak-password.test.ts` — covers length with and without a number, parsed, full-message and unparseable character rules, pwned, several reasons, inference from the message alone, the generic fallback and `passwordErrorToast` returning the fallback for other errors.
 - `legal-gate.ts` — `checkLegalAcceptance(email)` and its guard companion
   `requireCurrentLegalAcceptance(email)`. QKit owns no legal-acceptance
@@ -673,7 +673,7 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
 
 - Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.
 
-`discount.ts` holds the discount code Zod schema, `computeDiscountCents` (percent or fixed, clamped so a total never goes below zero), `describeDiscount` (also "Free: item" for the free_item kind), `previewLines` and `previewLinesSchema` (cart lines for `preview_discount`), `freeItemIssue` (a free item must be a priced item on the booth menu) and `expiryInstant` (end of the chosen Singapore day). The database re-checks everything at order placement.
+`discount.ts` holds the discount code Zod schema, `computeDiscountCents` (percent or fixed, clamped so a total never goes below zero), `describeDiscount` (also "Free: item" for the free_item kind), `previewLines` and `previewLinesSchema` (cart lines for `preview_discount`), `freeItemIssue` (a free item must be a priced item on the booth menu) and `expiryInstant` (end of the chosen Singapore day; the schema refuses a last day whose end has already passed). The database re-checks everything at order placement.
 
 `orders.ts` also exports `MOVE_BACK` (the previous stage a card can step back to) and `overtakenOrderIds(orders, waitsForArrival)`, which ignores a bumped Ready or Completed order as the overtaker and never flags a pending order at a booth that waits for arrival. `ticket.ts`'s `ticketAttention` returns a headline, an optional subline and a `money`, `heads_up` or `problem` tone for the card's single attention band, including the Ready-too-long case.
 

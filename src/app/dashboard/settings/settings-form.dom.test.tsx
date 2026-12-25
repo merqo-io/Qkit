@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { toast } from "sonner";
@@ -27,6 +34,7 @@ vi.mock("@/lib/order-alerts", () => ({
 }));
 
 import { SettingsForm } from "./settings-form";
+import { UNSAVED_CHANGES_MESSAGE } from "@/hooks/leave-message";
 import type { BoardSettings } from "@/lib/types";
 
 const DEFAULTS: BoardSettings = {
@@ -81,8 +89,8 @@ describe("SettingsForm hints", () => {
     const names = screen
       .getAllByRole("button", { name: /^About / })
       .map((b) => b.getAttribute("aria-label"));
-    expect(names).toHaveLength(11);
-    expect(new Set(names).size).toBe(11);
+    expect(names).toHaveLength(10);
+    expect(new Set(names).size).toBe(10);
   });
 });
 
@@ -141,35 +149,71 @@ describe("SettingsForm thresholds", () => {
       "overdue_min",
       "pending_expire_min",
       "ready_auto_clear_min",
-      "undo_seconds",
     ]);
   });
 
-  it("saves a changed undo window", async () => {
+  it("has no undo window field and leaves the stored value alone", async () => {
     updateBoardSettings.mockResolvedValue({ success: true });
     const user = userEvent.setup();
     render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
 
-    const undoSeconds = screen.getByLabelText(/undo window/i);
-    await user.clear(undoSeconds);
-    await user.type(undoSeconds, "8");
+    expect(screen.queryByLabelText(/undo window/i)).toBeNull();
+    const aging = screen.getByLabelText(/turn amber after/i);
+    await user.clear(aging);
+    await user.type(aging, "3");
     await user.click(screen.getByRole("button", { name: /save timing/i }));
 
-    expect(updateBoardSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ undo_seconds: 8 }),
+    expect(updateBoardSettings.mock.calls[0][0]).not.toHaveProperty(
+      "undo_seconds",
     );
   });
 
-  it("rejects an undo window outside 2-15s without calling the action", async () => {
+  it.each([
+    ["timing", /turn amber after/i],
+    ["backup time", /backup prep time/i],
+  ])("asks before leaving with an unsaved %s field", async (_, label) => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const user = userEvent.setup();
-    render(<SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />);
+    render(
+      <>
+        <a href="/dashboard">Board</a>
+        <SettingsForm initial={DEFAULTS} prepEstimate={PREP_ESTIMATE} />
+      </>,
+    );
+    const link = screen.getByRole("link", { name: "Board" });
+    expect(fireEvent.click(link)).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
 
-    const undoSeconds = screen.getByLabelText(/undo window/i);
-    await user.clear(undoSeconds);
-    await user.type(undoSeconds, "30");
+    await user.type(screen.getByLabelText(label), "3");
+
+    expect(fireEvent.click(link)).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(UNSAVED_CHANGES_MESSAGE);
+    confirm.mockRestore();
+  });
+
+  it("does not ask before leaving once a save has landed", async () => {
+    updateBoardSettings.mockResolvedValue({ success: true });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const user = userEvent.setup();
+    const page = (initial: BoardSettings) => (
+      <>
+        <a href="/dashboard">Board</a>
+        <SettingsForm initial={initial} prepEstimate={PREP_ESTIMATE} />
+      </>
+    );
+    const { rerender } = render(page(DEFAULTS));
+    const aging = screen.getByLabelText(/turn amber after/i);
+    await user.clear(aging);
+    await user.type(aging, "07");
     await user.click(screen.getByRole("button", { name: /save timing/i }));
+    // What router.refresh() brings back after the save.
+    rerender(page({ ...DEFAULTS, aging_min: 7 }));
 
-    expect(updateBoardSettings).not.toHaveBeenCalled();
+    expect(fireEvent.click(screen.getByRole("link", { name: "Board" }))).toBe(
+      true,
+    );
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 
   it("saves a blank unaccepted-order expiry as null (off)", async () => {
