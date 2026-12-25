@@ -148,8 +148,8 @@ async function payStep(input: PayStepInput): Promise<PreClaimContext> {
   if (!checkout.ok) return { state: "unavailable" };
 
   if (checkout.data.status && checkout.data.status !== "pending") {
-    // Reconcile rather than only number it: a confirmed order whose callback
-    // was lost must be started too.
+    // Reconcile rather than only number it, so a confirmed order is started
+    // even when paykit's callback never arrives.
     await reconcileOrder(order.id, input.vendorId);
     const { data: paid, error } = await input.supabase
       .from("orders")
