@@ -324,12 +324,14 @@ function OrderCardInner({
       <CancelOrderDialog
         open={cancelOpen}
         onOpenChange={setCancelOpen}
+        paymentClaimed={payStatus === "claimed"}
         onConfirm={cancel}
       />
       <NoShowDialog
         open={noShowOpen}
         onOpenChange={setNoShowOpen}
         number={number}
+        paymentClaimed={payStatus === "claimed"}
         onConfirm={noShow}
       />
     </div>

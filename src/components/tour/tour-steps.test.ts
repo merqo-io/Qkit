@@ -34,12 +34,12 @@ describe("ordersTourSteps", () => {
   it("covers the order lifecycle (accept/ready/pickup/payment), bump, and auto-clear before the walk-up-order step", () => {
     for (const mode of [false, true]) {
       const steps = ordersTourSteps(mode);
-      expect(steps[0].description).toMatch(/Start now/);
-      expect(steps[0].description).toMatch(/Mark Ready/);
-      expect(steps[0].description).toMatch(/Mark Picked Up/);
-      expect(steps[0].description).toMatch(/Review payment/);
+      expect(steps[0].description).toMatch(/Tap Start /);
+      expect(steps[0].description).toMatch(/Mark ready/);
+      expect(steps[0].description).toMatch(/Complete/);
+      expect(steps[0].description).toMatch(/Check payment/);
       expect(steps[1].description).toMatch(/bump/i);
-      expect(steps[1].description).toMatch(/auto-completes/i);
+      expect(steps[1].description).toMatch(/auto-clear/i);
       expect(steps[2].element).toBe('[data-tour="new-order"]');
     }
   });

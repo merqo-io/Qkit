@@ -104,6 +104,12 @@ vi.mock("@/lib/rate-limit", () => ({
   rateLimitStrict: rateLimitStrictMock,
   clientIp: clientIpMock,
 }));
+const { reconcileOrderMock } = vi.hoisted(() => ({
+  reconcileOrderMock: vi.fn(),
+}));
+vi.mock("@/lib/paykit/reconcile", () => ({
+  reconcileOrder: reconcileOrderMock,
+}));
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve({}) }));
 
 const { createCheckoutMock, unclaimCheckoutMock, getCheckoutByOrderRefMock } =
@@ -186,6 +192,7 @@ beforeEach(() => {
   });
   notifyVendorTelegramMock.mockReset().mockResolvedValue(undefined);
   notifyPrintkitMock.mockReset().mockResolvedValue(undefined);
+  reconcileOrderMock.mockReset().mockResolvedValue("confirmed");
 });
 
 const ORIGIN = "https://qkit.merqo.io";
@@ -349,8 +356,11 @@ describe("loadPreClaimContext", () => {
   });
 
   it.each(["claimed", "confirmed"])(
-    "numbers the order when the customer returns with the payment %s on paykit",
+    "reconciles and returns the number when the customer returns with the payment %s on paykit",
     async (status) => {
+      ordersMaybeSingle
+        .mockResolvedValueOnce(pendingOrder())
+        .mockResolvedValueOnce({ data: { order_number: "0007" } });
       createCheckoutMock.mockResolvedValueOnce(
         checkoutAnswer(status, "https://paykit.example/pay/tx-1?k=abc"),
       );
@@ -359,51 +369,43 @@ describe("loadPreClaimContext", () => {
         state: "placed",
         orderNumber: "0007",
       });
-      expect(rpcMock).toHaveBeenCalledWith("assign_order_number", {
-        p_order_id: "order-1",
-      });
-      expect(notifyVendorTelegramMock).toHaveBeenCalledWith(BOOTH, "0007");
-      if (status === "confirmed")
-        expect(notifyPrintkitMock).toHaveBeenCalledWith(BOOTH, "0007");
-      else expect(notifyPrintkitMock).not.toHaveBeenCalled();
-      expect(update).toHaveBeenCalledWith(
-        expect.objectContaining({ payment_status: status }),
-      );
+      expect(reconcileOrderMock).toHaveBeenCalledWith("order-1", "vendor-1");
     },
   );
 
-  it("sends no second vendor alert when the paykit callback finalized the order first", async () => {
-    rateLimitMock.mockImplementation((key: string) =>
-      Promise.resolve(!key.startsWith("paid-order-alert:")),
-    );
-    createCheckoutMock.mockResolvedValueOnce(
-      checkoutAnswer("claimed", "https://paykit.example/pay/tx-1?k=abc"),
-    );
+  it.each([
+    ["has no number after reconcile", { data: { order_number: null } }],
+    ["cannot be re-read", { data: null, error: { message: "boom" } }],
+  ])("numbers the order itself when it %s", async (_label, reread) => {
+    ordersMaybeSingle
+      .mockResolvedValueOnce(pendingOrder())
+      .mockResolvedValueOnce(reread);
+    createCheckoutMock.mockResolvedValueOnce(checkoutAnswer("claimed", null));
     expect(await loadPreClaimContext(BOOTH, TOKEN, ORIGIN)).toEqual({
       state: "placed",
       orderNumber: "0007",
     });
-    expect(notifyVendorTelegramMock).not.toHaveBeenCalled();
-    expect(notifyPrintkitMock).not.toHaveBeenCalled();
+    expect(rpcMock).toHaveBeenCalledWith("assign_order_number", {
+      p_order_id: "order-1",
+    });
   });
 
   it("is unavailable, and changes nothing, when numbering fails", async () => {
+    ordersMaybeSingle
+      .mockResolvedValueOnce(pendingOrder())
+      .mockResolvedValueOnce({ data: { order_number: null } });
     rpcMock.mockResolvedValue({ data: null, error: { message: "boom" } });
-    createCheckoutMock.mockResolvedValueOnce(
-      checkoutAnswer("claimed", "https://paykit.example/pay/tx-1?k=abc"),
-    );
+    createCheckoutMock.mockResolvedValueOnce(checkoutAnswer("claimed", null));
     expect(await loadPreClaimContext(BOOTH, TOKEN, ORIGIN)).toEqual({
       state: "unavailable",
     });
     expect(update).not.toHaveBeenCalled();
-    expect(notifyVendorTelegramMock).not.toHaveBeenCalled();
-    expect(notifyPrintkitMock).not.toHaveBeenCalled();
   });
 
   it("finishes an order that is claimed but still has no number", async () => {
-    ordersMaybeSingle.mockResolvedValueOnce(
-      pendingOrder({ payment_status: "claimed" }),
-    );
+    ordersMaybeSingle
+      .mockResolvedValueOnce(pendingOrder({ payment_status: "claimed" }))
+      .mockResolvedValueOnce({ data: { order_number: "0007" } });
     createCheckoutMock.mockResolvedValueOnce(checkoutAnswer("claimed", null));
     expect(await loadPreClaimContext(BOOTH, TOKEN, ORIGIN)).toEqual({
       state: "placed",

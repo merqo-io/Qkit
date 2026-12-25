@@ -106,7 +106,7 @@ export const LANDING_BOARDS: LandingBoardData[] = [
   {
     key: "ready",
     title: "Kopitiam Cart",
-    lead: "Mark Ready.",
+    lead: "Mark ready.",
     caption: "Priya's kopi is done. Wei's Milo and Teh are ready to hand over.",
     orders: [
       {
@@ -206,7 +206,7 @@ export const LANDING_BOARDS: LandingBoardData[] = [
     title: "Ice Cream Cart",
     lead: "Ready.",
     caption:
-      "Sam's phone already says to collect. Tap Mark Picked Up, or let it clear itself after the minutes you set.",
+      "Sam's phone already says to collect. Tap Complete, or let it clear itself after the minutes you set.",
     orders: [
       {
         number: "0018",

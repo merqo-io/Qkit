@@ -4,7 +4,7 @@
 
 Lets a vendor tune how their live order board gets their attention and what
 customers see while they wait: the amber/red aging thresholds, how long
-staff have to undo a tap, how long an uncollected ready order sits before
+staff have to undo a tap (stored, but no longer read by the board), how long an uncollected ready order sits before
 auto-clearing, whether the customer Telegram "order ready" ping is on for
 this vendor, the new-order sound, desktop notifications, whether order
 numbers reset daily, whether a wait-time estimate shows at all, and a
@@ -72,14 +72,13 @@ merqo's own `/profile` page instead; see
   one-sentence-explanation spot in the app uses, also used by `Section`'s
   own header `tooltip` prop) carrying the one-sentence explanation, so no
   card leans on a long inline paragraph to explain a single control. "Board timing" holds "Turn amber
-  after"/"Turn red after" (the aging/overdue minute thresholds), "Undo
-  window" (`undo_seconds`, 2-15s, validated live via `boardSettingsSchema`),
+  after"/"Turn red after" (the aging/overdue minute thresholds),
   "Auto-clear after" (`ready_auto_clear_min`, 1-60min, blank/empty =
   `null` = the auto-clear sweep is off for that vendor entirely — see
   `sweepReadyOrders` in `src/app/dashboard/order-sweep-actions.ts`); "Cancel unaccepted orders after"
   (`pending_expire_min`, 5-240min, blank = `null` = off, a missing key reads as the
   default 30; only pending pay-at-counter QR orders expire, with cancel reason
-  `expired`, via the SQL sweep); "Save timing" covers only those five fields. "New-order
+  `expired`, via the SQL sweep); "Save timing" covers only its own fields. "New-order
   sound" is a `ToggleGroup` of `SOUND_OPTIONS` —
   chime/bell/ding/horn/triple/off — that previews via `playSound` on pick and
   saves immediately; "Notifications" is a `Switch` (its extra iOS/Android
@@ -133,8 +132,9 @@ merqo's own `/profile` page instead; see
   needed — the per-field info tooltips come from `@merqo/ui`'s
   `InfoTooltip`, which wraps itself internally — with a `prepEstimate` prop
   supplied on every render): rejects `overdue_min <=
-aging_min` and an out-of-range `undo_seconds` client-side without calling
-  the action, saves valid thresholds, a changed undo window, and a changed
+aging_min` client-side without calling
+  the action, saves valid thresholds (never `undo_seconds`), asks before
+  leaving with an unsaved number field, and saves a changed
   `ready_auto_clear_min` value, previews+saves a sound pick, covers both
   notification-permission branches (granted saves and enables; denied
   reverts the switch and shows an error) plus the already-on-but-not-granted
@@ -171,8 +171,9 @@ failures and keep entered values available for retry. The action revalidates the
 `/dashboard` layout so the
 order board (`src/app/dashboard`) and the customer status page
 (`src/app/order/[boothId]/[orderNumber]`) pick up the new settings on next
-render — `OrderCard` reads `agingMin`/`overdueMin`/`undoMs` (the last as
-`undo_seconds * 1000`), the dashboard's realtime listener plays the chosen
+render — `OrderCard` reads `agingMin`/`overdueMin`
+(`undo_seconds` is stored but has no field and is not read: "Move back"
+replaced the timed undo), the dashboard's realtime listener plays the chosen
 sound / fires notifications, `daily_order_number_reset` feeds
 `displayOrderNumber` on both the board and the status page,
 `default_prep_minutes` feeds `getWaitEstimate`'s fallback and
@@ -191,7 +192,10 @@ blank here) disables the sweep entirely for that vendor. Booths with self-checko
 ## Settings form pieces
 
 - `board-timing-section.tsx` renders the order-board timing card (amber and
-  red thresholds, undo window, ready auto-clear) and its Save button.
+  red thresholds, ready auto-clear, unaccepted-order expiry) and its Save button.
+- `settings-form.tsx` holds `useLeaveGuard`: it asks before leaving while a
+  number field with its own Save button differs from the stored value.
+  Switches and the sound save as they are picked, so they never ask.
 - `desktop-notify-section.tsx` owns the desktop notification permission flow
   (`useDesktopNotifySection`) and its card.
 - `save-board-settings-section.ts` validates and saves one group of board

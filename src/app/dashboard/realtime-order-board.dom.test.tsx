@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { renderWithAlerts as render } from "./alerts.fixtures";
 import userEvent from "@testing-library/user-event";
 import { RealtimeOrderBoard } from "./realtime-order-board";
 import { TooltipProvider } from "@merqo/ui/primitives";
@@ -59,6 +60,7 @@ vi.mock("@/lib/order-alerts", () => ({
   isAudioSuspended: () => false,
   watchAudioState: () => () => undefined,
   unlockAudio: vi.fn(),
+  resumeAudio: vi.fn(),
 }));
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
@@ -86,6 +88,9 @@ vi.mock("@/lib/supabase/client", () => ({
   }),
 }));
 
+vi.mock("./alert-number-actions", () => ({
+  resolveAlertNumbers: vi.fn(async () => ({})),
+}));
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), {
     error: vi.fn(),
@@ -1293,11 +1298,9 @@ describe("RealtimeOrderBoard batch mark-ready", () => {
     await user.click(screen.getByRole("button", { name: "Select all" }));
     // Nothing happens until the vendor reads the counts and confirms one.
     expect(advanceOrder).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("button", { name: "Mark 1 Picked Up" }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Complete 1" })).toBeEnabled();
 
-    await user.click(screen.getByRole("button", { name: "Mark 2 Ready" }));
+    await user.click(screen.getByRole("button", { name: "Mark 2 ready" }));
 
     await waitFor(() => expect(advanceOrder).toHaveBeenCalledTimes(2));
     expect(advanceOrder).toHaveBeenCalledWith("o1", "preparing");
@@ -1315,14 +1318,11 @@ describe("RealtimeOrderBoard batch mark-ready", () => {
         screen.queryByRole("button", { name: /mark \d+ ready/i }),
       ).not.toBeInTheDocument(),
     );
-    await user.click(screen.getByRole("button", { name: "Mark 1 Picked Up" }));
+    await user.click(screen.getByRole("button", { name: "Complete 1" }));
 
     await waitFor(() => expect(advanceOrder).toHaveBeenCalledTimes(3));
     expect(advanceOrder).toHaveBeenLastCalledWith("o3", "ready");
-    expect(toast).toHaveBeenCalledWith(
-      "Marked 1 order picked up",
-      expect.anything(),
-    );
+    expect(toast).toHaveBeenCalledWith("Completed 1 order", expect.anything());
     // Nothing left ticked: select mode ends.
     await waitFor(() =>
       expect(
@@ -1353,15 +1353,12 @@ describe("RealtimeOrderBoard batch mark-ready", () => {
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Select all" }));
-    await user.click(screen.getByRole("button", { name: "Mark 2 Picked Up" }));
+    await user.click(screen.getByRole("button", { name: "Complete 2" }));
 
     await waitFor(() => expect(advanceOrder).toHaveBeenCalledTimes(2));
     expect(advanceOrder).toHaveBeenCalledWith("o1", "ready");
     expect(advanceOrder).toHaveBeenCalledWith("o2", "ready");
-    expect(toast).toHaveBeenCalledWith(
-      "Marked 2 orders picked up",
-      expect.anything(),
-    );
+    expect(toast).toHaveBeenCalledWith("Completed 2 orders", expect.anything());
   });
 
   it("undoes a whole batch from its toast", async () => {
@@ -1383,12 +1380,12 @@ describe("RealtimeOrderBoard batch mark-ready", () => {
     );
     await user.click(screen.getByRole("button", { name: /^select$/i }));
     await user.click(screen.getByRole("button", { name: "Select all" }));
-    await user.click(screen.getByRole("button", { name: "Mark 2 Picked Up" }));
+    await user.click(screen.getByRole("button", { name: "Complete 2" }));
     await waitFor(() => expect(advanceOrder).toHaveBeenCalledTimes(2));
 
     const batchToast = vi
       .mocked(toast)
-      .mock.calls.find(([message]) => message === "Marked 2 orders picked up");
+      .mock.calls.find(([message]) => message === "Completed 2 orders");
     const options = batchToast?.[1] as {
       action: { label: string; onClick: () => Promise<void> };
     };
@@ -1433,9 +1430,7 @@ describe("RealtimeOrderBoard batch mark-ready", () => {
     expect(screen.getByRole("button", { name: "Pick orders" })).toBeDisabled();
 
     await user.click(screen.getByText("Mei Ling"));
-    expect(
-      screen.getByRole("button", { name: "Mark 1 Picked Up" }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Complete 1" })).toBeEnabled();
     // Ticking a ticket moves nothing by itself.
     expect(advanceOrder).not.toHaveBeenCalled();
   });
@@ -1560,9 +1555,7 @@ describe("RealtimeOrderBoard batch mark-ready", () => {
       );
       await user.click(screen.getByRole("button", { name: /^select$/i }));
       await user.click(screen.getByRole("button", { name: "Select all" }));
-      await user.click(
-        screen.getByRole("button", { name: "Mark 2 Picked Up" }),
-      );
+      await user.click(screen.getByRole("button", { name: "Complete 2" }));
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(
           "1 order couldn't be updated",
@@ -1576,11 +1569,11 @@ describe("RealtimeOrderBoard batch mark-ready", () => {
         ),
       );
       expect(toast).toHaveBeenCalledWith(
-        "Marked 1 order picked up",
+        "Completed 1 order",
         expect.anything(),
       );
       expect(toast).not.toHaveBeenCalledWith(
-        "Marked 2 orders picked up",
+        "Completed 2 orders",
         expect.anything(),
       );
       expect(vi.mocked(advanceOrder).mock.calls).toEqual([
@@ -1711,7 +1704,7 @@ describe("RealtimeOrderBoard Preparing header", () => {
       order({ id: "o2", order_number: "0002", status: "ready" }),
     ]);
     expect(
-      screen.queryByRole("button", { name: /^mark (all )?\d+ picked up/i }),
+      screen.queryByRole("button", { name: /^complete \d+$/i }),
     ).not.toBeInTheDocument();
   });
 

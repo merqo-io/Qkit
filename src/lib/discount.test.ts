@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   computeDiscountCents,
   createDiscountCodeSchema,
@@ -206,5 +206,23 @@ describe("createDiscountCodeSchema", () => {
     expect(
       createDiscountCodeSchema.parse({ ...base, boothId: "" }).boothId,
     ).toBeUndefined();
+  });
+});
+
+describe("createDiscountCodeSchema last day", () => {
+  const input = { code: "ten10", kind: "percent", value: "10" };
+  const parse = (expiresOn: string) =>
+    createDiscountCodeSchema.safeParse({ ...input, expiresOn });
+
+  it("judges a past day on the Singapore calendar", () => {
+    vi.useFakeTimers();
+    // 00:30 on 5 Jan in Singapore, still 4 Jan in UTC.
+    vi.setSystemTime(new Date("2027-01-04T16:30:00Z"));
+    expect(parse("2027-01-04").error?.issues[0]?.message).toBe(
+      "Pick a last day that is today or later",
+    );
+    expect(parse("2027-01-05").success).toBe(true);
+    expect(parse("").success).toBe(true);
+    vi.useRealTimers();
   });
 });

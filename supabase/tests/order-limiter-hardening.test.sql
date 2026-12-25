@@ -53,7 +53,7 @@ select '01110000-0000-0000-0000-0000000000b3', 'Cancelled ' || g,
        '[{"menuItemId":"coffee","quantity":1}]', 500, 'cancelled', 'pending', 'paynow'
 from generate_series(1, 30) g;
 
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 select lives_ok(
@@ -93,7 +93,7 @@ insert into qkit.rate_limits (key, window_start, count)
 values ('hold:booth:01110000-0000-0000-0000-0000000000b4',
         to_timestamp(floor(extract(epoch from now()) / 60) * 60), 178);
 
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select lives_ok(
   $$ select qkit.hold_cart('01110000-0000-0000-0000-0000000000b4',
@@ -122,14 +122,16 @@ select is((select count(*)::int from qkit.cart_holds
              and session_id = '01110000-0000-0000-0000-0000000000d3'),
           0, 'the hold over 180 a minute is not stored');
 
-select ok(has_function_privilege('anon', 'qkit.place_order(text,text,jsonb,uuid,text,text)', 'EXECUTE'),
-          'anon can place an order');
-select ok(has_function_privilege('authenticated', 'qkit.place_order(text,text,jsonb,uuid,text,text)', 'EXECUTE'),
-          'authenticated can place an order');
-select ok(has_function_privilege('anon', 'qkit.hold_cart(uuid,uuid,jsonb)', 'EXECUTE'),
-          'anon can hold a cart');
-select ok(has_function_privilege('authenticated', 'qkit.hold_cart(uuid,uuid,jsonb)', 'EXECUTE'),
-          'authenticated can hold a cart');
+select ok(not has_function_privilege('anon', 'qkit.place_order(text,text,jsonb,uuid,text,text)', 'EXECUTE'),
+          'anon cannot place an order directly');
+select ok(not has_function_privilege('authenticated', 'qkit.place_order(text,text,jsonb,uuid,text,text)', 'EXECUTE'),
+          'authenticated cannot place an order directly');
+select ok(not has_function_privilege('anon', 'qkit.hold_cart(uuid,uuid,jsonb)', 'EXECUTE'),
+          'anon cannot hold a cart directly');
+select ok(not has_function_privilege('authenticated', 'qkit.hold_cart(uuid,uuid,jsonb)', 'EXECUTE'),
+          'authenticated cannot hold a cart directly');
+select ok(has_function_privilege('service_role', 'qkit.place_order(text,text,jsonb,uuid,text,text)', 'EXECUTE'),
+          'service_role can place an order');
 select ok(has_function_privilege('service_role', 'qkit.hold_cart(uuid,uuid,jsonb)', 'EXECUTE'),
           'service_role can hold a cart');
 select ok(not exists (

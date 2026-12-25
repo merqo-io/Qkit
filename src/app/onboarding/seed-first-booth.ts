@@ -50,6 +50,8 @@ export async function seedFirstBooth(
     const menu = await saveMenuItems(
       booth.boothId,
       starterMenuItems(boothType),
+      // A booth created just above is still at the column default.
+      0,
     );
     if (!menu.success) {
       console.error("seedFirstBooth: starter menu failed");

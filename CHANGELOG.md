@@ -8,11 +8,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The Cancel order dialog warns "The customer says they paid. Check your payment app first: cancelling does not refund them." for a claimed payment, and the not collected dialog warns too if the claim arrives while it is open.
+- New orders chime and show a toast on every dashboard page, not only the board. The toast away from the board links back to it, uses the daily order number, and an order is only announced once. Sound comes back on its own, or on the next tap, after the browser pauses it.
+- The TV queue screen says "Reconnecting. Orders may be out of date." with the last update time after three failed refreshes, and keeps showing the last queue until the connection returns.
+- The CSV statement ends with two new columns, Booth and Discount (SGD).
 - Festive decorations on the vendor dashboard and the sign-in page during the Chinese New Year, Hari Raya Puasa, National Day, Deepavali and Christmas runs (Singapore dates): a strip under the nav, an ornament beside the wordmark and a pattern in the empty space below the content. The account menu has a per-device Subtle, Colour or Off choice while a run is on. Nothing shows outside a run, on customer pages, on admin pages or in print.
 - `GET /api/merqo/vendor-metrics?email=` returns a vendor's orders and sales for the last 7 days and orders today, so the qkit tile on the Merqo dashboard shows their own numbers. Free vendors get orders today only, matching what their plan shows in qkit.
+- The same route sends an `overview` object for the Merqo dashboard's overview page: sales today, yesterday and over 7 days, whether there has ever been a sale, and booth setup state. Its figures, like the tile's, leave out test orders and abandoned checkouts.
 
 ### Changed
 
+- Settings no longer shows the unused "Undo window" field; the stored value is left as it is.
+- A sold-out item on the order page dims only its photo, so its name and price stay readable.
+- The booths and discount codes pages use the shared empty state.
+- Bumped @merqo/ui to 0.84.0: when merqo gives no answer to the terms and privacy check (unreachable, error or bad reply), a vendor whose acceptance was confirmed in the last 24 hours stays on the dashboard instead of being sent to the accept page. Its `strictAudit`, `TrendChart` and `disconnectConsequence` additions are not used.
 - Bumped @merqo/ui to 0.83.0: the festive components, plus the shared fixes from 0.82.0 (audit log columns line up with their values, the admin tab strip shows that more tabs are off-screen) and its opt-in admin templates, which qkit does not use.
 - Bumped @merqo/ui to 0.81.0: SkeletonReveal, Input/Textarea showCount, skeleton delayMs, StatTile animateValue; TabsList sliding indicator, popovers scale from trigger, DataTable long-token wrapping, 44px PricingLadder toggle.
 - In-app copy says "booth" instead of "stall", the "Stall name" field is now "Business name", and PayNow is shown as "QR" in order detail, History, the Insights overview, receipts and payment status, and the app description no longer mentions PayNow.
@@ -22,6 +31,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- Customers can no longer call the ordering and stock-hold functions directly with the public key and skip the rate limits: the server makes every such call, and migration `0154` removes the direct grants. Apply `0154` only after this code is live in that environment, or ordering stops.
+- Wrong discount codes are limited (10 per 10 minutes per browser, 60 per address, per booth; the address limit is enforced once `0154` is applied, and after `0154` a deployment from before this change can no longer take orders), and a basket's stock hold now belongs to the server cookie instead of an id the page sends.
+- A placed order stores only known line fields, and a retried order no longer alerts the vendor a second time (both need `0154`).
 - Bump vite to 6.4.6 for GHSA-p4f5-76q4-ffq7 (network-exposed dev server remote code execution).
 - Pin semver to 6.3.2 and 7.8.6 to close the semver ReDoS alerts (Dependabot #91 and #92).
 - Pin parse5 to 8.1.1 (via jsdom) to close GHSA-wp8c-jm64-5g84, a high-severity parse5 denial of service.
@@ -30,6 +42,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The page heading no longer touches what is below it on the Menu page, the user guide and its articles, and the discount codes loading placeholder.
+- The booth QR poster and its PNG download have the four-module white margin scanners need.
+- Leaving Settings with an unsaved timing or backup prep time field now asks first.
+- Reusing your current password on the reset or profile form says so, and the profile form words a weak password the same way the reset form does.
+- Guide search results close on a tap outside.
+- A discount code whose last day is already past (Singapore date) is refused.
+- The troubleshooting guide explains "Code not valid", and the deploy notes say Vercel also deploys `staging`.
+- A lost PayKit callback is now repaired for walk-up orders and completed orders too (completed orders get the payment status only), and a customer returning to the pay step after a confirmed payment has the order started, not only numbered.
+- The pickup kiosk shows the same number as the customer's ticket (the daily number where the vendor resets numbering), large and announced to screen readers, and clears itself after 15 seconds.
+- Help articles, the dashboard tour, Settings tooltips, the landing samples and the public FAQ use the board's button names (Start, Mark ready, Complete, Check payment) and describe what the app does today: the new onboarding, Move back instead of a timed Undo, discount codes on walk-up orders, and New service for Sold-out limits too. The batch bar reads "Mark N ready" and "Complete N". The FAQ no longer mentions a phone number, the Plan page links to your merqo account, and the operations runbook describes releasing through `staging`, then `main`.
+- History, the CSV statement, Insights Overview and the sales summary count the same orders: test orders and checkouts that were never paid or claimed no longer show as sales. Overview says "No orders in this period", not "No orders yet", when you have older orders.
+- Saving a menu from a stale tab or phone no longer undoes a sold-out item set elsewhere. Nothing is written, the draft stays, and "Reload latest" fetches the current menu.
+- Saving a booth no longer reopens a booth paused elsewhere, and editing an open booth works while over the open-booth limit.
+- An invalid menu item now says which item and what to fix, for example "Item 1 in Drinks: add a name".
 - Open boards now share one limit on background payment lookups at PayKit, so busy booths cannot delay payment callbacks, customer claims or cancels.
 - Walk-up orders: a stray tap no longer loses the cart (outside taps are ignored while it has items; Cancel, X and Escape ask first), a double tap or a retry on bad network no longer creates a second order (the screen says so, or that the first one was cancelled) (migration 0153, applied by hand after the code is live), and on phones the total and Add order button stay on screen while the menu scrolls.
 - A started order of a printing booth that has no label offers "Print label" in the ticket menu.

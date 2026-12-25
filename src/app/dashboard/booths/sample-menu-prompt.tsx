@@ -5,12 +5,16 @@ import { toast } from "sonner";
 
 import { useAsyncAction } from "@/hooks/use-async-action";
 import type { MenuItemFormInput } from "@/lib/schemas";
+import { MENU_CONFLICT_ERROR } from "./menu-conflict";
 import { seedSampleMenu } from "./seed-sample-menu";
 
 interface Props {
   boothId: string;
+  // Read at tap time: saves made since the page loaded move the revision on.
+  getRevision: () => number;
   disabled?: boolean;
-  onAdded: (items: MenuItemFormInput[]) => void;
+  onAdded: (items: MenuItemFormInput[], revision: number) => void;
+  onConflict: () => void;
 }
 
 /**
@@ -20,19 +24,22 @@ interface Props {
  */
 export function SampleMenuPrompt({
   boothId,
+  getRevision,
   disabled = false,
   onAdded,
+  onConflict,
 }: Props) {
   const { pending, run } = useAsyncAction("Could not add the sample menu");
 
   function onTap() {
     void run(async () => {
-      const result = await seedSampleMenu(boothId);
+      const result = await seedSampleMenu(boothId, getRevision());
       if (!result.success) {
-        toast.error(result.error);
+        if (result.error === MENU_CONFLICT_ERROR) onConflict();
+        else toast.error(result.error);
         return;
       }
-      onAdded(result.items);
+      onAdded(result.items, result.revision);
     });
   }
 

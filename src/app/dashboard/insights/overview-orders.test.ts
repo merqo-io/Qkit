@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types";
-import { PAGE_SIZE, fetchInsightOrders } from "./overview-orders";
+import { PAGE_SIZE, fetchInsightOrders, hasAnyOrder } from "./overview-orders";
 
 function client(total: number, failAt?: number) {
   const calls: { from: number; to: number }[] = [];
@@ -10,6 +10,7 @@ function client(total: number, failAt?: number) {
     in: vi.fn(() => query),
     eq: vi.fn((_column: string, _value: unknown) => query),
     gte: vi.fn(() => query),
+    or: vi.fn(() => query),
     order: vi.fn((_column: string) => query),
     range: vi.fn((from: number, to: number) => {
       calls.push({ from, to });
@@ -88,5 +89,20 @@ describe("fetchInsightOrders", () => {
     const { db, query } = client(5);
     expect(await fetchInsightOrders(db, [], "x")).toEqual([]);
     expect(query.range).not.toHaveBeenCalled();
+  });
+});
+
+describe("hasAnyOrder", () => {
+  it("does not read without booths and throws when the read fails", async () => {
+    const chain = {
+      select: () => chain,
+      in: () => chain,
+      eq: () => chain,
+      or: () => chain,
+      limit: () => Promise.resolve({ data: null, error: { message: "boom" } }),
+    };
+    const db = { from: () => chain } as unknown as SupabaseClient<Database>;
+    expect(await hasAnyOrder(db, [])).toBe(false);
+    await expect(hasAnyOrder(db, ["b"])).rejects.toThrow();
   });
 });

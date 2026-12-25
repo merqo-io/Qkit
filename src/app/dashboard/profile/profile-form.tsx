@@ -15,6 +15,7 @@ import {
 } from "@merqo/ui";
 import { Section } from "@/components/widgets/ticket-section";
 import { MediaImage } from "@/components/widgets/media-image";
+import { passwordErrorToast } from "@/lib/weak-password";
 import {
   uploadQkitImage,
   removeReplacedAvatar,
@@ -193,7 +194,9 @@ export function ProfileForm({
         password: parsed.data.password,
       });
       if (error) {
-        toast.error(error.message);
+        // Any other server message stays: a reauthentication or rate limit
+        // error cannot be fixed by simply retrying.
+        toast.error(passwordErrorToast(error, error.message));
         return;
       }
       toast.success("Password updated");

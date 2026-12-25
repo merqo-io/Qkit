@@ -28,6 +28,7 @@ The dashboard's guided tours: QKit's wiring of `@merqo/ui`'s
   covers the bar's right-hand action.
 - `tour-steps.test.ts` — unit tests asserting the mobile/desktop step lists
   for `ordersTourSteps` and the single step for `boothsTourSteps`.
+- Step copy names the ticket buttons exactly as the board does (`ADVANCE` in `src/lib/orders.ts`).
 - `tour-steps.ts` — pure step config (element selector + title +
   description), kept free of any `driver.js` import so it's unit-testable,
   one function per dashboard tour (see `dashboard-tour.tsx`'s `TOURS`

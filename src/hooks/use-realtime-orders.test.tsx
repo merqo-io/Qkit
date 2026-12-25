@@ -432,3 +432,33 @@ describe("useRealtimeOrders refreshed initial orders", () => {
     ]);
   });
 });
+
+describe("useRealtimeOrders synced", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mockFrom.mockReset();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is true once a read lands, and polls for one until then when asked", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockFrom.mockReturnValue(
+      makeOrdersQuery({ data: null, error: { message: "down" } }),
+    );
+    const { result } = renderHook(() =>
+      useRealtimeOrders(BOOTHS, NONE, undefined, { retryUntilSynced: true }),
+    );
+    await act(async () => statusCallback?.("SUBSCRIBED"));
+    expect(result.current.synced).toBe(false);
+
+    mockFrom.mockReturnValue(makeOrdersQuery({ data: [], error: null }));
+    await act(async () => vi.advanceTimersByTimeAsync(15_000));
+    expect(result.current.synced).toBe(true);
+    vi.restoreAllMocks();
+  });
+});
+
+const BOOTHS = ["b1"];
+const NONE: BoardOrder[] = [];

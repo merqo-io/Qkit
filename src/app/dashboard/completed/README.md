@@ -22,7 +22,8 @@ only redirects there, while `[orderId]` stays here.
   floor in the query (a `limit(1)` probe below it sets the "Older orders are
   kept and show on Pro." note), then runs the text search. When
   `daily_order_number_reset` is on, today's rows show the board's number from
-  `numberingStateForOwnBooths`.
+  `numberingStateForOwnBooths`. Test orders and abandoned checkouts are never
+  listed (`REAL_ORDER_FILTER` in `src/lib/vendor-orders/real-orders.ts`).
 - `statement/route.ts`: `GET /dashboard/completed/statement?<filters>` returns the
   per-order CSV for the same filters the list uses (same loader, so same RLS
   scope and plan floor). The Download statement button fetches it.

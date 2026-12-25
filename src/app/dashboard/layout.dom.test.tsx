@@ -7,17 +7,41 @@ import { ENTITLEMENTS } from "@/lib/plan.fixtures";
 import DashboardLayout from "./layout";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/dashboard",
   redirect: vi.fn(),
 }));
+const readBooths = vi.hoisted(() =>
+  vi.fn(
+    async (): Promise<unknown> => ({
+      data: [{ id: "b1", name: "Kopi Corner" }],
+      error: null,
+    }),
+  ),
+);
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: vi.fn(async () => ({
     auth: { signOut: vi.fn() },
     from: () => ({
-      select: () => ({ eq: async () => ({ count: 1 }) }),
+      select: () => ({ eq: () => ({ order: readBooths }) }),
     }),
   })),
 }));
+// The alert listener's own behaviour is covered by
+// new-order-alerts-provider.dom.test.tsx.
+vi.mock("./new-order-alerts-provider", () => ({
+  NewOrderAlertsProvider: ({
+    booths,
+    children,
+  }: {
+    booths: { id: string }[];
+    children: React.ReactNode;
+  }) => {
+    providedBooths(booths);
+    return children;
+  },
+}));
+const providedBooths = vi.hoisted(() => vi.fn());
 const entitlementMock = vi.hoisted(() => ({
   vendorName: "Kopi Corner",
 }));
@@ -93,6 +117,35 @@ describe("DashboardLayout", () => {
     expect(footer).not.toHaveTextContent("Vendor sign in");
   });
 
+  it("gives the alert listener the vendor's own booths", async () => {
+    const jsx = await DashboardLayout({ children: <div>page content</div> });
+    render(jsx);
+
+    expect(providedBooths).toHaveBeenCalledWith([
+      { id: "b1", name: "Kopi Corner" },
+    ]);
+  });
+
+  it("reads the booths again when the first read fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    providedBooths.mockClear();
+    readBooths.mockResolvedValueOnce({
+      data: null,
+      error: { message: "down" },
+    });
+    const jsx = await DashboardLayout({ children: <div>page content</div> });
+    render(jsx);
+
+    expect(providedBooths).toHaveBeenCalledWith([
+      { id: "b1", name: "Kopi Corner" },
+    ]);
+    expect(log).toHaveBeenCalledWith(
+      "dashboard layout booths read failed",
+      "down",
+    );
+    log.mockRestore();
+  });
+
   it("labels the account menu with the stall name", async () => {
     entitlementMock.vendorName = "Kopi Corner";
     const jsx = await DashboardLayout({ children: <div>page content</div> });
@@ -137,7 +190,7 @@ describe("DashboardLayout festive decorations", () => {
       "strip",
     );
     expect(main.lastElementChild).toHaveAttribute("data-festive", "backdrop");
-    expect(main).toHaveClass("flex", "flex-col", "w-full");
+    expect(main).toHaveClass("flex", "flex-col", "w-full", "print:block");
   });
 
   it("hangs the ornament beside the wordmark, outside the link's hover fade", async () => {

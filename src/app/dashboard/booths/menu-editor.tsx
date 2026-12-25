@@ -31,6 +31,7 @@ import {
   resolveItemDrop,
   type ItemDropTarget,
 } from "./menu-order";
+import { groupForDisplay } from "./menu-display-order";
 import { canAddMenuItem, type Entitlement } from "@/lib/plan";
 import type { MenuItemFormInput } from "@/lib/schemas";
 import type { MenuCategory, OptionGroup } from "@/lib/types";
@@ -99,19 +100,10 @@ export function MenuEditor({
   // section (dropped on another group's item or its header/empty-state
   // drop zone) — the dropdown stays as the precise/keyboard-reachable path
   // for a menu too long to comfortably drag across.
-  const sections = useMemo(() => {
-    const known = new Set(categories.map((c) => c.id));
-    const indexed = items.map((it, i) => ({ it, i }));
-    const named = categories.map((c) => ({
-      id: c.id,
-      label: c.label,
-      entries: indexed.filter(({ it }) => it.category === c.id),
-    }));
-    const restEntries = indexed.filter(
-      ({ it }) => !it.category || !known.has(it.category),
-    );
-    return { named, restEntries };
-  }, [items, categories]);
+  const sections = useMemo(
+    () => groupForDisplay(items, categories),
+    [items, categories],
+  );
 
   function handleDragStart(event: DragStartEvent) {
     const data = event.active.data.current as

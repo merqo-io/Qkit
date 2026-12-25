@@ -30,7 +30,9 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   for stock; they never disable purchases or trim a cart. Eligibility uses
   unsold stock including held items and the vendor's per-order limit. Stock
   is checked again by the database when placing an order; baskets do not
-  reserve it. The "Your order" cart summary is collapsed by
+  reserve it. A hold belongs to the browser's server session cookie, so the
+  page sends only the booth and the basket (`use-cart-availability.ts`).
+  The "Your order" cart summary is collapsed by
   default (`cartExpanded` state, toggled by tapping its header) so it doesn't
   push a long multi-section menu further down the page — the collapsed header
   still shows the live item count/total, and expanding it is the only way to
@@ -119,7 +121,8 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   "Add" then a stepper for a plain item, or the customizer button and an "N in
   your order" line for an item with at least one option group that has a
   choice (`itemHasChoices`); empty groups count as plain. An item with
-  `available: false` is greyed out as "Sold out", and a closed or paused booth
+  `available: false` reads "Sold out" with only its photo dimmed (the text
+  keeps full contrast), and a closed or paused booth
   shows no Add control. Moved out of `order-form.tsx`, which now passes it the
   item's basket and stock state.
 - `allergen-badges.tsx` — `AllergenBadges({ tags })`: icon-only allergen row

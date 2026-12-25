@@ -72,6 +72,7 @@ function item(id: string, image_url: string | null): MenuItemFormInput {
 function renderManager() {
   return render(
     <MenuManager
+      menuRevision={4}
       vendorId="v1"
       boothId="00000000-0000-4000-8000-000000000001"
       boothName="Cart"
@@ -84,7 +85,7 @@ function renderManager() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  saveMenuItems.mockResolvedValue({ success: true });
+  saveMenuItems.mockResolvedValue({ success: true, revision: 5 });
   saveMenuCategories.mockResolvedValue({ success: true });
   commitPendingImages.mockImplementation(async (values: unknown[]) => ({
     urls: values.map((v) => (v === PREVIEW ? UPLOADED : v)),

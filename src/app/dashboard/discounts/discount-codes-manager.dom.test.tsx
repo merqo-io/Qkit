@@ -11,6 +11,13 @@ vi.mock("./actions", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
+vi.mock("@merqo/ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@merqo/ui")>()),
+  EmptyState: ({ title }: { title: string }) => (
+    <div data-testid="empty-state">{title}</div>
+  ),
+}));
+
 import { DiscountCodesManager, type CodeRow } from "./discount-codes-manager";
 
 const BOOTHS = [
@@ -121,5 +128,14 @@ describe("DiscountCodesManager", () => {
     expect(within(item).queryByText("Water")).not.toBeInTheDocument();
     await user.selectOptions(item, "latte");
     expect(item).toHaveValue("latte");
+  });
+});
+
+describe("DiscountCodesManager empty list", () => {
+  it("shows the shared empty state", () => {
+    render(<DiscountCodesManager codes={[]} booths={BOOTHS} canCreate />);
+    expect(screen.getByTestId("empty-state")).toHaveTextContent(
+      "No codes yet.",
+    );
   });
 });

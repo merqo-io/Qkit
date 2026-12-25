@@ -9,21 +9,29 @@ the current (non-legacy) customer ordering entry point.
 
 ## Contents
 
-- `actions.ts` — `placeOrder(code, input, idempotencyKey, holdSession?)`
-  (the optional last argument is the basket's hold session; a placed order
-  releases that hold, best-effort) server action:
+- `actions.ts` — `placeOrder(code, input, idempotencyKey)` server action (a
+  placed order releases this browser's basket hold, best-effort):
   validates `code`/`idempotencyKey`/`input` (`placeOrderSchema`), applies a
   best-effort flood guard (`rateLimit`, fails open: 8/60s per IP and
   server-set session cookie from `orderSessionId`, plus 60/60s per IP overall,
   so shared venue Wi-Fi is not throttled as one customer), normalizes
   a blank/whitespace-only `customerPhone` to `undefined` (so "left blank" and
   "never typed" are indistinguishable to the RPC), then calls the
-  `place_order` RPC with `p_customer_phone`. Maps known Postgres `RAISE`
+  `place_order` RPC with `p_customer_phone`, on the service-role client (see
+  `@/lib/ordering-rpc`). Wrong
+  discount codes are counted in buckets shared with `checkDiscountCode`: 10 per
+  10 minutes per booth, IP and browser session, 60 per booth and IP. A full
+  bucket (`rateLimitReached`, read before the code is evaluated) gets the
+  wrong-code message ("Code not valid"); only an answer of that message counts,
+  so a good code is free however often it is re-checked, and an order without a
+  code is never affected. The preview also keeps a 20 per minute per IP flood
+  limit. Maps known Postgres `RAISE`
   prefixes (`ORDER_EXPIRED`/`ORDER_UNSERVABLE`/`ORDER_SOLD_OUT`/
   `ORDER_ITEM_UNAVAILABLE`/`ORDER_RATE_LIMITED`) to customer-facing messages
   via `messageFor()`, logs only the genuinely-unexpected failures, and on
   success fires the `order_placed` analytics event, then fires
-  `notifyVendorTelegram` (from `./notify.ts`, see below), and
+  `notifyVendorTelegram` (from `./notify.ts`, see below), skipping both when
+  the RPC reports `replayed` (that order was announced already), and
   returns `{ orderNumber, boothId, accessToken }`.
 - `notify.ts` — **not** a `"use server"` file, deliberately: every export of
   a `"use server"` file becomes its own independently client-callable Server
@@ -102,7 +110,10 @@ the current (non-legacy) customer ordering entry point.
   rejection doesn't change `placeOrder`'s own returned result; and a
   regression proving placement never calls `createPrintJob` or changes
   `print_status`. Print eligibility and terminal-state guards are tested in
-  `notify.test.ts`; confirmation and Start dispatch have their own action tests.
+  `notify.test.ts`; confirmation and Start dispatch have their own action tests. It also covers the
+  service-role call and its `42501` fallback, known keys only reaching the RPC,
+  a replayed order (no alert, no event) and the wrong-code limits shared with
+  `checkDiscountCode`.
 - `page.tsx` — `generateMetadata` titles the tab with the booth name ("Order" for unknown codes or RPC errors), sharing a React-cached `get_booth_for_order` call with `OrderEntryPage` (route entry, `revalidate=0`): renders the
   "Powered by merqo" line under the form when `showPoweredByMerqoForBooth`
   says the vendor is on Free (hidden on any failure); resolves the
@@ -137,13 +148,15 @@ the current (non-legacy) customer ordering entry point.
   alone, and degraded to "no limits" on any failure, since the triggers are
   the real limits.
 - `placeOrder` and `holdCart` use `rateLimitStrict` (fail closed on a limiter error); `ORDER_BUSY` from `place_order` (migration `0111`) maps to a wait-and-retry message.
-- `hold-actions.ts` — `holdCart(boothId, session, lines)` places or renews the
-  basket's hold (`hold_cart`, migration `0096`) behind a per-IP guard and
+- `hold-actions.ts` — `holdCart(boothId, lines)` places or renews the
+  basket's hold (`hold_cart`, migration `0096`), under this browser's
+  `qkit_order_sid` cookie, never a session the caller names, behind a per-IP guard and
   returns the availability the customer should see; `readAvailability` only
   reads, for the menu's periodic refresh. Both return null when the call
   could not be made, and the caller keeps what it was showing.
 - `hold-actions.test.ts` — unit tests (RPC mocked): the hold and read calls,
-  validation refusing before any RPC, the per-IP guard, and null on error.
+  validation refusing before any RPC, the per-IP guard, null on error, the
+  `42501` fallback, and a read that mints no cookie.
 - `loading.tsx` — skeleton (heading bars from `Skeleton`, rows from `@merqo/ui`'s `ListSkeleton`) (title bar + 5 placeholder menu rows)
   shown while `page.tsx`'s server fetch resolves — the QR-scan hot path,
   where event-site network can be slow.

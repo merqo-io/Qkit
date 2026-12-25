@@ -55,6 +55,26 @@ function MinNote({ min }: { min: number | undefined }) {
   );
 }
 
+// Only the photo dims on a sold-out item: faded text is unreadable outdoors.
+function ItemPhoto({
+  src,
+  name,
+  dimmed,
+}: {
+  src: MenuItem["image_url"];
+  name: string;
+  dimmed: boolean;
+}) {
+  if (!src) return null;
+  return (
+    <div
+      className={`relative size-14 shrink-0 overflow-hidden rounded-lg border border-border ${dimmed ? "opacity-50 grayscale" : ""}`}
+    >
+      <ZoomableImage src={src} alt={name} sizes="3.5rem" />
+    </div>
+  );
+}
+
 /**
  * One item on the customer's menu: photo, name, price, allergens and stock,
  * with the control that fits it. An item with no options gets "Add" and then
@@ -91,7 +111,7 @@ export function MenuItemCard({
   // `available: false` is the vendor marking the item sold out.
   const soldOut = !item.available || (left !== null && left <= 0);
   let cardTone: string;
-  if (soldOut) cardTone = "border-border opacity-60";
+  if (soldOut) cardTone = "border-border";
   else if (plainQuantity !== undefined || configuredInCart > 0)
     cardTone = "border-primary/40 bg-primary/[0.04]";
   else cardTone = "border-border";
@@ -101,15 +121,7 @@ export function MenuItemCard({
       className={`flex items-center justify-between gap-4 rounded-xl border bg-card p-3.5 transition-colors ${cardTone}`}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        {item.image_url && (
-          <div className="relative size-14 shrink-0 overflow-hidden rounded-lg border border-border">
-            <ZoomableImage
-              src={item.image_url}
-              alt={item.name}
-              sizes="3.5rem"
-            />
-          </div>
-        )}
+        <ItemPhoto src={item.image_url} name={item.name} dimmed={soldOut} />
         <div className="min-w-0 flex-1">
           <h3 className="font-medium break-words">{item.name}</h3>
           {item.description && (

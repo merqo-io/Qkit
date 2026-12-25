@@ -42,7 +42,7 @@ export function SelectButton({ onStart }: { onStart: () => void }) {
 // on does not push every ticket down: Cancel, Select all (which flips to Clear
 // all once everything is ticked) and the action itself, whose count is the
 // confirmation. "Mark N Ready" is for the ticked orders still being made,
-// "Mark N Picked Up" for the ticked ones already ready; both show only when
+// "Complete N" for the ticked ones already ready; both show only when
 // both kinds are ticked, which is the end-of-event case. With nothing ticked
 // the action slot asks for a pick instead of offering "Mark 0". The bottom
 // padding clears the home indicator on a phone.
@@ -97,7 +97,7 @@ export function SelectionBar({
               disabled={busy}
               onClick={onMarkReady}
             >
-              Mark {readyCount} Ready
+              Mark {readyCount} ready
             </Button>
           )}
           {pickupCount > 0 && (
@@ -106,7 +106,7 @@ export function SelectionBar({
               disabled={busy}
               onClick={onMarkPickedUp}
             >
-              Mark {pickupCount} Picked Up
+              Complete {pickupCount}
             </Button>
           )}
         </div>
@@ -131,7 +131,9 @@ const BATCH_NEXT = {
 function batchDoneMessage(step: BatchStep, count: number): string {
   const orders = `${count} order${count === 1 ? "" : "s"}`;
   if (step === "pending") return `Started ${orders}`;
-  return `Marked ${orders} ${step === "preparing" ? "ready" : "picked up"}`;
+  return step === "preparing"
+    ? `Marked ${orders} ready`
+    : `Completed ${orders}`;
 }
 
 /** Walk a batch back the one step it was just moved. */
@@ -176,7 +178,7 @@ export function useBatchSelection() {
   const [advancing, setAdvancing] = useState(false);
   const advancingRef = useRef(false);
   // Moves each of `ids` one step on (advanceOrder: incoming to started,
-  // preparing to ready, ready to picked up) and unticks them. Anything else still ticked stays ticked,
+  // preparing to ready, ready to completed) and unticks them. Anything else still ticked stays ticked,
   // so a mixed selection is finished with the other button; unticking the
   // ones just moved is what stops a second tap from moving them again.
   async function advanceSelected(

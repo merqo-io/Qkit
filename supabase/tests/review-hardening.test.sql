@@ -87,11 +87,14 @@ select is(qkit.get_booth_for_order('reviewBooth1')->'menu_items'->0
             ->'option_groups'->0->'choices'->0->>'price_delta_cents',
           '100', 'the public menu retains the customer-facing option price');
 
+-- The ordering and hold functions are service-role only (0154).
+reset role;
+set local role service_role;
 select lives_ok(
   $$ select qkit.place_order('reviewBooth1', 'Customer',
        '[{"menuItemId":"coffee","quantity":1,"options":[{"group":"Milk","choice":"Oat"}]}]',
        '10000000-0000-0000-0000-000000000003') $$,
-  'a paid QR order can still reserve stock as anon');
+  'a paid QR order can still reserve stock');
 select throws_like(
   $$ select qkit.place_order('reviewBooth1', 'Another customer',
        '[{"menuItemId":"coffee","quantity":1}]',
@@ -201,8 +204,8 @@ select lives_ok(
        '[{"menuItemId":"tea","quantity":1,"options":[{"group":"Size","choice":"Small"},{"group":"Extras","choice":"A"},{"group":"Extras","choice":"B"}]}]') $$,
   'walkup preserves legitimate multi-select groups');
 reset role;
-set local role anon;
-select set_config('request.jwt.claims', '{"role":"anon"}', true);
+-- The ordering and hold functions are service-role only (0154).
+set local role service_role;
 select lives_ok(
   $$ select qkit.place_order('reviewBooth1', 'Optional options',
        '[{"menuItemId":"tea","quantity":1}]', gen_random_uuid()) $$,

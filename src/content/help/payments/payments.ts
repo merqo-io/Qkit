@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Payments",
   summary:
     "See which orders are paid, review a payment in PayKit and settle walk-up orders.",
-  reviewed: "2026-12-23",
+  reviewed: "2026-12-24",
   uiLabels: [
     "Take payment",
     "Set up payments in PayKit",
@@ -92,12 +92,12 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Payment is separate from pickup" },
     {
       type: "paragraph",
-      text: "Marking an order Ready or Picked Up never marks it paid. Only PayKit does that. This keeps your records honest when a customer collects before paying.",
+      text: "Marking an order ready or complete never marks it paid. Only PayKit does that. This keeps your records honest when a customer collects before paying.",
     },
     {
       type: "bullets",
       items: [
-        "A Picked Up order that is still unpaid keeps its Check payment button, so you can settle it later.",
+        "A completed order leaves the board. If it is still unpaid, History shows it as Unpaid, and you can settle it in PayKit.",
         "A cancelled order never asks for payment.",
         "If PayKit cannot be reached, pickup still works and the order stays unpaid.",
       ],

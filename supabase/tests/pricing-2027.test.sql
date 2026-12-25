@@ -105,7 +105,7 @@ select ok(qkit.get_booth_for_order('p27free')->'hours' = 'null'::jsonb,
   'the order page gets no hours for a free vendor');
 select ok(qkit.get_booth_for_order('p27qkit')->'hours' <> 'null'::jsonb,
   'the order page keeps hours for a qkit vendor');
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select lives_ok($$ select qkit.place_order('p27free', 'A', '[{"menuItemId":"tea","quantity":1}]',
   '02700000-0000-0000-0000-0000000000c1') $$, 'a free vendor still takes orders outside stored hours');
@@ -126,7 +126,7 @@ select is(qkit.booth_cups_left('02700000-0000-0000-0000-0000000000b1'), null,
   'no daily limit is shown for a free vendor');
 select is(qkit.booth_cups_left('02700000-0000-0000-0000-0000000000b2'), 0,
   'the daily limit is shown for a qkit vendor');
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select lives_ok($$ select qkit.place_order('p27free', 'B', '[{"menuItemId":"tea","quantity":1}]',
   '02700000-0000-0000-0000-0000000000c4') $$, 'a free vendor ignores its stored daily limit');
@@ -139,7 +139,7 @@ select is((select daily_cup_cap from qkit.booths where short_code = 'p27free'), 
   'the stored daily limit survives on a free vendor');
 
 -- hold_cart: the stored daily limit shows no cap and holds nothing on free, binds on qkit.
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select is(qkit.hold_cart('02700000-0000-0000-0000-0000000000b1', '02700000-0000-0000-0000-0000000000e1',
   '[{"menuItemId":"tea","quantity":2}]')->'left', 'null'::jsonb,
@@ -176,7 +176,7 @@ select is(qkit.booth_remaining_stock('02700000-0000-0000-0000-0000000000b2'), '{
   'sold-out limits are shown for a qkit vendor');
 select is(qkit.booth_availability('02700000-0000-0000-0000-0000000000b1', null)->'remaining', '{}'::jsonb,
   'availability reports no limits for a free vendor');
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select lives_ok($$ select qkit.place_order('p27free', 'C', '[{"menuItemId":"tea","quantity":1}]',
   '02700000-0000-0000-0000-0000000000c7') $$, 'a free vendor ignores a stored sold-out limit');
@@ -188,7 +188,7 @@ reset role;
 
 -- Manual pause still blocks a free vendor.
 update qkit.booths set is_active = false where id = '02700000-0000-0000-0000-0000000000b1';
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select throws_like($$ select qkit.place_order('p27free', 'D', '[{"menuItemId":"tea","quantity":1}]',
   '02700000-0000-0000-0000-0000000000ca') $$, '%booth not serving%', 'a paused free booth refuses orders');

@@ -40,7 +40,7 @@ values ('01200000-0000-0000-0000-0000000000b1', 'Live',
 select is((qkit.booth_remaining_stock('01200000-0000-0000-0000-0000000000b1')->>'tea')::int, 1,
   'a live order in the window counts');
 
-set local role anon;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select throws_like(
   $$ select qkit.place_order('stockWin1', 'Over',

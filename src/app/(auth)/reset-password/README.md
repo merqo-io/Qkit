@@ -13,7 +13,7 @@ Password-reset page reached from a Supabase recovery-email link — lets a vendo
 
 Reached after `/auth/callback` exchanges the Supabase recovery-link code for a session and forwards here (see `src/app/auth/`). `reset-password-form.tsx` talks directly to Supabase Auth via `createClient()` (`@/lib/supabase/client`) rather than a server action — password update is a client-side Supabase Auth call. On success it redirects into `/dashboard`.
 
-`reset-password-form.tsx` shows `PASSWORD_REQUIREMENTS_HINT` (`@/lib/weak-password`) through the shared `PasswordRequirementsHint`, and turns a `weak_password` error into rule-specific copy via `passwordErrorToast`, which takes a generic fallback for every other error.
+`reset-password-form.tsx` shows `PASSWORD_REQUIREMENTS_HINT` (`@/lib/weak-password`) through the shared `PasswordRequirementsHint`, and turns a `weak_password` error into rule-specific copy via `passwordErrorToast`, which also words `same_password`, and takes a generic fallback for every other error.
 
 `reset-password-form.tsx` renders the shared `ResetPasswordForm` from `@merqo/ui` (the card comes from `AuthShell` in the page); the shared form owns the fields, validation and pending state, and QKit supplies the session check, the Supabase `updateUser` call, the toasts and the redirect.
 

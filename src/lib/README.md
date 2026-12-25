@@ -55,9 +55,6 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
   in-progress customer cart to `sessionStorage` (keyed `qkit:cart:{boothId}`)
   as compact `ReorderLine`s, validated on read via `isValidLine`; best-effort
   (silently no-ops without `window` or on quota/private-mode errors).
-  `holdSessionId(boothId)` is the random id the tab's basket holds stock under
-  (`qkit:hold:{boothId}`), kept across a refresh so a customer never sees
-  their own held items as someone else's.
 - `cart-storage.test.ts` — tests save/load/clear round-tripping and malformed
   or missing storage.
 - `powered-by.ts` — `showPoweredByMerqo(vendorId)` and
@@ -89,7 +86,7 @@ baselines)`: the one place that picks which baseline an order's display number
   (ids already read under RLS), because the user-session read of the restart
   log did not return its rows on prod. The state carries `degraded: true` when the
   restart log or booths could not be read, and the pages then show "Order
-  numbers may be off. Refresh to retry."
+  numbers may be off. Refresh to retry." `ownBoothOrderNumber` is `vendorFacingOrderNumber` through the same client, for the away-from-board new-order toasts.
 - `display-name.ts` — `formatDisplayName(name)`: first whitespace-delimited word, max 12 characters plus an ellipsis, `undefined` when blank; the only form of a customer name the public queue screen receives.
 - `daily-order-number.ts` — `serviceStartsByBooth(client, boothIds)`: today's
   restart times from `booth_service_starts` (0110) plus `booths.cap_reset_at`,
@@ -146,7 +143,7 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   time `onUpload` runs, so there's nothing left to close over.
 - `image-upload-adapter.test.ts` — tests a successful upload/public-URL
   round trip and that a storage error propagates as a rejection.
-- `weak-password.ts` — `PASSWORD_REQUIREMENTS_HINT` (the single statement of password rules shown to users), `weakPasswordMessage({ reasons, message })` (friendly, rule-specific copy built from the `weak_password` reasons and message Supabase returns, with no hardcoded policy numbers), and `passwordErrorToast(error, fallback)` (the toast text: friendly if weak, else the caller's safe fallback; the server message is never returned).
+- `weak-password.ts` — `PASSWORD_REQUIREMENTS_HINT` (the single statement of password rules shown to users), `weakPasswordMessage({ reasons, message })` (friendly, rule-specific copy built from the `weak_password` reasons and message Supabase returns, with no hardcoded policy numbers), and `passwordErrorToast(error, fallback)` (the toast text: friendly if weak, a "choose a different one" line for `same_password`, else the caller's fallback). The reset password form passes a generic line; the profile form passes the server message.
 - `weak-password.test.ts` — covers length with and without a number, parsed, full-message and unparseable character rules, pwned, several reasons, inference from the message alone, the generic fallback and `passwordErrorToast` returning the fallback for other errors.
 - `legal-gate.ts` — `checkLegalAcceptance(email)` and its guard companion
   `requireCurrentLegalAcceptance(email)`. QKit owns no legal-acceptance
@@ -158,12 +155,14 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   render. **Fails closed**: a missing `MERQO_CUSTOMER_SECRET`, an unreachable
   merqo, a non-2xx, or a malformed body all resolve to "not current", which
   `requireCurrentLegalAcceptance` turns into a `redirect("/legal/accept")`.
+  The one exception: when merqo gives no answer (unreachable, non-2xx or
+  malformed body), a cached current acceptance under 24 hours old still stands.
   Wired into `requireVendor`/`requireEntitledVendor` (`supabase/`) and
   `dashboard/layout.tsx`.
 - `legal-gate.test.ts` — covers the TTL cache short-circuit (no fetch within
   the window), the re-check-and-cache path, a stale/out-of-date accepted
-  version, and every fail-closed branch (network error, non-2xx, missing
-  secret).
+  version, the outage exception on either side of 24 hours, and every
+  fail-closed branch (network error, non-2xx, missing secret).
 - `menu-csv.ts` — `menuItemsToCsv(items)`/`csvToMenuItems(text)`/
   `optionGroupsFromCsvChoices(choices)`/`pastedTextToCsv(text)` (tab-separated spreadsheet text or CSV to headed CSV): the qkit-side of the menu-manager's
   CSV bulk export/import (cells escaped by the shared `csvCell` after
@@ -248,11 +247,11 @@ orderId, code)` opens its own service client, resolves the vendor from the
   with the server's web push so both coalesce into one popup),
   `fireReadyNotification`/`fireNewOrderNotification` (service-worker
   `showNotification` with a page-level `Notification` fallback),
-  `isAudioSuspended`/`watchAudioState` (for the board's sound chip),
+  `isAudioSuspended`/`watchAudioState`/`resumeAudio` (for the dashboard's sound unlock),
   `unlockAudio` + `playReadyChime`/`playSound` (a shared, gesture-unlocked
   `AudioContext` playing one of eight square-wave presets — chime/bell/ding/
   horn/triple/pager/queue_call/alarm — via WebAudio oscillators). Audio unlock failures are contained
-  so browser restrictions cannot interrupt a customer or vendor gesture.
+  so browser restrictions cannot interrupt a customer or vendor gesture. A context a later tap still cannot get running is closed and replaced.
 - `order-alerts.test.ts` — tests permission gating, notification dispatch
   fallback, sound-preset scheduling and synchronous/rejected audio-resume
   failures against mocked WebAudio/Notification APIs.
@@ -388,12 +387,21 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   which calls the `check_rate_limit` RPC and fails OPEN (with a logged error)
   on limiter failure so a degraded limiter never blocks real customers.
 - `rateLimitStrict` (same file) is the fail-CLOSED variant: a limiter error denies the call. Used by the anonymous order, hold and pay-page actions. `clientIp` trusts `x-vercel-forwarded-for`, then `x-real-ip`, then the last `x-forwarded-for` hop.
+- `rateLimitReached` (same file) asks whether a bucket is full without counting
+  a hit (`rate_limit_reached`, migration `0154`); it fails closed, except that a
+  missing function reads as not full.
 - `rate-limit.test.ts` — tests the fail-open behavior and IP extraction.
 - `order-session.ts` — `orderSessionId()`: reads or mints (and sets) the httpOnly,
   SameSite=Lax `qkit_order_sid` cookie (Secure in production), a server-made
-  UUID that keys the per-browser order rate limit so customers behind one
-  venue IP do not share a bucket. Server-minted; the per-IP cap bounds
-  clients that forge or drop it.
+  UUID that keys the per-browser order and discount-code rate limits (so
+  customers behind one venue IP do not share a bucket) and the basket's stock
+  hold. Server-minted; the per-IP cap bounds clients that forge or drop it.
+  `peekOrderSessionId()` reads it without minting, for calls that must not set
+  a cookie.
+- `ordering-rpc.ts` — `serverOnlyRpc(call)`: runs `place_order`, `hold_cart` or
+  `booth_availability` on the service-role client, and repeats it on the
+  visitor's client only when Postgres answers `42501`, which is the state before
+  migration `0154` is applied.
 - `order-session.test.ts` — cookie created when absent, reused when valid,
   replaced when malformed.
 - `realtime-orders.ts` — `parseRealtimeOrderEvent`/`applyRealtimeOrderEvent`:
@@ -453,7 +461,7 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
   stores: `pointer` or `paynow`. QKit keeps no rule about payee names, UENs,
   mobile numbers, links or QR images; PayKit validates those, in the one form
   that edits them. `boothFormSchema` carries the form's switch as
-  `takes_payment`), `placeOrderSchema`, `orderRowSchema`/
+  `takes_payment`; `is_active` is optional, absent keeping the stored value), `placeOrderSchema`, `orderRowSchema`/
   `parseRealtimeOrderEvent`'s dependency, `parseOrderRef` (validates the
   boothId/orderNumber/token triple every customer order action receives),
   `parsePreClaimRef` (same shape minus `orderNumber`, for the pre-claim flow
@@ -665,7 +673,7 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
 
 - Board settings gain `show_unpaid_border` (default true, migration 0128): blue border on open unpaid order cards, toggled in dashboard settings.
 
-`discount.ts` holds the discount code Zod schema, `computeDiscountCents` (percent or fixed, clamped so a total never goes below zero), `describeDiscount` (also "Free: item" for the free_item kind), `previewLines` and `previewLinesSchema` (cart lines for `preview_discount`), `freeItemIssue` (a free item must be a priced item on the booth menu) and `expiryInstant` (end of the chosen Singapore day). The database re-checks everything at order placement.
+`discount.ts` holds the discount code Zod schema, `computeDiscountCents` (percent or fixed, clamped so a total never goes below zero), `describeDiscount` (also "Free: item" for the free_item kind), `previewLines` and `previewLinesSchema` (cart lines for `preview_discount`), `freeItemIssue` (a free item must be a priced item on the booth menu) and `expiryInstant` (end of the chosen Singapore day; the schema refuses a last day whose end has already passed). The database re-checks everything at order placement.
 
 `orders.ts` also exports `MOVE_BACK` (the previous stage a card can step back to) and `overtakenOrderIds(orders, waitsForArrival)`, which ignores a bumped Ready or Completed order as the overtaker and never flags a pending order at a booth that waits for arrival. `ticket.ts`'s `ticketAttention` returns a headline, an optional subline and a `money`, `heads_up` or `problem` tone for the card's single attention band, including the Ready-too-long case.
 

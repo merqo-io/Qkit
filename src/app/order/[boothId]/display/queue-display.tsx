@@ -1,6 +1,12 @@
 "use client";
 
-import { Button, cn } from "@merqo/ui/primitives";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  cn,
+} from "@merqo/ui/primitives";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import QRCode from "react-qr-code";
 import { QrCode, Volume2, X } from "lucide-react";
@@ -13,6 +19,18 @@ import { getBoothQueueDisplay, type QueueDisplayOrder } from "./actions";
 import type { OrderStatus } from "@/lib/types";
 
 const POLL_MS = 5000;
+// Failed refreshes in a row before the screen admits it may be out of date: one
+// dropped request on booth wifi is not worth a warning.
+const STALE_AFTER_FAILURES = 3;
+// A request on a dead link can hang instead of failing, and usePolling starts
+// no new tick while one is pending.
+const REFRESH_TIMEOUT_MS = 10_000;
+
+const UPDATED_AT = new Intl.DateTimeFormat("en-SG", {
+  timeZone: "Asia/Singapore",
+  hour: "numeric",
+  minute: "2-digit",
+});
 // How long a ready order stays "fresh" — solid fill, full brightness — before
 // settling into the steady, muted ready-tile style. A rough proxy for "is
 // this order still hot", not literal food temperature: a vendor's own sense
@@ -38,6 +56,25 @@ function readQrOpen(boothId: string): boolean {
     return window.localStorage.getItem(qrOverlayKey(boothId)) === "1";
   } catch {
     return false;
+  }
+}
+
+/** The queue, or null when it could not be read in time. */
+async function refreshQueue(
+  boothId: string,
+): Promise<QueueDisplayOrder[] | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      getBoothQueueDisplay(boothId),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), REFRESH_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -102,6 +139,10 @@ export function QueueDisplay({
   const orderUrl = origin ? `${origin}${orderPath(code)}` : null;
   const [orders, setOrders] = useState(initialOrders);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  // Set to the last good refresh time once the connection counts as lost.
+  const [staleSince, setStaleSince] = useState<number | null>(null);
+  const failuresRef = useRef(0);
+  const lastSuccessRef = useRef<number | null>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [qrOpen, setQrOpen] = useState(false);
   const qrOpenRef = useRef(false);
@@ -191,12 +232,25 @@ export function QueueDisplay({
   // readable, and rests while the tab is hidden.
   usePolling(() => setNowMs(Date.now()), { intervalMs: 30_000, enabled: true });
 
+  // The server-rendered queue is as fresh as the page load.
+  useEffect(() => {
+    lastSuccessRef.current ??= Date.now();
+  }, []);
+
   async function tick() {
     const startedGen = openGenRef.current;
     const startedOpen = qrOpenRef.current;
-    // A transient read failure keeps showing the last good state.
-    const next = await getBoothQueueDisplay(boothId);
-    if (!next) return;
+    // A failed read keeps showing the last good state.
+    const next = await refreshQueue(boothId);
+    if (!next) {
+      failuresRef.current += 1;
+      if (failuresRef.current >= STALE_AFTER_FAILURES)
+        setStaleSince(lastSuccessRef.current);
+      return;
+    }
+    failuresRef.current = 0;
+    lastSuccessRef.current = Date.now();
+    setStaleSince(null);
 
     const prev = prevStatusRef.current;
     const newlyReady = next.filter(
@@ -295,6 +349,17 @@ export function QueueDisplay({
             )}
           </div>
         </header>
+
+        {staleSince !== null && (
+          <Alert variant="destructive" className="mt-4 shrink-0">
+            <AlertTitle className="line-clamp-none text-2xl">
+              Reconnecting. Orders may be out of date.
+            </AlertTitle>
+            <AlertDescription className="text-lg">
+              Last updated {UPDATED_AT.format(staleSince)}
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className="perforation my-6 shrink-0" />
 

@@ -11,7 +11,8 @@ landing page, in three groups (getting started, day to day, cost and plans).
   and `SiteFooter` as `/about`; the body is `@merqo/ui`'s `FaqPage` with
   JSON-LD on and no `closing` line.
 - `faq-content.ts` - the title, intro and `FAQ_GROUPS` copy. Copy rules: no
-  prices or plan names, no em dash, no exclamation marks, no readiness claims.
+  prices or plan names, no em dash, no exclamation marks, no readiness claims. The
+  order form asks customers for a name only, so no answer mentions a phone number.
 - `page.dom.test.tsx` - covers the groups and rows, no closing line, the JSON-LD, the nav and footer, and the copy rules.
 
 ## Connectivity

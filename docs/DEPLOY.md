@@ -44,8 +44,8 @@ in its own `qkit` schema.
 
 ## Production vs Preview environment variables
 
-Vercel deploys only `main` from git (`git.deploymentEnabled` in `vercel.json`):
-branch and PR previews are off to stay inside the Hobby plan's daily deployment
+Vercel deploys only `main` and `staging` from git (`git.deploymentEnabled` in
+`vercel.json`): other branch and PR previews are off to stay inside the Hobby plan's daily deployment
 cap. CI's build job still proves every PR builds. To get a preview for a branch,
 run `vercel` from the branch checkout for a one-off `*.vercel.app` deploy, or
 temporarily add the branch to `vercel.json`. Preview deploys (`*.vercel.app`)

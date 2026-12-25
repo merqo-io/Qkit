@@ -9,6 +9,7 @@ import {
   playSound,
   requestNotifyPermission,
   unlockAudio,
+  watchAudioState,
   vibrateReady,
 } from "./order-alerts";
 
@@ -313,5 +314,60 @@ describe("vibrateReady", () => {
     expect(vibrate).toHaveBeenCalled();
     vi.stubGlobal("navigator", {});
     expect(() => vibrateReady()).not.toThrow();
+  });
+});
+
+describe("a stuck AudioContext", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // A context that never leaves "interrupted", then a healthy replacement.
+  function stubStuck() {
+    const made: (EventTarget & { state: string; close: () => void })[] = [];
+    class Ctx extends EventTarget {
+      state = made.length === 0 ? "interrupted" : "suspended";
+      resume = vi.fn(async () => {
+        if (this.state === "suspended") this.state = "running";
+      });
+      close = vi.fn(async () => {});
+      constructor() {
+        super();
+        made.push(this);
+      }
+    }
+    vi.stubGlobal("window", { AudioContext: Ctx });
+    return made;
+  }
+
+  it("is replaced by a later tap, but not by the same tap's release", () => {
+    vi.useFakeTimers();
+    const made = stubStuck();
+    unlockAudio();
+    vi.advanceTimersByTime(100);
+    unlockAudio();
+    expect(made).toHaveLength(1);
+
+    vi.advanceTimersByTime(2000);
+    unlockAudio();
+    expect(made).toHaveLength(2);
+    expect(made[0].close).toHaveBeenCalled();
+    expect(made[1].state).toBe("running");
+  });
+
+  it("keeps its watchers across the replacement", () => {
+    vi.useFakeTimers();
+    const made = stubStuck();
+    const notify = vi.fn();
+    const stop = watchAudioState(notify);
+    unlockAudio();
+    vi.advanceTimersByTime(2000);
+    unlockAudio();
+    made[1].dispatchEvent(new Event("statechange"));
+    expect(notify).toHaveBeenCalledTimes(1);
+
+    stop();
+    made[1].dispatchEvent(new Event("statechange"));
+    expect(notify).toHaveBeenCalledTimes(1);
   });
 });
