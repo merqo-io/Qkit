@@ -7,6 +7,7 @@ import { ENTITLEMENTS } from "@/lib/plan.fixtures";
 import DashboardLayout from "./layout";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/dashboard",
   redirect: vi.fn(),
 }));
@@ -14,10 +15,27 @@ vi.mock("@/lib/supabase/server", () => ({
   createServerClient: vi.fn(async () => ({
     auth: { signOut: vi.fn() },
     from: () => ({
-      select: () => ({ eq: async () => ({ count: 1 }) }),
+      select: () => ({
+        eq: async () => ({ data: [{ id: "b1", name: "Kopi Corner" }] }),
+      }),
     }),
   })),
 }));
+// The alert listener's own behaviour is covered by
+// new-order-alerts-provider.dom.test.tsx.
+vi.mock("./new-order-alerts-provider", () => ({
+  NewOrderAlertsProvider: ({
+    booths,
+    children,
+  }: {
+    booths: { id: string }[];
+    children: React.ReactNode;
+  }) => {
+    providedBooths(booths);
+    return children;
+  },
+}));
+const providedBooths = vi.hoisted(() => vi.fn());
 const entitlementMock = vi.hoisted(() => ({
   vendorName: "Kopi Corner",
 }));
@@ -91,6 +109,15 @@ describe("DashboardLayout", () => {
     expect(footer?.parentElement).toHaveClass("contents", "print:hidden");
     expect(footer).toHaveTextContent("© 2026 merqo");
     expect(footer).not.toHaveTextContent("Vendor sign in");
+  });
+
+  it("gives the alert listener the vendor's own booths", async () => {
+    const jsx = await DashboardLayout({ children: <div>page content</div> });
+    render(jsx);
+
+    expect(providedBooths).toHaveBeenCalledWith([
+      { id: "b1", name: "Kopi Corner" },
+    ]);
   });
 
   it("labels the account menu with the stall name", async () => {

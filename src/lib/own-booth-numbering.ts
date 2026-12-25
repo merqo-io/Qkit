@@ -1,5 +1,6 @@
 import {
   numberingStateByBooth,
+  vendorFacingOrderNumber,
   type NumberingState,
 } from "@/lib/daily-order-number";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -17,4 +18,21 @@ export async function numberingStateForOwnBooths(
   ownBoothIds: string[],
 ): Promise<NumberingState> {
   return numberingStateByBooth(await createServiceClient(), ownBoothIds);
+}
+
+/**
+ * vendorFacingOrderNumber through the service client, for the same reason. The
+ * caller passes a booth and order it already read as the vendor's own.
+ */
+export async function ownBoothOrderNumber(
+  vendorId: string,
+  boothId: string,
+  order: { orderNumber: string; createdAt?: string | null },
+): Promise<string> {
+  return vendorFacingOrderNumber(
+    await createServiceClient(),
+    vendorId,
+    boothId,
+    order,
+  );
 }

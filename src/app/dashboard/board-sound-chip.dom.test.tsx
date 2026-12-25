@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { renderWithAlerts as render } from "./alerts.fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardSoundChip } from "./board-sound-chip";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 
 class FakeAudioContext extends EventTarget {
   state = "suspended";
@@ -12,6 +15,10 @@ class FakeAudioContext extends EventTarget {
 }
 
 let ctx: FakeAudioContext;
+
+vi.mock("./alert-number-actions", () => ({
+  resolveAlertNumbers: vi.fn(async () => ({})),
+}));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -89,7 +96,8 @@ describe("BoardSoundChip", () => {
     expect(chip()).not.toBeInTheDocument();
   });
 
-  it("comes back if the browser suspends audio again", async () => {
+  it("comes back if the browser suspends audio again and keeps it", async () => {
+    ctx.resume.mockImplementation(async () => undefined);
     ctx.state = "running";
     render(<BoardSoundChip soundOn />);
     await act(async () => {
@@ -97,5 +105,27 @@ describe("BoardSoundChip", () => {
       ctx.dispatchEvent(new Event("statechange"));
     });
     expect(chip()).toBeInTheDocument();
+  });
+
+  it("asks for audio back as soon as the browser suspends it", async () => {
+    ctx.state = "running";
+    render(<BoardSoundChip soundOn />);
+    await act(async () => {
+      ctx.state = "suspended";
+      ctx.dispatchEvent(new Event("statechange"));
+    });
+    expect(ctx.resume).toHaveBeenCalled();
+    expect(chip()).not.toBeInTheDocument();
+  });
+
+  it("asks for audio back when the tab is looked at again", async () => {
+    ctx.state = "running";
+    render(<BoardSoundChip soundOn />);
+    ctx.state = "interrupted";
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(ctx.resume).toHaveBeenCalled();
+    expect(ctx.state).toBe("running");
   });
 });

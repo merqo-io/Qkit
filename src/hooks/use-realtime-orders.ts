@@ -159,9 +159,19 @@ export function useRealtimeOrders(
   // null when the booth is unknown (a delete) or after a resync, which can
   // carry changes to any booth.
   onChange?: (boothId: string | null) => void,
-): { orders: BoardOrder[]; status: RealtimeStatus; online: boolean } {
+  // For a caller with no server-read initialOrders: keep polling until one
+  // read has landed, even while the channel is up.
+  retryUntilSynced = false,
+): {
+  orders: BoardOrder[];
+  status: RealtimeStatus;
+  online: boolean;
+  synced: boolean;
+} {
   const [orders, setOrders] = useState<BoardOrder[]>(initialOrders);
   const [status, setStatus] = useState<RealtimeStatus>("connecting");
+  // True once one full read of the active orders is in `orders`.
+  const [synced, setSynced] = useState(false);
   const supabase = createClient();
   const filterString = useMemo(() => boothIds.join(","), [boothIds]);
   const eventVersion = useRef(0);
@@ -209,6 +219,7 @@ export function useRealtimeOrders(
     setOrders((prev) =>
       mergeSnapshot(prev, data, changedAt.current, snapshotVersion),
     );
+    setSynced(true);
     onChangeRef.current?.(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the supabase client is stable; only the booth filter matters
   }, [filterString]);
@@ -269,8 +280,12 @@ export function useRealtimeOrders(
   }, [filterString]);
 
   useRefreshedOrders(initialOrders, setOrders, changedAt);
-  useFallbackPoll(resync, status !== "connected" && boothIds.length > 0);
+  useFallbackPoll(
+    resync,
+    (status !== "connected" || (retryUntilSynced && !synced)) &&
+      boothIds.length > 0,
+  );
   const online = useOnlineResync(resync);
 
-  return { orders, status, online };
+  return { orders, status, online, synced };
 }
