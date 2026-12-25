@@ -10,7 +10,7 @@
 -- app/browser boot. (Supabase's official RLS-testing path.)
 
 begin;
-select plan(159);
+select plan(174);
 
 -- ── Fixtures (created as the superuser test role → RLS bypassed here) ─────────
 -- Two vendors, each with one INACTIVE booth (inactive so the public-read policy
@@ -1450,6 +1450,138 @@ select is(
   'pending',
   'a vendor with pending_expire_min null never has orders expired'
 );
+
+-- Migration 0155: with a payment-check heartbeat the SQL sweep leaves an unpaid
+-- order to the scheduled check for 24 hours; without one it keeps 30 minutes.
+insert into qkit.orders (booth_id, order_number, customer_name, items, total_cents,
+                         status, payment_status, created_at)
+values
+  ('00000000-0000-0000-0000-0000000b0012', 'H-001', 'Cust', '[{"menuItemId":"teh","name":"Teh","quantity":1}]'::jsonb,
+   100, 'pending', 'pending', now() - interval '31 minutes'),
+  ('00000000-0000-0000-0000-0000000b0012', 'H-002', 'Cust', '[{"menuItemId":"teh","name":"Teh","quantity":1}]'::jsonb,
+   100, 'pending', 'pending', now() - interval '24 hours 1 minute');
+
+insert into qkit.job_heartbeats (job, last_ok_at)
+values ('payment-check', now() - interval '14 minutes');
+
+select qkit.sweep_stale_orders();
+
+select is(
+  (select status::text from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'H-001'),
+  'pending',
+  'a live heartbeat keeps an unpaid order past 30 minutes'
+);
+
+select is(
+  (select status::text || ':' || cancel_reason from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'H-002'),
+  'cancelled:unpaid',
+  'a live heartbeat still cancels an unpaid order at 24 hours'
+);
+
+update qkit.job_heartbeats set last_ok_at = now() - interval '16 minutes'
+where job = 'payment-check';
+
+select qkit.sweep_stale_orders();
+
+select is(
+  (select status::text || ':' || cancel_reason from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'H-001'),
+  'cancelled:unpaid',
+  'a stale heartbeat cancels at 30 minutes again'
+);
+
+-- Nothing to post to: no Vault entries.
+select lives_ok(
+  $$ select qkit.request_payment_check() $$,
+  'the payment check request does nothing without its Vault entries'
+);
+
+select is(
+  (select count(*)::int from net.http_request_queue where url = 'https://qkit.test/cron'),
+  0,
+  'and queues no request'
+);
+
+-- Queued requests are rolled back with this transaction, so none is sent.
+select vault.create_secret('https://qkit.test/cron', 'qkit_payment_check_url');
+select vault.create_secret('test-cron-secret', 'qkit_payment_check_secret');
+select qkit.request_payment_check();
+
+select is(
+  (select headers->>'Authorization' from net.http_request_queue where url = 'https://qkit.test/cron'),
+  'Bearer test-cron-secret',
+  'with both Vault entries the check is posted with its bearer secret'
+);
+
+select is(
+  (select count(*)::int from cron.job where jobname = 'qkit-payment-check'),
+  1,
+  'the payment check is scheduled'
+);
+
+set local role service_role;
+
+select lives_ok(
+  $$ insert into qkit.job_heartbeats (job, last_ok_at) values ('rls-test', now())
+     on conflict (job) do update set last_ok_at = excluded.last_ok_at $$,
+  'the server can write a heartbeat'
+);
+
+select throws_ok(
+  $$ select qkit.request_payment_check() $$,
+  '42501',
+  NULL,
+  'service_role cannot run the payment check request'
+);
+
+reset role;
+set local role anon;
+
+select throws_ok(
+  $$ select * from qkit.job_heartbeats $$,
+  '42501',
+  NULL,
+  'anon cannot read job heartbeats'
+);
+
+select throws_ok(
+  $$ insert into qkit.job_heartbeats (job, last_ok_at) values ('payment-check', now()) $$,
+  '42501',
+  NULL,
+  'anon cannot write job heartbeats'
+);
+
+select throws_ok(
+  $$ select qkit.request_payment_check() $$,
+  '42501',
+  NULL,
+  'anon cannot run the payment check request'
+);
+
+reset role;
+set local role authenticated;
+
+select throws_ok(
+  $$ select * from qkit.job_heartbeats $$,
+  '42501',
+  NULL,
+  'a vendor cannot read job heartbeats'
+);
+
+select throws_ok(
+  $$ update qkit.job_heartbeats set last_ok_at = now() $$,
+  '42501',
+  NULL,
+  'a vendor cannot write job heartbeats'
+);
+
+select throws_ok(
+  $$ select qkit.request_payment_check() $$,
+  '42501',
+  NULL,
+  'a vendor cannot run the payment check request'
+);
+
+reset role;
 
 select * from finish();
 rollback;

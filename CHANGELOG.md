@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A scheduled payment check (migration 0155) asks PayKit about pay-first orders unpaid for over 30 minutes and cancels only the ones it holds no money for, with no order board open. While it runs, the database sweep waits 24 hours instead of 30 minutes. Set-up per environment: `docs/DEPLOY.md`, "Scheduled payment check".
 - The Cancel order dialog warns "The customer says they paid. Check your payment app first: cancelling does not refund them." for a claimed payment, and the not collected dialog warns too if the claim arrives while it is open.
 - New orders chime and show a toast on every dashboard page, not only the board. The toast away from the board links back to it, uses the daily order number, and an order is only announced once. Sound comes back on its own, or on the next tap, after the browser pauses it.
 - The TV queue screen says "Reconnecting. Orders may be out of date." with the last update time after three failed refreshes, and keeps showing the last queue until the connection returns.

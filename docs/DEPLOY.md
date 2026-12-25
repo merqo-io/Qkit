@@ -23,7 +23,8 @@ in its own `qkit` schema.
   See `.env.example` for what each one guards.
 - **cron**: no Vercel crons remain (the proof-storage drain was removed with the
   legacy payment-proof storage), and `CRON_SECRET` has been removed from the
-  Vercel project in Production and Preview.
+  Vercel project in Production and Preview. The one scheduled route is called
+  by the database instead: see "Scheduled payment check".
 - **paykit callback**: `PAYKIT_CALLBACK_SECRET` (inbound,
   `src/app/api/paykit/payment-status/route.ts`) is the secret paykit presents
   when it reports a payment change. It must equal `callback_secret` on qkit's
@@ -41,6 +42,50 @@ in its own `qkit` schema.
   linked qkit's own bot must
   reconnect once via merqo's `/profile` page — see
   `docs/superpowers/specs/2026-08-16-vendor-telegram-connect-design.md`.
+
+## Scheduled payment check
+
+`POST /api/cron/payment-check` asks PayKit about pay-first orders unpaid for
+over 30 minutes and cancels only those it holds no money for. Migration
+`0155_payment_check_cron.sql` has pg_cron call it every 5 minutes. The code and
+the migration are safe in either order: until a run succeeds there is no
+heartbeat, and unpaid orders are cancelled at 30 minutes without asking PayKit.
+
+Do this once per environment (staging, then production), only where PayKit is
+configured. Without PayKit every check ends "unknown", and unpaid orders are
+held for 24 hours.
+
+1. In Vercel set `QKIT_CRON_SECRET` (a long random value, server only,
+   different per environment) and redeploy.
+2. Apply `0155_payment_check_cron.sql`.
+3. In the SQL Editor create the two Vault entries:
+
+   ```sql
+   select vault.create_secret('https://<host of this environment>/api/cron/payment-check', 'qkit_payment_check_url');
+   select vault.create_secret('<the QKIT_CRON_SECRET value>', 'qkit_payment_check_secret');
+   ```
+
+4. After 5 to 10 minutes, check that it runs:
+
+   ```sql
+   -- last_ok_at should be under 10 minutes old.
+   select * from qkit.job_heartbeats;
+   -- The job firing. "succeeded" does not mean a request was sent.
+   select d.status, d.return_message, d.start_time
+   from cron.job_run_details d join cron.job j using (jobid)
+   where j.jobname = 'qkit-payment-check'
+   order by d.start_time desc limit 5;
+   -- The answers: 202 is right, 401 a wrong secret, 503 an unset variable.
+   select status_code, error_msg, created
+   from net._http_response order by created desc limit 5;
+   ```
+
+To turn it off, run `select cron.unschedule('qkit-payment-check');`. The
+heartbeat goes stale within 15 minutes and unpaid orders are cancelled at 30
+minutes again. To turn it back on:
+`select cron.schedule('qkit-payment-check', '*/5 * * * *', 'select qkit.request_payment_check()');`.
+To change the secret, change it in Vercel, redeploy, then run
+`select vault.update_secret(id, '<new value>') from vault.secrets where name = 'qkit_payment_check_secret';`.
 
 ## Production vs Preview environment variables
 
