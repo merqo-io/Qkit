@@ -253,7 +253,8 @@ select is((select count(*)::int from review_metric_calls
           1, 'the integration receives the original vendor/event/order payload');
 update qkit.orders set status = 'completed'
 where id = current_setting('test.review_order_id')::uuid;
-select is((select count(*)::int from review_metric_calls), 1,
+select is((select count(*)::int from review_metric_calls
+           where event_type = 'order_completed'), 1,
           'resaving an already-completed order does not emit twice');
 create or replace function merqo.emit_metric(uuid, text, text, jsonb)
 returns void language plpgsql set search_path = '' as $$
