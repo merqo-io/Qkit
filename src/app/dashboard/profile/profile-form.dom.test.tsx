@@ -12,8 +12,9 @@ vi.mock("./actions", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const updateUser = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase/client", () => ({
-  createClient: () => ({ auth: { updateUser: vi.fn() } }),
+  createClient: () => ({ auth: { updateUser } }),
 }));
 
 import { ProfileForm } from "./profile-form";
@@ -83,5 +84,35 @@ describe("ProfileForm social links", () => {
     expect(save).toBeEnabled();
     await user.click(save);
     await waitFor(() => expect(updateSocialLinks).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("ProfileForm password", () => {
+  it("says when the new password is the current one, not the raw error", async () => {
+    updateUser.mockResolvedValue({
+      error: { code: "same_password", message: "raw server text" },
+    });
+    const user = userEvent.setup();
+    render(
+      <ProfileForm
+        stallName="Kopitiam Cart"
+        displayName=""
+        email="a@b.com"
+        vendorId="v1"
+        avatarUrl={null}
+        socialLinks={{}}
+      />,
+    );
+    await user.type(screen.getByLabelText("New password"), "Same-pass-1!");
+    await user.type(
+      screen.getByLabelText("Confirm new password"),
+      "Same-pass-1!",
+    );
+    await user.click(screen.getByRole("button", { name: /password/i }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "That is already your password. Choose a different one.",
+      ),
+    );
   });
 });
