@@ -25,6 +25,7 @@ vi.mock("@/lib/help/feedback-queries", () => ({ loadMyHelpVote: loadVote }));
 vi.mock("./feedback-actions", () => ({ submitHelpFeedback: vi.fn() }));
 
 import HelpIndexPage from "./page";
+import { HelpSearch } from "./help-search-box";
 import HelpLayout from "./layout";
 import HelpArticlePage, { generateStaticParams } from "./[slug]/page";
 import {
@@ -288,5 +289,37 @@ describe("help article page", () => {
       expect(entry).toBeDefined();
       expect(entry?.draft).toBeFalsy();
     }
+  });
+});
+
+describe("help search outside tap", () => {
+  it("closes the results and brings them back on the next focus", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <p>Elsewhere</p>
+        <HelpSearch
+          index={[
+            {
+              slug: "payments",
+              title: "Taking payments",
+              category: "Payments",
+              summary: "Payments",
+              text: "payments",
+            },
+          ]}
+        />
+      </>,
+    );
+    const input = screen.getByRole("combobox");
+    await user.type(input, "payments");
+    expect(screen.getByRole("option")).toBeInTheDocument();
+
+    await user.click(screen.getByText("Elsewhere"));
+    expect(screen.queryByRole("option")).toBeNull();
+    expect(input).toHaveValue("payments");
+
+    await user.click(input);
+    expect(screen.getByRole("option")).toBeInTheDocument();
   });
 });

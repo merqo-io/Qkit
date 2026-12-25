@@ -32,6 +32,9 @@ export function HelpSearch({ index, size = "compact", hotkey = false }: Props) {
   const listId = `${baseId}-results`;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  // A tap outside hides the results but keeps the typed words.
+  const [dismissed, setDismissed] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const [seenPath, setSeenPath] = useState(pathname);
   if (seenPath !== pathname) {
@@ -46,8 +49,8 @@ export function HelpSearch({ index, size = "compact", hotkey = false }: Props) {
   }
 
   const trimmed = query.trim();
-  const results = searchHelp(index, trimmed);
-  const open = trimmed.length > 0;
+  const open = trimmed.length > 0 && !dismissed;
+  const results = open ? searchHelp(index, trimmed) : [];
   const activeId = results[active] ? `${baseId}-opt-${active}` : undefined;
 
   useEffect(() => {
@@ -55,6 +58,14 @@ export function HelpSearch({ index, size = "compact", hotkey = false }: Props) {
       .getElementById(`${baseId}-opt-${active}`)
       ?.scrollIntoView?.({ block: "nearest" });
   }, [active, baseId]);
+
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setDismissed(true);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, []);
 
   useEffect(() => {
     if (!hotkey) return;
@@ -88,7 +99,7 @@ export function HelpSearch({ index, size = "compact", hotkey = false }: Props) {
   const large = size === "large";
 
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       <div className="relative">
         <Search
           aria-hidden
@@ -109,7 +120,10 @@ export function HelpSearch({ index, size = "compact", hotkey = false }: Props) {
           onChange={(event) => {
             setQuery(event.target.value);
             setActive(0);
+            setDismissed(false);
           }}
+          onFocus={() => setDismissed(false)}
+          onClick={() => setDismissed(false)}
           onKeyDown={onKeyDown}
           className={`w-full rounded-xl border border-border bg-card pl-9 pr-3 text-foreground placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
             large ? "h-14 text-base" : "h-11 text-sm"
