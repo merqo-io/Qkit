@@ -297,8 +297,10 @@ payment)` moves the mirror forward only (`claimed` never overwrites
   time), and answers `pay` (with
   PayKit's `pay_url`), `placed` (the order already has a number, or PayKit
   says the payment is claimed or confirmed, in which case it runs
-  `finalizePaidOrder` itself so a customer who returns before PayKit's
-  callback still gets a number), `cancelled`, `expired` (checked before any
+  `reconcileOrder` itself, so a customer who returns before PayKit's
+  callback still gets a number and a confirmed order is started; if that second
+  lookup learns nothing, the order is numbered on the first answer with
+  `finalizePaidOrder`), `cancelled`, `expired` (checked before any
   checkout is created, so an expired order mints no pay link) or
   `unavailable` (PayKit unreachable, refused the return address, gave no pay
   page, or numbering failed). A claimed order that never got its number is
@@ -316,8 +318,9 @@ token)`, only ever runs post-claim when a number already exists): the
   failed local mirror write still reports success to the customer.
 - `payment-actions.test.ts` — unit tests for `loadPreClaimContext` (the
   return address and title sent to PayKit, a long booth name cut to 120, each
-  `unavailable` cause, a payment claimed or confirmed on PayKit numbering the
-  order with one vendor alert, a failed numbering changing nothing, the
+  `unavailable` cause, a payment claimed or confirmed on PayKit reconciled and
+  the order's number returned, a still unnumbered order numbered anyway, a failed
+  numbering staying `unavailable`, the
   numbered, cancelled, expired and rate-limited branches), `unclaimPayment`
   and `getPaymentStatus`.
 - `status-actions.ts` — `getOrderStatus(boothId, orderNumber, token)`:

@@ -9,3 +9,9 @@ const WINDOW_SECONDS = 60;
 export function takeBackgroundLookup(): Promise<boolean> {
   return rateLimitStrict(KEY, LIMIT, WINDOW_SECONDS);
 }
+
+// Walk-ups and completed orders have nobody waiting, so their share of the cap
+// is held down to leave the rest for open QR orders.
+export function takeLateBackgroundLookup(): Promise<boolean> {
+  return rateLimitStrict("paykit-background-late", 15, WINDOW_SECONDS);
+}

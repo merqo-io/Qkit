@@ -132,6 +132,12 @@ async function applyMoney(
   payment: { status: "claimed" | "confirmed"; confirmedAt: string | null },
   requiresArrival: boolean,
 ): Promise<ApplyOutcome> {
+  // The food is already handed over: no number, alert, start or print.
+  if (order.status === "completed") {
+    await writePaidMirror(supabase, order.id, payment);
+    return "applied";
+  }
+
   if (startsOnThisChange(order, requiresArrival, payment.status)) {
     return startPaidOrder(supabase, order, payment);
   }
