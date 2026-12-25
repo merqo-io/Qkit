@@ -7,7 +7,11 @@ import { boardSettingsSchema } from "@/lib/schemas";
 import { ABANDONED_PAYMENT_MS } from "@/lib/orders";
 import { recordOrderStatusEvent } from "@/lib/audit";
 import { reconcileOrder } from "@/lib/paykit/reconcile";
-import { takeBackgroundLookup } from "@/lib/paykit/background-lookups";
+import {
+  takeBackgroundLookup,
+  takeLateBackgroundLookup,
+} from "@/lib/paykit/background-lookups";
+import { nextTurns, passTurn } from "@/lib/paykit/late-turns";
 import { rateLimit } from "@/lib/rate-limit";
 
 type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
@@ -31,6 +35,8 @@ const RECONCILE_MAX_AGE_MS = 6 * 3_600_000;
 // from using up the lookup cap that new orders and other vendors share.
 const LATE_ORDERS_PER_RUN = 2;
 const LATE_RECHECK_SECONDS = 600;
+// All of the age window is read, so that each order can get a turn.
+const LATE_CANDIDATES = 1_000;
 
 // RLS also lets an admin read every vendor's rows, so ownership is filtered
 // here and not left to the policies.
@@ -200,7 +206,7 @@ export async function sweepAbandonedPayments(): Promise<void> {
 function awaitingPayment(supabase: ServerClient, boothIds: string[]) {
   return supabase
     .from("orders")
-    .select("id")
+    .select("id, status, payment_status, created_at")
     .in("booth_id", boothIds)
     .in("payment_status", ["claimed", "pending"])
     .gt("created_at", new Date(Date.now() - RECONCILE_MAX_AGE_MS).toISOString())
@@ -210,7 +216,7 @@ function awaitingPayment(supabase: ServerClient, boothIds: string[]) {
     );
 }
 
-// False ends the whole run: its time or the shared lookup cap is used up.
+// False ends the run: its time or a lookup cap is used up.
 async function checkOrders(
   candidates: { id: string }[],
   vendorId: string,
@@ -219,6 +225,8 @@ async function checkOrders(
     limit: number;
     recheckKey: string;
     recheckSeconds: number;
+    take: () => Promise<boolean>;
+    passed?: (id: string) => void;
   },
 ): Promise<boolean> {
   let checked = 0;
@@ -230,8 +238,12 @@ async function checkOrders(
       1,
       run.recheckSeconds,
     );
-    if (!due) continue;
-    if (!(await takeBackgroundLookup())) return false;
+    if (!due) {
+      run.passed?.(id);
+      continue;
+    }
+    if (!(await run.take())) return false;
+    run.passed?.(id);
     checked += 1;
     await reconcileOrder(id, vendorId);
   }
@@ -259,29 +271,73 @@ async function reconcileAwaiting(supabase: ServerClient, vendorId: string) {
     limit: PAYKIT_ORDERS_PER_RUN,
     recheckKey: "paykit-reconcile-order",
     recheckSeconds: RECHECK_SECONDS,
+    take: takeBackgroundLookup,
   });
   if (!more) return;
 
   // A separate query, so these never take a place among the open QR orders.
-  // Newest first: cash walk-ups would otherwise hold every candidate for hours.
+  // Nothing in a walk-up's row shows whether paykit can hold a payment for it,
+  // so none can be left out.
   const { data: late, error: lateError } = await awaitingPayment(
     supabase,
     boothIds,
   )
     .neq("status", "cancelled")
     .or("source.eq.walkup,status.eq.completed")
-    .order("created_at", { ascending: false })
-    .limit(RECONCILE_CANDIDATES);
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(LATE_CANDIDATES);
   if (lateError) {
     console.error("reconcilePayments failed", lateError.message);
     return;
   }
-  await checkOrders(late ?? [], vendorId, {
-    startedAt,
-    limit: LATE_ORDERS_PER_RUN,
-    recheckKey: "paykit-reconcile-late",
-    recheckSeconds: LATE_RECHECK_SECONDS,
-  });
+  await checkLateOrders(late ?? [], vendorId, startedAt);
+}
+
+type LateOrder = {
+  id: string;
+  status: string;
+  payment_status: string;
+  created_at: string;
+};
+
+// Two lanes, so a day of cash walk-ups cannot make a completed or claimed
+// order wait for its turn: each takes one lookup a run, or both when the other
+// is empty.
+async function checkLateOrders(
+  late: LateOrder[],
+  vendorId: string,
+  startedAt: number,
+) {
+  const first: LateOrder[] = [];
+  const rest: LateOrder[] = [];
+  for (const order of late) {
+    const ahead =
+      order.status === "completed" || order.payment_status === "claimed";
+    (ahead ? first : rest).push(order);
+  }
+  const lanes = [
+    { name: `${vendorId}:first`, orders: first, other: rest },
+    { name: `${vendorId}:rest`, orders: rest, other: first },
+  ];
+  for (const { name, orders, other } of lanes) {
+    const count =
+      other.length === 0 ? LATE_ORDERS_PER_RUN : LATE_ORDERS_PER_RUN / 2;
+    const turns = nextTurns(name, orders, count);
+    const more = await checkOrders(turns, vendorId, {
+      startedAt,
+      limit: count,
+      recheckKey: "paykit-reconcile-late",
+      recheckSeconds: LATE_RECHECK_SECONDS,
+      take: async () =>
+        (await takeLateBackgroundLookup()) && (await takeBackgroundLookup()),
+      passed: (id) => {
+        const order = turns.find((o) => o.id === id);
+        if (order) passTurn(name, order);
+      },
+    });
+    if (!more) return;
+  }
 }
 
 /**

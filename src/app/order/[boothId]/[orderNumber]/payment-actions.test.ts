@@ -373,16 +373,33 @@ describe("loadPreClaimContext", () => {
     },
   );
 
-  it("is unavailable when the order still has no number after reconcile", async () => {
+  it.each([
+    ["has no number after reconcile", { data: { order_number: null } }],
+    ["cannot be re-read", { data: null, error: { message: "boom" } }],
+  ])("numbers the order itself when it %s", async (_label, reread) => {
+    ordersMaybeSingle
+      .mockResolvedValueOnce(pendingOrder())
+      .mockResolvedValueOnce(reread);
+    createCheckoutMock.mockResolvedValueOnce(checkoutAnswer("claimed", null));
+    expect(await loadPreClaimContext(BOOTH, TOKEN, ORIGIN)).toEqual({
+      state: "placed",
+      orderNumber: "0007",
+    });
+    expect(rpcMock).toHaveBeenCalledWith("assign_order_number", {
+      p_order_id: "order-1",
+    });
+  });
+
+  it("is unavailable, and changes nothing, when numbering fails", async () => {
     ordersMaybeSingle
       .mockResolvedValueOnce(pendingOrder())
       .mockResolvedValueOnce({ data: { order_number: null } });
-    createCheckoutMock.mockResolvedValueOnce(
-      checkoutAnswer("claimed", "https://paykit.example/pay/tx-1?k=abc"),
-    );
+    rpcMock.mockResolvedValue({ data: null, error: { message: "boom" } });
+    createCheckoutMock.mockResolvedValueOnce(checkoutAnswer("claimed", null));
     expect(await loadPreClaimContext(BOOTH, TOKEN, ORIGIN)).toEqual({
       state: "unavailable",
     });
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("finishes an order that is claimed but still has no number", async () => {

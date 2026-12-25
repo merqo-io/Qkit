@@ -10,6 +10,7 @@ import { paymentReferenceForOrder } from "@/lib/payment-reference";
 import { transactionIdForOrder } from "@/lib/paykit/transaction-for-order";
 import { isAbandonedPayment, paymentDeadline } from "@/lib/orders";
 import { reconcileOrder } from "@/lib/paykit/reconcile";
+import { finalizePaidOrder } from "./finalize-paid-order";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import type { PaymentStatus } from "@/lib/types";
 
@@ -150,13 +151,22 @@ async function payStep(input: PayStepInput): Promise<PreClaimContext> {
     // Reconcile rather than only number it: a confirmed order whose callback
     // was lost must be started too.
     await reconcileOrder(order.id, input.vendorId);
-    const { data: paid } = await input.supabase
+    const { data: paid, error } = await input.supabase
       .from("orders")
       .select("order_number")
       .eq("id", order.id)
       .maybeSingle();
-    return paid?.order_number
-      ? { state: "placed", orderNumber: paid.order_number }
+    if (error) console.error("payStep: order re-read failed", error.message);
+    if (paid?.order_number)
+      return { state: "placed", orderNumber: paid.order_number };
+    // Reconcile reads paykit a second time and may learn nothing. The customer
+    // has paid, so the order is still numbered on the first answer.
+    const finalized = await finalizePaidOrder(
+      { id: order.id, boothId },
+      { status: checkout.data.status },
+    );
+    return finalized.ok
+      ? { state: "placed", orderNumber: finalized.orderNumber }
       : { state: "unavailable" };
   }
   return checkout.data.payUrl
