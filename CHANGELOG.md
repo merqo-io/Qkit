@@ -42,6 +42,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The page heading no longer touches what is below it on the Menu page, the user guide and its articles, and the discount codes loading placeholder.
 - The booth QR poster and its PNG download have the four-module white margin scanners need.
 - Leaving Settings with an unsaved timing or backup prep time field now asks first.
 - Reusing your current password on the reset or profile form says so, and the profile form words a weak password the same way the reset form does.

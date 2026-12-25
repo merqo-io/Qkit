@@ -81,7 +81,6 @@ export default async function HelpArticlePage({ params }: { params: Params }) {
             eyebrow={category.title}
             title={article.title}
             description={article.summary}
-            className="mb-0"
           />
 
           <ArticleBody blocks={article.body} />

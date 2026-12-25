@@ -4,7 +4,7 @@
 
 One user-guide article at `/dashboard/help/<slug>`.
 
-The article title, its category (as the eyebrow) and summary render through the shared `PageHeader`.
+The article title, its category (as the eyebrow) and summary render through the shared `PageHeader`, which keeps its default bottom margin because `mb-0` cancels the column's `space-y-*` gap.
 
 ## Contents
 
