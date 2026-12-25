@@ -11,8 +11,6 @@ interface Props {
   onAgingMinChange: (value: string) => void;
   overdueMin: string;
   onOverdueMinChange: (value: string) => void;
-  undoSeconds: string;
-  onUndoSecondsChange: (value: string) => void;
   readyAutoClearMin: string;
   onReadyAutoClearMinChange: (value: string) => void;
   pendingExpireMin: string;
@@ -28,8 +26,6 @@ export function BoardTimingSection({
   onAgingMinChange,
   overdueMin,
   onOverdueMinChange,
-  undoSeconds,
-  onUndoSecondsChange,
   readyAutoClearMin,
   onReadyAutoClearMinChange,
   pendingExpireMin,
@@ -47,11 +43,10 @@ export function BoardTimingSection({
     >
       <div className="space-y-5">
         {/* Two groups, not one flat grid: amber/red are slow aging
-                thresholds (minutes, how a ticket's colour drifts over
-                time), undo/auto-clear are fast recovery timers (seconds
-                and a short number of minutes, how quickly a mistake or a
-                forgotten ticket resolves itself). Mixing all four in one
-                unlabeled block read as an arbitrary pile of numbers. */}
+                thresholds (how a ticket's colour drifts over time), the
+                quick timers are how soon a forgotten ticket resolves
+                itself. Mixing all four in one unlabeled block read as an
+                arbitrary pile of numbers. */}
         <div>
           <p className="mb-2 text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
             Ticket color
@@ -124,34 +119,6 @@ export function BoardTimingSection({
             Quick timers
           </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <div className="flex items-center gap-1.5">
-                <Label htmlFor="undo-seconds" className={FORM_LABEL_CLASS}>
-                  Undo window
-                </Label>
-                <InfoTooltip
-                  content="The board does not use this: Mark ready and Complete apply right away. To fix a wrong tap, open the ticket menu and choose Move back before you tap Complete."
-                  ariaLabel="About undoing a tap"
-                  trigger="tap"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="undo-seconds"
-                  type="number"
-                  min={2}
-                  max={15}
-                  value={undoSeconds}
-                  onChange={(e) => onUndoSecondsChange(e.target.value)}
-                  className="h-11 rounded-xl"
-                  aria-invalid={!!thresholdError}
-                  aria-describedby={
-                    thresholdError ? "threshold-error" : undefined
-                  }
-                />
-                <span className="text-sm text-muted-foreground">sec</span>
-              </div>
-            </div>
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
                 <Label
