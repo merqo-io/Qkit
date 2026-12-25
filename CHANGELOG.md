@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The Cancel order dialog warns "The customer says they paid. Check your payment app first: cancelling does not refund them." for a claimed payment, and the not collected dialog warns too if the claim arrives while it is open.
 - The TV queue screen says "Reconnecting. Orders may be out of date." with the last update time after three failed refreshes, and keeps showing the last queue until the connection returns.
 - The CSV statement ends with two new columns, Booth and Discount (SGD).
 - Festive decorations on the vendor dashboard and the sign-in page during the Chinese New Year, Hari Raya Puasa, National Day, Deepavali and Christmas runs (Singapore dates): a strip under the nav, an ornament beside the wordmark and a pattern in the empty space below the content. The account menu has a per-device Subtle, Colour or Off choice while a run is on. Nothing shows outside a run, on customer pages, on admin pages or in print.
@@ -15,6 +16,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Settings no longer shows the unused "Undo window" field; the stored value is left as it is.
+- A sold-out item on the order page dims only its photo, so its name and price stay readable.
+- The booths and discount codes pages use the shared empty state.
 - Bumped @merqo/ui to 0.84.0: when merqo gives no answer to the terms and privacy check (unreachable, error or bad reply), a vendor whose acceptance was confirmed in the last 24 hours stays on the dashboard instead of being sent to the accept page. Its `strictAudit`, `TrendChart` and `disconnectConsequence` additions are not used.
 - Bumped @merqo/ui to 0.83.0: the festive components, plus the shared fixes from 0.82.0 (audit log columns line up with their values, the admin tab strip shows that more tabs are off-screen) and its opt-in admin templates, which qkit does not use.
 - Bumped @merqo/ui to 0.81.0: SkeletonReveal, Input/Textarea showCount, skeleton delayMs, StatTile animateValue; TabsList sliding indicator, popovers scale from trigger, DataTable long-token wrapping, 44px PricingLadder toggle.
@@ -36,6 +40,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The booth QR poster and its PNG download have the four-module white margin scanners need.
+- Leaving Settings with an unsaved timing or backup prep time field now asks first.
+- Reusing your current password on the reset or profile form says so, and the profile form no longer shows raw server errors.
+- Guide search results close on a tap outside.
+- A discount code whose last day is already past (Singapore date) is refused.
+- The troubleshooting guide explains "Code not valid", and the deploy notes say Vercel also deploys `staging`.
 - The pickup kiosk shows the same number as the customer's ticket (the daily number where the vendor resets numbering), large and announced to screen readers, and clears itself after 15 seconds.
 - Help articles, the dashboard tour, Settings tooltips, the landing samples and the public FAQ use the board's button names (Start, Mark ready, Complete, Check payment) and describe what the app does today: the new onboarding, Move back instead of a timed Undo, discount codes on walk-up orders, and New service for Sold-out limits too. The batch bar reads "Mark N ready" and "Complete N". The FAQ no longer mentions a phone number, the Plan page links to your merqo account, and the operations runbook describes releasing through `staging`, then `main`.
 - History, the CSV statement, Insights Overview and the sales summary count the same orders: test orders and checkouts that were never paid or claimed no longer show as sales. Overview says "No orders in this period", not "No orders yet", when you have older orders.
