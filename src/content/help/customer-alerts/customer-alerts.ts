@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "customer-alerts",
   title: "Customer alerts",
   summary: "What customers see at each stage and how ready alerts reach them.",
-  reviewed: "2026-12-24",
+  reviewed: "2026-12-25",
   uiLabels: [
     "Alert me when it's ready",
     "Email me a receipt",

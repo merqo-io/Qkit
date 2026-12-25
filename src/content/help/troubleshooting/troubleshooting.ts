@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Troubleshooting",
   summary:
     "Quick fixes for sign-up, the live board, payments, booths that will not take orders, QR codes, photos and stats.",
-  reviewed: "2026-12-13",
+  reviewed: "2026-12-25",
   uiLabels: [
     "Check your email",
     "Create account",
@@ -20,6 +20,7 @@ export const article: HelpArticle = {
     "This booth has served everything it had.",
     "That is more than this booth takes in one order",
     "Too many orders too fast. Wait a moment and try again.",
+    "Code not valid",
     "Max items per order",
     "Daily item limit",
     "Regenerate QR",
@@ -160,6 +161,7 @@ export const article: HelpArticle = {
         "Sorry, an item just sold out. Please adjust your order. An item ran out or was switched off while they were ordering.",
         "This booth has served everything it had. The booth reached its Daily item limit. It starts again at midnight, or sooner when you tap the New service button beside the booth on the board.",
         "That is more than this booth takes in one order. The order is over the booth's Max items per order. You can raise or clear the limit on the booth's edit page, and orders you key in yourself are not limited.",
+        "Code not valid. The discount code is wrong or switched off. After 10 wrong tries in 10 minutes from one phone, even a good code gets this answer for a few minutes, so ask them to order without it or wait.",
         "Too many orders too fast. Wait a moment and try again. One phone can place about 8 orders a minute and one network about 60, so a shared wifi rarely hits it. It clears within a minute.",
       ],
     },
