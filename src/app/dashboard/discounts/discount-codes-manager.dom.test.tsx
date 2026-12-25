@@ -123,3 +123,13 @@ describe("DiscountCodesManager", () => {
     expect(item).toHaveValue("latte");
   });
 });
+
+describe("DiscountCodesManager empty list", () => {
+  it("shows the shared empty state", () => {
+    const { container } = render(
+      <DiscountCodesManager codes={[]} booths={BOOTHS} canCreate />,
+    );
+    expect(screen.getByText("No codes yet.")).toBeInTheDocument();
+    expect(container.querySelector("li")).toBeNull();
+  });
+});

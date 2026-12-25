@@ -8,9 +8,8 @@ import { parseMenuItems } from "@/lib/schemas";
 import { canAddBooth } from "@/lib/plan";
 import { servableBoothIds, isBoothPaused } from "@/lib/booth/access";
 import { ProLock } from "@/components/widgets/pro-lock";
-import { Ticket } from "@/components/widgets/ticket";
 import { BoothList } from "./booth-list";
-import { PageHeader, PageContainer } from "@merqo/ui";
+import { EmptyState, PageHeader, PageContainer } from "@merqo/ui";
 
 export const revalidate = 0;
 
@@ -93,12 +92,11 @@ export default async function BoothsPage() {
       )}
 
       {rows.length === 0 ? (
-        <Ticket shadow="none" dashed className="mt-10 py-16 text-center">
-          <p className="font-display text-2xl font-semibold">No booths yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Create your first booth to start taking orders.
-          </p>
-        </Ticket>
+        <EmptyState
+          className="mt-10 py-16"
+          title="No booths yet"
+          description="Create your first booth to start taking orders."
+        />
       ) : (
         <BoothList booths={rows} maxBooths={entitlement.maxBooths} />
       )}
