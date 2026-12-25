@@ -31,7 +31,9 @@ notifyRef)`/`notifyCustomer(vendorId, notifyRef, message, button?)` (optional Te
   `docs/superpowers/specs/2026-08-16-vendor-telegram-connect-design.md`).
   All three fail closed: `mintCustomerConnectToken` Zod-validates the response
   and returns `null` on any non-2xx/timeout/network error or unexpected body,
-  `notifyCustomer`/`notifyVendor` catch + log and never throw, same
+  `notifyCustomer`/`notifyVendor` catch + log and never throw
+  (`notifyVendor` answers `sent`, `not_connected` for merqo's `sent: false`, or
+  `failed`), same
   fail-closed philosophy as `fetchEarnConfig` in `earn-link.tsx`. All three
   share one `merqoFetch` helper for the bearer-auth/timeout mechanics.
 - `entitlement-contract.ts`, `entitlementPayloadSchema`, the verbatim wire contract for merqo's entitlement push (kit, tier, founder, stats window, Event Pass window, expiry, `issued_at`).

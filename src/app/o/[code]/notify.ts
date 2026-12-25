@@ -14,8 +14,9 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { formatMoney } from "@merqo/ui";
 import { notifyVendor } from "@/lib/merqo/customer-notify";
 import { orderLabels } from "@/lib/printkit/labels";
-import { createPrintJob } from "@/lib/printkit/client";
+import { createPrintJob, printkitConfigured } from "@/lib/printkit/client";
 import { vendorHasCounterOps } from "@/lib/counter-ops";
+import { recordNotifyFailure } from "@/lib/ops-notify-failures";
 import { vendorFacingOrderNumber } from "@/lib/daily-order-number";
 
 function errorName(err: unknown): string {
@@ -34,6 +35,7 @@ export async function notifyVendorTelegram(
   boothId: string,
   orderNumber: string,
 ): Promise<void> {
+  let orderId: string | undefined;
   try {
     const service = await createServiceClient();
 
@@ -46,11 +48,12 @@ export async function notifyVendorTelegram(
 
     const { data: order } = await service
       .from("orders")
-      .select("total_cents, created_at, is_test")
+      .select("id, total_cents, created_at, is_test")
       .eq("booth_id", boothId)
       .eq("order_number", orderNumber)
       .maybeSingle();
     if (order?.is_test) return;
+    orderId = order?.id;
     const totalLabel = order ? ` · ${formatMoney(order.total_cents)}` : "";
 
     // The ticket's number, not the permanent one: the alert read "#0847" for
@@ -62,9 +65,19 @@ export async function notifyVendorTelegram(
       { orderNumber, createdAt: order?.created_at },
     );
 
-    await notifyVendor(booth.vendor_id, `New order #${shown}${totalLabel}`);
+    const result = await notifyVendor(
+      booth.vendor_id,
+      `New order #${shown}${totalLabel}`,
+    );
+    if (result === "failed")
+      await recordNotifyFailure("telegram_vendor", {
+        orderId,
+        boothId,
+        vendorId: booth.vendor_id,
+      });
   } catch (err) {
     console.error("notifyVendorTelegram failed", errorName(err));
+    await recordNotifyFailure("telegram_vendor", { orderId, boothId });
   }
 }
 
@@ -216,6 +229,24 @@ export async function notifyPrintkit(
   boothId: string,
   orderNumber: string,
 ): Promise<PrintOutcome> {
+  const found: { orderId?: string } = {};
+  const outcome = await sendToPrintkit(boothId, orderNumber, found);
+  if (outcome.status === "failed" && isPrintFault(outcome.reason))
+    await recordNotifyFailure("print", { boothId, orderId: found.orderId });
+  return outcome;
+}
+
+/** A plan without labels, or a deployment without PrintKit, is not a fault. */
+function isPrintFault(reason: FailReason): boolean {
+  if (reason === "not_entitled") return false;
+  return reason !== "unreachable" || printkitConfigured();
+}
+
+async function sendToPrintkit(
+  boothId: string,
+  orderNumber: string,
+  found: { orderId?: string },
+): Promise<PrintOutcome> {
   try {
     const service = await createServiceClient();
     const { data: booth } = await service
@@ -245,6 +276,7 @@ export async function notifyPrintkit(
       console.error("notifyPrintkit: order lookup found nothing");
       return failed("error");
     }
+    found.orderId = order.id;
 
     const skip = skipReason(order);
     if (skip) return skipped(skip);

@@ -240,6 +240,15 @@ orderId, code)` opens its own service client, resolves the vendor from the
 - `ops-events.test.ts` — insert shape, insert error and client throw both
   resolve, 64-char truncation, vendor resolution, grouping, the recent cap and
   newest-first order, and a failed read.
+- `ops-notify-failures.ts`: `recordNotifyFailure(channel, {orderId?, boothId?,
+vendorId?})` puts a failed message or print job in `ops_events` as
+  `action_error` with code `notify_telegram_vendor`,
+  `notify_telegram_customer`, `notify_push` or `notify_print`; `ref` is the
+  order id, else the booth id. At most one row per booth, channel and hour
+  (`rateLimit`). Written through `after()` in a request, so nobody waits for
+  it, and never throws.
+- `ops-notify-failures.test.ts`: row shape, the hourly limit, deferral, and a
+  failing insert or lookup.
 - `order-alerts.ts` — customer/vendor "order ready"/"new order" alerting:
   `isNotifySupported`/`notifyPermission`/`requestNotifyPermission`,
   `vibrateReady` (phone buzz on ready),

@@ -7,6 +7,12 @@ const { sendNotificationMock, fromMock, deleteEqMock } = vi.hoisted(() => ({
   deleteEqMock: vi.fn(),
 }));
 
+const { recordNotifyFailureMock } = vi.hoisted(() => ({
+  recordNotifyFailureMock: vi.fn(),
+}));
+vi.mock("@/lib/ops-notify-failures", () => ({
+  recordNotifyFailure: recordNotifyFailureMock,
+}));
 vi.mock("web-push", () => ({
   default: { sendNotification: sendNotificationMock },
 }));
@@ -68,6 +74,7 @@ describe("sendOrderReadyPush", () => {
     await sendOrderReadyPush(ORDER_ID);
     expect(fromMock).not.toHaveBeenCalled();
     expect(sendNotificationMock).not.toHaveBeenCalled();
+    expect(recordNotifyFailureMock).not.toHaveBeenCalled();
   });
 
   it("sends the stored payload to every subscription of the order", async () => {
@@ -126,6 +133,8 @@ describe("sendOrderReadyPush", () => {
       expect(sendNotificationMock).toHaveBeenCalledTimes(2);
       expect(deleteEqMock).toHaveBeenCalledTimes(1);
       expect(deleteEqMock).toHaveBeenCalledWith("id", "s1");
+      // An expired subscription is normal, not a failure.
+      expect(recordNotifyFailureMock).not.toHaveBeenCalled();
     },
   );
 
@@ -140,6 +149,23 @@ describe("sendOrderReadyPush", () => {
 
     expect(deleteEqMock).not.toHaveBeenCalled();
     expect(console.error).toHaveBeenCalled();
+  });
+
+  it("records one failure however many sends fail", async () => {
+    mockRows({
+      data: [
+        row("s1", "https://fcm.googleapis.com/a"),
+        row("s2", "https://fcm.googleapis.com/b"),
+      ],
+      error: null,
+    });
+    sendNotificationMock.mockRejectedValue(pushError(500));
+
+    await sendOrderReadyPush(ORDER_ID);
+
+    expect(recordNotifyFailureMock).toHaveBeenCalledExactlyOnceWith("push", {
+      orderId: ORDER_ID,
+    });
   });
 
   it("never throws when the read fails", async () => {

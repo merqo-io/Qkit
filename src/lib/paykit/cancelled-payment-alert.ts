@@ -80,7 +80,7 @@ export async function alertIfPaidOrderCancelled(
     if (sent && sent.length > 0) return;
 
     const label = await orderLabel(supabase, vendorId, order);
-    const delivered = await notifyVendor(
+    const result = await notifyVendor(
       vendorId,
       `A payment of ${formatMoney(order.total_cents)} arrived for ${label}. Check your payments, you may need to refund the customer.`,
     );
@@ -88,7 +88,7 @@ export async function alertIfPaidOrderCancelled(
       vendorId,
       kind: "action_error",
       ref: orderId,
-      code: delivered ? SENT_CODE : UNSENT_CODE,
+      code: result === "sent" ? SENT_CODE : UNSENT_CODE,
     });
   } catch (err) {
     console.error(
