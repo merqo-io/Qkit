@@ -8,6 +8,7 @@ import { resolveOrderDisplay } from "@/lib/order-display";
 import { requestOrigin } from "@/lib/request-origin";
 import { sendOrderReadyPush } from "@/lib/push/send";
 import { recordOrderIncident } from "@/lib/ops-events";
+import { recordNotifyFailure } from "@/lib/ops-notify-failures";
 import { fail, type ActionResult } from "@/lib/action-result";
 import type { OrderStatus } from "@/lib/types";
 
@@ -228,6 +229,13 @@ export async function notifyOrderReady(
       message.text,
       message.button,
     );
+    // Null is a failed call; a customer who never connected answers sent: false.
+    if (!result)
+      await recordNotifyFailure("telegram_customer", {
+        orderId,
+        boothId: order?.booth_id,
+        vendorId: userId,
+      });
     if (result?.sent && order)
       await recordReadyNotification(
         orderId,
@@ -237,5 +245,10 @@ export async function notifyOrderReady(
       );
   } catch (err) {
     console.error("advanceOrder: notifyCustomer failed", err);
+    await recordNotifyFailure("telegram_customer", {
+      orderId,
+      boothId: order?.booth_id,
+      vendorId: userId,
+    });
   }
 }

@@ -1,5 +1,6 @@
 import webpush from "web-push";
 import { createServiceClient } from "@/lib/supabase/server";
+import { recordNotifyFailure } from "@/lib/ops-notify-failures";
 
 // Server-only. Reads order_push_subscriptions (service-role only, migration
 // 0105) and sends each the "ready" notification saved when the customer
@@ -26,7 +27,8 @@ function statusCodeOf(err: unknown): number | null {
  * Fire-and-forget: pushes "your order is ready" to every browser the customer
  * subscribed for this order. Never throws, so the vendor's Mark Ready result
  * never depends on it. A subscription the push service reports gone (404/410)
- * is deleted; any other failure is logged and the row kept.
+ * is deleted; any other failure is logged, the row kept and the failure put in
+ * the admin events feed.
  */
 export async function sendOrderReadyPush(orderId: string): Promise<void> {
   const vapid = vapidDetails();
@@ -39,8 +41,10 @@ export async function sendOrderReadyPush(orderId: string): Promise<void> {
       .eq("order_id", orderId);
     if (error || !rows) {
       console.error("sendOrderReadyPush: read failed", error?.message);
+      await recordNotifyFailure("push", { orderId });
       return;
     }
+    let failures = 0;
     await Promise.all(
       rows.map(async (row) => {
         try {
@@ -68,13 +72,16 @@ export async function sendOrderReadyPush(orderId: string): Promise<void> {
           }
           // The endpoint is a capability URL; log the status, never the URL.
           console.error("sendOrderReadyPush: send failed", code);
+          failures += 1;
         }
       }),
     );
+    if (failures > 0) await recordNotifyFailure("push", { orderId });
   } catch (err) {
     console.error(
       "sendOrderReadyPush failed",
       err instanceof Error ? err.message : err,
     );
+    await recordNotifyFailure("push", { orderId });
   }
 }

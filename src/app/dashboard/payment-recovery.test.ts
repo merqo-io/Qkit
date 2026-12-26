@@ -263,7 +263,7 @@ beforeEach(() => {
   resetTurns();
   vi.spyOn(Math, "random").mockReturnValue(0);
   h.createCheckout.mockReset();
-  h.notifyVendor.mockReset().mockResolvedValue(true);
+  h.notifyVendor.mockReset().mockResolvedValue("sent");
   h.newOrderAlert.mockReset().mockResolvedValue(undefined);
   h.print.mockReset().mockResolvedValue(undefined);
   h.statusEvent.mockReset().mockResolvedValue(undefined);
@@ -906,7 +906,7 @@ describe("money on a cancelled order", () => {
   it("tries again after a send that failed, and records that it failed", async () => {
     addOrder(1, cancelled);
     holds("claimed");
-    h.notifyVendor.mockResolvedValueOnce(false);
+    h.notifyVendor.mockResolvedValueOnce("failed");
     await callback(id(1));
     expect(opsEvents().map((e) => e.code)).toEqual([
       "paid_after_cancel_unsent",

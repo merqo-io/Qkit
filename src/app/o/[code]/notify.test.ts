@@ -57,6 +57,15 @@ function readChain(maybeSingle: () => unknown) {
   return node;
 }
 
+const { configuredMock, recordNotifyFailureMock } = vi.hoisted(() => ({
+  configuredMock: vi.fn(),
+  recordNotifyFailureMock: vi.fn(),
+}));
+beforeEach(() => {
+  configuredMock.mockReset().mockReturnValue(true);
+  recordNotifyFailureMock.mockReset();
+});
+
 const { counterOpsMock } = vi.hoisted(() => ({ counterOpsMock: vi.fn() }));
 vi.mock("@/lib/counter-ops", () => ({ vendorHasCounterOps: counterOpsMock }));
 beforeEach(() => {
@@ -75,6 +84,10 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/printkit/client", () => ({
   createPrintJob: createPrintJobMock,
   requeuePrintJob: requeuePrintJobMock,
+  printkitConfigured: configuredMock,
+}));
+vi.mock("@/lib/ops-notify-failures", () => ({
+  recordNotifyFailure: recordNotifyFailureMock,
 }));
 vi.mock("@/lib/daily-order-number", () => ({
   vendorFacingOrderNumber: () => Promise.resolve("007"),
@@ -491,6 +504,88 @@ describe("notifyPrintkit outcome", () => {
   it("fails rather than throws when a read blows up", async () => {
     boothsMaybeSingle.mockRejectedValue(new Error("down"));
     expect(await run()).toEqual({ status: "failed", reason: "error" });
+  });
+});
+
+describe("failed messages reach the admin events feed", () => {
+  const refusal = (status: number | null, error = "x") => ({
+    ok: false,
+    status,
+    error,
+  });
+
+  it.each([
+    ["PrintKit does not answer", refusal(null)],
+    ["PrintKit errors", refusal(500)],
+    ["PrintKit will not take it again", refusal(422)],
+  ])("records a print failure when %s", async (_name, result) => {
+    createPrintJobMock.mockResolvedValue(result);
+    await notifyPrintkit(BOOTH, "0007");
+    expect(recordNotifyFailureMock).toHaveBeenCalledExactlyOnceWith("print", {
+      boothId: BOOTH,
+      orderId: "o1",
+    });
+  });
+
+  it("records nothing when the plan has no labels", async () => {
+    createPrintJobMock.mockResolvedValue(refusal(403, "labels_not_entitled"));
+    await notifyPrintkit(BOOTH, "0007");
+    expect(recordNotifyFailureMock).not.toHaveBeenCalled();
+  });
+
+  it("records nothing when PrintKit is not set up", async () => {
+    configuredMock.mockReturnValue(false);
+    createPrintJobMock.mockResolvedValue(refusal(null));
+    await notifyPrintkit(BOOTH, "0007");
+    expect(recordNotifyFailureMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a label too old to requeue", 410, true, 1],
+    ["PrintKit failing a requeue", 500, true, 1],
+    ["a requeue with PrintKit not set up", null, false, 0],
+  ])("on %s", async (_name, status, configured, times) => {
+    configuredMock.mockReturnValue(configured);
+    ordersMaybeSingle.mockResolvedValue({
+      data: {
+        id: "o1",
+        customer_name: "Sam",
+        status: "preparing",
+        payment_status: "not_required",
+        items: [{ name: "Kopi", quantity: 1 }],
+        print_status: "failed",
+        print_status_updated_at: null,
+      },
+    });
+    requeuePrintJobMock.mockResolvedValue(refusal(status));
+    await notifyPrintkit(BOOTH, "0007", { requeue: true });
+    expect(recordNotifyFailureMock).toHaveBeenCalledTimes(times);
+  });
+
+  it("records nothing for a queued or skipped label", async () => {
+    await notifyPrintkit(BOOTH, "0007");
+    boothsMaybeSingle.mockResolvedValue({
+      data: { vendor_id: "v1", print_enabled: false },
+    });
+    await notifyPrintkit(BOOTH, "0007");
+    expect(recordNotifyFailureMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["failed", 1],
+    ["not_connected", 0],
+    ["sent", 0],
+  ] as const)("vendor Telegram %s", async (result, times) => {
+    const { notifyVendor } = await import("@/lib/merqo/customer-notify");
+    vi.mocked(notifyVendor).mockResolvedValue(result);
+    await notifyVendorTelegram(BOOTH, "0007");
+    expect(recordNotifyFailureMock).toHaveBeenCalledTimes(times);
+    if (times)
+      expect(recordNotifyFailureMock).toHaveBeenCalledWith("telegram_vendor", {
+        orderId: "o1",
+        boothId: BOOTH,
+        vendorId: "v1",
+      });
   });
 });
 
