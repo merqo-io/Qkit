@@ -17,6 +17,7 @@ const {
   clientIpMock,
   recordOrderStatusEventMock,
   vendorFacingOrderNumberMock,
+  nudgeMock,
 } = vi.hoisted(() => {
   const ordersMaybeSingle = vi.fn();
   const boothMaybeSingle = vi.fn();
@@ -53,6 +54,7 @@ const {
     clientIpMock: vi.fn(() => "1.2.3.4"),
     recordOrderStatusEventMock: vi.fn(),
     vendorFacingOrderNumberMock: vi.fn(),
+    nudgeMock: vi.fn(),
   };
 });
 
@@ -69,6 +71,7 @@ vi.mock("@/lib/daily-order-number", () => ({
 vi.mock("@/lib/audit", () => ({
   recordOrderStatusEvent: recordOrderStatusEventMock,
 }));
+vi.mock("@/lib/stockkit-nudge", () => ({ nudgeStockkitSales: nudgeMock }));
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve({}) }));
 
 const BOOTH = "00000000-0000-4000-8000-000000000001";
@@ -78,6 +81,7 @@ const TOKEN = "11111111-2222-4333-8444-555555555555";
 beforeEach(() => {
   createServiceClientMock.mockClear();
   update.mockClear();
+  nudgeMock.mockClear();
   readEqMock.mockClear();
   boothMaybeSingle.mockReset().mockResolvedValue({
     data: { pickup_scan_enabled: true, vendor_id: "v1" },
@@ -137,6 +141,15 @@ describe("confirmCollection", () => {
         to_status: "completed",
       }),
     );
+    expect(nudgeMock).toHaveBeenCalledExactlyOnceWith("v1");
+  });
+
+  it("does not nudge StockKit for a test order", async () => {
+    ordersMaybeSingle.mockResolvedValue({
+      data: { id: "o1", status: "ready", is_test: true },
+    });
+    await confirmCollection(BOOTH, ORDER, TOKEN);
+    expect(nudgeMock).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -212,6 +225,7 @@ describe("confirmCollection", () => {
       success: false,
       error: "Order changed. Try scanning again.",
     });
+    expect(nudgeMock).not.toHaveBeenCalled();
     expect(recordOrderStatusEventMock).not.toHaveBeenCalled();
   });
 
@@ -223,6 +237,7 @@ describe("confirmCollection", () => {
       success: false,
       error: "Could not complete order. Try again.",
     });
+    expect(nudgeMock).not.toHaveBeenCalled();
     expect(errorSpy).toHaveBeenCalledWith("confirmCollection failed", "boom");
     errorSpy.mockRestore();
   });
