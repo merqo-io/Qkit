@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Printing",
   summary:
     "Turn on per-item labels and see what the board shows when a label fails.",
-  reviewed: "2026-12-24",
+  reviewed: "2026-12-26",
   uiLabels: [
     "Print via PrintKit",
     "Printer connected",
@@ -69,6 +69,10 @@ export const article: HelpArticle = {
     {
       type: "paragraph",
       text: "A ticket whose labels did not print shows Label did not print on it. The order itself is not affected: you can still start it, mark it ready and hand it over.",
+    },
+    {
+      type: "paragraph",
+      text: "A ticket can show Label not printed yet while its label is on the way. If it stays that way for a few minutes, keep the board open: QKit checks with PrintKit and updates the ticket.",
     },
     {
       type: "steps",

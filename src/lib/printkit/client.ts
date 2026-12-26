@@ -1,12 +1,9 @@
 // Thin server-only HTTP client for printkit's /api/v1/* — mirrors
 // src/lib/paykit/client.ts's shared-request shape (same never-throw,
 // discriminated-result pattern, same KIT_SLUG-not-an-env-var reasoning).
-// Five endpoints: job creation, requeueing an order's failed labels, a batch
-// status read, location registration, and a location's printer status. A print
-// job's status normally flows the OTHER direction (printkit calls qkit's
-// /api/printkit/print-status — see src/lib/qkit-printkit-auth.ts and that
-// route). The batch read exists only to repair orders whose callback was lost
-// (see reconcile.ts).
+// Five endpoints: job creation, requeue, batch status, location registration
+// and printer status. A job's status normally arrives on qkit's
+// /api/printkit/print-status; the batch read only repairs lost callbacks.
 
 import { z } from "zod";
 
