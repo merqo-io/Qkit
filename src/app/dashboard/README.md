@@ -37,6 +37,11 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
   best-effort customer notifications: the Telegram ping (headed by the status-page display number, raw number on the Track order link) unless the vendor opts
   out, and the customer's web push (`sendOrderReadyPush`, scheduled with
   `after()` so the vendor never waits on it).
+  Moving an order back from completed also
+  restarts the ready timer (`ready_at`) and clears `auto_completed`, so the
+  auto-clear sweep does not complete it again at once. A failed customer
+  Telegram ping goes to the admin events feed (`recordNotifyFailure`); a
+  customer who never connected does not.
   Payment is not written here: the vendor confirms or declines in PayKit, whose
   status callback (`api/paykit/payment-status`) mirrors `payment_status` and
   starts a pending order once PayKit holds confirmed.

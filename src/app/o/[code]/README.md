@@ -91,6 +91,9 @@ the current (non-legacy) customer ordering entry point.
   fire the same two calls at claim time for a payment-required order
   (numbering + vendor notification are deferred to a successful claim
   there, not `placeOrder` time) without duplicating either function's logic.
+  A failed vendor Telegram or print job is also recorded for the admin with
+  `recordNotifyFailure`; a vendor who never connected, a plan without labels
+  (`not_entitled`) and a deployment without PrintKit are not.
 - `notify.test.ts` — `notifyPrintkit` run again for one order: PrintKit's 409
   ("a job already exists") is not logged as a failure and the guarded
   `print_status` write is still made; any other failure logs and writes

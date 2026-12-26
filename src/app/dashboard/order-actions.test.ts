@@ -169,6 +169,13 @@ vi.mock("@/lib/ops-events", () => ({
   recordOrderIncident: recordOrderIncidentMock,
 }));
 
+const { recordNotifyFailureMock } = vi.hoisted(() => ({
+  recordNotifyFailureMock: vi.fn(),
+}));
+vi.mock("@/lib/ops-notify-failures", () => ({
+  recordNotifyFailure: recordNotifyFailureMock,
+}));
+
 // What paykit adds to cancelOrder is covered in payment-recovery.test.ts.
 vi.mock("@/lib/paykit/reconcile", () => ({
   reconcileOrder: () => Promise.resolve("unknown"),
@@ -228,6 +235,7 @@ beforeEach(() => {
   recordOrderStatusEventMock.mockReset().mockResolvedValue(undefined);
   recordOrderIncidentMock.mockReset().mockResolvedValue(undefined);
   notifyCustomerMock.mockReset().mockResolvedValue(null);
+  recordNotifyFailureMock.mockReset();
   upsertMock.mockReset().mockResolvedValue({ error: null });
   sendOrderReadyPushMock.mockReset().mockResolvedValue(undefined);
   afterMock.mockClear();
@@ -366,6 +374,29 @@ describe("advanceOrder", () => {
     });
     await advanceOrder(ID);
     expect(sendOrderReadyPushMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a failed call", null, 1],
+    ["a customer who never connected", { sent: false, delivered: null }, 0],
+    ["a sent message", { sent: true, delivered: true }, 0],
+  ])("records only a failure: %s", async (_name, result, times) => {
+    notifyCustomerMock.mockResolvedValue(result);
+    maybeSingle.mockResolvedValue({
+      data: {
+        id: ID,
+        booth_id: "booth-1",
+        status: "preparing",
+        payment_status: "confirmed",
+      },
+    });
+    expect((await advanceOrder(ID)).success).toBe(true);
+    expect(recordNotifyFailureMock).toHaveBeenCalledTimes(times);
+    if (times)
+      expect(recordNotifyFailureMock).toHaveBeenCalledWith(
+        "telegram_customer",
+        { orderId: ID, boothId: "booth-1", vendorId: "v1" },
+      );
   });
 
   describe("Telegram ready tracking", () => {
@@ -676,14 +707,30 @@ describe("revertOrderAdvance payment isolation", () => {
       expect(
         await revertOrderAdvance(ID, "ready", "completed", previousPayment),
       ).toEqual({ success: true, status: "ready" });
-      expect(update).toHaveBeenCalledWith({
+      // The ready timer restarts, or the auto-clear sweep completes it again.
+      expect(update).toHaveBeenCalledExactlyOnceWith({
         status: "ready",
         completed_at: null,
+        ready_at: expect.any(String),
+        auto_completed: false,
       });
       expect(sweepEqMock).toHaveBeenCalledWith("id", ID);
       expect(sweepEqMock).toHaveBeenCalledWith("status", "completed");
     },
   );
+});
+
+describe("revertOrderAdvance other steps", () => {
+  it.each([
+    ["preparing", "ready", { status: "preparing", ready_at: null }],
+    ["pending", "preparing", { status: "pending" }],
+  ] as const)("back to %s from %s", async (to, from, patch) => {
+    maybeSingle.mockResolvedValue({ data: { id: ID, status: from } });
+    expect((await revertOrderAdvance(ID, to, from, "pending")).success).toBe(
+      true,
+    );
+    expect(update).toHaveBeenCalledExactlyOnceWith(patch);
+  });
 });
 
 describe("fulfillment leaves payment state alone", () => {

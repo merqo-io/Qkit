@@ -17,8 +17,9 @@ fire; a push reaches the service worker (`public/sw.js`) instead. Design:
 - `send.ts`: `sendOrderReadyPush(orderId)`, server-only. Reads the order's
   `order_push_subscriptions` rows (service-role only, migration 0105) and sends
   each its stored payload through `web-push` (TTL one hour, high urgency).
-  Deletes a row on 404/410, logs any other failure, never throws, and does
-  nothing without the VAPID env vars. Called through `after()` from
+  Deletes a row on 404/410 (normal, not a failure), logs any other failure
+  and records it with `recordNotifyFailure`, never throws, and does nothing
+  without the VAPID env vars. Called through `after()` from
   `advanceOrder`'s ready transition.
 - `send.test.ts`: no-op without keys, payload and options, cleanup on 404/410,
   never-throws.
