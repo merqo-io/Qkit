@@ -1,11 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  backgroundLookupState,
   takeBackgroundLookup,
+  takeBackgroundLookupState,
   takeLateBackgroundLookup,
 } from "./background-lookups";
 
-const rateLimitStrict = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/rate-limit", () => ({ rateLimitStrict }));
+const { rateLimitStrict, rateLimitStrictState, rateLimitState } = vi.hoisted(
+  () => ({
+    rateLimitStrict: vi.fn(),
+    rateLimitStrictState: vi.fn(),
+    rateLimitState: vi.fn(),
+  }),
+);
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimitStrict,
+  rateLimitStrictState,
+  rateLimitState,
+}));
 
 describe("takeBackgroundLookup", () => {
   it.each([true, false])(
@@ -31,5 +43,20 @@ describe("takeLateBackgroundLookup", () => {
       15,
       60,
     );
+  });
+});
+
+describe("the unpaid cancel's view of the cap", () => {
+  it("takes from and looks at the same bucket", async () => {
+    rateLimitStrictState.mockResolvedValueOnce("full");
+    rateLimitState.mockResolvedValueOnce("error");
+    await expect(takeBackgroundLookupState()).resolves.toBe("full");
+    await expect(backgroundLookupState()).resolves.toBe("error");
+    for (const limiter of [rateLimitStrictState, rateLimitState])
+      expect(limiter).toHaveBeenLastCalledWith(
+        "paykit-background-lookup",
+        60,
+        60,
+      );
   });
 });

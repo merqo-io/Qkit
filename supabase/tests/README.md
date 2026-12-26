@@ -54,9 +54,15 @@ from the Vitest/Playwright tests elsewhere in the repo.
 These new regression fixtures are prepared but have not been executed in this
 review: Docker Desktop's Linux database engine is unavailable.
 
-- `rls.test.sql` — a single pgTAP file (`plan(132)`, run inside one rolled-back
+- `rls.test.sql` — a single pgTAP file (`plan(174)`, run inside one rolled-back
   transaction with inline fixed-UUID fixtures — no shared state, no cleanup).
   What it actually asserts, by section:
+  - `0155`: with no `payment-check` heartbeat the sweep cancels an unpaid
+    order at 30 minutes; a live one keeps it until 24 hours; a 16 minute old
+    one does not. `request_payment_check` does nothing without its Vault
+    entries, queues the bearer request with them and is scheduled, and
+    `anon`, `authenticated` and `service_role` cannot run it; `anon` and
+    `authenticated` cannot read or write `job_heartbeats`.
   - RLS is enabled on `vendors`, `booths`, `orders`, `feedback`,
     `vendor_entitlements`. `legal_check_state` (migration `0084`,
     the legal-acceptance TTL cache) has RLS on, zero policies, and neither

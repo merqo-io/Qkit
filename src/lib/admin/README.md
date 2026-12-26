@@ -33,7 +33,7 @@ names.
 - `order-inspector-queries.ts` — service-client loaders `searchOrders`, `loadOrderDetail` (also resolves the customer-facing daily-reset number via `resolveOrderDisplay`), `loadOpsEvents`; callers must pass `requireAdmin` first.
 - `ops-events-feed.ts` and `.test.ts` — `parseOpsEventsFilter` (kind, vendor, 24h/7d/30d window), `windowStart`, `shapeOpsEvents` (vendor name, order link for uuid refs).
 - `booth-checks.ts` and `booth-inspector.ts` — booth inspector checks and loader for the admin booth pages (added by the booth inspector slice, PR #614).
-- `schema-check.ts`, `schema-probe.ts` and `schema-expectations.ts` — the admin schema check: expected schema, the probe that reads the live one, and the comparison (added by the schema check slice, PR #613). `PUBLIC_RPCS` lists what `anon` may execute; the server-only ordering functions (`0154`) are not on it, so Grants lists them until that migration is applied.
+- `schema-check.ts`, `schema-probe.ts` and `schema-expectations.ts` — the admin schema check: expected schema, the probe that reads the live one, and the comparison (added by the schema check slice, PR #613). The `0155` entry also expects the `qkit-payment-check` cron job. `PUBLIC_RPCS` lists what `anon` may execute; the server-only ordering functions (`0154`) are not on it, so Grants lists them until that migration is applied.
 
 Aggregations take a `paid` flag derived from the cached tier (any tier above free) instead of the retired `vendors.plan` column.
 
