@@ -14,6 +14,7 @@ export const article: HelpArticle = {
     "Turn on anyway",
     "Open PrintKit",
     "Label did not print",
+    "Label not printed yet",
     "Start",
   ],
   covers: [
@@ -23,6 +24,7 @@ export const article: HelpArticle = {
     "src/app/api/printkit/print-status/route.ts",
     "src/lib/printkit/client.ts",
     "src/lib/printkit/labels.ts",
+    "src/lib/printkit/reconcile.ts",
     "src/lib/ticket.ts",
   ],
   body: [
@@ -72,7 +74,7 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "A ticket can show Label not printed yet while its label is on the way. If it stays that way for a few minutes, keep the board open: QKit checks with PrintKit and updates the ticket.",
+      text: "A ticket can show Label not printed yet while its label is on the way. If it stays that way for a few minutes, keep the board open: QKit checks with PrintKit, and the ticket updates once PrintKit knows the label printed or failed. Otherwise, check the printer.",
     },
     {
       type: "steps",

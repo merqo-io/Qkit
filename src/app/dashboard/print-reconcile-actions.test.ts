@@ -367,6 +367,26 @@ describe("reconcilePrintStatuses verdicts", () => {
     },
   );
 
+  it.each([
+    ["failed", ATTEMPT],
+    ["unknown", null],
+  ])(
+    "drops a %s answer when the label printed meanwhile",
+    async (status, attempt) => {
+      // The time stays as read, so only the queued check can reject the write.
+      answer([verdict("o1", status, attempt)], () => {
+        row("o1").print_status = "printed";
+      });
+
+      await run();
+
+      expect(row("o1")).toMatchObject({
+        print_status: "printed",
+        print_status_updated_at: ago(10),
+      });
+    },
+  );
+
   it("drops an answer when an unstamped row gained a time meanwhile", async () => {
     h.db.orders = [order("o1", { print_status_updated_at: null })];
     answer([verdict("o1", "unknown", null)], () => {
