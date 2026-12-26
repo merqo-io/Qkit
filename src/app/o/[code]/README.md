@@ -56,10 +56,12 @@ the current (non-legacy) customer ordering entry point.
   `docs/superpowers/specs/2026-08-16-vendor-telegram-connect-design.md`
   (Phase A2 — supersedes QKit's own retired bot, formerly
   `docs/superpowers/specs/2026-08-16-telegram-order-alerts-design.md`).
-  `notifyPrintkit(boothId, orderNumber)` fires after vendor Start or
+  `notifyPrintkit(boothId, orderNumber, { requeue })`: only the dashboard's
+  print action passes `requeue`, which sends a `failed` label to PrintKit's
+  requeue endpoint (see `@/lib/printkit`). It fires after vendor Start or
   confirmed payment — same best-effort, wrapped-in-its-own-try/catch contract.
   It prints nothing until the stored order is printable, and returns a
-  `PrintOutcome` (queued, retried, skipped or failed, with a reason) that only the
+  `PrintOutcome` (queued, retried, printed, skipped or failed, with a reason) that only the
   dashboard's print action reads. It looks up the
   booth's `vendor_id` and `print_enabled`, skipping (no log) when
   printing isn't enabled for that booth — before doing the order lookup, so

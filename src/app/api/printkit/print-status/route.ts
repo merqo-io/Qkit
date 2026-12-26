@@ -51,10 +51,11 @@ export async function POST(request: Request) {
 
   // Defense-in-depth against a leaked bearer secret -- the secret itself is
   // the real gate, this just blunts abuse once compromised. Generous since
-  // a busy vendor's bridge can legitimately fire several of these a minute.
+  // PrintKit sends one callback per job change and every vendor's callbacks
+  // share its address.
   const allowed = await rateLimit(
     `printkit-print-status:${clientIp(request.headers)}`,
-    60,
+    600,
     60,
   );
   if (!allowed)

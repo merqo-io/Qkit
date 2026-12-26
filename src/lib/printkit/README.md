@@ -3,6 +3,7 @@
 ## Purpose
 
 Server-only HTTP client for PrintKit's `/api/v1/print-jobs` (job creation),
+`/api/v1/print-jobs/requeue` (requeue an order's failed labels),
 `/api/v1/print-locations` (location registration) and
 `/api/v1/print-locations/status` (is this booth's printer reachable) APIs — a separate
 sibling kit that bridges an order to a vendor's physical kitchen/receipt
@@ -28,6 +29,9 @@ orderNumber})`: fires a job-creation request and returns a
   `*.vercel.app` subdomain, because guessing could send the bearer secret to an unclaimed or incorrect host.
   Bearer-authenticates as `Authorization: Bearer qkit:<secret>`, validating
   the response body against a local Zod schema.
+  `requeuePrintJob(vendorId, orderId, boothId)`: asks PrintKit to requeue the
+  order's failed labels. `attempt_at` stays a string so its microseconds
+  survive.
 - `client.test.ts` — tests, for `createPrintJob` and `registerPrintLocation`, the missing-secret degrade
   path, the missing-URL fail-closed path (both never call `fetch`), the
   bearer header/payload shape, non-2xx error-body surfacing, network-failure
@@ -64,6 +68,11 @@ job creation and omitted when the count fails. The request shape is pinned by
 `print-job-contract.test.ts` against `src/test/fixtures/qkit-print-job.json`,
 a fixture mirrored byte for byte from printkit (printkit validates
 `queue_position` as an integer from 1 to 9999); change it in both repos together.
+`requeuePrintJob` is called only for the board's print action on a failed
+label (`notifyPrintkit` with `requeue: true`); automatic callers never requeue.
+A 200 writes `queued` or `printed` with `print_status_updated_at = attempt_at`,
+only over the failure that was read, so a newer callback wins. A 404, including
+the HTML one from a PrintKit without the route, falls back to job creation.
 `registerPrintLocation` is called from `src/app/dashboard/booths/actions.ts`
 (`syncPrintLocation`, best-effort from both `saveBooth`, matching
 `print_enabled`, and `deleteBooth`, always `active: false`; it retries once on
