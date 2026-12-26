@@ -351,6 +351,14 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
     file: "0154_server_only_ordering",
     markers: [{ kind: "function", name: "rate_limit_reached" }],
   },
+  "0155": {
+    file: "0155_payment_check_cron",
+    markers: [
+      { kind: "table", table: "job_heartbeats" },
+      { kind: "function", name: "request_payment_check" },
+      { kind: "cronJob", name: "qkit-payment-check" },
+    ],
+  },
   "0158": {
     file: "0158_order_events_items",
     markers: [

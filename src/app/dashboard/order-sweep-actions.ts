@@ -7,6 +7,7 @@ import { boardSettingsSchema } from "@/lib/schemas";
 import { ABANDONED_PAYMENT_MS } from "@/lib/orders";
 import { recordOrderStatusEvent } from "@/lib/audit";
 import { reconcileOrder } from "@/lib/paykit/reconcile";
+import { cancelIfUnpaid } from "@/lib/paykit/cancel-unpaid";
 import {
   takeBackgroundLookup,
   takeLateBackgroundLookup,
@@ -58,7 +59,7 @@ async function ownBoothIds(supabase: ServerClient, vendorId: string) {
  * param — bulk, RLS-scoped to the caller's own booths (orders_vendor_update)
  * exactly like every other mutation here. Called on a client poll (see
  * realtime-order-board.tsx), so an open board clears them promptly;
- * qkit.sweep_stale_orders (migration 0143) does the same on a schedule for
+ * qkit.sweep_stale_orders (migration 0155) does the same on a schedule for
  * when no board is open. Returns void: this is a background
  * sweep the caller doesn't surface a toast for — a real failure is logged,
  * and the next poll simply retries.
@@ -123,8 +124,6 @@ export async function sweepReadyOrders(): Promise<void> {
   }
 }
 
-// Each order is cancelled straight after its own check, to keep the gap in
-// which a payment can arrive short.
 async function cancelUnpaid(supabase: ServerClient, vendorId: string) {
   const boothIds = await ownBoothIds(supabase, vendorId);
   if (boothIds.length === 0) return;
@@ -148,32 +147,13 @@ async function cancelUnpaid(supabase: ServerClient, vendorId: string) {
   for (const { id } of candidates ?? []) {
     if (Date.now() - startedAt > PAYKIT_RUN_BUDGET_MS) return;
     if (!(await takeBackgroundLookup())) return;
-    // A paid or claimed order was just recorded as such; an unknown one is
-    // left for a later run.
-    if ((await reconcileOrder(id, vendorId)) !== "unpaid") continue;
-
-    const { data: swept, error } = await supabase
-      .from("orders")
-      .update({ status: "cancelled", cancel_reason: "unpaid" })
-      .eq("id", id)
-      .eq("payment_status", "pending")
-      .eq("source", "qr")
-      .eq("status", "pending")
-      .lt("created_at", cutoff)
-      .select("id");
-    if (error) {
-      console.error("sweepAbandonedPayments failed", error.message);
-      return;
-    }
-    // Log the real column transition. No admin_audit entry: this is an
-    // automatic sweep, not a deliberate vendor decision.
-    if (!swept || swept.length === 0) continue;
-    await recordOrderStatusEvent({
-      order_id: id,
-      from_status: "pending",
-      to_status: "cancelled",
-      actor: vendorId,
-    });
+    const outcome = await cancelIfUnpaid(
+      supabase,
+      { id, vendorId },
+      cutoff,
+      vendorId,
+    );
+    if (outcome === "error") return;
   }
 }
 
@@ -181,10 +161,12 @@ async function cancelUnpaid(supabase: ServerClient, vendorId: string) {
  * Abandoned-payment sweep: cancels pending QR orders older than 30 minutes
  * that paykit holds no money for. No vendor setting gate: this is baseline
  * hygiene, not an opt-in preference. Called on a client poll (see
- * use-board-lifecycle.ts). qkit.sweep_stale_orders (scheduled by migration
- * 0097) cancels the same rows every 5 minutes, board open or not, and cannot
- * ask paykit. The work runs after the response, because the client sends Server Actions one at a time and a
- * slow paykit must not hold up a vendor's next tap.
+ * use-board-lifecycle.ts). With no board open, /api/cron/payment-check does
+ * the same on a schedule. The SQL job qkit.sweep_stale_orders (migration
+ * 0155) cannot ask paykit, so it waits 24 hours while that check is running
+ * and 30 minutes when it is not. The work runs after the response, because the
+ * client sends Server Actions one at a time and a slow paykit must not hold up
+ * a vendor's next tap.
  */
 export async function sweepAbandonedPayments(): Promise<void> {
   const user = await getUser();
@@ -376,7 +358,7 @@ function parsePendingExpireMin(raw: unknown): number | null {
  * within the vendor's board_settings.pending_expire_min, recording
  * cancel_reason 'expired'. Walk-up orders are never touched (the vendor
  * entered them at the counter), and null turns the sweep off. Mirrors the
- * expiry branch of qkit.sweep_stale_orders (migration 0143) for an open
+ * expiry branch of qkit.sweep_stale_orders (migration 0155) for an open
  * board; RLS-scoped to the caller's own booths. Returns void: a failure is
  * logged and the next poll retries.
  */

@@ -84,9 +84,14 @@ amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`pay
   (cancels only on `unpaid`) and `cancelOrder` (refuses on `confirmed`, and on
   a `claimed` that QKit still showed as `pending`). The two background callers
   share one cap across all vendors (`background-lookups.ts`). The database job
-  `qkit.sweep_stale_orders` runs by pg_cron every 5 minutes whether or not a
-  board is open and cannot call PayKit, so it can cancel a paid order whose
-  claim callback was lost before the app has repaired it.
+  `qkit.sweep_stale_orders` cannot call PayKit: while `/api/cron/payment-check`
+  is running it waits 24 hours before cancelling an unpaid order, and otherwise
+  cancels at 30 minutes, so then it can cancel a paid order whose claim
+  callback was lost.
+- `cancel-unpaid.ts` — server-only. `cancelIfUnpaid` is the check-then-cancel
+  step of `sweepAbandonedPayments` and the scheduled payment check: it cancels
+  only on `unpaid`, only an order still unpaid, pending, from the QR page and
+  older than the cutoff, and logs the status change.
 - `background-lookups.ts` — server-only. `takeBackgroundLookup` is the cap of
   60 background PayKit lookups a minute across all vendors; it refuses when the
   cap is used up or the limiter errors, and the caller ends its run. Lookups a
