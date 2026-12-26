@@ -432,13 +432,13 @@ export type OrderTables = {
       },
     ];
   };
-  // Fixed-window counters behind qkit.check_rate_limit (migration 0017).
   job_heartbeats: {
     Row: { job: string; last_ok_at: string };
     Insert: { job: string; last_ok_at: string };
     Update: { job?: string; last_ok_at?: string };
     Relationships: [];
   };
+  // Fixed-window counters behind qkit.check_rate_limit (migration 0017).
   rate_limits: {
     Row: { key: string; window_start: string; count: number };
     Insert: { key: string; window_start: string; count?: number };
