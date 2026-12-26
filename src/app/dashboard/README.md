@@ -112,7 +112,7 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
 
 ## Festive decorations
 
-During a festival run (Singapore dates, picked by `@merqo/ui`) `layout.tsx` shows `FestiveStrip` under the nav and `FestiveBackdrop` below the page content, and `dashboard-nav.tsx` hangs `FestiveMotif` beside the wordmark and turns on the account menu's `festiveSwitch`. The layout passes one `now` to all of them so they are in the server HTML. Outside a run they render nothing.
+During a festival run (Singapore dates, picked by `@merqo/ui`) `layout.tsx` shows `FestiveStrip` under the nav and `FestiveBackdrop` below the page content and, on wide screens, down both side margins, and `dashboard-nav.tsx` hangs `FestiveMotif` beside the wordmark and turns on the account menu's `festiveSwitch`. The layout passes one `now` to all of them so they are in the server HTML. Outside a run they render nothing.
 
 `main` is a flex column so the backdrop can take the room left over, and goes back to a block in print. A page that returns a root centred with `mx-auto` also needs `w-full` (`PageContainer` has it).
 
