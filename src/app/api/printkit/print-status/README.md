@@ -17,7 +17,8 @@ having to poll PrintKit.
   `order_id` from a PrintKit release that predates it; one is required, and
   a body where the two differ is a 400. It then updates `orders.print_status`/
   `print_status_updated_at` via `createServiceClient()`, keyed on `id`.
-  Returns 401 on a bad/missing bearer, 429 when rate limited, 400 on an
+  Returns 401 on a bad/missing bearer, 429 when rate limited (600 a minute per
+  address, since every vendor's callbacks come from PrintKit's), 400 on an
   unparseable body, 404 when no order has that id, 503 on a DB failure,
   200 (`{ok:true}`, or `{ok:true, stale:true}` for an older attempt) otherwise.
 - `route.test.ts` — tests the 401/400/200/503 branches and both names for the order against a mocked

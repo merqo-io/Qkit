@@ -4,6 +4,7 @@ import {
   getPrinterStatus,
   printkitConfigured,
   registerPrintLocation,
+  requeuePrintJob,
 } from "./client";
 
 const originalFetch = global.fetch;
@@ -453,5 +454,72 @@ describe("a refusal from PrintKit", () => {
         orderNumber: "0007",
       }),
     ).toEqual({ ok: false, status: 403, ...expected });
+  });
+});
+
+describe("requeuePrintJob", () => {
+  const ATTEMPT_AT = "2026-12-20T03:05:00.654321Z";
+  beforeEach(() => {
+    process.env = {
+      ...originalEnv,
+      PRINTKIT_KIT_SECRET: "s3cret",
+      NEXT_PUBLIC_PRINTKIT_URL: "https://printkit.test",
+    };
+  });
+  afterEach(() => {
+    global.fetch = originalFetch;
+    process.env = { ...originalEnv };
+  });
+  const respond = (status: number, json: () => Promise<unknown>) => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: status < 300, status, json });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    return fetchMock;
+  };
+
+  it("posts the order and booth, keeping attempt_at to the microsecond", async () => {
+    const data = {
+      id: "job-1",
+      status: "queued",
+      requeued: 2,
+      attempt_at: ATTEMPT_AT,
+    };
+    const fetchMock = respond(200, () => Promise.resolve(data));
+
+    expect(await requeuePrintJob("vendor-1", "order-1", "booth-1")).toEqual({
+      ok: true,
+      data,
+    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe("https://printkit.test/api/v1/print-jobs/requeue");
+    expect(init.method).toBe("POST");
+    expect(init.headers.Authorization).toBe("Bearer qkit:s3cret");
+    expect(JSON.parse(init.body)).toEqual({
+      vendor_id: "vendor-1",
+      source_ref: "order-1",
+      location_ref: "booth-1",
+    });
+  });
+
+  it("keeps status 404 for a page that is not JSON", async () => {
+    respond(404, () => Promise.reject(new SyntaxError("<!DOCTYPE html>")));
+    expect(
+      await requeuePrintJob("vendor-1", "order-1", "booth-1"),
+    ).toMatchObject({ ok: false, status: 404 });
+  });
+
+  it("refuses a 200 whose attempt_at has no microseconds", async () => {
+    respond(200, () =>
+      Promise.resolve({
+        id: "job-1",
+        status: "queued",
+        requeued: 1,
+        attempt_at: "2026-12-20T03:05:00.654Z",
+      }),
+    );
+    expect(
+      await requeuePrintJob("vendor-1", "order-1", "booth-1"),
+    ).toMatchObject({ ok: false, status: 200 });
   });
 });

@@ -132,7 +132,7 @@ Select all targets eligible preparing orders. While tickets are being ticked the
 
 `board-columns.tsx` lays chits out with `grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]` at `lg` and wider, so a wide column holds several chits per row; phone tab view stays one per row.
 
-`order-advance-actions.ts` also holds `reprintLabel(orderId)`, behind the board card's "Print label" / "Reprint label" menu item: it calls `notifyPrintkit` and turns its outcome into a plain message saying why no label was sent. An already queued label counts as success. A label marked failed is sent again but left failed, since PrintKit never requeues its own failed labels and its callback reports one that does print. The board card no longer has an undo window; "Move back" in its menu calls `revertOrderAdvance`.
+`order-advance-actions.ts` also holds `reprintLabel(orderId)`, behind the board card's "Print label" / "Reprint label" menu item: it calls `notifyPrintkit` and turns its outcome into a plain message saying why no label was sent. An already queued label counts as success. A label marked failed is requeued in PrintKit and shows as queued, or as printed with a notice if PrintKit already printed it. If PrintKit answers 404 (no job for the order, or no requeue route), the job is created again and the order stays failed until the callback reports a print. A label over 90 days old is refused as too old. The board card no longer has an undo window; "Move back" in its menu calls `revertOrderAdvance`.
 
 `page.tsx` and `realtime-order-board.tsx` pass the effective card theme (`effectiveCardTheme` of `vendors.card_theme` and the `cardThemes` entitlement) down to the board cards, so a lapsed vendor sees Clean while the stored choice is kept.
 
