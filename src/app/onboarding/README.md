@@ -16,10 +16,14 @@ broken dashboard.
   double-submit or back-nav retry is harmless. On both the fresh-insert and
   the already-exists path, seeds the chosen business name into the shared merqo
   vendor-profile table via `getOrCreateVendorProfile(supabase, user.id, name)`
-  (`@/lib/merqo/vendor-profile`, idempotent). Only when its own insert created
-  the row (not on `23505`) it calls `seedFirstBooth`; the unique key makes
-  that atomic across concurrent submits. Returns `{ boothId }` (null when
-  nothing was seeded).
+  (`@/lib/merqo/vendor-profile`, idempotent). That call returns an existing
+  profile unchanged, so when its name is still merqo's placeholder "My Stall"
+  (the hub or another kit created the row first), `patchVendorProfile` replaces
+  it with the typed name. A real name is shared by all kits and is kept. If
+  either call fails, the action returns an error and seeds nothing. Only when
+  its own insert created the row (not on `23505`) it calls `seedFirstBooth`;
+  the unique key makes that atomic across concurrent submits. Returns
+  `{ boothId }` (null when nothing was seeded).
 - `seed-first-booth.ts` — `seedFirstBooth(supabase, vendorId, stallName, boothType)`:
   when the vendor has zero booths, creates one paused (`is_active: false`)
   booth named for the stall (pay at counter, "Hold prep until arrival" on) through `saveBooth` and writes the starter menu

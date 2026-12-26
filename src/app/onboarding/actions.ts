@@ -1,13 +1,19 @@
 "use server";
 
 import { createServerClient } from "@/lib/supabase/server";
-import { getOrCreateVendorProfile } from "@/lib/merqo/vendor-profile";
+import {
+  getOrCreateVendorProfile,
+  patchVendorProfile,
+} from "@/lib/merqo/vendor-profile";
 import {
   onboardingInputSchema,
   type OnboardingInput,
 } from "@/lib/booth/starter-templates";
 import { seedFirstBooth } from "./seed-first-booth";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
+
+// merqo's SQL default, set when the hub or another kit creates the profile first.
+const PLACEHOLDER_STALL_NAME = "My Stall";
 
 type CreateVendorResult = ActionResult<{ boothId: string | null }>;
 
@@ -40,7 +46,19 @@ export async function createVendor(
   // has nowhere to put it since migration 0069. get_or_create_vendor_profile
   // is idempotent, so this is safe even on the 23505 (row-already-exists) path.
   try {
-    await getOrCreateVendorProfile(supabase, user.id, parsed.data.name);
+    const profile = await getOrCreateVendorProfile(
+      supabase,
+      user.id,
+      parsed.data.name,
+    );
+    if (
+      profile.stall_name === PLACEHOLDER_STALL_NAME &&
+      parsed.data.name !== PLACEHOLDER_STALL_NAME
+    ) {
+      await patchVendorProfile(supabase, user.id, {
+        stallName: parsed.data.name,
+      });
+    }
   } catch (err) {
     console.error(
       "createVendor: seeding merqo profile failed",

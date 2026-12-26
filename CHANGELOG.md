@@ -43,6 +43,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The business name you type when setting up QKit is now saved, even if you opened Merqo or another kit first. Before, your account could keep the name "My Stall".
 - "Reprint label" now puts a failed label back in PrintKit's print queue; before, nothing happened.
 - PrintKit's print status callbacks are limited to 600 a minute instead of 60, a limit all vendors shared.
 - The page heading no longer touches what is below it on the Menu page, the user guide and its articles, and the discount codes loading placeholder.
