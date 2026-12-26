@@ -106,6 +106,9 @@ vi.mock("./booths/actions", () => ({
 }));
 vi.mock("./walkup-menu-actions", () => ({ getWalkupMenu: vi.fn() }));
 vi.mock("./walkup-actions", () => ({ placeWalkupOrder: vi.fn() }));
+vi.mock("./print-reconcile-actions", () => ({
+  reconcilePrintStatuses: vi.fn(),
+}));
 vi.mock("./order-sweep-actions", () => ({
   sweepReadyOrders: vi.fn(),
   sweepAbandonedPayments: vi.fn(),

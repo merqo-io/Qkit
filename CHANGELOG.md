@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- An open board repairs a ticket stuck on "Label not printed yet" when PrintKit's callback was lost: it asks PrintKit what happened to labels queued for more than two minutes and marks them printed or failed, so the reprint button returns. A PrintKit without the status route changes nothing.
 - The Cancel order dialog warns "The customer says they paid. Check your payment app first: cancelling does not refund them." for a claimed payment, and the not collected dialog warns too if the claim arrives while it is open.
 - New orders chime and show a toast on every dashboard page, not only the board. The toast away from the board links back to it, uses the daily order number, and an order is only announced once. Sound comes back on its own, or on the next tap, after the browser pauses it.
 - The TV queue screen says "Reconnecting. Orders may be out of date." with the last update time after three failed refreshes, and keeps showing the last queue until the connection returns.
