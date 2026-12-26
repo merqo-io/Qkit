@@ -52,7 +52,19 @@ beforeEach(() => {
   orderRow.mockReset().mockReturnValue(order("ready"));
   writeResult.mockReset().mockReturnValue({ data: [{ id: ID }], error: null });
   vendorRow.mockReset().mockReturnValue({
-    data: { board_settings: { ready_auto_clear_min: 5 } },
+    data: {
+      board_settings: {
+        aging_min: 5,
+        overdue_min: 10,
+        sound_id: "chime",
+        desktop_notify: false,
+        undo_seconds: 4,
+        daily_order_number_reset: false,
+        show_wait_estimate: true,
+        default_prep_minutes: null,
+        ready_auto_clear_min: 5,
+      },
+    },
   });
 });
 
