@@ -17,13 +17,15 @@ here before the order is cancelled.
 ## Behaviour
 
 - Reads unpaid (`payment_status = pending`) pending QR orders older than 30
-  minutes across all vendors, oldest first, and passes each to `cancelIfUnpaid`
-  (`@/lib/paykit/cancel-unpaid`): only an `unpaid` answer cancels.
+  minutes across all vendors, oldest first, and passes them to
+  `cancelUnpaidInTurn` (`@/lib/paykit/cancel-unpaid`): only an `unpaid` answer
+  cancels.
 - A run makes at most 20 lookups inside a time budget, each also counted
   against the shared background lookup cap. An order is asked about at most
-  once in 10 minutes, and a run resumes after the last order reached, so orders
-  PayKit cannot answer for do not starve newer ones.
-- A run that hits no database error writes `qkit.job_heartbeats`
+  once in 10 minutes, by this route or the board sweep, and a run resumes after
+  the last order reached, so orders PayKit cannot answer for do not starve newer
+  ones. An order the cap turns away stays due.
+- A run that hits no database or lookup limiter error writes `qkit.job_heartbeats`
   (`payment-check`), also when there was nothing to check or a cap ended it.
   While that row is under 15 minutes old, `qkit.sweep_stale_orders` waits 24
   hours instead of 30 minutes before cancelling an unpaid order.

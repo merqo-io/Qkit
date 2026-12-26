@@ -91,10 +91,15 @@ amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`pay
 - `cancel-unpaid.ts` — server-only. `cancelIfUnpaid` is the check-then-cancel
   step of `sweepAbandonedPayments` and the scheduled payment check: it cancels
   only on `unpaid`, only an order still unpaid, pending, from the QR page and
-  older than the cutoff, and logs the status change.
+  older than the cutoff, and logs the status change. `cancelUnpaidInTurn` runs
+  it over a list for both: one lookup per order every 10 minutes on a key the two
+  share, a given number of lookups per run, and no recheck window spent on an
+  order the shared cap turns away. It reports a database or limiter failure.
 - `background-lookups.ts` — server-only. `takeBackgroundLookup` is the cap of
   60 background PayKit lookups a minute across all vendors; it refuses when the
-  cap is used up or the limiter errors, and the caller ends its run. Lookups a
+  cap is used up or the limiter errors, and the caller ends its run.
+  `backgroundLookupState` and `takeBackgroundLookupState` look at and take from
+  the same cap, keeping those two cases apart. Lookups a
   customer or vendor is waiting on do not use it. `takeLateBackgroundLookup` is
   asked first for walk-ups and completed orders: at most 15 of the 60.
 - `late-turns.ts` — server-only. `nextTurns` / `passTurn` rotate through those

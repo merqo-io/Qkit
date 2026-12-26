@@ -3,7 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: vi.fn() }));
 
 import { createServiceClient } from "@/lib/supabase/server";
-import { clientIp, rateLimit, rateLimitStrict } from "./rate-limit";
+import {
+  clientIp,
+  rateLimit,
+  rateLimitState,
+  rateLimitStrict,
+  rateLimitStrictState,
+} from "./rate-limit";
 
 function hdrs(init: Record<string, string>): Headers {
   return new Headers(init);
@@ -186,5 +192,37 @@ describe("rateLimitStrict", () => {
     rpc.mockResolvedValue({ data: null, error: { message: "x" } });
 
     expect(await rateLimit("k", 8, 60)).toBe(true);
+  });
+});
+
+describe("limiter states", () => {
+  const rpc = vi.fn();
+
+  beforeEach(() => {
+    rpc.mockReset();
+    vi.mocked(createServiceClient).mockResolvedValue({ rpc } as never);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    [{ data: true, error: null }, "open"],
+    [{ data: false, error: null }, "full"],
+    [{ data: null, error: { message: "x" } }, "error"],
+  ])("takes a hit and reads %o as %s", async (answer, state) => {
+    rpc.mockResolvedValue(answer);
+    expect(await rateLimitStrictState("k", 8, 60)).toBe(state);
+  });
+
+  it.each([
+    [{ data: false, error: null }, "open"],
+    [{ data: true, error: null }, "full"],
+    [{ data: null, error: { code: "PGRST202" } }, "open"],
+    [{ data: null, error: { code: "57014" } }, "error"],
+  ])("looks without a hit and reads %o as %s", async (answer, state) => {
+    rpc.mockResolvedValue(answer);
+    expect(await rateLimitState("k", 8, 60)).toBe(state);
   });
 });

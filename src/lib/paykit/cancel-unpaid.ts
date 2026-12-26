@@ -2,7 +2,12 @@
 // cancels orders for whichever vendor it is given.
 
 import { recordOrderStatusEvent } from "@/lib/audit";
+import { rateLimit } from "@/lib/rate-limit";
 import type { createServerClient } from "@/lib/supabase/server";
+import {
+  backgroundLookupState,
+  takeBackgroundLookupState,
+} from "./background-lookups";
 import { reconcileOrder } from "./reconcile";
 
 type OrdersClient = Pick<
@@ -54,4 +59,59 @@ export async function cancelIfUnpaid(
     actor,
   });
   return "cancelled";
+}
+
+// An order whose answer stays unknown is not asked about on every run. The
+// board sweep and the scheduled check share the key, so they do not both ask.
+const RECHECK_SECONDS = 600;
+
+const dueForCheck = (orderId: string) =>
+  rateLimit(`paykit-unpaid-check:${orderId}`, 1, RECHECK_SECONDS);
+
+type Turn = { id: string; vendorId: string };
+
+/**
+ * Runs cancelIfUnpaid over `orders` in turn: those asked about lately are
+ * skipped, at most `limit` are looked up, and the run ends on the shared lookup
+ * cap or the time budget. False means the database or the limiter failed.
+ */
+export async function cancelUnpaidInTurn<T extends Turn>(
+  supabase: OrdersClient,
+  orders: T[],
+  run: {
+    cutoff: string;
+    actor: string | null;
+    limit: number;
+    startedAt: number;
+    budgetMs: number;
+    passed?: (order: T) => void;
+  },
+): Promise<boolean> {
+  if (orders.length === 0) return true;
+  // The cap is looked at before an order's recheck window is claimed, so one
+  // the cap refuses is still due next run. A cap filled by another caller
+  // between the look and the take costs that one order a window.
+  let cap = await backgroundLookupState();
+  let checked = 0;
+  for (const order of orders) {
+    if (cap !== "open" || checked >= run.limit) break;
+    if (Date.now() - run.startedAt > run.budgetMs) break;
+    if (!(await dueForCheck(order.id))) {
+      run.passed?.(order);
+      continue;
+    }
+    cap = await takeBackgroundLookupState();
+    if (cap !== "open") break;
+    run.passed?.(order);
+    checked += 1;
+    const outcome = await cancelIfUnpaid(
+      supabase,
+      order,
+      run.cutoff,
+      run.actor,
+    );
+    if (outcome === "error") return false;
+    if (checked < run.limit) cap = await backgroundLookupState();
+  }
+  return cap !== "error";
 }

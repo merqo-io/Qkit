@@ -390,6 +390,8 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
 - `rateLimitReached` (same file) asks whether a bucket is full without counting
   a hit (`rate_limit_reached`, migration `0154`); it fails closed, except that a
   missing function reads as not full.
+- `rateLimitState` and `rateLimitStrictState` (same file) are the look and the
+  take that tell a full bucket (`full`) from a broken limiter (`error`).
 - `rate-limit.test.ts` — tests the fail-open behavior and IP extraction.
 - `order-session.ts` — `orderSessionId()`: reads or mints (and sets) the httpOnly,
   SameSite=Lax `qkit_order_sid` cookie (Secure in production), a server-made

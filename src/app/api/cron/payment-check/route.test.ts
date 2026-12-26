@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   tasks: [] as Promise<unknown>[],
   reconcile: vi.fn(),
   take: vi.fn(),
+  cap: vi.fn(),
   statusEvent: vi.fn(),
 }));
 
@@ -73,7 +74,8 @@ vi.mock("@/lib/rate-limit", () => ({
   },
 }));
 vi.mock("@/lib/paykit/background-lookups", () => ({
-  takeBackgroundLookup: h.take,
+  takeBackgroundLookupState: h.take,
+  backgroundLookupState: h.cap,
 }));
 vi.mock("@/lib/paykit/reconcile", () => ({ reconcileOrder: h.reconcile }));
 vi.mock("@/lib/audit", () => ({ recordOrderStatusEvent: h.statusEvent }));
@@ -135,7 +137,8 @@ beforeEach(() => {
   h.hits.clear();
   h.tasks.length = 0;
   h.reconcile.mockReset().mockResolvedValue("unpaid");
-  h.take.mockReset().mockResolvedValue(true);
+  h.take.mockReset().mockResolvedValue("open");
+  h.cap.mockReset().mockResolvedValue("open");
   h.statusEvent.mockReset();
   resetTurns();
   vi.stubEnv("QKIT_CRON_SECRET", SECRET);
@@ -262,11 +265,47 @@ describe("POST /api/cron/payment-check work", () => {
   it("stops at the shared lookup cap and still counts as finished", async () => {
     addOrder(1);
     addOrder(2);
-    h.take.mockResolvedValueOnce(true).mockResolvedValue(false);
+    h.take.mockResolvedValueOnce("open").mockResolvedValue("full");
     await run();
     expect(h.reconcile).toHaveBeenCalledTimes(1);
     expect(beats()).toHaveLength(1);
   });
+
+  it("claims no recheck window while the cap is used up", async () => {
+    addOrder(1);
+    h.cap.mockResolvedValue("full");
+    await run();
+    expect(h.reconcile).not.toHaveBeenCalled();
+    expect(beats()).toHaveLength(1);
+    h.cap.mockResolvedValue("open");
+    await run();
+    expect(looked()).toEqual(["o1"]);
+  });
+
+  it("leaves an order the cap turns away due on the next run", async () => {
+    addOrder(1);
+    addOrder(2);
+    answer("unknown");
+    // The first lookup fills the cap.
+    h.cap.mockResolvedValueOnce("open").mockResolvedValue("full");
+    await run();
+    expect(looked()).toHaveLength(1);
+    h.cap.mockResolvedValue("open");
+    await run();
+    expect(new Set(looked())).toEqual(new Set(["o1", "o2"]));
+    expect(looked()).toHaveLength(2);
+  });
+
+  it.each(["take", "cap"] as const)(
+    "writes no heartbeat when the limiter fails on the %s",
+    async (call) => {
+      addOrder(1);
+      h[call].mockResolvedValue("error");
+      await run();
+      expect(h.reconcile).not.toHaveBeenCalled();
+      expect(beats()).toEqual([]);
+    },
+  );
 
   it("stops at the time budget and still counts as finished", async () => {
     addOrder(1);

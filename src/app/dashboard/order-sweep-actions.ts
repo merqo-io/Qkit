@@ -7,7 +7,7 @@ import { boardSettingsSchema } from "@/lib/schemas";
 import { ABANDONED_PAYMENT_MS } from "@/lib/orders";
 import { recordOrderStatusEvent } from "@/lib/audit";
 import { reconcileOrder } from "@/lib/paykit/reconcile";
-import { cancelIfUnpaid } from "@/lib/paykit/cancel-unpaid";
+import { cancelUnpaidInTurn } from "@/lib/paykit/cancel-unpaid";
 import {
   takeBackgroundLookup,
   takeLateBackgroundLookup,
@@ -124,6 +124,10 @@ export async function sweepReadyOrders(): Promise<void> {
   }
 }
 
+// Read past the per-run lookups, so orders that stay unknown and are not due
+// again cannot hide newer ones.
+const UNPAID_CANDIDATES = 100;
+
 async function cancelUnpaid(supabase: ServerClient, vendorId: string) {
   const boothIds = await ownBoothIds(supabase, vendorId);
   if (boothIds.length === 0) return;
@@ -137,24 +141,20 @@ async function cancelUnpaid(supabase: ServerClient, vendorId: string) {
     .eq("status", "pending")
     .lt("created_at", cutoff)
     .order("created_at", { ascending: true })
-    .limit(PAYKIT_ORDERS_PER_RUN);
+    .limit(UNPAID_CANDIDATES);
   if (readError) {
     console.error("sweepAbandonedPayments failed", readError.message);
     return;
   }
 
-  const startedAt = Date.now();
-  for (const { id } of candidates ?? []) {
-    if (Date.now() - startedAt > PAYKIT_RUN_BUDGET_MS) return;
-    if (!(await takeBackgroundLookup())) return;
-    const outcome = await cancelIfUnpaid(
-      supabase,
-      { id, vendorId },
-      cutoff,
-      vendorId,
-    );
-    if (outcome === "error") return;
-  }
+  const orders = (candidates ?? []).map(({ id }) => ({ id, vendorId }));
+  await cancelUnpaidInTurn(supabase, orders, {
+    cutoff,
+    actor: vendorId,
+    limit: PAYKIT_ORDERS_PER_RUN,
+    startedAt: Date.now(),
+    budgetMs: PAYKIT_RUN_BUDGET_MS,
+  });
 }
 
 /**

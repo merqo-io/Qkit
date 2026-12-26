@@ -80,6 +80,14 @@ held for 24 hours.
    from net._http_response order by created desc limit 5;
    ```
 
+The migration does not fail when `pg_net` or `pg_cron` cannot be enabled: it
+only raises a notice, which the SQL Editor may not show. If `cron.job` has no
+`qkit-payment-check` row
+(`select * from cron.job where jobname = 'qkit-payment-check';`) or the `net`
+schema is missing (`select to_regnamespace('net');` returns null), enable both
+extensions under Database > Extensions and run
+`0155_payment_check_cron.sql` again; it is safe to re-run.
+
 To turn it off, run `select cron.unschedule('qkit-payment-check');`. The
 heartbeat goes stale within 15 minutes and unpaid orders are cancelled at 30
 minutes again. To turn it back on:
