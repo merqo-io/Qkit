@@ -45,6 +45,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The business name you type when setting up QKit is now saved, even if you opened Merqo or another kit first. Before, your account could keep the name "My Stall".
 - "Move back" on a completed order restarts the ready timer, so auto-clear no longer completes it again at once.
 - The admin tabs scroll on a narrow phone instead of widening the page.
 - "Reprint label" now puts a failed label back in PrintKit's print queue; before, nothing happened.
