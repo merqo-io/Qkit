@@ -74,7 +74,8 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
 - `alerts.fixtures.tsx` — test helpers that render board pieces inside the provider.
 - `use-new-order-alerts.dom.test.tsx`, `board-alerts.dom.test.tsx`, `board-sound-chip.dom.test.tsx`, `new-order-alerts-provider.dom.test.tsx`, `alert-number-actions.test.ts` — the alert rule, the alerts across realtime, refetch and refresh, the sound unlock, the moves between the board and other pages, and the number lookup.
 - `use-booth-active.ts` — optimistic booth active flags and the active count.
-- `use-board-lifecycle.ts` — undo-window ids, the walk-up auto-open on load, the periodic order sweeps and the payment reconcile.
+- `use-board-lifecycle.ts` — undo-window ids, the walk-up auto-open on load, the periodic order sweeps, the payment reconcile and the print reconcile.
+- `print-reconcile-actions.ts` — `reconcilePrintStatuses`: repairs a lost PrintKit callback through `@/lib/printkit/reconcile`, after the response, once per vendor per 25 s; does nothing when PrintKit is not configured. `print-reconcile-actions.test.ts` covers it and `use-board-lifecycle.dom.test.tsx` the board's poll.
 - `order-sweep-actions.ts` also holds `reconcilePayments` (repairs a lost PayKit callback for open QR orders, then walk-ups and completed orders) and makes the unpaid sweep ask PayKit before cancelling; both run after the response so they never delay a vendor's tap, and share one cap on PayKit lookups across all vendors. Details: `src/lib/paykit/README.md`.
 - `payment-recovery.test.ts` — the lost-callback cases end to end over an in-memory database: reconcile, sweep, cancel and the cancelled-order alert, including the races.
 - `use-board-numbering.ts` — the day's order-number baselines and the number shown for a new order.

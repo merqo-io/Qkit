@@ -3,8 +3,9 @@
 ## Purpose
 
 Inbound callback PrintKit fires when a print job finishes, so a
-vendor's dashboard board can surface a "Print failed" badge without QKit
-having to poll PrintKit.
+vendor's dashboard board can surface a "Print failed" badge. A lost callback
+is repaired by the open board asking PrintKit (see
+`@/lib/printkit/reconcile`).
 
 ## Contents
 
@@ -16,7 +17,8 @@ having to poll PrintKit.
   with a local Zod schema. The order is named by `source_ref`, or by
   `order_id` from a PrintKit release that predates it; one is required, and
   a body where the two differ is a 400. It then updates `orders.print_status`/
-  `print_status_updated_at` via `createServiceClient()`, keyed on `id`.
+  `print_status_updated_at` via `createServiceClient()`, keyed on `id`, with
+  the update rules in `@/lib/printkit/apply-status`.
   Returns 401 on a bad/missing bearer, 429 when rate limited (600 a minute per
   address, since every vendor's callbacks come from PrintKit's), 400 on an
   unparseable body, 404 when no order has that id, 503 on a DB failure,
