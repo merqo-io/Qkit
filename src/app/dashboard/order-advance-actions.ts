@@ -11,6 +11,7 @@ import { notifyPrintkit, type PrintOutcome } from "@/app/o/[code]/notify";
 import { recordAudit, recordOrderStatusEvent } from "@/lib/audit";
 import type { OrderStatus, PaymentStatus } from "@/lib/types";
 import type { ActionResult } from "@/lib/action-result";
+import { nudgeStockkitSales } from "@/lib/stockkit-nudge";
 import {
   failWithIncident,
   loadOwnOrder,
@@ -75,6 +76,8 @@ export async function advanceOrder(
     });
   }
 
+  if (adv.next === "completed" && userId && !order.is_test)
+    nudgeStockkitSales(userId);
   if (adv.next === "ready")
     await notifyOrderReady(supabase, orderId, userId, order);
   if (adv.next === "preparing" && order.order_number)

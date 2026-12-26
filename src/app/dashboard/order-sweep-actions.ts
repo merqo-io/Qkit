@@ -13,6 +13,7 @@ import {
 } from "@/lib/paykit/background-lookups";
 import { nextTurns, passTurn } from "@/lib/paykit/late-turns";
 import { rateLimit } from "@/lib/rate-limit";
+import { nudgeStockkitSales } from "@/lib/stockkit-nudge";
 
 type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
 
@@ -121,6 +122,7 @@ export async function sweepReadyOrders(): Promise<void> {
       actor: user.id,
     });
   }
+  if (swept?.length) nudgeStockkitSales(user.id);
 }
 
 // Each order is cancelled straight after its own check, to keep the gap in

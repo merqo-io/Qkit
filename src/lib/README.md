@@ -18,6 +18,12 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
 - `landing-nav-user.test.ts` — tests the business name, the no-vendor-row fallback, the failed-read fallback and the signed-out null.
 - `action-result.ts` — `ActionResult<T>` discriminated union plus the `ok(data?)` and `fail(error)` constructors; build Server Action results with these, never `{ success }` literals (import them, a `"use server"` file cannot re-export them)
   (`{success:true}&T | {success:false,error}`) returned by every Server Action.
+- `stockkit-nudge.ts` — `nudgeStockkitSales(vendorId)`: after the response, POSTs
+  `{ vendor_id }` to `{STOCKKIT_BASE_URL}/api/qkit/sales-sync` when an order
+  becomes completed (customer scan, advance, auto-clear sweep), except test
+  orders where the row is loaded. Does nothing if either env var is unset and
+  never fails the caller: the sale itself travels through `merqo.kit_events`.
+  Undone completions are not nudged. Tests: `stockkit-nudge.test.ts`.
 - `allergen-icons.ts` — `ALLERGEN_ICONS: Record<AllergenTag, string>`, an
   emoji per `ALLERGEN_TAGS` value. Moved here 2026-09-01 (was
   `dashboard/booths/allergen-icons.ts`) once the customer-facing
