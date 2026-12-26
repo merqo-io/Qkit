@@ -351,6 +351,16 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
     file: "0154_server_only_ordering",
     markers: [{ kind: "function", name: "rate_limit_reached" }],
   },
+  "0158": {
+    file: "0158_order_events_items",
+    markers: [
+      {
+        kind: "unverifiable",
+        reason:
+          "Replaces a function body, a trigger's events and privileges; the probe sees none of them.",
+      },
+    ],
+  },
 };
 
 /**

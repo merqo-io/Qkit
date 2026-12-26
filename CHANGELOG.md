@@ -14,6 +14,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The TV queue screen says "Reconnecting. Orders may be out of date." with the last update time after three failed refreshes, and keeps showing the last queue until the connection returns.
 - The CSV statement ends with two new columns, Booth and Discount (SGD).
 - Festive decorations on the vendor dashboard and the sign-in page during the Chinese New Year, Hari Raya Puasa, National Day, Deepavali and Christmas runs (Singapore dates): a strip under the nav, an ornament beside the wordmark and a pattern in the empty space below the content. The account menu has a per-device Subtle, Colour or Off choice while a run is on. Nothing shows outside a run, on customer pages, on admin pages or in print.
+- The `order_completed` kit event now says what was sold (booth, test flag, time and items), and a new `order_uncompleted` event fires when a completed order is moved back or cancelled. Apply `0158_order_events_items.sql` by hand; it does not depend on 0153 to 0157.
 - `GET /api/merqo/vendor-metrics?email=` returns a vendor's orders and sales for the last 7 days and orders today, so the qkit tile on the Merqo dashboard shows their own numbers. Free vendors get orders today only, matching what their plan shows in qkit.
 - The same route sends an `overview` object for the Merqo dashboard's overview page: sales today, yesterday and over 7 days, whether there has ever been a sale, and booth setup state. Its figures, like the tile's, leave out test orders and abandoned checkouts.
 
@@ -45,6 +46,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - "Move back" on a completed order restarts the ready timer, so auto-clear no longer completes it again at once.
 - The admin tabs scroll on a narrow phone instead of widening the page.
+- "Reprint label" now puts a failed label back in PrintKit's print queue; before, nothing happened.
+- PrintKit's print status callbacks are limited to 600 a minute instead of 60, a limit all vendors shared.
 - The page heading no longer touches what is below it on the Menu page, the user guide and its articles, and the discount codes loading placeholder.
 - The booth QR poster and its PNG download have the four-module white margin scanners need.
 - Leaving Settings with an unsaved timing or backup prep time field now asks first.

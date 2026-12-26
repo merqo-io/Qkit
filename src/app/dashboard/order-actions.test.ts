@@ -1146,6 +1146,17 @@ describe("reprintLabel outcomes", () => {
   ])("succeeds for %o", async (outcome) => {
     notifyPrintkitMock.mockResolvedValue(outcome);
     expect(await reprintLabel(ID)).toEqual({ success: true });
+    expect(notifyPrintkitMock).toHaveBeenCalledWith("b1", "0007", {
+      requeue: true,
+    });
+  });
+
+  it("says when PrintKit already printed the label", async () => {
+    notifyPrintkitMock.mockResolvedValue({ status: "printed" });
+    expect(await reprintLabel(ID)).toEqual({
+      success: true,
+      notice: "PrintKit says this label already printed.",
+    });
   });
 
   it("does not claim a retried label was sent", async () => {
@@ -1168,6 +1179,7 @@ describe("reprintLabel outcomes", () => {
     ["failed", "unreachable", /could not reach printkit/i],
     ["failed", "not_entitled", /PrintKit says your plan/],
     ["failed", "error", /could not send the label/i],
+    ["failed", "expired", /too old to reprint/i],
   ])("explains %s %s", async (status, reason, message) => {
     notifyPrintkitMock.mockResolvedValue({ status, reason });
     expect(await reprintLabel(ID)).toEqual({

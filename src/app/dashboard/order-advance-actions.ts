@@ -238,6 +238,7 @@ const PRINT_PROBLEMS: Record<PrintProblem, string> = {
   unreachable: "Could not reach PrintKit. Try again in a minute.",
   refused_again:
     "PrintKit would not take this label again. Reprint it from PrintKit's History.",
+  expired: "This label is too old to reprint.",
   error: "Could not send the label. Try again in a minute.",
 };
 
@@ -249,6 +250,8 @@ function printResult(outcome: PrintOutcome): PrintResult {
       notice:
         "Asked PrintKit again. If no label comes out, reprint it from PrintKit's History.",
     });
+  if (outcome.status === "printed")
+    return ok({ notice: "PrintKit says this label already printed." });
   // A label already on its way is what the vendor asked for.
   if (outcome.status === "queued" || outcome.reason === "already_queued")
     return ok();
@@ -256,9 +259,9 @@ function printResult(outcome: PrintOutcome): PrintResult {
 }
 
 /**
- * Send an order's label to the printer. printkit dedupes on the order, so only
- * a label that never reached the printer is sent; one it already holds counts
- * as success.
+ * Send an order's label to the printer. A failed label is requeued in printkit.
+ * Otherwise printkit dedupes on the order, so only a label that never reached
+ * it is sent; one it already holds counts as success.
  */
 export async function reprintLabel(orderId: string): Promise<PrintResult> {
   if (!uuidSchema.safeParse(orderId).success) return fail("Invalid order");
@@ -267,5 +270,7 @@ export async function reprintLabel(orderId: string): Promise<PrintResult> {
   if (!supabase || !order) return fail("Order not found");
   if (!order.order_number) return fail("Order not found");
 
-  return printResult(await notifyPrintkit(order.booth_id, order.order_number));
+  return printResult(
+    await notifyPrintkit(order.booth_id, order.order_number, { requeue: true }),
+  );
 }

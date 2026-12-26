@@ -14,7 +14,11 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { formatMoney } from "@merqo/ui";
 import { notifyVendor } from "@/lib/merqo/customer-notify";
 import { orderLabels } from "@/lib/printkit/labels";
-import { createPrintJob, printkitConfigured } from "@/lib/printkit/client";
+import {
+  createPrintJob,
+  printkitConfigured,
+  requeuePrintJob,
+} from "@/lib/printkit/client";
 import { vendorHasCounterOps } from "@/lib/counter-ops";
 import { recordNotifyFailure } from "@/lib/ops-notify-failures";
 import { vendorFacingOrderNumber } from "@/lib/daily-order-number";
@@ -97,6 +101,8 @@ export type PrintOutcome =
   | { status: "queued" }
   // Sent again after a failed label: nothing says it will print this time.
   | { status: "retried" }
+  // PrintKit had the label down as printed when asked to requeue it.
+  | { status: "printed" }
   | {
       status: "skipped";
       reason:
@@ -115,6 +121,7 @@ export type PrintOutcome =
         | "unreachable"
         | "not_entitled"
         | "refused_again"
+        | "expired"
         | "error";
     };
 
@@ -160,6 +167,51 @@ function refusalReason(result: {
     "labels_not_entitled",
   );
   return result.status === 403 && notEntitled ? "not_entitled" : "error";
+}
+
+/**
+ * Requeue a failed label and mirror PrintKit's answer on the order. Null when
+ * no requeue was asked for or there is nothing to requeue against, so the
+ * caller creates the job instead.
+ */
+async function requeueFailedLabel(
+  service: ServiceClient,
+  booth: { vendorId: string; boothId: string },
+  order: {
+    id: string;
+    print_status: string;
+    print_status_updated_at: string | null;
+  },
+  asked: boolean | undefined,
+): Promise<PrintOutcome | null> {
+  if (!asked || order.print_status !== "failed") return null;
+  const result = await requeuePrintJob(booth.vendorId, order.id, booth.boothId);
+  if (!result.ok) {
+    // PrintKit holds no job for this order, or has no requeue route at all.
+    if (result.status === 404) return null;
+    console.error("notifyPrintkit: requeuePrintJob failed", result.status);
+    if (result.status === 410) return failed("expired");
+    const reason = refusalReason(result);
+    // Requeue sends no payload, so there is none for PrintKit to refuse.
+    return failed(reason === "refused_again" ? "error" : reason);
+  }
+
+  const update = service
+    .from("orders")
+    .update({
+      print_status: result.data.status,
+      print_status_updated_at: result.data.attempt_at,
+    })
+    .eq("id", order.id)
+    .eq("print_status", "failed");
+  // Matching the value read lets a callback that landed meanwhile win.
+  const { error: updateError } = await (order.print_status_updated_at
+    ? update.eq("print_status_updated_at", order.print_status_updated_at)
+    : update.is("print_status_updated_at", null));
+  if (updateError) {
+    console.error("notifyPrintkit: print_status update failed");
+  }
+  return { status: result.data.status };
 }
 
 const QUEUE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -218,6 +270,10 @@ async function openOrdersAheadPlusOne(
  * order_number (only unique per booth_id). Gated on the booth's own
  * print_enabled — a vendor who hasn't opted in never fires this call.
  *
+ * `requeue` is for the vendor's own reprint: a failed label is then requeued in
+ * printkit. Automatic callers leave it off, so a label that failed is only
+ * printed again when a person asks.
+ *
  * On a successful job creation, also marks this order's own print_status
  * 'queued' — without this, print_status stays 'not_required' for the
  * entire in-flight window (printkit only calls back on a TERMINAL status,
@@ -228,9 +284,10 @@ async function openOrdersAheadPlusOne(
 export async function notifyPrintkit(
   boothId: string,
   orderNumber: string,
+  options?: { requeue?: boolean },
 ): Promise<PrintOutcome> {
   const found: { orderId?: string } = {};
-  const outcome = await sendToPrintkit(boothId, orderNumber, found);
+  const outcome = await sendToPrintkit(boothId, orderNumber, found, options);
   if (outcome.status === "failed" && isPrintFault(outcome.reason))
     await recordNotifyFailure("print", { boothId, orderId: found.orderId });
   return outcome;
@@ -246,6 +303,7 @@ async function sendToPrintkit(
   boothId: string,
   orderNumber: string,
   found: { orderId?: string },
+  options?: { requeue?: boolean },
 ): Promise<PrintOutcome> {
   try {
     const service = await createServiceClient();
@@ -267,7 +325,7 @@ async function sendToPrintkit(
     const { data: order } = await service
       .from("orders")
       .select(
-        "id, customer_name, status, payment_status, items, created_at, print_status, is_test",
+        "id, customer_name, status, payment_status, items, created_at, print_status, print_status_updated_at, is_test",
       )
       .eq("booth_id", boothId)
       .eq("order_number", orderNumber)
@@ -280,6 +338,14 @@ async function sendToPrintkit(
 
     const skip = skipReason(order);
     if (skip) return skipped(skip);
+
+    const requeued = await requeueFailedLabel(
+      service,
+      { vendorId: booth.vendor_id, boothId },
+      order,
+      options?.requeue,
+    );
+    if (requeued) return requeued;
 
     const labels = orderLabels(order.items);
     if (labels === null) {
@@ -329,9 +395,10 @@ async function sendToPrintkit(
       return failed(refusalReason(result));
     }
 
-    // "failed" is either PrintKit's own verdict, which it never requeues, or
-    // our note that the job never reached it. The two look alike, so the order
-    // is not called queued: its callback reports a label that does print.
+    // "failed" is either PrintKit's own verdict, which creating the job again
+    // does not requeue, or our note that the job never reached it. The two look
+    // alike, so the order is not called queued: its callback reports a label
+    // that does print.
     if (order.print_status === "failed") return { status: "retried" };
 
     // Conditioned on the order still being in its pre-print state so a
