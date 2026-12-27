@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Staff portal: an Activity page (`/admin/activity`) with action and date filters, paging and a per-vendor view, and a Schema tab.
 - A booth that holds prep until arrival can now have customers check in by scanning a poster at the counter instead of tapping on their phone. Print the arrival poster from the booth's QR page. If the scan does not work, staff choose "Customer is here" in the ticket's menu. Existing booths stay on the tap button. Needs migration 0159, run by hand after deploying; until then every booth behaves as tap.
 - Tapping "I'm here, start my order" now asks "Are you at the counter?" first, so a pocket press does not start an order.
 - A scheduled payment check (migration 0155) asks PayKit about pay-first orders unpaid for over 30 minutes and cancels only the ones it holds no money for, with no order board open. While it runs, the database sweep waits 24 hours instead of 30 minutes. Set-up per environment: `docs/DEPLOY.md`, "Scheduled payment check".
@@ -23,6 +24,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Staff portal: tabs use the shared Merqo admin frame; saving the banner and changing a vendor's landing page listing ask for confirmation; the recent-activity list on Overview is now a link to Activity. New audit rows use `qkit.support.resolve`, `qkit.banner.set` and `qkit.vendor.showcase`.
 - The customer status page makes one server call every 5 seconds instead of two, and refreshes the wait estimate every 15 seconds. With migration 0156 applied that call and the ticket-number lookup each read the database once; without it they read as before.
 - The wait estimate no longer counts unfinished orders older than 12 hours as ahead of the customer.
 - Bumped @merqo/ui to 0.85.1: the Terms of Service and Privacy Policy are updated to 2026-12-27 (backup disclosure and brand name casing), so vendors are asked to accept them again.

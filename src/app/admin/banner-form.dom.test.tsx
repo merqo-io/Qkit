@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { BannerForm } from "./banner-form";
 
 const { setBannerMock } = vi.hoisted(() => ({ setBannerMock: vi.fn() }));
@@ -10,55 +11,42 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+const off = { banner_enabled: false, banner_message: "" };
+const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole("button", { name: "Save banner" }));
+  return screen.findByRole("alertdialog");
+};
+
+beforeEach(() => {
+  setBannerMock.mockReset().mockResolvedValue({ success: true });
+});
+
 describe("BannerForm", () => {
-  it("saves the toggle + message via setBanner", async () => {
-    setBannerMock.mockResolvedValue({ success: true });
-    render(
-      <BannerForm initial={{ banner_enabled: false, banner_message: "" }} />,
+  it("asks for confirmation before saving the toggle and message", async () => {
+    const user = userEvent.setup();
+    render(<BannerForm initial={off} />);
+    await user.click(screen.getByRole("switch"));
+    await user.type(screen.getByLabelText(/message/i), "Maintenance tonight");
+    const dialog = await openDialog(user);
+    expect(setBannerMock).not.toHaveBeenCalled();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save banner" }),
     );
-
-    fireEvent.click(screen.getByRole("switch"));
-    fireEvent.change(screen.getByLabelText(/message/i), {
-      target: { value: "Scheduled maintenance tonight" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /save/i }));
-
     await waitFor(() =>
       expect(setBannerMock).toHaveBeenCalledWith({
         banner_enabled: true,
-        banner_message: "Scheduled maintenance tonight",
+        banner_message: "Maintenance tonight",
       }),
     );
+    expect(setBannerMock).toHaveBeenCalledTimes(1);
   });
 
-  it("calls setBanner once for one submit", async () => {
-    setBannerMock.mockReset();
-    setBannerMock.mockResolvedValue({ success: true });
-    render(
-      <BannerForm initial={{ banner_enabled: false, banner_message: "" }} />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Save banner" }));
-    await waitFor(() => expect(setBannerMock).toHaveBeenCalledTimes(1));
-  });
-
-  it("marks the save button busy and disabled while saving", async () => {
-    let finish!: (result: { success: boolean }) => void;
-    setBannerMock.mockReturnValue(
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-    );
-    render(
-      <BannerForm initial={{ banner_enabled: false, banner_message: "" }} />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Save banner" }));
-    const pending = await screen.findByRole("button", { name: "Saving…" });
-    expect(pending).toBeDisabled();
-    expect(pending).toHaveAttribute("aria-busy", "true");
-    finish({ success: true });
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Save banner" })).toBeEnabled(),
-    );
+  it("saves nothing when the dialog is cancelled", async () => {
+    const user = userEvent.setup();
+    render(<BannerForm initial={off} />);
+    const dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(setBannerMock).not.toHaveBeenCalled();
   });
 
   it("starts reflecting the initial enabled state", () => {

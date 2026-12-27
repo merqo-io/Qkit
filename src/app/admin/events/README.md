@@ -13,7 +13,7 @@ Read-only admin feed of `qkit.ops_events` (webhook rejections and action errors,
 
 ## Connectivity
 
-Logic lives in `@/lib/admin/ops-events-feed`; the loader is in `@/lib/admin/order-inspector-queries`. Reached from the "Events" tab in `admin-nav.tsx`.
+Logic lives in `@/lib/admin/ops-events-feed`; the loader is in `@/lib/admin/order-inspector-queries`. Reached from the "Events" tab in `admin-frame.tsx`.
 
 ## Parent
 

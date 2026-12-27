@@ -1,6 +1,10 @@
 import next from "eslint-config-next";
 import sonarjs from "eslint-plugin-sonarjs";
-import { merqoEslintPreset, merqoNoLocalCopies } from "@merqo/ui/eslint";
+import {
+  merqoAdminAccess,
+  merqoEslintPreset,
+  merqoNoLocalCopies,
+} from "@merqo/ui/eslint";
 
 // Reuse Next's plugin instance to avoid duplicate registration.
 const typescriptEslintPlugin = next.find((c) => c.name === "next/typescript")
@@ -71,6 +75,8 @@ const eslintConfig = [
     },
   },
   ...merqoEslintPreset({ sonarjsPlugin, tsPlugin: typescriptEslintPlugin }),
+  // Every /admin page, layout and server action checks access before anything else.
+  ...merqoAdminAccess({ runners: ["runAdminAction"] }),
   ...merqoNoLocalCopies({
     // Each entry is a thin wrapper that binds qkit config to the shared piece
     // (or adds qkit-only behaviour), so importing it is intentional.

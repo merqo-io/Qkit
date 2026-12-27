@@ -620,6 +620,9 @@ boolean`, migration 0080 — orders, booth_item_sold —
   the vendor's walk-up order dialog).
 - `utils.test.ts` — tests price formatting, dollar-string parsing edge cases,
   and pluralization.
+- `admin-manifest.ts` — `defineAdmin` for the staff portal (sections and the three capabilities) and `LEGACY_ACTIONS`, the other names `admin_audit` holds.
+- `admin-runner.ts` — `runAdminAction`, the one path for staff writes: access check, then the audit row.
+- `admin-activity.ts` — `listActivity`: one page of `admin_audit`, filtered and paged in SQL, with names and links looked up and `detail` reduced to an allowlist; `null` when the read fails. Tested in `admin-activity.test.ts`.
 - `admin/` — admin-only logic (access gate, fleet stats, vendor health, vendor names). See its own README.
 - `booth/` — booth helpers (access and serve limits, short codes, colours, image paths). See its own README.
 - `merqo/` — everything between QKit and merqo, the hub (route auth, metrics, plan requests, vendor status/activity/profile, support, notify calls). See its own README.

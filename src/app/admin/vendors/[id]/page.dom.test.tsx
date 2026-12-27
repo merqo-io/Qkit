@@ -100,6 +100,13 @@ describe("admin vendor detail", () => {
     await expect(renderPage()).rejects.toThrow("NOT_FOUND");
     expect(profile).not.toHaveBeenCalled();
   });
+  it("links to the vendor's activity with a touch-sized target", async () => {
+    render(await renderPage());
+    const link = screen.getByRole("link", { name: "Activity" });
+    expect(link).toHaveAttribute("href", `/admin/activity?vendor=${VENDOR_ID}`);
+    expect(link).toHaveClass("min-h-11");
+  });
+
   it("renders a new vendor without fetching unrelated orders", async () => {
     render(await renderPage());
     expect(
