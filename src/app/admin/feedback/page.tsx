@@ -208,31 +208,35 @@ export default async function AdminFeedbackPage() {
           {npsComments.length > 0 && (
             <>
               <div className="perforation mx-6" />
-              <Paginated
-                variant="more"
-                pageSize={5}
-                label="notes"
-                className="px-6 py-2"
-              >
-                {npsComments.map((f) => (
-                  <div
-                    key={f.id}
-                    className="border-b border-border/60 py-3 last:border-b-0"
-                  >
-                    <div className="mb-1 flex items-center justify-between gap-3">
-                      {f.nps !== null && f.nps !== undefined && (
-                        <span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">
-                          NPS {f.nps}
+              {/* Paginated draws its button outside `className`, so the card's
+                  padding has to wrap both. */}
+              <div className="px-6 pb-3 [&_button]:min-h-11">
+                <Paginated
+                  variant="more"
+                  pageSize={5}
+                  label="notes"
+                  className="py-2"
+                >
+                  {npsComments.map((f) => (
+                    <div
+                      key={f.id}
+                      className="border-b border-border/60 py-3 last:border-b-0"
+                    >
+                      <div className="mb-1 flex items-center justify-between gap-3">
+                        {f.nps !== null && f.nps !== undefined && (
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">
+                            NPS {f.nps}
+                          </span>
+                        )}
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {formatStamp(f.created_at)}
                         </span>
-                      )}
-                      <span className="font-mono text-xs text-muted-foreground">
-                        {formatStamp(f.created_at)}
-                      </span>
+                      </div>
+                      <p className="text-sm">{f.message}</p>
                     </div>
-                    <p className="text-sm">{f.message}</p>
-                  </div>
-                ))}
-              </Paginated>
+                  ))}
+                </Paginated>
+              </div>
             </>
           )}
         </Ticket>

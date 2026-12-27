@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Admin feedback: the "Show more" button under vendor notes sits inside the card with a 44px target instead of on its lower border.
 - Staff Overview: GMV, active vendors and the activation funnel's order stage now cover 30 days; they were counting only the last 14.
 
 ### Added
