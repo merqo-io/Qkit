@@ -23,6 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The customer status page makes one server call every 5 seconds instead of two, and refreshes the wait estimate every 15 seconds. With migration 0156 applied that call and the ticket-number lookup each read the database once; without it they read as before.
 - The wait estimate no longer counts unfinished orders older than 12 hours as ahead of the customer.
+- Bumped @merqo/ui to 0.85.1: the Terms of Service and Privacy Policy are updated to 2026-12-27 (backup disclosure and brand name casing), so vendors are asked to accept them again.
 - Settings no longer shows the unused "Undo window" field; the stored value is left as it is.
 - A sold-out item on the order page dims only its photo, so its name and price stay readable.
 - The booths and discount codes pages use the shared empty state.
