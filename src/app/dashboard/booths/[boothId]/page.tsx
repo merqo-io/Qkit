@@ -50,7 +50,7 @@ export default async function EditBoothPage({ params }: Props) {
 
   if (!booth) notFound();
 
-  const arrivalMethod = (await readArrivalMethods(supabase, [booth.id]))[
+  const arrivalMethod = (await readArrivalMethods(supabase, [booth.id]))?.[
     booth.id
   ];
   const menuItems = parseMenuItems(booth.menu_items);

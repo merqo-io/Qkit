@@ -75,7 +75,7 @@ interface Props {
   // printer connected, 0086) — that case shows no self-start button.
   requiresArrivalConfirm: boolean;
   // 'qr_scan' takes the tap away: the customer scans a poster at the counter.
-  arrivalMethod?: ArrivalConfirmMethod;
+  arrivalMethod?: ArrivalConfirmMethod | "unknown";
   // Server-built pieces: the Telegram row of the alert sheet, and the pickup
   // QR that takes the alert pill's place once the order is ready.
   telegramRow?: ReactNode;
@@ -146,14 +146,15 @@ function ArrivalButton({
   );
 }
 
-// A scan booth has no button: the poster at the counter is the way in.
+// Only a booth known to be on 'tap' gets the button: at a scan booth the
+// poster at the counter is the way in.
 function ArrivalAction({
   offered,
   method,
   ...button
 }: {
   offered: boolean;
-  method: ArrivalConfirmMethod;
+  method: ArrivalConfirmMethod | "unknown";
   confirming: boolean;
   onConfirm: () => Promise<void>;
 }) {

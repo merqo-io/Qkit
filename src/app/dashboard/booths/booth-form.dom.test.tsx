@@ -903,10 +903,28 @@ describe("BoothForm arrival method", () => {
     await user.click(screen.getByRole("switch", HOLD));
     expect(scan()).toBeChecked();
     expect(screen.getByText(/print the arrival poster/i)).toBeInTheDocument();
+    // Not saved yet, so leaving for the QR page would lose the choice.
+    expect(screen.queryByRole("link", { name: /qr page/i })).toBeNull();
+    expect(screen.getByText(/save first/i)).toBeInTheDocument();
+  });
+
+  it("links to the QR page once the counter scan is saved", async () => {
+    await renderEdit({
+      requires_arrival_confirm: true,
+      arrival_confirm_method: "qr_scan",
+    });
     expect(screen.getByRole("link", { name: /qr page/i })).toHaveAttribute(
       "href",
       `/dashboard/booths/${BOOTH_ID}/qr`,
     );
+  });
+
+  it("keeps tap when a new booth's automatic hold is switched off and on", async () => {
+    const user = userEvent.setup();
+    renderNewBooth(ENTITLEMENT);
+    await user.click(screen.getByRole("switch", HOLD));
+    await user.click(screen.getByRole("switch", HOLD));
+    expect(tap()).toBeChecked();
   });
 
   it("keeps a booth that already held prep on its stored method", async () => {

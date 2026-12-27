@@ -31,6 +31,7 @@ export function ArrivalSettings({
           method={arrival.method}
           onChange={arrival.setMethod}
           boothId={boothId}
+          posterReady={arrival.posterReady}
         />
       ) : null}
     </>

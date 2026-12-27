@@ -28,7 +28,7 @@ function ArriveBody({
 }: {
   boothId: string;
   booth: { name: string; requires_arrival_confirm: boolean } | null;
-  method: ArrivalConfirmMethod;
+  method: ArrivalConfirmMethod | "unknown";
 }) {
   if (!booth)
     return (
@@ -46,9 +46,9 @@ function ArriveBody({
     );
   return (
     <>
-      <p className="break-words text-center text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+      <h1 className="break-words text-center text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         {booth.name}
-      </p>
+      </h1>
       <ArriveCheckIn boothId={boothId} method={method} />
     </>
   );
@@ -71,9 +71,10 @@ export default async function ArrivePage({ params }: Props) {
     .maybeSingle();
   // A failed read must not tell a customer at the counter the booth is gone.
   if (error) throw new Error(`arrive: booth read failed: ${error.message}`);
-  const method = booth?.requires_arrival_confirm
-    ? ((await readArrivalMethods(supabase, [boothId]))[boothId] ?? "tap")
-    : "tap";
+  const methods = booth?.requires_arrival_confirm
+    ? await readArrivalMethods(supabase, [boothId])
+    : {};
+  const method = methods ? (methods[boothId] ?? "tap") : "unknown";
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-6 bg-background px-5 py-10">

@@ -188,5 +188,5 @@ In daily mode the working-hours editor (`working-hours-editor.tsx`) shows a dimm
 
 ## Arrival method
 
-`arrival-method-picker.tsx` shows under "Hold prep until arrival". `use-arrival-hold.ts` keeps a hold switched on automatically on `tap` and preselects the counter scan only when a vendor switches the hold on by hand. `saveBooth` retries without the column when migration 0159 is missing and reports `scanNotSaved` if the vendor had chosen the scan.
+`arrival-method-picker.tsx` shows under "Hold prep until arrival". `use-arrival-hold.ts` keeps a hold switched on automatically on `tap` and preselects the counter scan only when a vendor switches the hold on by hand on a booth that did not have it. The picker links to the QR page only once the counter scan is saved. `saveBooth` retries without the column when migration 0159 is missing and reports `scanNotSaved` if the vendor had chosen the scan.
 `arrival-settings.tsx` is the switch and the picker together; `write-booth-row.ts` is the write that drops the column when it is missing.

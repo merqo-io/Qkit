@@ -90,6 +90,7 @@ beforeEach(() => {
   bumpOrder.mockReset();
   revertOrderAdvance.mockReset();
   restoreAutoCompleted.mockReset();
+  checkInCustomer.mockReset();
   reprintLabel.mockReset();
   reprintLabel.mockResolvedValue({ success: true });
   advanceOrder.mockResolvedValue({ success: true, status: "ready" });
@@ -1183,5 +1184,34 @@ describe("OrderCard: Customer is here", () => {
   ])("is not offered for %s", async (_name, order, boothIds) => {
     await openMenu(order, boothIds);
     expect(screen.queryByRole("menuitem", ITEM)).toBeNull();
+  });
+});
+
+describe("OrderCard: retrying Customer is here", () => {
+  it("calls the server again after a transport failure", async () => {
+    checkInCustomer
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ success: true, status: "preparing" });
+    const user = userEvent.setup();
+    render(
+      <CheckInBoothsProvider boothIds={["b1"]}>
+        <OrderCard order={makeOrder({ status: "pending" })} awaitingArrival />
+      </CheckInBoothsProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: /more actions/i }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Customer is here" }),
+    );
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+    const options = vi.mocked(toast.error).mock.calls[0]?.[1] as unknown as {
+      action: { onClick: () => void };
+    };
+    options.action.onClick();
+
+    await waitFor(() => expect(checkInCustomer).toHaveBeenCalledTimes(2));
+    expect(
+      await screen.findByRole("button", { name: "Mark ready" }),
+    ).toBeInTheDocument();
   });
 });

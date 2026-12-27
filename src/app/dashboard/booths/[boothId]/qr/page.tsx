@@ -66,7 +66,7 @@ export default async function BoothQrPage({ params }: Props) {
   const hasOrder = await boothHasOrder(supabase, booth.id);
   const arrivalPoster =
     booth.requires_arrival_confirm &&
-    (await readArrivalMethods(supabase, [booth.id]))[booth.id] === "qr_scan";
+    (await readArrivalMethods(supabase, [booth.id]))?.[booth.id] === "qr_scan";
   const takesPayment = expectsPayment(paymentKindOf(booth.payment));
 
   const menuReady = parseMenuItems(booth.menu_items).some((m) => m.available);

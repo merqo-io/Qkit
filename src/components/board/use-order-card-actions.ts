@@ -20,13 +20,15 @@ type ActionResult<T> =
   | ({ success: true } & T)
   | { success: false; error: string };
 
+// Pass a function where Retry must reach the server again: a promise already
+// rejected only rejects again.
 function runToasting<T>(
   run: ReturnType<typeof useAsyncAction>["run"],
-  call: Promise<ActionResult<T>>,
+  call: Promise<ActionResult<T>> | (() => Promise<ActionResult<T>>),
   onSuccess?: (res: { success: true } & T) => void,
 ) {
   return run(async () => {
-    const res = await call;
+    const res = await (typeof call === "function" ? call() : call);
     if (!res.success) toast.error(res.error);
     else onSuccess?.(res);
   });
@@ -158,8 +160,10 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
   }
 
   function checkIn() {
-    return runToasting(run, checkInCustomer(order.id), (res) =>
-      setStatus(res.status),
+    return runToasting(
+      run,
+      () => checkInCustomer(order.id),
+      (res) => setStatus(res.status),
     );
   }
 

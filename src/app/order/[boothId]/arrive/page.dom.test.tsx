@@ -44,6 +44,15 @@ describe("ArrivePage", () => {
     expect(screen.getByText("check in: tap")).toBeInTheDocument();
   });
 
+  it("passes the method on as unknown when the read fails", async () => {
+    h.methods.mockResolvedValue(null);
+    h.booth.mockReturnValue({
+      data: { name: "Cart", requires_arrival_confirm: true },
+    });
+    await renderPage();
+    expect(screen.getByText("check in: unknown")).toBeInTheDocument();
+  });
+
   it("says no check-in is needed on a booth that does not hold prep", async () => {
     h.booth.mockReturnValue({
       data: { name: "Cart", requires_arrival_confirm: false },

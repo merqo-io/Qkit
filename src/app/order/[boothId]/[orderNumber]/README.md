@@ -404,4 +404,4 @@ The 30s "Placed N min ago" clock in `order-status-poller.tsx` runs on `usePollin
 
 ## Arrival
 
-On a `tap` booth "I'm here, start my order" asks for confirmation before calling `confirmArrival`. On a `qr_scan` booth there is no button: the page says to scan the code at the counter, and that staff can check the customer in.
+On a `tap` booth "I'm here, start my order" asks for confirmation before calling `confirmArrival`. On a `qr_scan` booth there is no button: the page says to scan the code at the counter, and that staff can check the customer in. If the method cannot be read (a failed read, not the missing column) there is no button either, and the wording holds for both methods.

@@ -33,7 +33,10 @@ export async function checkInCustomer(orderId: string): Promise<StatusResult> {
       .maybeSingle(),
     readArrivalMethods(supabase, [order.booth_id]),
   ]);
-  if (!booth?.requires_arrival_confirm || methods[order.booth_id] !== "qr_scan")
+  if (
+    !booth?.requires_arrival_confirm ||
+    methods?.[order.booth_id] !== "qr_scan"
+  )
     return fail("This booth does not check customers in from the board.");
 
   const next: OrderStatus = booth.print_enabled ? "confirmed" : "preparing";

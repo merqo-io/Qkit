@@ -68,10 +68,10 @@ describe("readArrivalMethods", () => {
     expect(log).not.toHaveBeenCalled();
   });
 
-  it("logs any other failure and still gives nothing", async () => {
+  it("logs any other failure and says the method is unknown", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const { supabase } = client({ data: null, error: { message: "boom" } });
-    await expect(readArrivalMethods(supabase, ["a"])).resolves.toEqual({});
+    await expect(readArrivalMethods(supabase, ["a"])).resolves.toBeNull();
     expect(log).toHaveBeenCalled();
   });
 

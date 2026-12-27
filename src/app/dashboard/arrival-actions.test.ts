@@ -114,6 +114,7 @@ describe("checkInCustomer", () => {
   it.each([
     ["a tap booth", { b1: "tap" }, true],
     ["a missing column", {}, true],
+    ["a method that could not be read", null, true],
     ["a booth that does not hold prep", { b1: "qr_scan" }, false],
   ])("refuses %s", async (_name, methods, holds) => {
     h.readArrivalMethods.mockResolvedValue(methods);

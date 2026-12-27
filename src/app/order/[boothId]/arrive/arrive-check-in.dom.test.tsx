@@ -39,6 +39,7 @@ describe("ArriveCheckIn", () => {
   it.each([
     ["qr_scan", /tell the staff your order number/i],
     ["tap", /open your order page and tap/i],
+    ["unknown", /ask the staff for help with your order number/i],
   ] as const)(
     "says the way out on a %s booth with no saved order",
     async (method, text) => {
@@ -113,6 +114,137 @@ describe("ArriveCheckIn", () => {
       .setup()
       .click(await screen.findByRole("button", { name: "Go to payment" }));
     expect(h.goToPay).toHaveBeenCalledWith("b1", "pay-token");
+  });
+
+  it("still asks for payment and offers a retry beside a started order", async () => {
+    save("0007");
+    save("0008");
+    save(undefined, "pay-token");
+    statuses({ "0007": "preparing" });
+    render(<ArriveCheckIn boothId="b1" method="qr_scan" />);
+    expect(
+      await screen.findByText("Your order has started"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Go to payment" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps them beside the waiting list and after a check-in", async () => {
+    save("0007");
+    save("0008");
+    save(undefined, "pay-token");
+    statuses({ "0007": "pending" });
+    render(<ArriveCheckIn boothId="b1" method="qr_scan" />);
+    const start = await screen.findByRole("button", { name: START });
+    expect(screen.getByText("Could not check one order")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Go to payment" }),
+    ).toBeInTheDocument();
+
+    await userEvent.setup().click(start);
+    expect(await screen.findByText("You're checked in")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Go to payment" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["qr_scan", /they can check you in/i],
+    ["tap", /ask the staff for help/i],
+    ["unknown", /ask the staff for help/i],
+  ] as const)(
+    "does not offer to start an old waiting order on a %s booth",
+    async (method, text) => {
+      const now = Date.now();
+      const clock = vi
+        .spyOn(Date, "now")
+        .mockReturnValue(now - 3 * 24 * 60 * 60_000);
+      save("0007");
+      clock.mockRestore();
+      statuses({ "0007": "pending" });
+      render(<ArriveCheckIn boothId="b1" method={method} />);
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: START })).toBeNull();
+    },
+  );
+
+  it("says a ready order is ready to collect", async () => {
+    save("0007");
+    statuses({ "0007": "ready" });
+    render(<ArriveCheckIn boothId="b1" method="qr_scan" />);
+    expect(
+      await screen.findByText("Your order is ready to collect"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/nothing else to do/i)).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "See order #0007" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lists an order a retry can read after a check-in", async () => {
+    save("0007");
+    save("0008");
+    statuses({ "0007": "pending" });
+    render(<ArriveCheckIn boothId="b1" method="qr_scan" />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: START }));
+    expect(await screen.findByText("You're checked in")).toBeInTheDocument();
+
+    statuses({ "0007": "preparing", "0008": "pending" });
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("button", { name: /start order #0008/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("You're checked in")).toBeInTheDocument();
+    // Reported once, at the top, and not again as under way.
+    expect(screen.queryByText("Your order has started")).toBeNull();
+  });
+
+  it("shows every state together, before and after a check-in", async () => {
+    ["0001", "0002", "0003"].forEach((n) => save(n));
+    save(undefined, "pay-token");
+    statuses({ "0001": "pending", "0002": "ready" });
+    render(<ArriveCheckIn boothId="b1" method="qr_scan" />);
+    const start = await screen.findByRole("button", { name: START });
+    const others = () => {
+      expect(
+        screen.getByText("Your order is ready to collect"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Go to payment" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Try again" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("No order waiting on this phone")).toBeNull();
+    };
+    others();
+
+    await userEvent.setup().click(start);
+    expect(await screen.findByText("You're checked in")).toBeInTheDocument();
+    others();
+    expect(screen.queryByRole("button", { name: START })).toBeNull();
+  });
+
+  it("ignores an old entry that cannot be read", async () => {
+    const clock = vi
+      .spyOn(Date, "now")
+      .mockReturnValue(Date.now() - 3 * 24 * 60 * 60_000);
+    save("0007");
+    clock.mockRestore();
+    statuses({});
+    render(<ArriveCheckIn boothId="b1" method="qr_scan" />);
+    expect(
+      await screen.findByText("No order waiting on this phone"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("offers a retry when an order cannot be read", async () => {

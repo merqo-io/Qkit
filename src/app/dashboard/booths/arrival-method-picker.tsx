@@ -13,11 +13,14 @@ export function ArrivalMethodPicker({
   method,
   onChange,
   boothId,
+  posterReady,
 }: {
   method: ArrivalConfirmMethod;
   onChange: (method: ArrivalConfirmMethod) => void;
   // Absent while the booth is being created: it has no QR page yet.
   boothId: string | undefined;
+  // The counter scan is saved, so leaving for the QR page loses nothing of it.
+  posterReady: boolean;
 }) {
   return (
     <fieldset className="rounded-xl border border-border bg-card px-4 py-2.5">
@@ -44,15 +47,15 @@ export function ArrivalMethodPicker({
       {method === "qr_scan" ? (
         <p className="pb-1 text-sm text-muted-foreground">
           Print the arrival poster and put it on your counter.{" "}
-          {boothId ? (
+          {boothId && posterReady ? (
             <Link
               href={`/dashboard/booths/${boothId}/qr`}
               className="font-medium text-primary underline"
             >
-              Save first, then get it from the QR page
+              Get it from the QR page
             </Link>
           ) : (
-            "You get it from the booth's QR page after saving."
+            "Save first, then get it from the booth's QR page."
           )}
         </p>
       ) : null}

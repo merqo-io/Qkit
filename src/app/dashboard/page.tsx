@@ -52,6 +52,19 @@ async function loadCupsToday(
 
 // tours_seen is JSON, so a malformed row (string, number, array) must read as
 // "not seen" instead of throwing on the dashboard's main page.
+// The booths whose tickets offer "Customer is here". An unreadable method only
+// hides it: the board still loads.
+async function loadCheckInBoothIds(
+  supabase: Parameters<typeof readArrivalMethods>[0],
+  booths: { id: string; requires_arrival_confirm: boolean }[],
+): Promise<string[]> {
+  const methods = await readArrivalMethods(
+    supabase,
+    booths.filter((b) => b.requires_arrival_confirm).map((b) => b.id),
+  );
+  return Object.keys(methods ?? {}).filter((id) => methods?.[id] === "qr_scan");
+}
+
 function hasSeenOrdersTour(toursSeen: unknown): boolean {
   return (
     typeof toursSeen === "object" &&
@@ -123,13 +136,7 @@ export default async function DashboardPage() {
     ),
   }));
 
-  const arrivalMethods = await readArrivalMethods(
-    supabase,
-    (booths ?? []).filter((b) => b.requires_arrival_confirm).map((b) => b.id),
-  );
-  const checkInBoothIds = Object.keys(arrivalMethods).filter(
-    (id) => arrivalMethods[id] === "qr_scan",
-  );
+  const checkInBoothIds = await loadCheckInBoothIds(supabase, booths ?? []);
 
   let orders: BoardOrder[] = [];
   let ordersErr = null;

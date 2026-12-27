@@ -11,20 +11,28 @@ import type { ArrivalConfirmMethod } from "@/lib/types";
 import { confirmArrival, pollOrder } from "../[orderNumber]/status-actions";
 import {
   ARRIVAL_AFTER_PAYMENT,
+  ASK_STAFF,
   TELL_STAFF,
 } from "../[orderNumber]/order-status-copy";
 
 type SavedOrder = RecentOrder & { orderNumber: string; token: string };
+type UnpaidOrder = RecentOrder & { token: string };
+// Unknown: the booth's method could not be read.
+type Method = ArrivalConfirmMethod | "unknown";
 
 type Found = {
   // Still waiting for the customer to arrive.
   waiting: SavedOrder[];
-  // Already moved past the wait.
+  // Being made.
   started: SavedOrder[];
+  // Made and not yet collected.
+  ready: SavedOrder[];
+  // A waiting order too old to start from here.
+  staleWaiting: boolean;
   // Placed on a pay-first booth and not numbered yet, so not paid.
-  unpaidToken: string | null;
-  // At least one saved order could not be read.
-  unreadable: boolean;
+  unpaid: UnpaidOrder[];
+  // How many recent orders could not be read.
+  unreadable: number;
 };
 
 const PAYMENT_WAIT =
@@ -32,6 +40,11 @@ const PAYMENT_WAIT =
 
 function isNumbered(order: RecentOrder): order is SavedOrder {
   return Boolean(order.orderNumber && order.token);
+}
+
+// Only a counter-scan booth gives its staff a way to check a customer in.
+function staffHelp(method: Method) {
+  return method === "qr_scan" ? TELL_STAFF : ASK_STAFF;
 }
 
 // Reads only: nothing is confirmed until the customer taps, so a link preview
@@ -48,21 +61,25 @@ async function findOrders(boothId: string): Promise<Found> {
   const found: Found = {
     waiting: [],
     started: [],
-    unpaidToken:
-      saved.find((o) => !o.orderNumber && o.placedAt >= recentSince)?.token ??
-      null,
-    unreadable: false,
+    ready: [],
+    staleWaiting: false,
+    unpaid: saved.filter(
+      (o): o is UnpaidOrder =>
+        !o.orderNumber && Boolean(o.token) && o.placedAt >= recentSince,
+    ),
+    unreadable: 0,
   };
   numbered.forEach((order, i) => {
     const status = polls[i]?.status;
-    if (status === undefined) found.unreadable = true;
+    const recent = order.placedAt >= recentSince;
+    // Otherwise an old entry that no longer reads asks for a retry for ever.
+    if (status === undefined) found.unreadable += recent ? 1 : 0;
+    else if (status === "completed" || status === "cancelled") return;
+    // An order left over from another day must not be started by mistake.
+    else if (!recent) found.staleWaiting ||= status === "pending";
     else if (status === "pending") found.waiting.push(order);
-    else if (
-      status !== "completed" &&
-      status !== "cancelled" &&
-      order.placedAt >= recentSince
-    )
-      found.started.push(order);
+    else if (status === "ready") found.ready.push(order);
+    else found.started.push(order);
   });
   return found;
 }
@@ -94,7 +111,7 @@ function WaitingOrder({
   onStarted,
 }: {
   boothId: string;
-  method: ArrivalConfirmMethod;
+  method: Method;
   order: SavedOrder;
   onStarted: () => void;
 }) {
@@ -111,9 +128,9 @@ function WaitingOrder({
       ).catch(() => null);
       if (res?.success) return onStarted();
       if (!res) return setError("Could not reach the booth. Try again.");
-      // The action words this for the tap button, which a scan booth has not.
+      // The action words this for the tap button, which only a tap booth has.
       setError(
-        method === "qr_scan" && res.error === ARRIVAL_AFTER_PAYMENT
+        method !== "tap" && res.error === ARRIVAL_AFTER_PAYMENT
           ? PAYMENT_WAIT
           : res.error,
       );
@@ -143,7 +160,7 @@ function WaitingOrder({
       {error && (
         <div role="alert" className="space-y-1 text-center">
           <p className="text-base">{error}</p>
-          <p className="text-sm text-muted-foreground">{TELL_STAFF}</p>
+          <p className="text-sm text-muted-foreground">{staffHelp(method)}</p>
         </div>
       )}
       <div className="text-center">
@@ -164,74 +181,159 @@ function Message({
 }) {
   return (
     <div role="status" className="space-y-3 text-center">
-      <h1 className="font-display text-2xl font-semibold">{title}</h1>
+      <h2 className="font-display text-2xl font-semibold">{title}</h2>
       <p className="text-base text-muted-foreground">{detail}</p>
       {children}
     </div>
   );
 }
 
-function NothingWaiting({
+function OrderMessage({
   boothId,
-  method,
-  found,
-  onRetry,
+  title,
+  detail,
+  orders,
 }: {
   boothId: string;
-  method: ArrivalConfirmMethod;
-  found: Found;
-  onRetry: () => void;
+  title: string;
+  detail: string;
+  orders: SavedOrder[];
 }) {
-  const fallback =
-    method === "qr_scan"
-      ? TELL_STAFF
-      : "Open your order page and tap “I'm here”.";
-  if (found.started.length > 0)
-    return (
-      <Message
-        title="Your order has started"
-        detail="There is nothing else to do."
-      >
-        <div className="flex flex-col">
-          {found.started.map((o) => (
-            <OrderLink key={o.orderNumber} boothId={boothId} order={o} />
-          ))}
-        </div>
-      </Message>
-    );
-  if (found.unreadable)
-    return (
-      <Message title="Could not check your order" detail={fallback}>
-        <Button type="button" size="lg" variant="outline" onClick={onRetry}>
-          Try again
-        </Button>
-      </Message>
-    );
-  const token = found.unpaidToken;
-  if (token)
-    return (
-      <Message
-        title="Pay for your order first"
-        detail="We start it after your payment is checked."
-      >
-        <Button type="button" size="lg" onClick={() => goToPay(boothId, token)}>
-          Go to payment
-        </Button>
-      </Message>
-    );
-  return <Message title="No order waiting on this phone" detail={fallback} />;
+  if (orders.length === 0) return null;
+  return (
+    <Message title={title} detail={detail}>
+      <div className="flex flex-col">
+        {orders.map((o) => (
+          <OrderLink key={o.orderNumber} boothId={boothId} order={o} />
+        ))}
+      </div>
+    </Message>
+  );
 }
 
-/** The orders this phone saved for the booth, and the button that starts one. */
+function numbersOf(orders: SavedOrder[]) {
+  return orders.map(numberOf).join(", ");
+}
+
+function Waiting({
+  boothId,
+  method,
+  orders,
+  onStarted,
+}: {
+  boothId: string;
+  method: Method;
+  orders: SavedOrder[];
+  onStarted: (order: SavedOrder) => void;
+}) {
+  if (orders.length === 0) return null;
+  return (
+    <div className="space-y-3">
+      <h2 className="font-display text-center text-2xl font-semibold">
+        {orders.length === 1
+          ? "Start your order"
+          : "Which order are you here for?"}
+      </h2>
+      <ul className="space-y-3">
+        {orders.map((order) => (
+          <WaitingOrder
+            key={order.orderNumber}
+            boothId={boothId}
+            method={method}
+            order={order}
+            onStarted={() => onStarted(order)}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function PaymentNeeded({
+  boothId,
+  orders,
+}: {
+  boothId: string;
+  orders: UnpaidOrder[];
+}) {
+  if (orders.length === 0) return null;
+  return (
+    <Message
+      title="Pay for your order first"
+      detail="We start it after your payment is checked."
+    >
+      <ul className="space-y-3">
+        {orders.map((order) => (
+          <li key={order.token} className="space-y-1">
+            <p className="break-words text-base">for {order.customerName}</p>
+            <Button
+              type="button"
+              size="lg"
+              onClick={() => goToPay(boothId, order.token)}
+            >
+              Go to payment
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Message>
+  );
+}
+
+function Unreadable({
+  method,
+  count,
+  onRetry,
+}: {
+  method: Method;
+  count: number;
+  onRetry: () => void;
+}) {
+  if (count === 0) return null;
+  return (
+    <Message
+      title={
+        count === 1
+          ? "Could not check one order"
+          : "Could not check some orders"
+      }
+      detail={staffHelp(method)}
+    >
+      <Button type="button" size="lg" variant="outline" onClick={onRetry}>
+        Try again
+      </Button>
+    </Message>
+  );
+}
+
+function NoOrder({ method, stale }: { method: Method; stale: boolean }) {
+  // The order page could still start an old order, so a tap booth is not sent
+  // back there for one.
+  const detail =
+    method === "tap" && !stale
+      ? "Open your order page and tap “I'm here”."
+      : staffHelp(method);
+  return <Message title="No order waiting on this phone" detail={detail} />;
+}
+
+function isEmpty(found: Found) {
+  const { waiting, started, ready, unpaid, unreadable } = found;
+  return (
+    waiting.length + started.length + ready.length + unpaid.length === 0 &&
+    unreadable === 0
+  );
+}
+
+/** Every recent order this phone saved for the booth, each by its own state. */
 export function ArriveCheckIn({
   boothId,
   method,
 }: {
   boothId: string;
-  method: ArrivalConfirmMethod;
+  method: Method;
 }) {
   const [found, setFound] = useState<Found | null>(null);
-  const [checkedIn, setCheckedIn] = useState<SavedOrder | null>(null);
+  const [checkedIn, setCheckedIn] = useState<SavedOrder[]>([]);
 
   const load = useCallback(() => {
     setFound(null);
@@ -249,48 +351,51 @@ export function ArriveCheckIn({
     };
   }, [boothId]);
 
-  if (checkedIn)
-    return (
-      <Message
-        title="You're checked in"
-        detail={`The stall knows you are here for order ${numberOf(checkedIn)}.`}
-      >
-        <OrderLink boothId={boothId} order={checkedIn} />
-      </Message>
+  // A check-in made here is reported at the top, whatever a later read says.
+  const rest = (orders: SavedOrder[]) =>
+    orders.filter(
+      (o) => !checkedIn.some((done) => done.orderNumber === o.orderNumber),
     );
-  if (!found)
-    return (
-      <p role="status" className="text-center text-muted-foreground">
-        Looking for your order…
-      </p>
-    );
-  if (found.waiting.length === 0)
-    return (
-      <NothingWaiting
-        boothId={boothId}
-        method={method}
-        found={found}
-        onRetry={load}
-      />
-    );
+
   return (
     <>
-      <h1 className="font-display text-center text-2xl font-semibold">
-        {found.waiting.length === 1
-          ? "Start your order"
-          : "Which order are you here for?"}
-      </h1>
-      <ul className="space-y-3">
-        {found.waiting.map((order) => (
-          <WaitingOrder
-            key={order.orderNumber}
+      <OrderMessage
+        boothId={boothId}
+        title="You're checked in"
+        detail={`The stall knows you are here for order ${numbersOf(checkedIn)}.`}
+        orders={checkedIn}
+      />
+      {found ? (
+        <>
+          <Waiting
             boothId={boothId}
             method={method}
-            order={order}
-            onStarted={() => setCheckedIn(order)}
+            orders={rest(found.waiting)}
+            onStarted={(order) => setCheckedIn((done) => [...done, order])}
           />
-        ))}
-      </ul>
+          <PaymentNeeded boothId={boothId} orders={found.unpaid} />
+          <OrderMessage
+            boothId={boothId}
+            title="Your order is ready to collect"
+            detail={`Collect order ${numbersOf(rest(found.ready))} at the counter.`}
+            orders={rest(found.ready)}
+          />
+          <OrderMessage
+            boothId={boothId}
+            title="Your order has started"
+            detail={`Order ${numbersOf(rest(found.started))} is under way.`}
+            orders={rest(found.started)}
+          />
+          <Unreadable method={method} count={found.unreadable} onRetry={load} />
+          {checkedIn.length === 0 && isEmpty(found) && (
+            <NoOrder method={method} stale={found.staleWaiting} />
+          )}
+        </>
+      ) : (
+        <p role="status" className="text-center text-muted-foreground">
+          Looking for your order…
+        </p>
+      )}
     </>
   );
 }

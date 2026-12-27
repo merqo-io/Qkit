@@ -332,6 +332,18 @@ async function resolveOrigin(): Promise<string> {
   return (await requestOrigin()) ?? "https://qkit.example";
 }
 
+// Undefined is the poller's default, 'tap'.
+async function loadArrivalMethod(
+  supabase: Parameters<typeof readArrivalMethods>[0],
+  boothId: string,
+  holdsPrep: boolean | undefined,
+) {
+  if (!holdsPrep) return undefined;
+  const methods = await readArrivalMethods(supabase, [boothId]);
+  // A failed read must not put the tap button on a counter-scan booth.
+  return methods ? methods[boothId] : "unknown";
+}
+
 export default async function OrderStatusPage({ params, searchParams }: Props) {
   const { boothId, orderNumber } = await params;
   const { t: token, src } = await searchParams;
@@ -389,9 +401,11 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
     redirect(`/order/${boothId}/pay?t=${token}`);
   }
 
-  const arrivalMethod = booth?.requires_arrival_confirm
-    ? (await readArrivalMethods(supabase, [boothId]))[boothId]
-    : undefined;
+  const arrivalMethod = await loadArrivalMethod(
+    supabase,
+    boothId,
+    booth?.requires_arrival_confirm,
+  );
 
   // Vendor-level default links, so a booth without its own override still
   // shows the vendor's. Small extra query (not embeddable via Promise.all

@@ -71,6 +71,13 @@ export const ARRIVAL_AFTER_PAYMENT =
 export const SCAN_AFTER_PAYMENT =
   "The booth is checking your payment. You can scan the code at the counter after that.";
 
+// The method could not be read, so this has to hold for a tap or a scan booth.
+const EITHER_WAY =
+  "Scan the code at the counter if there is one, or reload this page. You can also ask the staff for help with your order number.";
+
+// Where staff may have no way to check a customer in, nothing is promised.
+export const ASK_STAFF = "Ask the staff for help with your order number.";
+
 // The way out when the scan does not work: staff check the customer in.
 export const TELL_STAFF =
   "Tell the staff your order number and they can check you in.";
@@ -159,8 +166,17 @@ type StatusCopy = { headline: string; detail: string };
 // customer.
 function arrivalCopy(
   awaitingPayment: boolean,
-  method: ArrivalConfirmMethod,
+  method: ArrivalConfirmMethod | "unknown",
 ): StatusCopy {
+  if (method === "unknown")
+    return {
+      headline: awaitingPayment
+        ? STATUS_COPY.pending.headline
+        : "Check in when you're at the counter",
+      detail: awaitingPayment
+        ? `The booth is checking your payment. After that: ${EITHER_WAY.charAt(0).toLowerCase()}${EITHER_WAY.slice(1)}`
+        : `We make it fresh, so we start once you arrive. ${EITHER_WAY}`,
+    };
   const scan = method === "qr_scan";
   if (awaitingPayment)
     return {
@@ -192,7 +208,7 @@ export function statusCopy(
     awaitingPayment: boolean;
     paymentSent: boolean;
     cancelReason?: CancelReason | null;
-    arrivalMethod?: ArrivalConfirmMethod;
+    arrivalMethod?: ArrivalConfirmMethod | "unknown";
   },
 ): StatusCopy {
   if (needsArrival) return arrivalCopy(awaitingPayment, arrivalMethod);

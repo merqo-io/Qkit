@@ -465,6 +465,36 @@ describe("OrderStatusPoller at a counter-scan booth", () => {
   });
 });
 
+describe("OrderStatusPoller when the arrival method could not be read", () => {
+  it.each([false, true])(
+    "has no tap button and words both ways (unpaid: %s)",
+    (unpaid) => {
+      getOrderStatus.mockResolvedValue("pending");
+      render(
+        <OrderStatusPoller
+          boothId="b1"
+          orderNumber="0007"
+          displayNumber="7"
+          token="tok"
+          initialStatus="pending"
+          boothName="Kopi Cart"
+          placedAt="2026-07-04T00:00:00Z"
+          paymentSent={false}
+          awaitingPayment={unpaid}
+          requiresArrivalConfirm
+          arrivalMethod="unknown"
+        />,
+      );
+      expect(screen.queryByRole("button", { name: /i'm here/i })).toBeNull();
+      expect(
+        screen.getByText(
+          /scan the code at the counter if there is one, or reload this page\. you can also ask the staff/i,
+        ),
+      ).toBeInTheDocument();
+    },
+  );
+});
+
 describe("OrderStatusPoller — vendor-accept gate (no printer, no arrival confirm)", () => {
   it("shows no self-start button, and never calls confirmArrival", async () => {
     getOrderStatus.mockResolvedValue("pending");

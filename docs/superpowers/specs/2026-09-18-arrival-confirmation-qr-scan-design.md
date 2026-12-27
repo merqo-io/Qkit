@@ -47,8 +47,10 @@ poster at the booth, closer to the self-checkout pickup kiosk
    other default would block their customers. `qr_scan` is preselected only
    when a vendor switches "Hold prep until arrival" on by hand on a booth that
    did not have it. A hold switched on automatically (a new pay-at-counter
-   booth) or by onboarding is `tap`. Choosing `qr_scan` shows a note that the
-   poster has to be printed, with a link to the booth's QR page once it exists.
+   booth) or by onboarding is `tap`, and stays `tap` if the vendor switches it
+   off and on again. Choosing `qr_scan` shows a note that the poster has to be
+   printed. It links to the booth's QR page only once the booth is saved with
+   `qr_scan`, so following it cannot lose the choice.
 3. **One method shown at a time.** Offering both would let a customer take the
    tap path whatever the vendor chose.
 4. **The tap asks first.** The button opens a confirm dialog ("Are you at the
@@ -82,6 +84,12 @@ its own query (`src/lib/arrival-method.ts`) and treats a missing one as `tap`,
 and a booth save writes the other fields and says the counter scan was not
 saved.
 
+Only the missing column means `tap`. After any other failed read the method is
+unknown: the status page shows no button and says to scan the code at the
+counter if there is one, to reload, or to ask the staff; the arrive page
+promises no staff check-in; the board still loads without "Customer is here";
+and no arrival poster is offered.
+
 ## Customer flow
 
 - **Tap:** the status page button, then the confirm dialog.
@@ -90,12 +98,20 @@ saved.
   `/order/[boothId]/arrive`, public like `/order/[boothId]/pickup`, with no
   order or token in the URL.
 - The arrive page reads the orders this phone saved for the booth, asks each
-  one's status, and offers only those still `pending`. Nothing is confirmed on
-  load. With several, each has its own button. Orders already under way show
-  "Your order has started". A saved order without a number has not been paid,
-  so it links to payment. With nothing to offer, a `qr_scan` booth says to tell
-  the staff the order number; a `tap` booth says to open the order page and tap
-  "I'm here". A booth that does not hold prep says no check-in is needed.
+  one's status, and shows every recent one by its own state in a single view:
+  a check-in just made, then waiting (with its button), payment needed, ready
+  to collect, started, and "could not check" with a retry. Empty sections are
+  left out. Nothing is confirmed on load.
+- Recent means placed within `STALE_ORDER_VIEW_HOURS`. An older order is never
+  offered, so one left from another day cannot be started by mistake, and an
+  older entry that cannot be read asks for no retry.
+- With nothing to show, a `qr_scan` booth says to tell the staff the order
+  number; a `tap` booth says to open the order page and tap "I'm here", or to
+  ask the staff if the only waiting orders are old ones. A booth that does not
+  hold prep says no check-in is needed.
+- A staff check-in is promised only where the method is known to be `qr_scan`.
+  Otherwise the customer is told to ask the staff for help with the order
+  number.
 
 ## Vendor flow
 

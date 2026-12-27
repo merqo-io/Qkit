@@ -41,8 +41,10 @@ vi.mock("./order-status-poller", () => ({
     telegramConnected,
     pickupSlot,
     awaitingPayment,
+    arrivalMethod,
   }: {
     awaitingPayment: boolean;
+    arrivalMethod?: string;
     telegramRow?: React.ReactNode;
     telegramConnected?: boolean;
     pickupSlot?: React.ReactNode;
@@ -51,11 +53,16 @@ vi.mock("./order-status-poller", () => ({
       data-testid="poller"
       data-telegram-connected={telegramConnected}
       data-awaiting-payment={awaitingPayment}
+      data-arrival-method={arrivalMethod}
     >
       {telegramRow}
       {pickupSlot}
     </div>
   ),
+}));
+const { arrivalMethods } = vi.hoisted(() => ({ arrivalMethods: vi.fn() }));
+vi.mock("@/lib/arrival-method", () => ({
+  readArrivalMethods: arrivalMethods,
 }));
 vi.mock("@/lib/powered-by", () => ({
   showPoweredByMerqo: poweredBy,
@@ -549,5 +556,23 @@ describe("OrderStatusPage payment state handed to the poller", () => {
       "data-awaiting-payment",
       flag,
     );
+  });
+});
+
+describe("OrderStatusPage arrival method handed to the poller", () => {
+  it.each([
+    ["a scan booth", { [BOOTH_ID]: "qr_scan" }, "qr_scan"],
+    ["a missing column", {}, null],
+    ["a failed read", null, "unknown"],
+  ])("passes %s on", async (_name, methods, expected) => {
+    arrivalMethods.mockResolvedValue(methods);
+    boothSingle.mockResolvedValue({
+      data: { ...booth, requires_arrival_confirm: true },
+    });
+    await renderPage("pending");
+    // No attribute is the poller's default, which is tap.
+    expect(
+      screen.getByTestId("poller").getAttribute("data-arrival-method"),
+    ).toBe(expected);
   });
 });
