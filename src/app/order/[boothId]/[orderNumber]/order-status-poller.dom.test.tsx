@@ -9,30 +9,44 @@ import type { OrderStatus } from "@/lib/types";
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-const { getOrderStatus, getWaitEstimate, confirmArrival, alerts } = vi.hoisted(
-  () => ({
-    getOrderStatus: vi.fn(),
-    getWaitEstimate: vi.fn(),
-    confirmArrival: vi.fn(),
-    alerts: {
-      isNotifySupported: vi.fn(() => true),
-      notifyPermission: vi.fn((): NotificationPermission | null => "default"),
-      requestNotifyPermission: vi.fn(
-        async () => "granted" as NotificationPermission,
+const { getOrderStatus, getWaitEstimate, pollOrder, confirmArrival, alerts } =
+  vi.hoisted(() => {
+    // The action is one call; tests drive its two halves apart.
+    const getOrderStatus = vi.fn();
+    const getWaitEstimate = vi.fn();
+    return {
+      getOrderStatus,
+      getWaitEstimate,
+      pollOrder: vi.fn(
+        async (
+          boothId: string,
+          orderNumber: string,
+          token: string,
+          includeEstimate: boolean,
+        ) => {
+          const status = await getOrderStatus(boothId, orderNumber, token);
+          if (!status) return null;
+          return includeEstimate
+            ? { status, wait: await getWaitEstimate() }
+            : { status };
+        },
       ),
-      fireReadyNotification: vi.fn(async () => undefined),
-      playReadyChime: vi.fn(async () => true),
-      unlockAudio: vi.fn(),
-      vibrateReady: vi.fn(),
-    },
-  }),
-);
+      confirmArrival: vi.fn(),
+      alerts: {
+        isNotifySupported: vi.fn(() => true),
+        notifyPermission: vi.fn((): NotificationPermission | null => "default"),
+        requestNotifyPermission: vi.fn(
+          async () => "granted" as NotificationPermission,
+        ),
+        fireReadyNotification: vi.fn(async () => undefined),
+        playReadyChime: vi.fn(async () => true),
+        unlockAudio: vi.fn(),
+        vibrateReady: vi.fn(),
+      },
+    };
+  });
 
-vi.mock("./status-actions", () => ({
-  getOrderStatus,
-  getWaitEstimate,
-  confirmArrival,
-}));
+vi.mock("./status-actions", () => ({ pollOrder, confirmArrival }));
 vi.mock("@/lib/order-alerts", () => alerts);
 
 const { subscribeToPush, savePushSubscription } = vi.hoisted(() => ({
@@ -505,6 +519,12 @@ describe("OrderStatusPoller: offline phone", () => {
 
     getOrderStatus.mockClear();
     getWaitEstimate.mockClear();
+    const visibility = vi.spyOn(document, "visibilityState", "get");
+    visibility.mockReturnValue("hidden");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    visibility.mockReturnValue("visible");
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
@@ -810,5 +830,66 @@ describe("OrderStatusPoller at an arrival booth with an unverified payment", () 
     // The pay panel's router.refresh() re-renders the page with new props.
     rerender(<OrderStatusPoller {...props} awaitingPayment={false} />);
     expect(screen.getByRole("button", BUTTON)).toBeInTheDocument();
+  });
+});
+
+describe("OrderStatusPoller: estimate cadence", () => {
+  const asked = () => pollOrder.mock.calls.map((call) => call[3]);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    getOrderStatus.mockResolvedValue("confirmed");
+    getWaitEstimate.mockResolvedValue({ seconds: null, ordersAhead: 2 });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const tick = () => act(() => vi.advanceTimersByTimeAsync(5000));
+  const setVisibility = async (state: DocumentVisibilityState) => {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+  };
+
+  it("asks on the first poll, then every third tick, keeping it on screen", async () => {
+    renderPoller("confirmed");
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    for (let i = 0; i < 3; i++) await tick();
+
+    expect(asked()).toEqual([true, false, false, true]);
+    expect(screen.getByText(/ahead of you/i)).toBeDefined();
+  });
+
+  it("asks again on the tick after a status change", async () => {
+    renderPoller("confirmed");
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    getOrderStatus.mockResolvedValue("preparing");
+    await tick();
+    await tick();
+
+    expect(asked().slice(0, 3)).toEqual([true, false, true]);
+  });
+
+  it("asks again on return to the tab", async () => {
+    renderPoller("confirmed");
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    await setVisibility("hidden");
+    await setVisibility("visible");
+
+    expect(asked()).toEqual([true, true]);
+  });
+
+  it("keeps the status and asks again when the estimate fails", async () => {
+    getWaitEstimate.mockResolvedValue(null);
+    renderPoller("confirmed");
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    await tick();
+
+    expect(asked()).toEqual([true, true]);
   });
 });

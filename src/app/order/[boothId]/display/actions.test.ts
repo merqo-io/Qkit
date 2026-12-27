@@ -59,10 +59,14 @@ function chain(result: { data: unknown; error: unknown }) {
 
 const { createServiceClientMock, fromMock } = vi.hoisted(() => {
   const fromMock = vi.fn();
+  // Numbering reads the rows, as on a database without migration 0156.
+  const rpc = async () => ({ data: null, error: { code: "PGRST202" } });
   return {
     createServiceClientMock: vi.fn(
-      (): Promise<{ from: (...args: unknown[]) => unknown }> =>
-        Promise.resolve({ from: fromMock }),
+      (): Promise<{
+        from: (...args: unknown[]) => unknown;
+        rpc: typeof rpc;
+      }> => Promise.resolve({ from: fromMock, rpc }),
     ),
     fromMock,
   };

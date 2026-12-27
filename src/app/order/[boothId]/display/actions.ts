@@ -99,7 +99,7 @@ function sortForDisplay(orders: ActiveOrderRow[]): ActiveOrderRow[] {
  *
  * Service client, no per-viewer secret: unlike the token-gated customer
  * status page, this screen is meant to be readable by anyone near the booth
- * — booth_id alone is the read key. That trade isn't new: getWaitEstimate
+ * — booth_id alone is the read key. That trade isn't new: pollOrder
  * (../[orderNumber]/status-actions.ts) already reads every active order for
  * a booth the same way, just reached through a token-gated entry point.
  */

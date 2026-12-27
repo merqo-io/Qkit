@@ -200,6 +200,24 @@ export type DbFunctions = {
     Args: { p_vendor: string };
     Returns: boolean;
   };
+  booth_first_order_numbers: {
+    Args: {
+      p_booth_ids: string[];
+      p_day_start: string;
+      p_service_starts: Json;
+    };
+    Returns: Json;
+  };
+  customer_order_status: {
+    Args: {
+      p_booth_id: string;
+      p_order_number: string;
+      p_token: string;
+      p_include_estimate: boolean;
+      p_active_since: string;
+    };
+    Returns: Json;
+  };
   order_item_quantities: {
     Args: { p_items: Json };
     Returns: { menu_item_id: string; qty: number }[];

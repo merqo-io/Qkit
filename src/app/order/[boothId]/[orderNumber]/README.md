@@ -80,8 +80,9 @@ subscription)`: saves the customer's web push subscription for the
 - `loading.tsx` — animated skeleton matching the real ticket's shadow/layout, Blocks are the shared `Skeleton` primitive.
   shown while `page.tsx`'s server reads resolve.
 - `order-status-poller.tsx` — `OrderStatusPoller` client component: polls
-  `getOrderStatus` + `getWaitEstimate` every 5s (`usePolling`, paused once
-  terminal) — poll-only by design since Supabase realtime is unreliable on
+  `pollOrder` every 5s (`usePolling`, paused once terminal), asking for the
+  wait estimate on the first poll, then every 15s, on return to the tab and
+  after a status change; the last estimate stays on screen between. Poll-only by design since Supabase realtime is unreliable on
   customer devices (Safari/iOS, in-app webviews). Two checks in a row that
   fail, or that the server cannot answer, show a "No connection. Last
   checked ..." notice until one succeeds, so the page never keeps promising
@@ -323,11 +324,21 @@ token)`, only ever runs post-claim when a number already exists): the
   numbering staying `unavailable`, the
   numbered, cancelled, expired and rate-limited branches), `unclaimPayment`
   and `getPaymentStatus`.
-- `status-actions.ts` — `getOrderStatus(boothId, orderNumber, token)`:
-  service-client read of just the `status` column, token-gated, used by the
-  poller; rate-limited per token (30/60s, same load-amplification rationale
-  as `getPaymentStatus` above); logs only real DB/network errors (an unknown
-  order is a normal null). `confirmArrival(boothId, orderNumber, token)`: the customer-
+- `status-actions.ts` — `pollOrder(boothId, orderNumber, token,
+includeEstimate)`: the poller's one server action, token-gated and
+  rate-limited per token (90/60s). Returns `{ status, wait? }`, or `null` for
+  an invalid or unknown order, a limited call or a failed read. It reads through
+  the `customer_order_status` RPC (migration 0156); only when that function does
+  not exist (`PGRST202`/`42883`) does it read the tables instead. Both paths
+  leave out active orders older than `STALE_ORDER_VIEW_HOURS`, so abandoned
+  orders are not counted as ahead. `wait` is `{ seconds, ordersAhead }`, absent
+  when not asked for and `null` when it could not be read (the status still
+  comes back). `ordersAhead` comes from `ordersAheadOf`; `seconds` is `null`
+  when the vendor's `board_settings.show_wait_estimate` is off, otherwise
+  `estimateWaitSeconds` (typical prep time of the last 20 completed orders ×
+  `ordersAhead`), falling back to `board_settings.default_prep_minutes` when
+  history is too thin, and `null` when neither exists.
+  `confirmArrival(boothId, orderNumber, token)`: the customer-
   triggered arrival confirmation — flips the order from `'pending'` to
   `'preparing'`, starting prep. Refuses outright when the booth's own
   `requires_arrival_confirm` is off (a fresh read, not just the client's own
@@ -344,24 +355,11 @@ token)`, only ever runs post-claim when a number already exists): the
   sequential order numbers are easy to enumerate); on a 0-row update it
   re-reads the order to distinguish a harmless double-tap (already started,
   e.g. the vendor hit "Start now" first — reported as success) from a real
-  failure (still pending, cancelled, or missing). `getWaitEstimate(boothId, orderNumber, token)`: rate-limited per
-  token (30/60s, same rationale as `getOrderStatus` — this one is the more
-  expensive of the two, three reads not one, polled at the same cadence);
-  returns
-  `{ seconds, ordersAhead } | null` — `ordersAhead` (via `ordersAheadOf`) is
-  always computable once the order exists and is unaffected by anything
-  below; `seconds` is forced `null` outright when the vendor's
-  `board_settings.show_wait_estimate` is off (default `true` — never a
-  minute guess in that case, however much real history exists), otherwise
-  computed via `estimateWaitSeconds` (the booth's recent completed-order
-  average × `ordersAhead`), falling back to the vendor's `board_settings.
-default_prep_minutes` (× 60 × `ordersAhead`) when there isn't enough recent
-  history to trust the real average, and null only when neither is
-  available. `null` for the whole result (not just `seconds`) means there's
-  nothing to say at all (order not found).
-- `status-actions.test.ts` — unit tests for `getOrderStatus`/`getWaitEstimate`
-  (invalid token, no matching order, rate-limit denial before any DB read,
-  a real read error) and `confirmArrival`'s arrival-gate, payment-gate and
+  failure (still pending, cancelled, or missing).
+- `status-actions.test.ts` — unit tests for `pollOrder` through the RPC and
+  through the table reads (invalid token, no matching order, rate-limit denial
+  before any DB read, errors that do and do not fall back, the 12 hour cutoff,
+  a failed estimate) and `confirmArrival`'s arrival-gate, payment-gate and
   idempotent-double-tap behavior.
 
 ## Connectivity

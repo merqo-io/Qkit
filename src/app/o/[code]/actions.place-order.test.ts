@@ -102,7 +102,11 @@ vi.mock("@/lib/supabase/server", () => ({
   createServerClient: async () => ({ rpc }),
   createServiceClient: async () => ({
     from: serviceFrom,
-    rpc: (name: string, args: unknown) => serviceRpc(name, args),
+    // Numbering reads the rows, as on a database without migration 0156.
+    rpc: (name: string, args: unknown) =>
+      name === "booth_first_order_numbers"
+        ? Promise.resolve({ data: null, error: { code: "PGRST202" } })
+        : serviceRpc(name, args),
   }),
 }));
 vi.mock("@/lib/merqo/customer-notify", () => ({

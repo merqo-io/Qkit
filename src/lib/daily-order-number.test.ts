@@ -42,6 +42,8 @@ function fakeClient(rows: {
   startsError?: boolean;
   boothError?: boolean;
   createdAt?: string | null;
+  // booth_first_order_numbers' answer; unset means migration 0156 is missing.
+  rpc?: { data: unknown; error: unknown };
 }) {
   const orders = rows.orders ?? [];
   const orderQuery = {
@@ -108,7 +110,10 @@ function fakeClient(rows: {
       };
     return orderQuery;
   });
-  return { client: { from } as unknown as Client, from };
+  const rpc = vi.fn(
+    async () => rows.rpc ?? { data: null, error: { code: "PGRST202" } },
+  );
+  return { client: { from, rpc } as unknown as Client, from };
 }
 
 const RESET_ON = { ...DEFAULT_BOARD_SETTINGS, daily_order_number_reset: true };
@@ -524,7 +529,8 @@ describe("daily numbering at the lifetime counter boundary", () => {
         error: null,
       }),
     };
-    return { from: () => query } as unknown as Client;
+    const rpc = async () => ({ data: null, error: { code: "PGRST202" } });
+    return { from: () => query, rpc } as unknown as Client;
   }
 
   it("keeps the same numeric baseline on customer tracking after order 10000 arrives", async () => {
@@ -624,5 +630,70 @@ describe("vendorFacingOrderNumber", () => {
         createdAt: new Date(Date.now() - 3 * 24 * 3_600_000).toISOString(),
       }),
     ).toBe("0847");
+  });
+});
+
+describe("numbering through booth_first_order_numbers", () => {
+  const rpcOf = (client: Client) => client.rpc as unknown as () => unknown;
+  const restart = soon(600);
+  const unnumbered = {
+    booth_id: "b1",
+    order_number: null as unknown as string,
+    created_at: soon(30),
+  };
+  const orders = [
+    unnumbered,
+    { booth_id: "b1", order_number: "10", created_at: soon(60) },
+    { booth_id: "b1", order_number: "9", created_at: soon(120) },
+    { booth_id: "b1", order_number: "12", created_at: restart },
+    { booth_id: "b1", order_number: "11", created_at: soon(660) },
+  ];
+  const answer = [
+    { booth_id: "b1", start: null, first: "9" },
+    { booth_id: "b1", start: restart, first: "11" },
+  ];
+
+  it("builds the same baselines as the row reads, restarts included", async () => {
+    const viaRows = await numberingStateByBooth(
+      fakeClient({ orders, starts: [restart] }).client,
+      ["b1"],
+    );
+    const { client, from } = fakeClient({
+      starts: [restart],
+      rpc: { data: answer, error: null },
+    });
+    const viaRpc = await numberingStateByBooth(client, ["b1"]);
+
+    expect(viaRpc).toEqual(viaRows);
+    expect(viaRpc.baselines.b1).toEqual({
+      day: "9",
+      services: [{ start: restart, baseline: "11" }],
+    });
+    expect(rpcOf(client)).toHaveBeenCalledWith("booth_first_order_numbers", {
+      p_booth_ids: ["b1"],
+      p_day_start: sgtStartOfDayIso(),
+      p_service_starts: { b1: [restart] },
+    });
+    expect(from).not.toHaveBeenCalledWith("orders");
+  });
+
+  it("leaves a booth with no numbered order without a key", async () => {
+    const state = await numberingStateByBooth(
+      fakeClient({ rpc: { data: [], error: null } }).client,
+      ["b1"],
+    );
+    expect(state).toEqual({ baselines: {}, starts: {} });
+  });
+
+  it("is degraded on any other error, without reading the rows", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { client, from } = fakeClient({
+      orders,
+      rpc: { data: null, error: { code: "57014", message: "timeout" } },
+    });
+    const state = await numberingStateByBooth(client, ["b1"]);
+
+    expect(state).toEqual({ baselines: {}, starts: {}, degraded: true });
+    expect(from).not.toHaveBeenCalledWith("orders");
   });
 });

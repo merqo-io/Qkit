@@ -25,7 +25,11 @@ vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: async () => {
     serviceClient();
     return {
-      rpc,
+      // Numbering reads the rows, as on a database without migration 0156.
+      rpc: (name: string, args: unknown) =>
+        name === "booth_first_order_numbers"
+          ? Promise.resolve({ data: null, error: { code: "PGRST202" } })
+          : rpc(name, args),
       from: (table: string) => {
         if (table !== "booth_service_starts") return from(table);
         const log = {

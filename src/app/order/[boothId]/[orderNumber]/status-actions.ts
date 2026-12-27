@@ -5,7 +5,8 @@ import { headers } from "next/headers";
 import { createServiceClient } from "@/lib/supabase/server";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { boardSettingsSchema, parseOrderRef } from "@/lib/schemas";
-import { ordersAheadOf } from "@/lib/orders";
+import { ordersAheadOf, STALE_ORDER_VIEW_HOURS } from "@/lib/orders";
+import { isMissingFunction } from "@/lib/supabase/is-missing-function";
 import { estimateWaitSeconds, type StatsOrder } from "@/lib/stats";
 import { readKeysetRows } from "@/lib/supabase/read-keyset";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
@@ -24,42 +25,6 @@ const ACTIVE_STATUSES: OrderStatus[] = [
 // wait-time average — see docs/superpowers/specs/2026-07-18-live-wait-time-
 // estimate-design.md for why a recent window, not the full history.
 const RECENT_ORDER_LIMIT = 20;
-
-/**
- * Read the current status of one order. Polling fallback for the live status
- * page: Supabase realtime (WebSocket) is unreliable on Safari/iOS, so the
- * client also polls this every few seconds. Service client bypasses RLS —
- * customers are unauthenticated — and only the single status field leaks.
- */
-export async function getOrderStatus(
-  boothId: string,
-  orderNumber: string,
-  token: string,
-): Promise<OrderStatus | null> {
-  if (!parseOrderRef(boothId, orderNumber, token).ok) return null;
-
-  const supabase = await createServiceClient();
-
-  // The token itself can't be brute-forced (122-bit random), but whoever
-  // already holds one could script polling far faster than the page's own
-  // 5s cadence to amplify DB load — cap well above normal single-tab usage.
-  const allowed = await rateLimit(`order-status:${token}`, 30, 60);
-  if (!allowed) return null;
-
-  // maybeSingle (not single): a not-yet-readable / unknown order is a normal
-  // null, not an error — only real DB/network failures should surface in logs.
-  // The token match is what authorizes the read (booth_id + number aren't secret).
-  const { data, error } = await supabase
-    .from("orders")
-    .select("status")
-    .eq("booth_id", boothId)
-    .eq("order_number", orderNumber)
-    .eq("access_token", token)
-    .maybeSingle();
-  if (error) console.error("getOrderStatus failed", error.message);
-
-  return data?.status ?? null;
-}
 
 /**
  * Customer-triggered arrival confirmation: flips a booth-gated order from
@@ -158,49 +123,121 @@ export type WaitEstimate = {
   ordersAhead: number;
 };
 
+export type OrderPoll = {
+  status: OrderStatus;
+  // undefined when no estimate was asked for, null when one could not be read.
+  wait?: WaitEstimate | null;
+};
+
+type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
+type OrderRef = { boothId: string; orderNumber: string; token: string };
+type QueueRow = {
+  id: string;
+  status: OrderStatus;
+  created_at: string;
+  priority_bumped_at: string | null;
+};
+type RecentRow = Pick<StatsOrder, "status" | "created_at" | "ready_at">;
+type EstimateInputs = {
+  target: QueueRow;
+  active: QueueRow[];
+  recent: RecentRow[];
+  board_settings: unknown;
+};
+type StatusRow = { status: OrderStatus } & Partial<EstimateInputs>;
+
 /**
- * Live "ready in ~N min" estimate for one order — recent average prep time
- * (this booth's last RECENT_ORDER_LIMIT completed orders) times how many
- * orders currently rank ahead of it. Polled the same cadence as
- * getOrderStatus (this page is poll-only by design, not realtime — see
- * order-status-poller.tsx), so this recomputes live as the queue moves, not
- * a one-time snapshot. Returns null only when there's nothing to say at all
- * (invalid token, order not found) — `ordersAhead` is otherwise always
- * computable and returned even when `seconds` isn't.
+ * One poll of the status page: the order's status and, when asked, a live
+ * "ready in ~N min" estimate. The page is poll-only by design (see
+ * order-status-poller.tsx). The service client bypasses RLS (customers are
+ * unauthenticated), and the token match is what authorizes the read
+ * (booth_id + number aren't secret). Returns null when there is nothing to
+ * say: invalid or unknown order, rate limited, or a failed read.
+ *
+ * Reads through the customer_order_status RPC (migration 0156), or table by
+ * table on a database without it.
  */
-export async function getWaitEstimate(
+export async function pollOrder(
   boothId: string,
   orderNumber: string,
   token: string,
-): Promise<WaitEstimate | null> {
+  includeEstimate: boolean,
+): Promise<OrderPoll | null> {
   if (!parseOrderRef(boothId, orderNumber, token).ok) return null;
+  const withEstimate = includeEstimate === true;
 
   const supabase = await createServiceClient();
 
-  // Same rationale as getOrderStatus's own guard — this is the more
-  // expensive of the two (three reads, not one), polled at the same cadence.
-  const allowed = await rateLimit(`wait-estimate:${token}`, 30, 60);
+  // The token itself can't be brute-forced (122-bit random), but whoever
+  // already holds one could script polling to amplify DB load. One tab polls
+  // 12 times a minute, so this leaves room for several.
+  const allowed = await rateLimit(`order-poll:${token}`, 90, 60);
   if (!allowed) return null;
 
-  const { data: target, error: targetError } = await supabase
-    .from("orders")
-    .select("id, status, created_at, priority_bumped_at")
-    .eq("booth_id", boothId)
-    .eq("order_number", orderNumber)
-    .eq("access_token", token)
-    .maybeSingle();
-  if (targetError) {
-    console.error("getWaitEstimate: target read failed", targetError.message);
+  // An order nobody finished days ago is not "ahead of you".
+  const activeSince = new Date(
+    Date.now() - STALE_ORDER_VIEW_HOURS * 60 * 60_000,
+  ).toISOString();
+  const ref = { boothId, orderNumber, token };
+
+  const { data, error } = await supabase.rpc("customer_order_status", {
+    p_booth_id: boothId,
+    p_order_number: orderNumber,
+    p_token: token,
+    p_include_estimate: withEstimate,
+    p_active_since: activeSince,
+  });
+  if (error) {
+    if (isMissingFunction(error))
+      return pollTables(supabase, ref, withEstimate, activeSince);
+    console.error("pollOrder failed", error.message);
     return null;
   }
+
+  const row = data as StatusRow | null;
+  if (!row) return null;
+  if (!withEstimate) return { status: row.status };
+  return { status: row.status, wait: toEstimate(row as EstimateInputs) };
+}
+
+async function pollTables(
+  supabase: ServiceClient,
+  ref: OrderRef,
+  withEstimate: boolean,
+  activeSince: string,
+): Promise<OrderPoll | null> {
+  // maybeSingle (not single): a not-yet-readable / unknown order is a normal
+  // null, not an error — only real DB/network failures should surface in logs.
+  const { data: target, error } = await supabase
+    .from("orders")
+    .select("id, status, created_at, priority_bumped_at")
+    .eq("booth_id", ref.boothId)
+    .eq("order_number", ref.orderNumber)
+    .eq("access_token", ref.token)
+    .maybeSingle();
+  if (error) console.error("pollOrder: order read failed", error.message);
   if (!target) return null;
 
+  const poll: OrderPoll = { status: target.status };
+  if (withEstimate) {
+    const inputs = await readEstimateInputs(supabase, ref.boothId, activeSince);
+    poll.wait = inputs && toEstimate({ target, ...inputs });
+  }
+  return poll;
+}
+
+async function readEstimateInputs(
+  supabase: ServiceClient,
+  boothId: string,
+  activeSince: string,
+): Promise<Omit<EstimateInputs, "target"> | null> {
   const activeQuery = supabase
     .from("orders")
     .select("id, status, created_at, priority_bumped_at")
     .eq("booth_id", boothId)
     .in("status", ACTIVE_STATUSES)
     .or("payment_status.neq.pending,source.neq.qr")
+    .gte("created_at", activeSince)
     .order("id");
   let active;
   try {
@@ -210,7 +247,7 @@ export async function getWaitEstimate(
     });
   } catch {
     console.error(
-      "getWaitEstimate: active read failed",
+      "pollOrder: active read failed",
       "Could not load complete query results",
     );
     return null;
@@ -218,24 +255,19 @@ export async function getWaitEstimate(
 
   const { data: recent, error: recentError } = await supabase
     .from("orders")
-    .select("status, created_at, ready_at, total_cents, items")
+    .select("status, created_at, ready_at")
     .eq("booth_id", boothId)
     .eq("status", "completed")
     .order("created_at", { ascending: false })
     .limit(RECENT_ORDER_LIMIT);
   if (recentError) {
-    console.error("getWaitEstimate: recent read failed", recentError.message);
+    console.error("pollOrder: recent read failed", recentError.message);
     return null;
   }
 
-  // Vendor-set fallback (board_settings.default_prep_minutes), used only
-  // when `recent` is too small for estimateWaitSeconds to trust — see its
-  // own doc comment. Also reads show_wait_estimate here (same row, no extra
-  // query). Decorative: any failure here just means no fallback and the
-  // estimate defaulting to shown (estimateWaitSeconds already handles null
-  // cleanly), never a page error.
-  let fallbackAvgSeconds: number | null = null;
-  let showWaitEstimate = true;
+  // Decorative: a failed read of the vendor's settings only means no fallback
+  // prep time and the estimate defaulting to shown, never a lost estimate.
+  let boardSettings: unknown = null;
   const { data: booth } = await supabase
     .from("booths")
     .select("vendor_id")
@@ -247,21 +279,37 @@ export async function getWaitEstimate(
       .select("board_settings")
       .eq("id", booth.vendor_id)
       .maybeSingle();
-    const settings = boardSettingsSchema.safeParse(vendor?.board_settings);
-    if (settings.success) {
-      if (settings.data.default_prep_minutes !== null)
-        fallbackAvgSeconds = settings.data.default_prep_minutes * 60;
-      showWaitEstimate = settings.data.show_wait_estimate;
-    }
+    boardSettings = vendor?.board_settings;
   }
 
-  const ordersAhead = ordersAheadOf(active ?? [], target);
+  return {
+    active: active ?? [],
+    recent: recent ?? [],
+    board_settings: boardSettings,
+  };
+}
+
+/** Recent typical prep time times the orders ranked ahead of this one. */
+function toEstimate(inputs: EstimateInputs): WaitEstimate {
+  // The vendor's default_prep_minutes applies only when `recent` is too small
+  // for estimateWaitSeconds to trust.
+  let fallbackAvgSeconds: number | null = null;
+  let showWaitEstimate = true;
+  const settings = boardSettingsSchema.safeParse(inputs.board_settings);
+  if (settings.success) {
+    if (settings.data.default_prep_minutes !== null)
+      fallbackAvgSeconds = settings.data.default_prep_minutes * 60;
+    showWaitEstimate = settings.data.show_wait_estimate;
+  }
+
+  const ordersAhead = ordersAheadOf(inputs.active, inputs.target);
   // show_wait_estimate off means never a minute guess, even with plenty of
-  // real data — the queue-position label (ordersAhead, always returned
-  // above) is the only thing this vendor wants shown.
+  // real data — the queue-position label (ordersAhead) is the only thing this
+  // vendor wants shown. The estimate reads timings only, so totals and items
+  // are never fetched.
   const seconds = showWaitEstimate
     ? estimateWaitSeconds(
-        (recent ?? []) as StatsOrder[],
+        inputs.recent.map((r) => ({ ...r, total_cents: 0, items: [] })),
         ordersAhead,
         undefined,
         fallbackAvgSeconds,

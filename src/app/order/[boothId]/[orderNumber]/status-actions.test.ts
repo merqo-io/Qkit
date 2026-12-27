@@ -1,11 +1,11 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import {
-  getOrderStatus,
-  getWaitEstimate,
-  confirmArrival,
-} from "./status-actions";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
+import { pollOrder, confirmArrival } from "./status-actions";
 
-const { readEqMock } = vi.hoisted(() => ({ readEqMock: vi.fn() }));
+const { readEqMock, readGteMock, rpcMock } = vi.hoisted(() => ({
+  readEqMock: vi.fn(),
+  readGteMock: vi.fn(),
+  rpcMock: vi.fn(),
+}));
 
 // Chainable stub: every builder method returns itself; the chain is
 // awaitable directly (multi-row reads here never call a terminal
@@ -22,6 +22,10 @@ function chain(result: { data: unknown; error: unknown }) {
   };
   obj.in = self;
   obj.or = self;
+  obj.gte = (...args: unknown[]) => {
+    readGteMock(...args);
+    return obj;
+  };
   obj.order = self;
   obj.gt = (_column: string, id: string) => {
     afterId = id;
@@ -63,7 +67,7 @@ const { createServiceClientMock, fromMock, rateLimitMockRef } = vi.hoisted(
       // Arrival tests also need an update builder.
       createServiceClientMock: vi.fn(
         (): Promise<{ from: (...args: unknown[]) => unknown }> =>
-          Promise.resolve({ from: fromMock }),
+          Promise.resolve({ from: fromMock, rpc: rpcMock }),
       ),
       fromMock,
       rateLimitMockRef: vi.fn(),
@@ -86,14 +90,25 @@ const BOOTH = "00000000-0000-4000-8000-000000000001";
 const ORDER = "A17";
 const TOKEN = "11111111-2222-4333-8444-555555555555";
 
+const MISSING = { data: null, error: { code: "PGRST202", message: "nope" } };
+
+const getOrderStatus = async (booth: string, order: string, token: string) =>
+  (await pollOrder(booth, order, token, false))?.status ?? null;
+const getWaitEstimate = async (booth: string, order: string, token: string) =>
+  (await pollOrder(booth, order, token, true))?.wait ?? null;
+
 beforeEach(() => {
+  // Without migration 0156 the action reads table by table; the RPC path is
+  // covered by its own block.
+  rpcMock.mockReset().mockResolvedValue(MISSING);
+  readGteMock.mockClear();
   createServiceClientMock.mockClear();
   readEqMock.mockClear();
   fromMock.mockReset().mockReturnValue(chain({ data: null, error: null }));
   rateLimitMockRef.mockReset().mockResolvedValue(true);
 });
 
-describe("getOrderStatus", () => {
+describe("pollOrder status, without migration 0156", () => {
   it("returns null for an invalid token without creating a client", async () => {
     const res = await getOrderStatus(BOOTH, ORDER, "not-a-uuid");
     expect(res).toBeNull();
@@ -121,7 +136,10 @@ describe("getOrderStatus", () => {
     fromMock.mockReturnValue(chain({ data: null, error: { message: "boom" } }));
     const res = await getOrderStatus(BOOTH, ORDER, TOKEN);
     expect(res).toBeNull();
-    expect(errorSpy).toHaveBeenCalledWith("getOrderStatus failed", "boom");
+    expect(errorSpy).toHaveBeenCalledWith(
+      "pollOrder: order read failed",
+      "boom",
+    );
     errorSpy.mockRestore();
   });
 
@@ -132,14 +150,14 @@ describe("getOrderStatus", () => {
     expect(res).toBeNull();
     expect(fromMock).not.toHaveBeenCalled();
     expect(rateLimitMockRef).toHaveBeenCalledWith(
-      `order-status:${TOKEN}`,
-      30,
+      `order-poll:${TOKEN}`,
+      90,
       60,
     );
   });
 });
 
-describe("getWaitEstimate", () => {
+describe("pollOrder estimate, without migration 0156", () => {
   it("counts all orders ahead beyond a two-row API cap", async () => {
     const target = {
       id: "target",
@@ -197,8 +215,8 @@ describe("getWaitEstimate", () => {
     expect(res).toBeNull();
     expect(fromMock).not.toHaveBeenCalled();
     expect(rateLimitMockRef).toHaveBeenCalledWith(
-      `wait-estimate:${TOKEN}`,
-      30,
+      `order-poll:${TOKEN}`,
+      90,
       60,
     );
   });
@@ -415,6 +433,123 @@ describe("getWaitEstimate", () => {
       "payment_status.neq.pending,source.neq.qr",
     );
     expect(res?.ordersAhead).toBe(0);
+  });
+});
+
+const TARGET = {
+  id: "target",
+  status: "confirmed",
+  created_at: "2026-07-18T10:05:00.000Z",
+  priority_bumped_at: null,
+};
+const AHEAD = {
+  id: "ahead",
+  status: "confirmed",
+  created_at: "2026-07-18T10:00:00.000Z",
+  priority_bumped_at: null,
+};
+const RECENT = Array.from({ length: 10 }, () => ({
+  status: "completed",
+  created_at: "2026-07-18T09:00:00.000Z",
+  ready_at: "2026-07-18T09:02:00.000Z",
+}));
+
+describe("pollOrder through customer_order_status", () => {
+  const NOW = Date.parse("2026-07-18T12:00:00.000Z");
+  const CUTOFF = "2026-07-18T00:00:00.000Z";
+
+  beforeEach(() => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("makes one call, passing the 12 hour cutoff", async () => {
+    rpcMock.mockResolvedValue({ data: { status: "ready" }, error: null });
+    expect(await pollOrder(BOOTH, ORDER, TOKEN, false)).toEqual({
+      status: "ready",
+    });
+    expect(rpcMock).toHaveBeenCalledWith("customer_order_status", {
+      p_booth_id: BOOTH,
+      p_order_number: ORDER,
+      p_token: TOKEN,
+      p_include_estimate: false,
+      p_active_since: CUTOFF,
+    });
+    expect(fromMock).not.toHaveBeenCalled();
+  });
+
+  it("gives the same estimate from the RPC rows as from the table reads", async () => {
+    rpcMock.mockResolvedValue({
+      data: {
+        status: "confirmed",
+        target: TARGET,
+        active: [AHEAD, TARGET],
+        recent: RECENT,
+        board_settings: {},
+      },
+      error: null,
+    });
+    const viaRpc = await pollOrder(BOOTH, ORDER, TOKEN, true);
+
+    rpcMock.mockResolvedValue(MISSING);
+    fromMock
+      .mockReturnValueOnce(chain({ data: TARGET, error: null }))
+      .mockReturnValueOnce(chain({ data: [AHEAD, TARGET], error: null }))
+      .mockReturnValueOnce(chain({ data: RECENT, error: null }));
+    const viaTables = await pollOrder(BOOTH, ORDER, TOKEN, true);
+
+    expect(viaRpc).toEqual({
+      status: "confirmed",
+      wait: { seconds: 120, ordersAhead: 1 },
+    });
+    expect(viaTables).toEqual(viaRpc);
+  });
+
+  it("returns null for a token that matches no order", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: null });
+    expect(await pollOrder(BOOTH, ORDER, TOKEN, true)).toBeNull();
+    expect(fromMock).not.toHaveBeenCalled();
+  });
+
+  it("reads the tables with the same cutoff when the function is missing, without logging", async () => {
+    const errorSpy = vi.spyOn(console, "error");
+    rpcMock.mockResolvedValue({ data: null, error: { code: "42883" } });
+    fromMock
+      .mockReturnValueOnce(chain({ data: TARGET, error: null }))
+      .mockReturnValueOnce(chain({ data: [], error: null }))
+      .mockReturnValueOnce(chain({ data: [], error: null }));
+    expect(await pollOrder(BOOTH, ORDER, TOKEN, true)).toEqual({
+      status: "confirmed",
+      wait: { seconds: null, ordersAhead: 0 },
+    });
+    expect(readGteMock).toHaveBeenCalledWith("created_at", CUTOFF);
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it("treats any other error as a failed poll, not a fallback", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    rpcMock.mockResolvedValue({
+      data: null,
+      error: { code: "57014", message: "timeout" },
+    });
+    expect(await pollOrder(BOOTH, ORDER, TOKEN, true)).toBeNull();
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledWith("pollOrder failed", "timeout");
+  });
+
+  it("keeps a good status when the estimate cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fromMock
+      .mockReturnValueOnce(chain({ data: TARGET, error: null }))
+      .mockReturnValueOnce(chain({ data: [], error: null }))
+      .mockReturnValueOnce(chain({ data: null, error: { message: "x" } }));
+    expect(await pollOrder(BOOTH, ORDER, TOKEN, true)).toEqual({
+      status: "confirmed",
+      wait: null,
+    });
   });
 });
 
