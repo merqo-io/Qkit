@@ -103,7 +103,9 @@ export function funnelRows(
     if (!known[key]) return { label, value: UNAVAILABLE };
     const count = atLeast(funnel[key], key === "paid" && paidCapped);
     const before = i === 0 ? null : STAGES[i - 1].key;
-    if (!before || !known[before]) return { label, value: count };
+    // A share of a count that stopped at its limit would be understated.
+    const partial = key === "paid" && paidCapped;
+    if (!before || !known[before] || partial) return { label, value: count };
     const step = funnel[before]
       ? Math.round((funnel[key] / funnel[before]) * 100)
       : 0;

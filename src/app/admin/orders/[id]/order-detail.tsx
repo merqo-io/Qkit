@@ -75,7 +75,8 @@ function Header({ detail }: { detail: OrderDetailData }) {
         </h1>
         <OrderStatusBadge status={order.status as OrderStatus} />
       </div>
-      <div>
+      {/* As wide as one column below, so a value stays near its label. */}
+      <div className="lg:w-1/2 lg:pr-3">
         <Row label="Order id" value={order.id} />
         <Row label="Booth" value={booth?.name ?? "Unknown booth"} />
         <Row

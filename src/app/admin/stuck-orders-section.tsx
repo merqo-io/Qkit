@@ -39,14 +39,14 @@ export function StuckOrdersSection({
             <div className="min-w-0">
               <Link
                 href={`/admin/orders/${o.id}`}
-                className="flex min-h-11 items-center font-medium underline-offset-2 hover:underline"
+                className="flex min-h-11 items-center font-medium underline decoration-border underline-offset-4 hover:decoration-foreground"
               >
                 <span className="truncate">
                   {boothNameById.get(o.booth_id) ?? fallbackName}
                 </span>
               </Link>
               <p className="font-mono text-xs text-muted-foreground">
-                Stuck since {elapsedLabel(o.stuckForMs)}
+                Stuck for {elapsedLabel(o.stuckForMs).replace(/ ago$/, "")}
               </p>
             </div>
             <OrderStatusBadge status={o.status} />

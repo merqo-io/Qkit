@@ -51,30 +51,13 @@ export function RecentActivity({ rows }: { rows: AuditLogEntry[] | null }) {
 }
 
 export function shortcutGroups({
-  help,
-  stuck,
   funnel,
   landingClicks,
 }: {
-  help: HelpInbox | null;
-  stuck: StuckQueue | null;
   funnel: ReturnType<typeof funnelRows>;
   landingClicks: number | null;
 }): NonNullable<AdminOverviewProps["shortcuts"]> {
   return [
-    {
-      title: "Open work",
-      items: [
-        {
-          label: "Open help requests",
-          value: help ? atLeast(help.rows.length, help.capped) : UNAVAILABLE,
-        },
-        {
-          label: "Stuck orders",
-          value: stuck ? stuck.orders.length : UNAVAILABLE,
-        },
-      ],
-    },
     {
       title: "Activation, signups in the last 30 days",
       items: [
@@ -83,17 +66,6 @@ export function shortcutGroups({
           label: "Landing CTA clicks, all time",
           value: landingClicks ?? UNAVAILABLE,
         },
-      ],
-    },
-    {
-      title: "Staff tools",
-      items: [
-        {
-          label: "Open the activity log",
-          value: null,
-          href: "/admin/activity",
-        },
-        { label: "Open schema check", value: null, href: "/admin/schema" },
       ],
     },
   ];
@@ -137,6 +109,30 @@ export function MoreStuckOrders({ stuck }: { stuck: StuckQueue | null }) {
       boothNameById={stuck.boothNameById}
       fallbackName={stuck.fallbackName}
     />
+  );
+}
+
+/**
+ * Recent activity, then the two panels side by side once the column they sit in
+ * is wide enough for both.
+ */
+export function MainPanels({
+  activity,
+  help,
+  banner,
+}: {
+  activity: React.ReactNode;
+  help: React.ReactNode;
+  banner: React.ReactNode;
+}) {
+  return (
+    <div className="@container space-y-6">
+      {activity}
+      <div className="grid gap-6 @2xl:grid-cols-2 @2xl:items-start">
+        {help}
+        {banner}
+      </div>
+    </div>
   );
 }
 

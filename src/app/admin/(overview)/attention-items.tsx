@@ -8,7 +8,7 @@ import { ResolveMessageButton } from "../resolve-message-button";
 type Item = NonNullable<AdminOverviewProps["attention"]>[number];
 
 /** Rows of each sort the overview lists before it points at the full list. */
-export const ATTENTION_PREVIEW = 5;
+export const ATTENTION_PREVIEW = 3;
 
 const SUPPORT_CATEGORY_LABEL: Record<string, string> = {
   pass: "Event pass",
@@ -39,6 +39,12 @@ export type StuckQueue = {
 /** A count that may have stopped at a read limit reads "200+". */
 export const atLeast = (n: number, capped: boolean) =>
   capped ? `${n}+` : String(n);
+
+/** How long an order has sat: the elapsed label without its "ago". */
+export const stuckFor = (ms: number) => elapsedLabel(ms).replace(/ ago$/, "");
+
+const more = (hidden: number, capped: boolean, one: string) =>
+  `${atLeast(hidden, capped)} more ${one}${hidden === 1 && !capped ? "" : "s"}`;
 
 /** The category, time, message and action of one request, as phrasing content. */
 export function HelpRequestBody({ request }: { request: HelpRequest }) {
@@ -79,7 +85,7 @@ function helpItems(help: HelpInbox | null): Item[] {
   if (hidden > 0) {
     items.push({
       id: "help-more",
-      title: `${atLeast(hidden, help.capped)} more help requests`,
+      title: `${more(hidden, help.capped, "help request")}, ${atLeast(help.rows.length, help.capped)} open`,
       href: "#help-requests",
     });
   }
@@ -100,14 +106,14 @@ function stuckItems(stuck: StuckQueue | null): Item[] {
     id: `stuck-${o.id}`,
     title: stuck.boothNameById.get(o.booth_id) ?? stuck.fallbackName,
     href: `/admin/orders/${o.id}`,
-    detail: `Order stuck since ${elapsedLabel(o.stuckForMs)}`,
+    detail: `Order stuck for ${stuckFor(o.stuckForMs)}`,
     status: <OrderStatusBadge status={o.status} />,
   }));
   const hidden = stuck.orders.length - items.length;
   if (hidden > 0) {
     items.push({
       id: "stuck-more",
-      title: `${hidden} more stuck orders`,
+      title: `${more(hidden, false, "stuck order")}, ${stuck.orders.length} stuck`,
       href: "#stuck-orders",
     });
   }

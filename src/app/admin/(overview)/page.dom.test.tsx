@@ -12,6 +12,7 @@ const {
   banner,
   activity,
   ranges,
+  since,
   failures,
   errors,
 } = vi.hoisted(() => ({
@@ -24,6 +25,7 @@ const {
   banner: vi.fn(),
   activity: vi.fn(),
   ranges: vi.fn(),
+  since: vi.fn(),
   failures: {} as Record<string, number>,
   errors: new Set<string>(),
 }));
@@ -75,7 +77,10 @@ beforeEach(() => {
         return chain;
       },
       order: () => chain,
-      gte: () => chain,
+      gte: (column: string, value: string) => {
+        since(table, column, value);
+        return chain;
+      },
       lt: () => chain,
       or: () => chain,
       not: () => chain,
@@ -160,9 +165,8 @@ describe("admin overview", () => {
     expect(screen.queryByText(/more help requests/i)).toBeNull();
     expect(screen.getByText("Nothing needs attention.")).toBeInTheDocument();
     expect(screen.getByText("No activity recorded yet.")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Open the activity log" }),
-    ).toHaveAttribute("href", "/admin/activity");
+    expect(screen.queryByText("Open work")).toBeNull();
+    expect(screen.queryByText("Staff tools")).toBeNull();
     expect(from).not.toHaveBeenCalledWith("admin_audit");
     expect(from).not.toHaveBeenCalledWith("order_status_events");
   });
@@ -298,9 +302,7 @@ describe("admin overview", () => {
     expect(orderLinks().map((a) => a.getAttribute("href"))).toEqual([
       "/admin/orders/active-order",
     ]);
-    expect(
-      screen.getByText(/^Order stuck since 2 hr ago$/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^Order stuck for 2 hr$/)).toBeInTheDocument();
   });
 });
 it("reads the signup cohort beyond the first API page and counts the fleet by head query", async () => {
@@ -392,7 +394,24 @@ it("never reads an order older than two weeks as stuck, but counts it in GMV", a
   expect(metric("GMV, 30 days")).toContain("S$1.00");
 });
 
-it("previews five rows of each sort and keeps the rest in full lists", async () => {
+it("reads orders from 30 days back and their history from 14", async () => {
+  fixtures.orders = [openOrder("active-order")];
+  render(await AdminPage());
+  // Paged reads repeat their filter, so only the distinct windows matter.
+  const daysBack = (table: string) => [
+    ...new Set(
+      since.mock.calls
+        .filter(([name, column]) => name === table && column === "created_at")
+        .map(([, , from]) =>
+          Math.round((Date.now() - Date.parse(from)) / 86_400_000),
+        ),
+    ),
+  ];
+  expect(daysBack("orders")).toEqual([30]);
+  expect(daysBack("order_status_events")).toEqual([14]);
+});
+
+it("previews three rows of each sort and keeps the rest in full lists", async () => {
   fixtures.support_messages = Array.from({ length: 7 }, (_, i) =>
     helpRequest(i),
   );
@@ -401,20 +420,36 @@ it("previews five rows of each sort and keeps the rest in full lists", async () 
   );
   render(await AdminPage());
   expect(
-    screen.getByRole("link", { name: "2 more help requests" }),
+    screen.getByRole("link", { name: "4 more help requests, 7 open" }),
   ).toHaveAttribute("href", "#help-requests");
   expect(
-    screen.getByRole("link", { name: "1 more stuck orders" }),
+    screen.getByRole("link", { name: "3 more stuck orders, 6 stuck" }),
   ).toHaveAttribute("href", "#stuck-orders");
   expect(
-    section("More help requests · 2").getByText("Request 6"),
+    section("More help requests · 4").getByText("Request 6"),
   ).toBeVisible();
-  expect(section("More stuck orders · 1").getByRole("link")).toHaveAttribute(
-    "href",
-    "/admin/orders/order-5",
-  );
+  expect(
+    section("More stuck orders · 3")
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href")),
+  ).toEqual([3, 4, 5].map((i) => `/admin/orders/order-${i}`));
   expect(screen.getAllByRole("button", { name: "Resolve" })).toHaveLength(7);
-  expect(metric("Vendors")).toBeTruthy();
+});
+
+it("uses the singular for one more row of a sort", async () => {
+  fixtures.support_messages = Array.from({ length: 4 }, (_, i) =>
+    helpRequest(i),
+  );
+  fixtures.orders = Array.from({ length: 4 }, (_, i) =>
+    openOrder(`order-${i}`),
+  );
+  render(await AdminPage());
+  expect(
+    screen.getByRole("link", { name: "1 more help request, 4 open" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "1 more stuck order, 4 stuck" }),
+  ).toBeInTheDocument();
 });
 
 it("does not present a capped read as the full total", async () => {
@@ -432,11 +467,12 @@ it("does not present a capped read as the full total", async () => {
   }));
   render(await AdminPage());
   expect(
-    screen.getByRole("link", { name: "195+ more help requests" }),
+    screen.getByRole("link", { name: "197+ more help requests, 200+ open" }),
   ).toBeInTheDocument();
-  expect(
-    screen.getByText("Open help requests").parentElement,
-  ).toHaveTextContent("200+");
+  // No share of the stage before: the paid count may be short.
+  expect(screen.getByText("Subscribed").parentElement?.textContent).toMatch(
+    /^Subscribed\s*\d+\+$/,
+  );
   expect(metric("Vendors")).toContain("1000+ paid");
 });
 
@@ -481,9 +517,6 @@ it("shows an error, not an all clear, when neither attention source loads", asyn
   render(await AdminPage());
   expect(screen.queryByText("Nothing needs attention.")).toBeNull();
   expect(screen.getByText(/what needs attention/i)).toBeInTheDocument();
-  expect(
-    screen.getByText("Open help requests").parentElement,
-  ).toHaveTextContent("Unavailable");
 });
 
 it("says which source failed when the other still loads", async () => {
@@ -527,6 +560,12 @@ it("hides the banner form, help votes and activity behind their own errors", asy
   ).toBeInTheDocument();
   expect(
     screen.getByText("Recent activity could not be loaded."),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Platform banner" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Help articles to re-check" }),
   ).toBeInTheDocument();
 });
 

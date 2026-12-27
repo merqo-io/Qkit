@@ -25,6 +25,7 @@ import type { MerqoSupportMessagesSchema } from "@/lib/merqo/support";
 import { AdminOverview, parseAdminActivityParams } from "@merqo/ui";
 import { HelpFreshnessSection } from "../help-freshness-section";
 import {
+  ATTENTION_PREVIEW,
   attentionItems,
   type HelpInbox,
   type HelpRequest,
@@ -33,6 +34,7 @@ import {
 import { funnelRows, keyNumbers } from "./overview-numbers";
 import {
   BannerSection,
+  MainPanels,
   MoreHelpRequests,
   MoreStuckOrders,
   RecentActivity,
@@ -372,6 +374,10 @@ function paidVendors(
   };
 }
 
+const hasMore = (help: HelpInbox | null, stuck: StuckQueue | null) =>
+  Math.max(help?.rows.length ?? 0, stuck?.orders.length ?? 0) >
+  ATTENTION_PREVIEW;
+
 export default async function AdminPage() {
   await requireAdmin();
 
@@ -445,11 +451,29 @@ export default async function AdminPage() {
         activeBooths: countOf("active booths", boothCountReply),
       })}
       activity={{
-        content: <RecentActivity rows={activity?.rows ?? null} />,
+        content: (
+          <MainPanels
+            activity={<RecentActivity rows={activity?.rows ?? null} />}
+            help={
+              <HelpFreshnessSection
+                now={new Date(now)}
+                feedback={feedback}
+                feedbackUnavailable={!feedback}
+              />
+            }
+            banner={
+              <BannerSection
+                settings={
+                  ok("banner settings", settingsReply)
+                    ? (settingsReply.data ?? DEFAULT_PLATFORM_SETTINGS)
+                    : null
+                }
+              />
+            }
+          />
+        ),
       }}
       shortcuts={shortcutGroups({
-        help,
-        stuck,
         funnel: funnelFigures({
           cohortRows,
           cohortBoothRows,
@@ -462,24 +486,12 @@ export default async function AdminPage() {
         landingClicks: countOf("landing clicks", landingReply),
       })}
     >
-      <div className="space-y-8">
-        <MoreHelpRequests help={help} />
-        <MoreStuckOrders stuck={stuck} />
-        <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
-          <HelpFreshnessSection
-            now={new Date(now)}
-            feedback={feedback}
-            feedbackUnavailable={!feedback}
-          />
-          <BannerSection
-            settings={
-              ok("banner settings", settingsReply)
-                ? (settingsReply.data ?? DEFAULT_PLATFORM_SETTINGS)
-                : null
-            }
-          />
+      {hasMore(help, stuck) && (
+        <div className="space-y-8">
+          <MoreHelpRequests help={help} />
+          <MoreStuckOrders stuck={stuck} />
         </div>
-      </div>
+      )}
     </AdminOverview>
   );
 }

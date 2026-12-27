@@ -43,8 +43,8 @@ describe("StuckOrdersSection", () => {
     );
     expect(screen.getByText("Stuck orders · 1")).toBeInTheDocument();
     expect(screen.getByText("Kopitiam Cart")).toBeInTheDocument();
-    expect(screen.getByText(/stuck since/i)).toHaveTextContent(
-      "Stuck since 42 min ago",
+    expect(screen.getByText(/stuck for/i)).toHaveTextContent(
+      /^Stuck for 42 min$/,
     );
     expect(screen.getByText("Preparing")).toBeInTheDocument();
   });
