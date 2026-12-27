@@ -53,6 +53,11 @@ const ORDER_ACTIONS = new Set([
 // vendor also has staff rows under that id, which are not the vendor's history.
 const VENDOR_WRITTEN = [...ORDER_ACTIONS, "merqo_vendor_provision"].join(",");
 
+/** Whether the vendor, or merqo acting as them, writes this action. */
+export function isVendorWritten(action: string): boolean {
+  return ORDER_ACTIONS.has(action) || action === "merqo_vendor_provision";
+}
+
 // Order and payment states, so free text in `from` or `to` is never shown.
 const STATES = new Set([
   "pending",

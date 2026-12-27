@@ -24,6 +24,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Staff portal: the vendor list can be searched by stall name or vendor ID and filtered by status, and the vendor page uses the shared layout with a needs-attention list and recent activity. Opening staff pages no longer creates a stall profile for a vendor that has none; such a vendor shows as "Unknown vendor".
 - Staff portal: tabs use the shared Merqo admin frame; saving the banner and changing a vendor's landing page listing ask for confirmation; the recent-activity list on Overview is now a link to Activity. New audit rows use `qkit.support.resolve`, `qkit.banner.set` and `qkit.vendor.showcase`.
 - The customer status page makes one server call every 5 seconds instead of two, and refreshes the wait estimate every 15 seconds. With migration 0156 applied that call and the ticket-number lookup each read the database once; without it they read as before.
 - The wait estimate no longer counts unfinished orders older than 12 hours as ahead of the customer.

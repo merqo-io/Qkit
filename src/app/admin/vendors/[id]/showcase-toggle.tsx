@@ -33,7 +33,7 @@ export function ShowcaseToggle({
   }
 
   return (
-    <div className="space-y-1.5 rounded-xl border border-border bg-card px-4 py-3">
+    <div className="w-full space-y-1.5 rounded-xl border border-border bg-card px-4 py-3">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-medium">
           {initial ? "Shown on landing page" : "Not on landing page"}

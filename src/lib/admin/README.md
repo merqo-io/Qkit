@@ -22,13 +22,11 @@ names.
   vendor into a banded `VendorStatus` (`attention`/`expiring`/`stuck`/`quiet`/
   `new`/`healthy`, first-match-wins) plus `statusRank` (triage sort key) and
   `passHoursLeft`; deliberately not a synthetic numeric score.
-- `vendor-names.test.ts` — tests parallel resolution, dedup of repeated
-  ids into a single call each, and the empty-list no-op.
-- `vendor-names.ts` — `vendorStallNames(supabase, vendorIds)`: resolves
-  each vendor id's business name from `merqo.vendor_profile` (via
-  `getOrCreateVendorProfile`), one RPC per unique id run in parallel —
-  admin-only, low-traffic call sites, no batch-read RPC exists on the merqo
-  side.
+- `vendor-names.test.ts` — tests the read-only lookup, batching past 1,000
+  ids, the unknown fallback and a failed read.
+- `vendor-names.ts` — `vendorStallNames(supabase, vendorIds)`: each vendor's
+  stall name from `merqo.vendor_profile`, "Unknown vendor" without one. A plain
+  batched read with the service-role client, so staff pages write nothing.
 - `order-inspector.ts` and `.test.ts` — pure helpers for `/admin/orders`: Zod `parseOrderSearch`, `buildOrderSearchPlan` (uuid = order id, digits = order number, Singapore-day date range, page range), timeline/print/items/alerts shapers, and PII masking (`maskCustomerName`, `maskEndpoint`). Print stuck rule reuses `PRINT_STUCK_MS`.
 - `order-inspector-queries.ts` — service-client loaders `searchOrders`, `loadOrderDetail` (also resolves the customer-facing daily-reset number via `resolveOrderDisplay`), `loadOpsEvents`; callers must pass `requireAdmin` first.
 - `ops-events-feed.ts` and `.test.ts` — `parseOpsEventsFilter` (kind, vendor, 24h/7d/30d window), `windowStart`, `shapeOpsEvents` (vendor name, order link for uuid refs).
