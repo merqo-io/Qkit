@@ -26,6 +26,8 @@ vi.mock("next/navigation", () => ({
     throw new Error("NOT_FOUND");
   },
 }));
+const { methods } = vi.hoisted(() => ({ methods: vi.fn() }));
+vi.mock("@/lib/arrival-method", () => ({ readArrivalMethods: methods }));
 vi.mock("../booth-form", () => ({
   BoothForm: (props: unknown) => {
     form(props);
@@ -51,6 +53,7 @@ beforeEach(() => {
     paykit_booking_id: null,
   };
   config.mockResolvedValue({ ok: false });
+  methods.mockResolvedValue({});
   booking.mockResolvedValue({ ok: false });
   from.mockReturnValue({
     select: () => ({
@@ -69,6 +72,20 @@ describe("booth editor self-checkout pickup", () => {
     expect(form).toHaveBeenCalledWith(
       expect.objectContaining({
         initial: expect.objectContaining({ pickup_scan_enabled: true }),
+      }),
+    );
+  });
+});
+
+describe("booth editor arrival method", () => {
+  it("hands the stored method to the form", async () => {
+    methods.mockResolvedValue({ "booth-a": "qr_scan" });
+    render(await page());
+    expect(form).toHaveBeenCalledWith(
+      expect.objectContaining({
+        initial: expect.objectContaining({
+          arrival_confirm_method: "qr_scan",
+        }),
       }),
     );
   });

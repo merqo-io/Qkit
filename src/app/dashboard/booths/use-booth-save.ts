@@ -20,7 +20,7 @@ export interface BoothFormValues {
   takesPayment: boolean;
   socialLinks: SocialLinks | null;
   requiresArrivalConfirm: boolean;
-  arrivalConfirmMethod: ArrivalConfirmMethod;
+  arrivalConfirmMethod: ArrivalConfirmMethod | undefined;
   walkupDefault: boolean;
   printEnabled: boolean;
   pickupScanEnabled: boolean;

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { PageHeader, PageContainer } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
+import { readArrivalMethods } from "@/lib/arrival-method";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import {
   parseMenuItems,
@@ -49,6 +50,9 @@ export default async function EditBoothPage({ params }: Props) {
 
   if (!booth) notFound();
 
+  const arrivalMethod = (await readArrivalMethods(supabase, [booth.id]))[
+    booth.id
+  ];
   const menuItems = parseMenuItems(booth.menu_items);
   const menuItemCount = menuItems.length;
   const hasItemLimits = menuItems.some((i) => typeof i.stock === "number");
@@ -83,6 +87,7 @@ export default async function EditBoothPage({ params }: Props) {
             ? parseSocialLinks(booth.social_links)
             : null,
           requires_arrival_confirm: booth.requires_arrival_confirm,
+          arrival_confirm_method: arrivalMethod,
           walkup_default: booth.walkup_default,
           print_enabled: booth.print_enabled,
           pickup_scan_enabled: booth.pickup_scan_enabled,

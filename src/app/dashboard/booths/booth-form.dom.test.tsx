@@ -605,7 +605,6 @@ describe("BoothForm short create form", () => {
         takes_payment: false,
         social_links: null,
         requires_arrival_confirm: true,
-        arrival_confirm_method: "tap",
         walkup_default: false,
         print_enabled: false,
         pickup_scan_enabled: false,
@@ -930,6 +929,19 @@ describe("BoothForm arrival method", () => {
     await user.type(screen.getByLabelText("Booth name"), "Ice Cream Cart");
     await user.click(screen.getByRole("button", { name: /save booth/i }));
     expect(saveBooth).toHaveBeenCalledWith(
+      expect.objectContaining({ arrival_confirm_method: "qr_scan" }),
+      [],
+    );
+  });
+
+  it("sends back the stored method, and none it never read", async () => {
+    const user = await renderEdit({
+      requires_arrival_confirm: true,
+      arrival_confirm_method: "qr_scan",
+    });
+    expect(scan()).toBeChecked();
+    await user.click(screen.getByRole("button", { name: /save booth/i }));
+    expect(saveBooth).toHaveBeenLastCalledWith(
       expect.objectContaining({ arrival_confirm_method: "qr_scan" }),
       [],
     );

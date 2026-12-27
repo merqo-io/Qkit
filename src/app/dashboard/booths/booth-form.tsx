@@ -206,7 +206,7 @@ export function BoothForm({
       takesPayment,
       socialLinks,
       requiresArrivalConfirm: arrival.hold,
-      arrivalConfirmMethod: arrival.method,
+      arrivalConfirmMethod: arrival.methodToSave,
       walkupDefault,
       printEnabled,
       pickupScanEnabled,

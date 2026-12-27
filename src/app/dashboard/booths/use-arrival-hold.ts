@@ -33,6 +33,9 @@ export function useArrivalHold(
     hold,
     setHold,
     method: picked ?? storedMethod ?? "tap",
+    // Nothing to write when the stored method could not be read and none was
+    // picked: a save must not put 'tap' over a method it never saw.
+    methodToSave: picked ?? storedMethod,
     setMethod: setPicked,
   };
 }
