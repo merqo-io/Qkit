@@ -15,7 +15,7 @@ import { fail, ok, type ActionResult } from "@/lib/action-result";
 import type { PaymentStatus } from "@/lib/types";
 
 /**
- * Read one order's payment status. Polling companion to getOrderStatus so the
+ * Read one order's payment status. Polling companion to pollOrder so the
  * customer's status page reflects the vendor's "Confirm payment" the same way
  * it reflects order progress (realtime is unreliable on customer devices).
  * Service client bypasses RLS — only the single field leaks.
@@ -34,7 +34,7 @@ export async function getPaymentStatus(
 
   const supabase = await createServiceClient();
 
-  // Same load-amplification guard as getOrderStatus/getWaitEstimate — the
+  // Same load-amplification guard as pollOrder — the
   // token can't be brute-forced, but a holder could script polling faster
   // than the page's own 5s cadence.
   const allowed = await rateLimit(`payment-status:${token}`, 30, 60);

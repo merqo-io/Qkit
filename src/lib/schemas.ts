@@ -539,7 +539,7 @@ const boardSettingsFields = z.object({
   // false = the status page always shows a queue-position label, never a
   // minute guess — the "orders ahead of you" line itself is unaffected,
   // this only gates the numeric estimate layered on top of it (see
-  // getWaitEstimate in status-actions.ts).
+  // pollOrder in status-actions.ts).
   show_wait_estimate: z.boolean(),
   // null = no vendor-set fallback (the wait estimate falls back to a
   // queue-position label instead — see estimateWaitSeconds). 1-60min is a

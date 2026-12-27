@@ -71,7 +71,7 @@ export type BoardSettings = {
   daily_order_number_reset: boolean;
   // false = the status page always shows a queue-position label, never a
   // minute guess — the "orders ahead of you" line itself is unaffected,
-  // only the numeric estimate layered on top of it. See getWaitEstimate in
+  // only the numeric estimate layered on top of it. See pollOrder in
   // status-actions.ts. Default true.
   show_wait_estimate: boolean;
   // Vendor-set fallback prep time (minutes) for the customer wait estimate,

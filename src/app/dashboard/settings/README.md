@@ -36,7 +36,7 @@ merqo's own `/profile` page instead; see
   renders the header/back-button chrome, and passes `vendor.board_settings` as
   `initial` into `SettingsForm`. Also fetches the vendor's booth ids and its
   last 20 `completed` orders across all of them (same window size as
-  `getWaitEstimate`'s `RECENT_ORDER_LIMIT` in
+  `pollOrder`'s `RECENT_ORDER_LIMIT` in
   `src/app/order/[boothId]/[orderNumber]/status-actions.ts`, but combined
   across every booth rather than one — a vendor-wide approximation matching
   `default_prep_minutes`'s own vendor-wide granularity), reduces that through
@@ -111,7 +111,7 @@ merqo's own `/profile` page instead; see
     `show_wait_estimate` (default `true` — off means the status page always
     shows only the queue-position label, "N orders ahead of you", never a
     minute guess, regardless of how much real order history exists — see
-    `getWaitEstimate` in `status-actions.ts`); and a 1-60min "Backup prep
+    `pollOrder` in `status-actions.ts`); and a 1-60min "Backup prep
     time" `default_prep_minutes` number input, blank = null = "just show queue
     position" — used by the customer status page's wait estimate only when
     there are fewer than 10 usable finished orders among the last 20 (`estimateWaitSeconds` in
@@ -176,7 +176,7 @@ render — `OrderCard` reads `agingMin`/`overdueMin`
 replaced the timed undo), the dashboard's realtime listener plays the chosen
 sound / fires notifications, `daily_order_number_reset` feeds
 `displayOrderNumber` on both the board and the status page,
-`default_prep_minutes` feeds `getWaitEstimate`'s fallback and
+`default_prep_minutes` feeds `pollOrder`'s fallback and
 `show_wait_estimate` gates whether it returns a number at all
 (`src/app/order/[boothId]/[orderNumber]/status-actions.ts`), and
 `ready_auto_clear_min` gates the board's 30s `sweepReadyOrders` poll

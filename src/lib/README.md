@@ -106,8 +106,10 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   covers a booth with no order yet), empty on failure. The order board uses it
   directly; `numberingBaselinesByBooth` is its baselines half, for the
   Completed page.
-  Baselines use numeric comparison across pages; a single-booth lookup uses
-  the same batched read.
+  Baselines use numeric comparison; a single-booth lookup uses the same
+  batched read. They come from the `booth_first_order_numbers` RPC (migration
+  0156), one row per booth and window; only when that function does not exist
+  are today's orders read and ranked here instead.
 - `daily-order-number.test.ts` — day and per-service baselines, none today, the
   restart log with its `cap_reset_at` fallback, `baselineFor` with 0 to 3
   restarts, an order at the restart instant, earlier days, bad input, the Start

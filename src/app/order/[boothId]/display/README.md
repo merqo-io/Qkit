@@ -22,7 +22,7 @@ notice.
   per-viewer secret to check (unlike the token-gated
   `../[orderNumber]/status-actions.ts`): this screen is meant to be readable
   by anyone near the booth, so `booth_id` alone is the read key — the same
-  trade `getWaitEstimate` already makes internally, just reached here with
+  trade `pollOrder` already makes internally, just reached here with
   no token-gated entry point in front of it. Computes the daily-reset
   display number the same way `../[orderNumber]/page.tsx`'s
   `resolveHeadingNumber` does (one extra query for the booth's first order
