@@ -388,6 +388,10 @@ describe("OrderStatusPoller — arrival confirmation", () => {
     const btn = await screen.findByRole("button", { name: /i'm here/i });
     getOrderStatus.mockResolvedValue("preparing");
     await user.click(btn);
+    // The tap only asks; the dialog's yes is what starts the order.
+    expect(screen.getByText("Are you at the counter?")).toBeInTheDocument();
+    expect(confirmArrival).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Yes, I'm here" }));
     expect(confirmArrival).toHaveBeenCalledWith("b1", "0007", "tok");
     await waitFor(() =>
       expect(screen.getByText("We're making it now")).toBeInTheDocument(),
@@ -404,12 +408,60 @@ describe("OrderStatusPoller — arrival confirmation", () => {
     const user = userEvent.setup();
     const btn = await screen.findByRole("button", { name: /i'm here/i });
     await user.click(btn);
+    await user.click(screen.getByRole("button", { name: "Yes, I'm here" }));
 
     await waitFor(() => expect(confirmArrival).toHaveBeenCalled());
     expect(
       screen.getByRole("button", { name: /i'm here/i }),
     ).toBeInTheDocument();
     expect(screen.queryByText("We're making it now")).not.toBeInTheDocument();
+  });
+});
+
+describe("OrderStatusPoller arrival dialog", () => {
+  it("starts nothing when the customer backs out", async () => {
+    getOrderStatus.mockResolvedValue("pending");
+    renderPoller("pending");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /i'm here/i }));
+    await user.click(screen.getByRole("button", { name: "Not yet" }));
+    expect(confirmArrival).not.toHaveBeenCalled();
+  });
+});
+
+describe("OrderStatusPoller at a counter-scan booth", () => {
+  const props = {
+    boothId: "b1",
+    orderNumber: "0007",
+    displayNumber: "7",
+    token: "tok",
+    initialStatus: "pending" as const,
+    boothName: "Kopi Cart",
+    placedAt: "2026-07-04T00:00:00Z",
+    paymentSent: false,
+    requiresArrivalConfirm: true,
+    arrivalMethod: "qr_scan" as const,
+  };
+
+  it("has no tap button and names the staff fallback", () => {
+    getOrderStatus.mockResolvedValue("pending");
+    render(<OrderStatusPoller {...props} awaitingPayment={false} />);
+    expect(screen.queryByRole("button", { name: /i'm here/i })).toBeNull();
+    expect(
+      screen.getByText("Scan the code at the counter"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/tell the staff your order number/i),
+    ).toBeInTheDocument();
+  });
+
+  it("words an unverified payment for the scan", () => {
+    getOrderStatus.mockResolvedValue("pending");
+    render(<OrderStatusPoller {...props} awaitingPayment />);
+    expect(
+      screen.getByText(/scan the code at the counter after that/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/i'm here/i)).toBeNull();
   });
 });
 

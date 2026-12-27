@@ -1,3 +1,5 @@
+import { readArrivalMethods } from "@/lib/arrival-method";
+import { CheckInBoothsProvider } from "@/components/board/check-in-booths";
 import { PageContainer } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { effectiveCardTheme } from "@/lib/card-theme";
@@ -121,6 +123,14 @@ export default async function DashboardPage() {
     ),
   }));
 
+  const arrivalMethods = await readArrivalMethods(
+    supabase,
+    (booths ?? []).filter((b) => b.requires_arrival_confirm).map((b) => b.id),
+  );
+  const checkInBoothIds = Object.keys(arrivalMethods).filter(
+    (id) => arrivalMethods[id] === "qr_scan",
+  );
+
   let orders: BoardOrder[] = [];
   let ordersErr = null;
   if (boothIds.length) {
@@ -184,21 +194,23 @@ export default async function DashboardPage() {
             ordersTourSeen={hasSeenOrdersTour(vendor.tours_seen)}
           />
         )}
-        <RealtimeOrderBoard
-          booths={boothViews}
-          initialOrders={orders}
-          boardSettings={vendor.board_settings}
-          loadError={loadError}
-          numbersDegraded={Boolean(degraded)}
-          dailyOrderNumberBaselines={dailyOrderNumberBaselines}
-          baselinesDayStart={baselinesDayStart}
-          serviceStarts={serviceStarts}
-          optionCodes={optionCodes}
-          cardTheme={effectiveCardTheme(
-            vendor.card_theme,
-            entitlement.cardThemes,
-          )}
-        />
+        <CheckInBoothsProvider boothIds={checkInBoothIds}>
+          <RealtimeOrderBoard
+            booths={boothViews}
+            initialOrders={orders}
+            boardSettings={vendor.board_settings}
+            loadError={loadError}
+            numbersDegraded={Boolean(degraded)}
+            dailyOrderNumberBaselines={dailyOrderNumberBaselines}
+            baselinesDayStart={baselinesDayStart}
+            serviceStarts={serviceStarts}
+            optionCodes={optionCodes}
+            cardTheme={effectiveCardTheme(
+              vendor.card_theme,
+              entitlement.cardThemes,
+            )}
+          />
+        </CheckInBoothsProvider>
       </>
     </PageContainer>
   );

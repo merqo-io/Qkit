@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import QRCode from "react-qr-code";
 // eslint-disable-next-line no-restricted-imports -- anonymous customer flow; the order token or booth id is the credential
 import { createServiceClient } from "@/lib/supabase/server";
+import { readArrivalMethods } from "@/lib/arrival-method";
 import {
   getOrCreateVendorProfile,
   type VendorProfile,
@@ -388,6 +389,10 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
     redirect(`/order/${boothId}/pay?t=${token}`);
   }
 
+  const arrivalMethod = booth?.requires_arrival_confirm
+    ? (await readArrivalMethods(supabase, [boothId]))[boothId]
+    : undefined;
+
   // Vendor-level default links, so a booth without its own override still
   // shows the vendor's. Small extra query (not embeddable via Promise.all
   // above — it depends on booth.vendor_id) but this page isn't a hot path.
@@ -507,6 +512,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
             }
             cancelReason={order.cancel_reason}
             requiresArrivalConfirm={booth?.requires_arrival_confirm ?? false}
+            arrivalMethod={arrivalMethod}
             telegramRow={telegramRow}
             telegramConnected={telegramConnected === true}
             pickupSlot={<PickupQr url={pickupUrl} number={headingNumber} />}

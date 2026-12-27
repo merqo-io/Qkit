@@ -185,3 +185,8 @@ On touch screens the section chevron and grip, the item grip and the working-hou
 In daily mode the working-hours editor (`working-hours-editor.tsx`) shows a dimmed "No limit" overlay on an empty time field (the native `--:-- --` text is made transparent and the overlay hides on focus), a one-line help text, a "Closes 2:00 AM the next day" note only when close is before open, and a low-weight text button for per-day hours.
 
 `touch-info-tooltip.tsx` wraps the shared `InfoTooltip` and grows its hit area to 44px on coarse pointers (a padded pseudo-element, so the layout is unchanged). The item description in `menu-item-row.tsx` is an auto-growing `Textarea` that stays one line tall when short.
+
+## Arrival method
+
+`arrival-method-picker.tsx` shows under "Hold prep until arrival". `use-arrival-hold.ts` keeps a hold switched on automatically on `tap` and preselects the counter scan only when a vendor switches the hold on by hand. `saveBooth` retries without the column when migration 0159 is missing and reports `scanNotSaved` if the vendor had chosen the scan.
+`arrival-settings.tsx` is the switch and the picker together; `write-booth-row.ts` is the write that drops the column when it is missing.

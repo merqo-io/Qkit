@@ -8,7 +8,7 @@ import { removeUnsavedImages } from "@/lib/image-upload-adapter";
 import { useAsyncAction, navigatingAway } from "@/hooks/use-async-action";
 import { boothFormSchema } from "@/lib/schemas";
 import type { BoothHours } from "@/lib/hours";
-import type { SocialLinks } from "@/lib/types";
+import type { ArrivalConfirmMethod, SocialLinks } from "@/lib/types";
 import { saveBooth, deleteBooth } from "./actions";
 import { limitOrNull } from "./booth-limits-section";
 
@@ -20,6 +20,7 @@ export interface BoothFormValues {
   takesPayment: boolean;
   socialLinks: SocialLinks | null;
   requiresArrivalConfirm: boolean;
+  arrivalConfirmMethod: ArrivalConfirmMethod;
   walkupDefault: boolean;
   printEnabled: boolean;
   pickupScanEnabled: boolean;
@@ -105,6 +106,7 @@ export function useBoothSave(
         takes_payment: values.takesPayment,
         social_links: values.socialLinks,
         requires_arrival_confirm: values.requiresArrivalConfirm,
+        arrival_confirm_method: values.arrivalConfirmMethod,
         walkup_default: values.walkupDefault,
         print_enabled: values.printEnabled,
         pickup_scan_enabled: values.pickupScanEnabled,
@@ -126,7 +128,12 @@ export function useBoothSave(
         toast.error(result.error);
         return;
       }
-      toast.success("Booth saved");
+      if (result.scanNotSaved)
+        toast.warning(
+          "Booth saved, but the counter scan is not available yet. Customers still tap “I'm here”.",
+          { duration: 10_000 },
+        );
+      else toast.success("Booth saved");
       // replace + no refresh: a refresh here races and cancels the navigation
       // (same bug as onboarding). The list is revalidate=0 so it refetches on nav.
       // A fresh create goes straight to the menu page — saveMenuItems needs a

@@ -605,6 +605,7 @@ describe("BoothForm short create form", () => {
         takes_payment: false,
         social_links: null,
         requires_arrival_confirm: true,
+        arrival_confirm_method: "tap",
         walkup_default: false,
         print_enabled: false,
         pickup_scan_enabled: false,
@@ -888,5 +889,49 @@ describe("BoothForm event-mode create note", () => {
   it("is absent in the normal create mode", () => {
     renderNewBooth();
     expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+});
+
+describe("BoothForm arrival method", () => {
+  const HOLD = { name: "Hold prep until arrival" };
+  const scan = () =>
+    screen.getByRole("radio", { name: "Scan a QR code at the counter" });
+  const tap = () => screen.getByRole("radio", { name: "Tap on their phone" });
+
+  it("preselects the counter scan when a vendor switches the hold on", async () => {
+    const user = await renderEdit();
+    expect(screen.queryByRole("radio")).toBeNull();
+    await user.click(screen.getByRole("switch", HOLD));
+    expect(scan()).toBeChecked();
+    expect(screen.getByText(/print the arrival poster/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /qr page/i })).toHaveAttribute(
+      "href",
+      `/dashboard/booths/${BOOTH_ID}/qr`,
+    );
+  });
+
+  it("keeps a booth that already held prep on its stored method", async () => {
+    const user = await renderEdit({ requires_arrival_confirm: true });
+    expect(tap()).toBeChecked();
+    await user.click(screen.getByRole("switch", HOLD));
+    await user.click(screen.getByRole("switch", HOLD));
+    expect(tap()).toBeChecked();
+  });
+
+  it("leaves an automatic hold on a new booth on tap, then saves the choice", async () => {
+    const user = userEvent.setup();
+    renderNewBooth(ENTITLEMENT);
+    expect(tap()).toBeChecked();
+    expect(screen.queryByText(/print the arrival poster/i)).toBeNull();
+
+    await user.click(scan());
+    // No booth yet, so no QR page to link to.
+    expect(screen.queryByRole("link", { name: /qr page/i })).toBeNull();
+    await user.type(screen.getByLabelText("Booth name"), "Ice Cream Cart");
+    await user.click(screen.getByRole("button", { name: /save booth/i }));
+    expect(saveBooth).toHaveBeenCalledWith(
+      expect.objectContaining({ arrival_confirm_method: "qr_scan" }),
+      [],
+    );
   });
 });

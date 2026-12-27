@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ARRIVAL_CONFIRM_METHODS } from "@/lib/types";
 import type {
   MenuCategory,
   MenuItem,
@@ -393,6 +394,8 @@ export const boothFormSchema = z.object({
   // Perishable-immediately items (ice cream) — hold prep until the customer
   // confirms arrival on their status page. See migration 0064.
   requires_arrival_confirm: z.boolean().default(false),
+  // Left out, the booth keeps its method (a new one takes the column's 'tap').
+  arrival_confirm_method: z.enum(ARRIVAL_CONFIRM_METHODS).optional(),
   // Event-mode setup: makes the live board auto-open walk-up order entry
   // instead of the QR/menu-first presentation. See migration 0080.
   walkup_default: z.boolean().default(false),

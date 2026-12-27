@@ -12,6 +12,7 @@ import {
   cancelOrder as cancelOrderAction,
   markOrderNoShow,
 } from "@/app/dashboard/order-cancel-actions";
+import { checkInCustomer } from "@/app/dashboard/arrival-actions";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import type { BoardOrder, OrderStatus } from "@/lib/types";
 
@@ -156,6 +157,12 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
     );
   }
 
+  function checkIn() {
+    return runToasting(run, checkInCustomer(order.id), (res) =>
+      setStatus(res.status),
+    );
+  }
+
   function bump() {
     return runToasting(run, bumpOrder(order.id), () => setBumpedLocally(true));
   }
@@ -199,6 +206,7 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
     moveBack,
     reprint,
     bump,
+    checkIn,
     restoreToReady,
     cancel,
     noShow,

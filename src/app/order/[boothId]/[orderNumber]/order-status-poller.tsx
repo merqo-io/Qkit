@@ -12,7 +12,7 @@ import { Button } from "@merqo/ui/primitives";
 
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { toast } from "sonner";
-import { usePolling } from "@merqo/ui";
+import { ConfirmDialog, usePolling } from "@merqo/ui";
 import {
   isNotifySupported,
   notifyPermission,
@@ -25,7 +25,11 @@ import { subscribeToPush } from "@/lib/push/client";
 import { savePushSubscription } from "./push-actions";
 import { pollOrder, confirmArrival, type OrderPoll } from "./status-actions";
 import { elapsedLabel, isTerminal } from "@/lib/orders";
-import type { CancelReason, OrderStatus } from "@/lib/types";
+import type {
+  ArrivalConfirmMethod,
+  CancelReason,
+  OrderStatus,
+} from "@/lib/types";
 import { AlertSheet } from "./alert-sheet";
 import { ALERT_COPY, statusCopy } from "./order-status-copy";
 import { StageTrack, StatusHeadline, WaitEstimate } from "./order-status-parts";
@@ -70,6 +74,8 @@ interface Props {
   // 'pending' order can also mean the vendor hasn't accepted it yet (no
   // printer connected, 0086) — that case shows no self-start button.
   requiresArrivalConfirm: boolean;
+  // 'qr_scan' takes the tap away: the customer scans a poster at the counter.
+  arrivalMethod?: ArrivalConfirmMethod;
   // Server-built pieces: the Telegram row of the alert sheet, and the pickup
   // QR that takes the alert pill's place once the order is ready.
   telegramRow?: ReactNode;
@@ -106,24 +112,52 @@ function ReadySlot({
   return serverStillShowsOldSlot ? <PickupPlaceholder /> : pickupSlot;
 }
 
+// Starting cannot be undone by the customer and may mean food that melts, so a
+// pocket press or an early tap gets a second question first.
 function ArrivalButton({
   confirming,
-  onClick,
+  onConfirm,
 }: {
   confirming: boolean;
-  onClick: () => void;
+  onConfirm: () => Promise<void>;
 }) {
+  const [asking, setAsking] = useState(false);
   return (
-    <Button
-      type="button"
-      size="lg"
-      className="h-14 w-full rounded-xl text-base font-semibold"
-      onClick={onClick}
-      disabled={confirming}
-    >
-      {confirming ? "Starting…" : "I'm here, start my order"}
-    </Button>
+    <>
+      <Button
+        type="button"
+        size="lg"
+        className="h-14 w-full rounded-xl text-base font-semibold"
+        onClick={() => setAsking(true)}
+        disabled={confirming}
+      >
+        {confirming ? "Starting…" : "I'm here, start my order"}
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Are you at the counter?"
+        description="Say yes only if you are there now. This tells the stall to go ahead, and you can't undo it."
+        confirmLabel="Yes, I'm here"
+        cancelLabel="Not yet"
+        onConfirm={onConfirm}
+      />
+    </>
   );
+}
+
+// A scan booth has no button: the poster at the counter is the way in.
+function ArrivalAction({
+  offered,
+  method,
+  ...button
+}: {
+  offered: boolean;
+  method: ArrivalConfirmMethod;
+  confirming: boolean;
+  onConfirm: () => Promise<void>;
+}) {
+  return offered && method === "tap" ? <ArrivalButton {...button} /> : null;
 }
 
 export function OrderStatusPoller({
@@ -138,6 +172,7 @@ export function OrderStatusPoller({
   paymentSent,
   cancelReason,
   requiresArrivalConfirm,
+  arrivalMethod = "tap",
   telegramRow,
   telegramConnected,
   pickupSlot,
@@ -330,6 +365,7 @@ export function OrderStatusPoller({
     awaitingPayment,
     paymentSent,
     cancelReason,
+    arrivalMethod,
   });
 
   return (
@@ -344,9 +380,12 @@ export function OrderStatusPoller({
         offline={offline}
       />
 
-      {needsArrival && !awaitingPayment && (
-        <ArrivalButton confirming={confirming} onClick={onConfirmArrival} />
-      )}
+      <ArrivalAction
+        offered={needsArrival && !awaitingPayment}
+        method={arrivalMethod}
+        confirming={confirming}
+        onConfirm={onConfirmArrival}
+      />
 
       {waiting && !needsArrival && (
         <WaitEstimate wait={wait} hideQueue={status === "preparing"} />

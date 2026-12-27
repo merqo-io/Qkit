@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import { servableBoothIds, isBoothPaused } from "@/lib/booth/access";
 import { createServerClient } from "@/lib/supabase/server";
+import { readArrivalMethods } from "@/lib/arrival-method";
 import { parseMenuItems } from "@/lib/schemas";
 import { vendorPaymentSetup } from "@/lib/paykit/payment-setup";
 import { BoothQrPoster } from "./booth-qr-poster";
@@ -50,7 +51,9 @@ export default async function BoothQrPage({ params }: Props) {
   // RLS scopes this to the vendor's own booths; a foreign id returns null.
   const { data: booths } = await supabase
     .from("booths")
-    .select("id, name, is_active, short_code, created_at, menu_items, payment");
+    .select(
+      "id, name, is_active, short_code, created_at, menu_items, payment, requires_arrival_confirm",
+    );
 
   const booth = booths?.find((b) => b.id === boothId);
   if (!booth) notFound();
@@ -61,6 +64,9 @@ export default async function BoothQrPage({ params }: Props) {
   );
 
   const hasOrder = await boothHasOrder(supabase, booth.id);
+  const arrivalPoster =
+    booth.requires_arrival_confirm &&
+    (await readArrivalMethods(supabase, [booth.id]))[booth.id] === "qr_scan";
   const takesPayment = expectsPayment(paymentKindOf(booth.payment));
 
   const menuReady = parseMenuItems(booth.menu_items).some((m) => m.available);
@@ -80,6 +86,7 @@ export default async function BoothQrPage({ params }: Props) {
           overLimit={overLimit}
           maxBooths={entitlement.maxBooths}
           code={booth.short_code}
+          arrivalPoster={arrivalPoster}
           goLive={
             <GoLiveCard
               boothId={booth.id}

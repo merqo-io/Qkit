@@ -35,6 +35,7 @@ import { BookingStatusSection } from "./booking-status-section";
 import { CloseBoothControl } from "./close-booth-control";
 import { PickupKioskLink } from "./pickup-kiosk-link";
 import { SettingRow } from "./setting-row";
+import { ArrivalSettings } from "./arrival-settings";
 import { Hint } from "@/components/widgets/hint";
 import { BoothDangerZone } from "./booth-danger-zone";
 import { BoothLimitsSection } from "./booth-limits-section";
@@ -43,7 +44,7 @@ import { usePaymentDeepLink } from "./use-payment-deep-link";
 import { MoreSettings } from "./more-settings";
 import type { Entitlement } from "@/lib/plan";
 import type { BoothHours } from "@/lib/hours";
-import type { SocialLinks } from "@/lib/types";
+import type { ArrivalConfirmMethod, SocialLinks } from "@/lib/types";
 import type { PaymentSetup } from "@/lib/paykit/payment-setup";
 import type { BookingStatus } from "@/lib/paykit/client";
 
@@ -77,6 +78,7 @@ interface Props {
     takes_payment: boolean;
     social_links: SocialLinks | null;
     requires_arrival_confirm: boolean;
+    arrival_confirm_method?: ArrivalConfirmMethod;
     walkup_default: boolean;
     print_enabled: boolean;
     pickup_scan_enabled?: boolean;
@@ -131,10 +133,11 @@ export function BoothForm({
   const [socialLinks, setSocialLinks] = useState<SocialLinks | null>(
     initial?.social_links ?? null,
   );
-  const [requiresArrivalConfirm, setRequiresArrivalConfirm] = useArrivalHold(
+  const arrival = useArrivalHold(
     initial?.requires_arrival_confirm,
     Boolean(initial?.boothId),
     takesPayment,
+    initial?.arrival_confirm_method,
   );
   const [walkupDefault, setWalkupDefault] = useState(
     initial?.walkup_default ?? eventMode,
@@ -171,7 +174,8 @@ export function BoothForm({
     hours,
     takesPayment,
     socialLinks,
-    requiresArrivalConfirm,
+    arrival.hold,
+    arrival.method,
     walkupDefault,
     printEnabled,
     pickupScanEnabled,
@@ -187,17 +191,7 @@ export function BoothForm({
   const { deleting, onDelete } = useBoothDelete(initial?.boothId);
   const isEdit = Boolean(initial?.boothId);
   const arrivalRow = (
-    <SettingRow
-      label="Hold prep until arrival"
-      hint="For items made fresh per order, like ice cream. The order waits until the customer taps “I'm here” on their status page."
-      hintLabel="About holding prep until arrival"
-    >
-      <Switch
-        checked={requiresArrivalConfirm}
-        onCheckedChange={setRequiresArrivalConfirm}
-        aria-label="Hold prep until arrival"
-      />
-    </SettingRow>
+    <ArrivalSettings arrival={arrival} boothId={initial?.boothId} />
   );
   const [moreOpen, setMoreOpen] = useState(false);
   const morePanelRef = useRef<HTMLDivElement>(null);
@@ -211,7 +205,8 @@ export function BoothForm({
       hours,
       takesPayment,
       socialLinks,
-      requiresArrivalConfirm,
+      requiresArrivalConfirm: arrival.hold,
+      arrivalConfirmMethod: arrival.method,
       walkupDefault,
       printEnabled,
       pickupScanEnabled,

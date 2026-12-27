@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A booth that holds prep until arrival can now have customers check in by scanning a poster at the counter instead of tapping on their phone. Print the arrival poster from the booth's QR page. If the scan does not work, staff choose "Customer is here" in the ticket's menu. Existing booths stay on the tap button. Needs migration 0159, run by hand after deploying; until then every booth behaves as tap.
+- Tapping "I'm here, start my order" now asks "Are you at the counter?" first, so a pocket press does not start an order.
 - A scheduled payment check (migration 0155) asks PayKit about pay-first orders unpaid for over 30 minutes and cancels only the ones it holds no money for, with no order board open. While it runs, the database sweep waits 24 hours instead of 30 minutes. Set-up per environment: `docs/DEPLOY.md`, "Scheduled payment check".
 - A failed Telegram message, push alert or print job now shows in the admin events feed, at most once per booth, channel and hour.
 - The Cancel order dialog warns "The customer says they paid. Check your payment app first: cancelling does not refund them." for a claimed payment, and the not collected dialog warns too if the claim arrives while it is open.
