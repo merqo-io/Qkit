@@ -16,3 +16,5 @@ Linked from the booth list on `admin/vendors/[id]`. Rules live in `src/lib/admin
 ## Parent
 
 [booths](../README.md)
+
+The stall name is read with `vendorStallNames` (`@/lib/admin/vendor-names`), so opening the page writes nothing.

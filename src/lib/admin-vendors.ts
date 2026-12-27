@@ -328,7 +328,9 @@ async function readVendorRows(
 export async function loadVendor(rawId: string, now: number = Date.now()) {
   const parsed = uuidSchema.safeParse(rawId);
   if (!parsed.success) return undefined;
-  const id = parsed.data;
+  // The database matches either case, but the name lookup is keyed by the
+  // lower-case form it returns.
+  const id = parsed.data.toLowerCase();
   const db = await clients();
   const rows = await readVendorRows(db, id);
   if (!rows) return undefined;
@@ -371,8 +373,10 @@ export async function loadVendor(rawId: string, now: number = Date.now()) {
   const boothNames = new Map(booths.map((b) => [b.id, b.name]));
 
   return {
+    id,
     name: names.get(id) ?? UNKNOWN_VENDOR,
     status: health.status,
+    concerns: health.concerns,
     createdAt: vendor.created_at,
     showcased: vendor.showcase_on_landing,
     entitlement,

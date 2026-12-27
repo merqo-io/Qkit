@@ -20,7 +20,8 @@ names.
   health-map rollup.
 - `vendor-health.ts` — `vendorStatus`/`buildVendorHealth({ vendors, booths, orders, openMessageVendorIds }, nowMs)`: classifies each
   vendor into a banded `VendorStatus` (`attention`/`expiring`/`stuck`/`quiet`/
-  `new`/`healthy`, first-match-wins) plus `statusRank` (triage sort key) and
+  `new`/`healthy`, first-match-wins) with every urgent condition that applies
+  in `concerns`, plus `statusRank` (triage sort key) and
   `passHoursLeft`; deliberately not a synthetic numeric score.
 - `vendor-names.test.ts` — tests the read-only lookup, batching past 1,000
   ids, the unknown fallback and a failed read.

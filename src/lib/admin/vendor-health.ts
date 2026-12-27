@@ -36,6 +36,8 @@ export type OrderLite = {
 
 export type VendorHealthRow = {
   status: VendorStatus;
+  /** Every urgent condition that applies; `status` is the first, if any. */
+  concerns: VendorStatus[];
   orderCount: number;
   orders7d: number;
   lastOrderAt: string | null;
@@ -89,13 +91,14 @@ function ageMs(iso: string, nowMs: number): number {
   return Number.isFinite(t) ? nowMs - t : 0;
 }
 
-/** Classify one vendor from its rolled-up signals. First match wins. */
-export function vendorStatus(s: Signals, nowMs: number): VendorStatus {
-  if (s.hasOpenMessage) return "attention";
+/** Every urgent condition that applies to one vendor, most urgent first. */
+function vendorConcerns(s: Signals, nowMs: number): VendorStatus[] {
+  const concerns: VendorStatus[] = [];
+  if (s.hasOpenMessage) concerns.push("attention");
 
   if (s.passExpiresAt) {
     const left = Date.parse(s.passExpiresAt) - nowMs;
-    if (left > 0 && left < EXPIRING_MS) return "expiring";
+    if (left > 0 && left < EXPIRING_MS) concerns.push("expiring");
   }
 
   const signedUpAgo = ageMs(s.createdAt, nowMs);
@@ -105,8 +108,15 @@ export function vendorStatus(s: Signals, nowMs: number): VendorStatus {
     (s.orderCount === 0 && boothAge >= STUCK_DAYS * MS_PER_DAY) ||
     (s.paid && s.orderCount === 0)
   ) {
-    return "stuck";
+    concerns.push("stuck");
   }
+  return concerns;
+}
+
+/** Classify one vendor from its rolled-up signals. First match wins. */
+export function vendorStatus(s: Signals, nowMs: number): VendorStatus {
+  const [concern] = vendorConcerns(s, nowMs);
+  if (concern) return concern;
 
   if (
     s.lastOrderAt &&
@@ -114,7 +124,7 @@ export function vendorStatus(s: Signals, nowMs: number): VendorStatus {
   )
     return "healthy";
 
-  if (signedUpAgo < NEW_DAYS * MS_PER_DAY) return "new";
+  if (ageMs(s.createdAt, nowMs) < NEW_DAYS * MS_PER_DAY) return "new";
 
   return "quiet";
 }
@@ -186,21 +196,19 @@ export function buildVendorHealth(
   for (const v of vendors) {
     const count = orderCount.get(v.id) ?? 0;
     const last = lastOrderAt.get(v.id) ?? null;
-    const status = vendorStatus(
-      {
-        paid: v.paid,
-        createdAt: v.created_at,
-        passExpiresAt: v.passExpiresAt,
-        boothCount: boothCount.get(v.id) ?? 0,
-        firstBoothAt: firstBoothAt.get(v.id) ?? null,
-        orderCount: count,
-        lastOrderAt: last,
-        hasOpenMessage: openMessageVendorIds.has(v.id),
-      },
-      nowMs,
-    );
+    const signals: Signals = {
+      paid: v.paid,
+      createdAt: v.created_at,
+      passExpiresAt: v.passExpiresAt,
+      boothCount: boothCount.get(v.id) ?? 0,
+      firstBoothAt: firstBoothAt.get(v.id) ?? null,
+      orderCount: count,
+      lastOrderAt: last,
+      hasOpenMessage: openMessageVendorIds.has(v.id),
+    };
     out.set(v.id, {
-      status,
+      status: vendorStatus(signals, nowMs),
+      concerns: vendorConcerns(signals, nowMs),
       orderCount: count,
       orders7d: orders7d.get(v.id) ?? 0,
       lastOrderAt: last,

@@ -46,13 +46,13 @@ function attention(vendor: VendorDetail): AdminAttentionItem[] {
       title: `${open} open help ${open === 1 ? "request" : "requests"}`,
     });
   }
-  if (vendor.status === "expiring") {
+  if (vendor.concerns.includes("expiring")) {
     items.push({
       id: "pass",
       title: `Event pass ends in ${vendor.passHoursLeft}h`,
     });
   }
-  if (vendor.status === "stuck") {
+  if (vendor.concerns.includes("stuck")) {
     items.push({
       id: "stuck",
       title: "Setup has stalled",
@@ -76,9 +76,10 @@ export default async function AdminVendorDetailPage({
   params: Promise<{ id: string }>;
 }) {
   await requireAdmin();
-  const { id } = await params;
-  const vendor = await loadVendor(id).catch(loadFailed);
+  const { id: rawId } = await params;
+  const vendor = await loadVendor(rawId).catch(loadFailed);
   if (vendor === undefined) notFound();
+  const id = vendor?.id ?? rawId;
 
   return (
     <AdminVendorPage

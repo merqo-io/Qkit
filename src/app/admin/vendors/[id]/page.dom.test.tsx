@@ -39,7 +39,9 @@ const ID = "3f1c9a52-7b8e-4d6a-9c1e-2a5b6d7e8f90";
 const created_at = "2026-01-01T12:55:00Z";
 const vendor = {
   name: "Coffee stall",
+  id: "3f1c9a52-7b8e-4d6a-9c1e-2a5b6d7e8f90",
   status: "attention",
+  concerns: ["attention", "expiring", "stuck"],
   createdAt: created_at,
   showcased: true,
   entitlement: {
@@ -141,6 +143,21 @@ describe("admin vendor page", () => {
       screen.getByText("Event Pass 2026-12-01 to 2026-12-30"),
     ).toBeVisible();
     expect(screen.getByTestId("showcase")).toHaveTextContent("true");
+    expect(screen.getByRole("link", { name: "All activity" })).toHaveAttribute(
+      "href",
+      `/admin/activity?vendor=${ID}`,
+    );
+  });
+
+  it("lists every concern and links with the loaded ID", async () => {
+    render(
+      await VendorPage({
+        params: Promise.resolve({ id: ID.toUpperCase() }),
+      }),
+    );
+    expect(screen.getByText("1 open help request")).toBeInTheDocument();
+    expect(screen.getByText("Event pass ends in 36h")).toBeInTheDocument();
+    expect(screen.getByText("Setup has stalled")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "All activity" })).toHaveAttribute(
       "href",
       `/admin/activity?vendor=${ID}`,

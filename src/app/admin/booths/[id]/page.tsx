@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/admin/access";
 // eslint-disable-next-line no-restricted-imports -- admin reads the vendor's profile name through the shared merqo schema; gated by requireAdmin
 import { createServerClient, createServiceClient } from "@/lib/supabase/server";
-import { getOrCreateVendorProfile } from "@/lib/merqo/vendor-profile";
+import { vendorStallNames } from "@/lib/admin/vendor-names";
 import type { MerqoSupportMessagesSchema } from "@/lib/merqo/support";
 import { resolveEntitlement, storedFromRow } from "@/lib/plan";
 import { inspectBooth } from "@/lib/admin/booth-inspector";
@@ -80,9 +80,8 @@ async function loadInspection(id: string) {
   );
   const merqoClient =
     (await createServiceClient()) as unknown as SupabaseClient<MerqoSupportMessagesSchema>;
-  const stallName = (
-    await getOrCreateVendorProfile(merqoClient, booth.vendor_id, null)
-  ).stall_name;
+  const names = await vendorStallNames(merqoClient, [booth.vendor_id]);
+  const stallName = names.get(booth.vendor_id)!;
 
   return {
     booth,

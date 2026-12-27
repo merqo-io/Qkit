@@ -158,6 +158,37 @@ describe("loadVendor", () => {
     expect(activity).not.toHaveBeenCalled();
   });
 
+  it("finds the stall name for an ID written in capitals", async () => {
+    const id = "abcdef00-0000-4000-8000-00000000000a";
+    db.vendors = [{ id, created_at: ago(10) }];
+    db.vendor_profile = [{ vendor_id: id, stall_name: "Kopi Cart" }];
+    const vendor = await loadVendor(id.toUpperCase(), NOW);
+    expect(vendor).toMatchObject({ id, name: "Kopi Cart" });
+    expect(activity).toHaveBeenCalledWith(
+      expect.objectContaining({ vendor: id }),
+    );
+  });
+
+  it("lists every concern that applies, not only the winning status", async () => {
+    db.support_messages = [{ user_id: ID, status: "open" }];
+    db.vendor_entitlements = [
+      {
+        vendor_id: ID,
+        tier: "free",
+        founder: false,
+        stats_window: "24h",
+        event_pass_starts_at: ago(1),
+        event_pass_ends_at: ago(-1),
+        valid_until: null,
+      },
+    ];
+    const vendor = await loadVendor(ID, NOW);
+    expect(vendor).toMatchObject({
+      status: "attention",
+      concerns: ["attention", "expiring", "stuck"],
+    });
+  });
+
   it("reads a vendor with no profile without creating one", async () => {
     const vendor = await loadVendor(ID, NOW);
     expect(vendor).toMatchObject({ name: "Unknown vendor", showcased: true });
