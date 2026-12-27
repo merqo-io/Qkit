@@ -65,10 +65,11 @@ PayKit does not retry. A lost callback is repaired from QKit's side: an open
 board asks PayKit about orders still awaiting payment and under 6 hours old
 (`reconcilePayments`), and the unpaid sweep and `cancelOrder` ask before
 cancelling. Limits remain: an order older than 6 hours is not repaired by the
-board. `qkit.sweep_stale_orders`, the database job that cancels unpaid orders,
-runs by pg_cron every 5 minutes whether or not a board is open and cannot call
-PayKit, so it can cancel a paid order whose claim callback was lost before the
-app has repaired it. And a callback lost for an order that is already cancelled
+board. With no board open, `/api/cron/payment-check` asks PayKit about orders
+unpaid for over 30 minutes before cancelling them. While it runs, the database
+job `qkit.sweep_stale_orders`, which cannot call PayKit, waits 24 hours; when
+it does not run, that job cancels at 30 minutes and can cancel a paid order
+whose claim callback was lost. And a callback lost for an order that is already cancelled
 or completed is not replayed, so that vendor is not alerted.
 
 The read from PayKit and the write to the order are not one step. A status that

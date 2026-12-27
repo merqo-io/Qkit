@@ -38,13 +38,19 @@ If a migration causes a real problem in production:
    is enough — no separate audit table needed at this scale).
 
 **Why not just restore from backup?** Supabase's point-in-time recovery
-(PITR) is a paid add-on not currently enabled (see
-`Merqo Business/docs/business/2026-07-17-merqo-roadmap.md` — deferred
-until real transaction volume justifies the cost). Pro's included daily
-backups exist as a last resort for catastrophic data loss, not as a normal
-rollback mechanism — restoring from a daily backup loses everything since
-that backup ran, which is a much bigger cost than writing a corrective
-migration for a normal bad-migration scenario.
+(PITR) is not available (see
+`Merqo Business/docs/business/2026-07-17-merqo-roadmap.md`, deferred
+until real transaction volume justifies the cost), and the production
+project is on the Free plan, which includes no backups. Instead, the private
+repo `merqo-io/db-backups` takes an encrypted dump of the shared production
+database daily at 19:17 UTC (03:17 Singapore), checks that it restores, and
+keeps it 30 days. Restoring means loading a dump into a new Supabase project
+by following that repo's README (not yet practised on a hosted project). It
+covers all kits at once, since they share one database, does not cover
+Storage files, and loses everything since the last dump (up to a day). That
+makes it a last resort for catastrophic data loss, not a normal rollback
+mechanism: the cost is much bigger than writing a corrective migration for a
+normal bad-migration scenario.
 
 ## Practical takeaway
 

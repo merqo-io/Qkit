@@ -9,6 +9,7 @@ Route-handler API endpoints (as opposed to server actions, which live under `app
 - `merqo/`, bearer-token-authenticated endpoints the sibling merqo product calls into: usage metrics, vendor status lookup, per-vendor activity detail, vendor push-provisioning and the entitlement push.
 - `printkit/` — bearer-token-authenticated endpoint the sibling PrintKit product calls into: print-job status callbacks. See its own README.
 - `paykit/` — bearer-token-authenticated endpoint the sibling PayKit product calls into: payment-status callbacks. See its own README.
+- `cron/` — the scheduled payment check, called by the database and guarded by its own bearer secret. See `cron/payment-check/README.md`.
 - `v1/` — QKit's own versioned public API (currently a `sales` export endpoint under `v1/sales/summary`; see its own README).
 
 ## Connectivity

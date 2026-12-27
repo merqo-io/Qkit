@@ -54,9 +54,15 @@ from the Vitest/Playwright tests elsewhere in the repo.
 These new regression fixtures are prepared but have not been executed in this
 review: Docker Desktop's Linux database engine is unavailable.
 
-- `rls.test.sql` — a single pgTAP file (`plan(132)`, run inside one rolled-back
+- `rls.test.sql` — a single pgTAP file (`plan(174)`, run inside one rolled-back
   transaction with inline fixed-UUID fixtures — no shared state, no cleanup).
   What it actually asserts, by section:
+  - `0155`: with no `payment-check` heartbeat the sweep cancels an unpaid
+    order at 30 minutes; a live one keeps it until 24 hours; a 16 minute old
+    one does not. `request_payment_check` does nothing without its Vault
+    entries, queues the bearer request with them and is scheduled, and
+    `anon`, `authenticated` and `service_role` cannot run it; `anon` and
+    `authenticated` cannot read or write `job_heartbeats`.
   - RLS is enabled on `vendors`, `booths`, `orders`, `feedback`,
     `vendor_entitlements`. `legal_check_state` (migration `0084`,
     the legal-acceptance TTL cache) has RLS on, zero policies, and neither
@@ -165,3 +171,4 @@ with no cap staying unlimited.
 - `orders-is-test.test.sql` — `0152`: `is_test` defaults false, only the owner of a booth can place a test order, anon cannot call `place_walkup_order`, `place_order` cannot set the flag, and test orders hold no stock, no daily item limit and no billed cups while real orders still do.
 - `walkup-idempotency.test.sql` — `0153`: a repeated key at a booth returns the first order with no second row, stock, discount use or number; the same key at another booth, or no key, places a new order; another vendor is refused; a repeat of a cancelled order reports it; stored lines keep known keys only, with a numeric quantity.
 - `server-only-ordering.test.sql` — `0154`: `anon` and `authenticated` cannot execute `place_order`, `hold_cart` or `booth_availability` and `service_role` can; stored lines keep known keys only, with a numeric quantity; both replay branches (a repeated key, and a lost insert race) return `replayed: true`; `rate_limit_reached` below, at and over the limit and in an expired window, service-role only.
+- `order-events.test.sql` — `0158`: the `order_completed` and `order_uncompleted` kit events (payload, id-less and unreadable items, undo and redo, insert behaviour, a missing or failing `merqo.emit_metric`, no client EXECUTE).

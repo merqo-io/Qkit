@@ -74,6 +74,17 @@ describe("POST /api/printkit/print-status", () => {
     expect(updateMock).not.toHaveBeenCalled();
   });
 
+  it("allows 600 callbacks a minute from one address", async () => {
+    printkitCallbackBearerOkMock.mockReturnValue(true);
+
+    await POST(requestWith({ order_id: ORDER_ID, status: "failed" }));
+
+    expect(rpcMock).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ p_limit: 600, p_window_seconds: 60 }),
+    );
+  });
+
   it("returns 429 when the rate limiter rejects the call", async () => {
     printkitCallbackBearerOkMock.mockReturnValue(true);
     rpcMock.mockResolvedValue({ data: false, error: null });

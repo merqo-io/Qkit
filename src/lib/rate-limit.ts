@@ -58,16 +58,18 @@ export function rateLimit(
 // PostgREST's "no such function".
 const FUNCTION_NOT_FOUND = "PGRST202";
 
+/** Whether a bucket has room, is full, or the limiter itself failed. */
+export type RateLimitState = "open" | "full" | "error";
+
 /**
- * Whether a bucket is already full, without counting a hit. Fails CLOSED like
- * rateLimitStrict, except that a missing function (migration 0154 not applied
- * yet) reads as not full.
+ * Reads a bucket without counting a hit. A missing function (migration 0154
+ * not applied yet) reads as open.
  */
-export async function rateLimitReached(
+export async function rateLimitState(
   key: string,
   limit: number,
   windowSeconds: number,
-): Promise<boolean> {
+): Promise<RateLimitState> {
   try {
     const supabase = await createServiceClient();
     const { data, error } = await supabase.rpc("rate_limit_reached", {
@@ -75,11 +77,23 @@ export async function rateLimitReached(
       p_limit: limit,
       p_window_seconds: windowSeconds,
     });
-    if (error) return error.code !== FUNCTION_NOT_FOUND;
-    return data === true;
+    if (error) return error.code === FUNCTION_NOT_FOUND ? "open" : "error";
+    return data === true ? "full" : "open";
   } catch {
-    return true;
+    return "error";
   }
+}
+
+/**
+ * Whether a bucket is already full, without counting a hit. Fails CLOSED like
+ * rateLimitStrict.
+ */
+export async function rateLimitReached(
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  return (await rateLimitState(key, limit, windowSeconds)) !== "open";
 }
 
 /**
@@ -93,4 +107,31 @@ export function rateLimitStrict(
   windowSeconds: number,
 ): Promise<boolean> {
   return sharedRateLimitStrict(store, key, limit, windowSeconds);
+}
+
+/**
+ * rateLimitStrict for a caller that must tell a refusal from a broken limiter:
+ * "open" means the hit was counted and the call may run.
+ */
+export async function rateLimitStrictState(
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<RateLimitState> {
+  let failed = false;
+  const watched: RateLimitStore = {
+    hit: (...args) =>
+      store.hit(...args).catch((err: unknown) => {
+        failed = true;
+        throw err;
+      }),
+  };
+  const allowed = await sharedRateLimitStrict(
+    watched,
+    key,
+    limit,
+    windowSeconds,
+  );
+  if (failed) return "error";
+  return allowed ? "open" : "full";
 }

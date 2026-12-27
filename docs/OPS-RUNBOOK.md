@@ -72,9 +72,12 @@ order id.
   order it holds no payment for. Needs a dev.
 
 A customer who paid but whose order shows as cancelled for non-payment, with
-no `paid_after_cancel` event: the database job `qkit.sweep_stale_orders` (every
-5 minutes, board open or not) can cancel an order whose claim callback was lost
-before the app has repaired it. Refund or remake the order.
+no `paid_after_cancel` event: the scheduled payment check asks PayKit before
+it cancels, and while it runs the database job `qkit.sweep_stale_orders` waits
+24 hours. Without a `payment-check` heartbeat from the last 15 minutes that job
+cancels at 30 minutes without asking, so an order whose claim callback was lost
+can still be cancelled. Refund or remake the order, then check the heartbeat
+(`DEPLOY.md`, "Scheduled payment check").
 
 ## When it actually needs a dev (me)
 

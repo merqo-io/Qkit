@@ -208,6 +208,10 @@ export type DbFunctions = {
     Args: Record<string, never>;
     Returns: undefined;
   };
+  request_payment_check: {
+    Args: Record<string, never>;
+    Returns: undefined;
+  };
   sweep_stale_orders: {
     Args: Record<string, never>;
     Returns: undefined;

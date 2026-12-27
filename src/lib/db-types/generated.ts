@@ -405,6 +405,21 @@ export type Database = {
           },
         ]
       }
+      job_heartbeats: {
+        Row: {
+          job: string
+          last_ok_at: string
+        }
+        Insert: {
+          job: string
+          last_ok_at: string
+        }
+        Update: {
+          job?: string
+          last_ok_at?: string
+        }
+        Relationships: []
+      }
       legal_check_state: {
         Row: {
           checked_at: string
@@ -916,6 +931,7 @@ export type Database = {
         Returns: boolean
       }
       regenerate_short_code: { Args: { p_booth_id: string }; Returns: number }
+      request_payment_check: { Args: never; Returns: undefined }
       resolve_discount: {
         Args: {
           p_booth: string

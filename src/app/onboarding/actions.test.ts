@@ -1,16 +1,25 @@
 // src/app/onboarding/actions.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { getOrCreateVendorProfile, getUser, insert, seedFirstBooth } =
-  vi.hoisted(() => ({
-    seedFirstBooth: vi.fn(),
-    getOrCreateVendorProfile: vi.fn(),
-    getUser: vi.fn(),
-    insert: vi.fn(),
-  }));
+const {
+  getOrCreateVendorProfile,
+  patchVendorProfile,
+  getUser,
+  insert,
+  seedFirstBooth,
+} = vi.hoisted(() => ({
+  seedFirstBooth: vi.fn(),
+  getOrCreateVendorProfile: vi.fn(),
+  patchVendorProfile: vi.fn(),
+  getUser: vi.fn(),
+  insert: vi.fn(),
+}));
 
 vi.mock("./seed-first-booth", () => ({ seedFirstBooth }));
-vi.mock("@/lib/merqo/vendor-profile", () => ({ getOrCreateVendorProfile }));
+vi.mock("@/lib/merqo/vendor-profile", () => ({
+  getOrCreateVendorProfile,
+  patchVendorProfile,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: vi.fn().mockResolvedValue({
     auth: { getUser: () => getUser() },
@@ -22,6 +31,7 @@ import { createVendor } from "./actions";
 
 beforeEach(() => {
   getOrCreateVendorProfile.mockReset();
+  patchVendorProfile.mockReset();
   getUser.mockReset();
   insert.mockReset();
   seedFirstBooth.mockReset();
@@ -166,6 +176,74 @@ describe("createVendor booth seeding", () => {
 
     await createVendor({ name: "Kopitiam Cart", boothType: "drinks" });
 
+    expect(seedFirstBooth).not.toHaveBeenCalled();
+  });
+});
+
+describe("createVendor placeholder business name", () => {
+  const input = { name: "Kopitiam Cart", boothType: "drinks" } as const;
+
+  function profileNamed(stallName: string) {
+    getOrCreateVendorProfile.mockResolvedValue({
+      vendor_id: "v1",
+      stall_name: stallName,
+      social_links: {},
+    });
+  }
+
+  beforeEach(() => profileNamed("My Stall"));
+
+  it("replaces the placeholder, passing only the name", async () => {
+    const result = await createVendor(input);
+
+    expect(patchVendorProfile).toHaveBeenCalledWith(expect.anything(), "v1", {
+      stallName: "Kopitiam Cart",
+    });
+    expect(result).toEqual({ success: true, boothId: "b1" });
+  });
+
+  it("keeps a real name already on the shared profile", async () => {
+    profileNamed("Set In PayKit");
+
+    await createVendor(input);
+
+    expect(patchVendorProfile).not.toHaveBeenCalled();
+  });
+
+  it("does not patch a fresh row that already has the typed name", async () => {
+    profileNamed("Kopitiam Cart");
+
+    await createVendor(input);
+
+    expect(patchVendorProfile).not.toHaveBeenCalled();
+  });
+
+  it("does not patch when the vendor types the placeholder itself", async () => {
+    await createVendor({ name: "My Stall", boothType: "drinks" });
+
+    expect(patchVendorProfile).not.toHaveBeenCalled();
+  });
+
+  it("repairs the placeholder on the 23505 retry path", async () => {
+    insert.mockResolvedValue({ error: { code: "23505", message: "dup" } });
+
+    const result = await createVendor(input);
+
+    expect(patchVendorProfile).toHaveBeenCalledWith(expect.anything(), "v1", {
+      stallName: "Kopitiam Cart",
+    });
+    expect(result).toEqual({ success: true, boothId: null });
+  });
+
+  it("returns an error and seeds no booth when the patch fails", async () => {
+    patchVendorProfile.mockRejectedValue(new Error("boom"));
+
+    const result = await createVendor(input);
+
+    expect(result).toEqual({
+      success: false,
+      error: "Could not create vendor",
+    });
     expect(seedFirstBooth).not.toHaveBeenCalled();
   });
 });
