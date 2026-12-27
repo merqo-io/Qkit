@@ -1215,3 +1215,67 @@ describe("OrderCard: retrying Customer is here", () => {
     ).toBeInTheDocument();
   });
 });
+
+// Presses Retry on the transport-failure toast, as the vendor would.
+async function tapRetry() {
+  await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  const options = vi.mocked(toast.error).mock.calls[0]?.[1] as unknown as {
+    action: { onClick: () => void };
+  };
+  options.action.onClick();
+}
+
+describe("OrderCard: retrying after a transport failure", () => {
+  const offline = () => new TypeError("Failed to fetch");
+
+  it("bumps again", async () => {
+    bumpOrder.mockRejectedValueOnce(offline());
+    const user = userEvent.setup();
+    render(<OrderCard order={makeOrder({ priority_bumped_at: null })} />, {
+      wrapper: TooltipProvider,
+    });
+    await openMore(user);
+    await user.click(screen.getByRole("menuitem", { name: /bump to front/i }));
+
+    await tapRetry();
+
+    await waitFor(() => expect(bumpOrder).toHaveBeenCalledTimes(2));
+    expect(
+      await screen.findByLabelText(/manually bumped to the front/i),
+    ).toBeInTheDocument();
+  });
+
+  it("reprints again", async () => {
+    reprintLabel.mockRejectedValueOnce(offline());
+    const user = userEvent.setup();
+    render(<OrderCard order={makeOrder({ print_status: "failed" })} />, {
+      wrapper: TooltipProvider,
+    });
+    await openMore(user);
+    await user.click(screen.getByRole("menuitem", { name: /reprint label/i }));
+
+    await tapRetry();
+
+    await waitFor(() => expect(reprintLabel).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Label sent to the printer"),
+    );
+  });
+
+  it("restores to ready again", async () => {
+    restoreAutoCompleted.mockRejectedValueOnce(offline());
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        order={makeOrder({ status: "completed", auto_completed: true })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    await user.click(screen.getByRole("button", { name: /restore to ready/i }));
+
+    await tapRetry();
+
+    await waitFor(() => expect(restoreAutoCompleted).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Ready")).toBeInTheDocument();
+  });
+});

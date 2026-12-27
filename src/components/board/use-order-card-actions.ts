@@ -20,15 +20,15 @@ type ActionResult<T> =
   | ({ success: true } & T)
   | { success: false; error: string };
 
-// Pass a function where Retry must reach the server again: a promise already
-// rejected only rejects again.
+// Takes a function, not a promise, so that Retry reaches the server again: a
+// promise already rejected only rejects again.
 function runToasting<T>(
   run: ReturnType<typeof useAsyncAction>["run"],
-  call: Promise<ActionResult<T>> | (() => Promise<ActionResult<T>>),
+  call: () => Promise<ActionResult<T>>,
   onSuccess?: (res: { success: true } & T) => void,
 ) {
   return run(async () => {
-    const res = await (typeof call === "function" ? call() : call);
+    const res = await call();
     if (!res.success) toast.error(res.error);
     else onSuccess?.(res);
   });
@@ -152,10 +152,13 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
   }
 
   function reprint() {
-    return runToasting(run, reprintLabel(order.id), (res) =>
-      res.notice
-        ? toast.info(res.notice)
-        : toast.success("Label sent to the printer"),
+    return runToasting(
+      run,
+      () => reprintLabel(order.id),
+      (res) =>
+        res.notice
+          ? toast.info(res.notice)
+          : toast.success("Label sent to the printer"),
     );
   }
 
@@ -168,12 +171,18 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
   }
 
   function bump() {
-    return runToasting(run, bumpOrder(order.id), () => setBumpedLocally(true));
+    return runToasting(
+      run,
+      () => bumpOrder(order.id),
+      () => setBumpedLocally(true),
+    );
   }
 
   function restoreToReady() {
-    return runToasting(run, restoreAutoCompleted(order.id), (res) =>
-      setStatus(res.status),
+    return runToasting(
+      run,
+      () => restoreAutoCompleted(order.id),
+      (res) => setStatus(res.status),
     );
   }
 

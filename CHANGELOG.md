@@ -51,6 +51,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- On the orders board, Retry after a failed bump, "Reprint label" or "Restore to ready" now contacts the server again; before, it did nothing.
 - The business name you type when setting up QKit is now saved, even if you opened Merqo or another kit first. Before, your account could keep the name "My Stall".
 - "Move back" on a completed order restarts the ready timer, so auto-clear no longer completes it again at once.
 - The admin tabs scroll on a narrow phone instead of widening the page.
