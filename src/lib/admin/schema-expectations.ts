@@ -31,6 +31,14 @@ export type MigrationExpectation = {
 const BODY_ONLY = "Replaces a function body; the catalog shows no difference.";
 
 export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
+  // Older than the cut-off, listed because it schedules a job the page reports.
+  "0097": {
+    file: "0097_scheduled_order_sweep",
+    markers: [
+      { kind: "function", name: "sweep_stale_orders" },
+      { kind: "cronJob", name: "qkit-sweep-stale-orders" },
+    ],
+  },
   "0100": {
     file: "0100_atomic_board_settings_patch",
     markers: [{ kind: "function", name: "patch_board_settings" }],
@@ -365,6 +373,13 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
       { kind: "function", name: "customer_order_status" },
       { kind: "function", name: "booth_first_order_numbers" },
       { kind: "index", name: "orders_booth_open_idx" },
+    ],
+  },
+  "0157": {
+    file: "0157_cron_health",
+    markers: [
+      { kind: "function", name: "purge_cron_run_history" },
+      { kind: "cronJob", name: "qkit-cron-history-purge" },
     ],
   },
   "0158": {

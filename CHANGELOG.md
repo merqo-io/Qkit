@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The admin schema check shows whether each scheduled database job is running, has failed, has stopped succeeding, is switched off or is missing, and database run history for these jobs is now purged after 7 days. Apply `0157_cron_health.sql` to turn it on.
 - A scheduled payment check (migration 0155) asks PayKit about pay-first orders unpaid for over 30 minutes and cancels only the ones it holds no money for, with no order board open. While it runs, the database sweep waits 24 hours instead of 30 minutes. Set-up per environment: `docs/DEPLOY.md`, "Scheduled payment check".
 - A failed Telegram message, push alert or print job now shows in the admin events feed, at most once per booth, channel and hour.
 - The Cancel order dialog warns "The customer says they paid. Check your payment app first: cancelling does not refund them." for a claimed payment, and the not collected dialog warns too if the claim arrives while it is open.

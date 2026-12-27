@@ -10,7 +10,7 @@
 -- app/browser boot. (Supabase's official RLS-testing path.)
 
 begin;
-select plan(187);
+select plan(204);
 
 -- ── Fixtures (created as the superuser test role → RLS bypassed here) ─────────
 -- Two vendors, each with one INACTIVE booth (inactive so the public-read policy
@@ -1770,6 +1770,161 @@ select lives_ok(
 );
 
 reset role;
+
+-- 0157: job health on the schema probe, and the run history purge. The jobs
+-- and runs below are never committed, so pg_cron does not fire them.
+select cron.schedule('qkit-test-health', '0 0 1 1 *', 'select 4242');
+select cron.schedule('otherkit-test-job', '0 0 1 1 *', 'select 4343');
+
+insert into cron.job_run_details (runid, jobid, status, return_message, start_time, end_time)
+select r.runid, j.jobid, r.status, 'secret-return-message',
+       now() - r.age, now() - r.age
+from (values
+  (900000001, 'qkit-test-health', 'succeeded', interval '10 days'),
+  (900000002, 'qkit-test-health', 'succeeded', interval '1 hour'),
+  (900000003, 'qkit-test-health', 'failed', interval '5 minutes'),
+  (900000011, 'otherkit-test-job', 'succeeded', interval '10 days')
+) as r(runid, jobname, status, age)
+join cron.job j on j.jobname = r.jobname;
+
+update qkit.job_heartbeats set last_ok_at = now() - interval '3 minutes'
+where job = 'payment-check';
+
+select results_eq(
+  $$ select k from jsonb_object_keys(qkit.admin_schema_probe()) k order by k $$,
+  $$ values ('constraints'), ('cron_health'), ('cron_jobs'), ('enums'),
+            ('functions'), ('indexes'), ('tables'), ('triggers') $$,
+  'the probe adds cron_health and keeps every other field'
+);
+
+select is(
+  qkit.admin_schema_probe()->'cron_jobs',
+  (select jsonb_agg(jobname order by jobname) from cron.job where jobname is not null),
+  'cron_jobs still lists every job name'
+);
+
+select results_eq(
+  $$ select distinct k
+     from jsonb_array_elements(qkit.admin_schema_probe()->'cron_health') e,
+          jsonb_object_keys(e) k
+     order by 1 $$,
+  $$ values ('active'), ('heartbeat_at'), ('last_run_at'), ('last_run_status'),
+            ('last_success_at'), ('name'), ('schedule') $$,
+  'a job entry carries no command or return message'
+);
+
+select is(
+  (select count(*)::int
+   from jsonb_array_elements(qkit.admin_schema_probe()->'cron_health') e
+   where not starts_with(e->>'name', 'qkit-')),
+  0,
+  'only qkit jobs are reported'
+);
+
+select results_eq(
+  $$ select e->>'schedule', (e->>'active')::boolean, e->>'last_run_status',
+            (e->>'last_run_at')::timestamptz = now() - interval '5 minutes',
+            (e->>'last_success_at')::timestamptz = now() - interval '1 hour',
+            e->>'heartbeat_at'
+     from jsonb_array_elements(qkit.admin_schema_probe()->'cron_health') e
+     where e->>'name' = 'qkit-test-health' $$,
+  $$ values ('0 0 1 1 *'::text, true, 'failed'::text, true, true, null::text) $$,
+  'a job entry has its latest run and its latest success'
+);
+
+select is(
+  (select (e->>'heartbeat_at')::timestamptz
+   from jsonb_array_elements(qkit.admin_schema_probe()->'cron_health') e
+   where e->>'name' = 'qkit-payment-check'),
+  now() - interval '3 minutes',
+  'the payment check entry carries its heartbeat'
+);
+
+-- A read that raises must cost only its own value.
+alter table qkit.job_heartbeats rename column last_ok_at to renamed_at;
+
+select is(
+  (select e->>'heartbeat_at'
+   from jsonb_array_elements(qkit.admin_schema_probe()->'cron_health') e
+   where e->>'name' = 'qkit-payment-check'),
+  null,
+  'an unreadable heartbeat is null and the probe still answers'
+);
+
+alter table qkit.job_heartbeats rename column renamed_at to last_ok_at;
+
+select results_eq(
+  $$ select schedule from cron.job where jobname = 'qkit-cron-history-purge' $$,
+  $$ values ('37 3 * * *'::text) $$,
+  'the run history purge is scheduled daily'
+);
+
+set local role service_role;
+
+select lives_ok(
+  $$ select qkit.admin_schema_probe() $$,
+  'the server can run the probe'
+);
+
+select throws_ok(
+  $$ select qkit.purge_cron_run_history() $$,
+  '42501',
+  NULL,
+  'service_role cannot purge run history'
+);
+
+reset role;
+set local role anon;
+
+select throws_ok(
+  $$ select qkit.admin_schema_probe() $$,
+  '42501',
+  NULL,
+  'anon cannot run the probe'
+);
+
+select throws_ok(
+  $$ select qkit.purge_cron_run_history() $$,
+  '42501',
+  NULL,
+  'anon cannot purge run history'
+);
+
+reset role;
+set local role authenticated;
+
+select throws_ok(
+  $$ select qkit.admin_schema_probe() $$,
+  '42501',
+  NULL,
+  'a vendor cannot run the probe'
+);
+
+select throws_ok(
+  $$ select qkit.purge_cron_run_history() $$,
+  '42501',
+  NULL,
+  'a vendor cannot purge run history'
+);
+
+reset role;
+
+select ok(
+  not has_function_privilege('public', 'qkit.purge_cron_run_history()', 'EXECUTE'),
+  'PUBLIC cannot purge run history'
+);
+
+select lives_ok(
+  $$ select qkit.purge_cron_run_history() $$,
+  'the owner can purge run history'
+);
+
+select results_eq(
+  $$ select runid::int from cron.job_run_details
+     where runid between 900000000 and 900000099 order by 1 $$,
+  $$ values (900000002), (900000003), (900000011) $$,
+  'only qkit runs older than 7 days are removed'
+);
 
 select * from finish();
 rollback;
