@@ -401,3 +401,7 @@ Push subscription actions are gated on the booth vendor's counter ops and fail q
 `confirmArrival` also stamps `orders.arrived_at` when it moves the order on, so the vendor board times the order from check-in.
 
 The 30s "Placed N min ago" clock in `order-status-poller.tsx` runs on `usePolling`, so it rests while the tab is hidden and refreshes on return.
+
+## Arrival
+
+On a `tap` booth "I'm here, start my order" asks for confirmation before calling `confirmArrival`. On a `qr_scan` booth there is no button: the page says to scan the code at the counter, and that staff can check the customer in. If the method cannot be read (a failed read, not the missing column) there is no button either, and the wording holds for both methods.

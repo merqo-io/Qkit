@@ -377,6 +377,12 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
       },
     ],
   },
+  "0159": {
+    file: "0159_arrival_confirm_method",
+    markers: [
+      { kind: "column", table: "booths", column: "arrival_confirm_method" },
+    ],
+  },
 };
 
 /**

@@ -27,3 +27,5 @@ The hand-written `Database["qkit"]` shape, split by table group so no single fil
 `orders.arrived_at` (migration 0147) is optional on the hand-written Row so existing fixtures stay valid; `schema-compat.ts` lists the deviation.
 
 `vendors.card_theme` (migration 0148, `clean | ticket | receipt`) is typed as `CardTheme` in `account-tables.ts` and as `string` in `generated.ts`.
+
+`booths.arrival_confirm_method` is optional on the hand Row type: the column is absent until migration 0159 is applied.

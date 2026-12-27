@@ -5,6 +5,7 @@ import type {
   OrderSource,
   OrderStatus,
   PaymentKind,
+  ArrivalConfirmMethod,
   PaymentStatus,
   PrintStatus,
 } from "@/lib/types";
@@ -28,6 +29,8 @@ export type OrderTables = {
       short_code: string;
       social_links: Json | null;
       requires_arrival_confirm: boolean;
+      // Absent until migration 0159 is applied.
+      arrival_confirm_method?: ArrivalConfirmMethod;
       walkup_default: boolean;
       print_enabled: boolean;
       paykit_booking_id: string | null;
@@ -54,6 +57,7 @@ export type OrderTables = {
       short_code?: string;
       social_links?: Json | null;
       requires_arrival_confirm?: boolean;
+      arrival_confirm_method?: ArrivalConfirmMethod;
       walkup_default?: boolean;
       print_enabled?: boolean;
       paykit_booking_id?: string | null;
@@ -80,6 +84,7 @@ export type OrderTables = {
       short_code?: string;
       social_links?: Json | null;
       requires_arrival_confirm?: boolean;
+      arrival_confirm_method?: ArrivalConfirmMethod;
       walkup_default?: boolean;
       print_enabled?: boolean;
       paykit_booking_id?: string | null;
