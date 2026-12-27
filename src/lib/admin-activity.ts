@@ -49,6 +49,10 @@ const ORDER_ACTIONS = new Set([
   "confirm_payment_and_start",
 ]);
 
+// The actions vendors write under their own id. Someone who is both staff and a
+// vendor also has staff rows under that id, which are not the vendor's history.
+const VENDOR_WRITTEN = [...ORDER_ACTIONS, "merqo_vendor_provision"].join(",");
+
 // Order and payment states, so free text in `from` or `to` is never shown.
 const STATES = new Set([
   "pending",
@@ -238,7 +242,9 @@ export async function listActivity(state: AdminActivityState): Promise<{
       // order, but only the vendor who owns it writes them, so `admin_id` finds
       // those without reading the vendor's orders.
       if (vendor) {
-        query = query.or(`target_id.eq.${vendor},admin_id.eq.${vendor}`);
+        query = query.or(
+          `target_id.eq.${vendor},and(admin_id.eq.${vendor},action.in.(${VENDOR_WRITTEN}))`,
+        );
       }
       if (state.action) query = query.eq("action", state.action);
       if (fromInclusive) query = query.gte("created_at", fromInclusive);

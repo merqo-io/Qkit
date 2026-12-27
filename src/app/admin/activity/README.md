@@ -12,6 +12,8 @@
 
 ## Connectivity
 
+The vendor detail page links here with `?vendor=<id>`. That view holds rows targeting the vendor, plus the order and provisioning rows written under the vendor's own id; staff actions by the same account are left out.
+
 Action names and labels come from `@/lib/admin-manifest` (`admin` capabilities and `LEGACY_ACTIONS`).
 
 ## Parent

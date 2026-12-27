@@ -147,13 +147,47 @@ describe("listActivity filters and paging", () => {
 });
 
 describe("listActivity vendor scope", () => {
-  it("takes rows about the vendor or done by them", async () => {
+  const written = [
+    "advance_order_status",
+    "revert_order_advance",
+    "restore_completed_order",
+    "cancel_order",
+    "no_show_order",
+    "confirm_order_payment",
+    "decline_order_payment",
+    "confirm_payment_and_start",
+    "merqo_vendor_provision",
+  ];
+
+  it("takes rows about the vendor or written by them as a vendor", async () => {
     answer("vendors", { data: [{ id: VENDOR }], error: null });
     const result = await listActivity({ ...state, vendor: VENDOR });
     expect(made("admin_audit", "or")).toEqual([
-      [`target_id.eq.${VENDOR},admin_id.eq.${VENDOR}`],
+      [
+        `target_id.eq.${VENDOR},and(admin_id.eq.${VENDOR},action.in.(${written.join(",")}))`,
+      ],
     ]);
     expect(result?.vendorName).toBe("Coffee stall");
+  });
+
+  it("leaves out the staff actions of someone who is also a vendor", async () => {
+    await listActivity({ ...state, vendor: VENDOR });
+    const [filter] = made("admin_audit", "or")[0] as [string];
+    const parts =
+      /^target_id\.eq\.(.+?),and\(admin_id\.eq\.(.+?),action\.in\.\((.+)\)\)$/.exec(
+        filter,
+      )!;
+    const [, target, actor, actions] = parts;
+    const matches = (action: string, target_id: string | null) =>
+      target_id === target ||
+      (actor === VENDOR && actions!.split(",").includes(action));
+
+    // Every row here has the vendor as `admin_id`.
+    expect(matches("qkit.banner.set", null)).toBe(false);
+    expect(matches("qkit.support.resolve", STAFF)).toBe(false);
+    expect(matches("qkit.vendor.showcase", STAFF)).toBe(false);
+    expect(matches("cancel_order", ORDER)).toBe(true);
+    expect(matches("qkit.vendor.showcase", VENDOR)).toBe(true);
   });
 
   it("does not look up a name for an id that is no vendor", async () => {

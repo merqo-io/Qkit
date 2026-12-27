@@ -3,7 +3,12 @@ import { readAllRows } from "@/lib/supabase/read-all";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Check, Circle } from "lucide-react";
-import { BackButton, EmptyState, formatMoney } from "@merqo/ui";
+import {
+  adminActivityHref,
+  BackButton,
+  EmptyState,
+  formatMoney,
+} from "@merqo/ui";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/admin/access";
 // eslint-disable-next-line no-restricted-imports -- admin reads rows across vendors that RLS hides; gated by requireAdmin
@@ -204,6 +209,18 @@ export default async function AdminVendorDetailPage({
             {TIER_LABEL[entitlement.tier]}
             {passLeftHours !== null && ` · pass ${passLeftHours}h`}
           </span>
+          <Link
+            href={adminActivityHref("/admin/activity", {
+              action: null,
+              from: null,
+              to: null,
+              page: 1,
+              vendor: id,
+            })}
+            className="inline-flex min-h-11 min-w-11 items-center text-sm underline"
+          >
+            Activity
+          </Link>
         </div>
       </div>
 
