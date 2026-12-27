@@ -10,7 +10,7 @@
 -- app/browser boot. (Supabase's official RLS-testing path.)
 
 begin;
-select plan(204);
+select plan(209);
 
 -- ── Fixtures (created as the superuser test role → RLS bypassed here) ─────────
 -- Two vendors, each with one INACTIVE booth (inactive so the public-read policy
@@ -1775,6 +1775,9 @@ reset role;
 -- and runs below are never committed, so pg_cron does not fire them.
 select cron.schedule('qkit-test-health', '0 0 1 1 *', 'select 4242');
 select cron.schedule('otherkit-test-job', '0 0 1 1 *', 'select 4343');
+select cron.schedule('qkit-test-stopped', '0 0 1 1 *', 'select 1');
+select cron.schedule('qkit-test-once', '0 0 1 1 *', 'select 1');
+select cron.schedule('qkit-test-failing', '0 0 1 1 *', 'select 1');
 
 insert into cron.job_run_details (runid, jobid, status, return_message, start_time, end_time)
 select r.runid, j.jobid, r.status, 'secret-return-message',
@@ -1783,7 +1786,15 @@ from (values
   (900000001, 'qkit-test-health', 'succeeded', interval '10 days'),
   (900000002, 'qkit-test-health', 'succeeded', interval '1 hour'),
   (900000003, 'qkit-test-health', 'failed', interval '5 minutes'),
-  (900000011, 'otherkit-test-job', 'succeeded', interval '10 days')
+  (900000011, 'otherkit-test-job', 'succeeded', interval '10 days'),
+  (900000021, 'qkit-test-stopped', 'succeeded', interval '20 days'),
+  (900000022, 'qkit-test-stopped', 'succeeded', interval '15 days'),
+  (900000023, 'qkit-test-stopped', 'failed', interval '12 days'),
+  (900000024, 'qkit-test-stopped', 'failed', interval '9 days'),
+  (900000031, 'qkit-test-once', 'failed', interval '12 days'),
+  (900000032, 'qkit-test-once', 'succeeded', interval '9 days'),
+  (900000041, 'qkit-test-failing', 'failed', interval '12 days'),
+  (900000042, 'qkit-test-failing', 'failed', interval '9 days')
 ) as r(runid, jobname, status, age)
 join cron.job j on j.jobname = r.jobname;
 
@@ -1921,10 +1932,67 @@ select lives_ok(
 
 select results_eq(
   $$ select runid::int from cron.job_run_details
-     where runid between 900000000 and 900000099 order by 1 $$,
+     where runid between 900000000 and 900000019 order by 1 $$,
   $$ values (900000002), (900000003), (900000011) $$,
   'only qkit runs older than 7 days are removed'
 );
+
+select results_eq(
+  $$ select runid::int from cron.job_run_details
+     where runid between 900000020 and 900000029 order by 1 $$,
+  $$ values (900000022), (900000024) $$,
+  'a stopped job keeps exactly its newest success and its newest run'
+);
+
+select results_eq(
+  $$ select runid::int from cron.job_run_details
+     where runid between 900000030 and 900000039 order by 1 $$,
+  $$ values (900000032) $$,
+  'when the newest run is the newest success, only that row stays'
+);
+
+select results_eq(
+  $$ select runid::int from cron.job_run_details
+     where runid between 900000040 and 900000049 order by 1 $$,
+  $$ values (900000042) $$,
+  'a job that never succeeded keeps its newest run'
+);
+
+-- pg_cron's tables cannot be altered or locked from here, so the probe's own
+-- history read is pointed at something that raises.
+do $do$
+begin
+  execute replace(
+    pg_get_functiondef('qkit.admin_schema_probe()'::regprocedure),
+    'FROM cron.job_run_details d', 'FROM cron.history_made_unreadable d');
+end
+$do$;
+
+select ok(
+  p->'cron_health' = 'null'::jsonb and p ? 'tables',
+  'a history read that fails costs only cron_health'
+) from qkit.admin_schema_probe() p;
+
+create function qkit.test_cancelled_history()
+returns setof cron.job_run_details
+language plpgsql as $f$
+begin
+  raise query_canceled;
+end
+$f$;
+
+do $do$
+begin
+  execute replace(
+    pg_get_functiondef('qkit.admin_schema_probe()'::regprocedure),
+    'FROM cron.history_made_unreadable d', 'FROM qkit.test_cancelled_history() d');
+end
+$do$;
+
+select ok(
+  p->'cron_health' = 'null'::jsonb and p ? 'tables',
+  'a cancelled history read costs only cron_health'
+) from qkit.admin_schema_probe() p;
 
 select * from finish();
 rollback;

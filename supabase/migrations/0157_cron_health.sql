@@ -9,7 +9,9 @@
 -- Apply by hand in the SQL editor; it needs 0145 and is safe to re-run.
 -- Running 0145 again afterwards drops cron_health.
 --
--- The purge only reaches qkit- jobs, so another kit's history in the shared
+-- The purge keeps each job's newest run and newest successful run whatever
+-- their age, so a job that stopped long ago does not read as never having run.
+-- It only reaches qkit- jobs, so another kit's history in the shared
 -- cron tables is left alone. The history of a job that was unscheduled has no
 -- job row to name it and stays.
 --
@@ -82,7 +84,9 @@ BEGIN
         INTO cron_health
         USING heartbeat_at;
     END IF;
-  EXCEPTION WHEN OTHERS THEN
+  -- OTHERS leaves out query_canceled, which is how a statement timeout on the
+  -- history table (shared with the other kits, no index on jobid) arrives.
+  EXCEPTION WHEN query_canceled OR OTHERS THEN
     cron_health := NULL;
   END;
 
@@ -150,7 +154,8 @@ $$;
 REVOKE ALL ON FUNCTION qkit.admin_schema_probe() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION qkit.admin_schema_probe() TO service_role;
 
--- Seven days of run history for qkit's jobs. Returns how many rows it removed.
+-- Drops qkit run history older than seven days, except each job's newest run
+-- and newest successful run. Returns how many rows it removed.
 CREATE OR REPLACE FUNCTION qkit.purge_cron_run_history()
 RETURNS integer
 LANGUAGE plpgsql
@@ -165,10 +170,22 @@ BEGIN
     RETURN removed;
   END IF;
 
+  -- "Newest" is by runid, as in the probe. IS DISTINCT FROM because a job that
+  -- never succeeded has no success to keep.
+  WITH kept AS (
+    SELECT r.jobid,
+           max(r.runid) AS last_run,
+           max(r.runid) FILTER (WHERE r.status = 'succeeded') AS last_success
+    FROM cron.job_run_details r
+    JOIN cron.job j ON j.jobid = r.jobid
+    WHERE starts_with(j.jobname, 'qkit-')
+    GROUP BY r.jobid
+  )
   DELETE FROM cron.job_run_details d
-  USING cron.job j
-  WHERE d.jobid = j.jobid
-    AND starts_with(j.jobname, 'qkit-')
+  USING kept k
+  WHERE d.jobid = k.jobid
+    AND d.runid IS DISTINCT FROM k.last_run
+    AND d.runid IS DISTINCT FROM k.last_success
     AND coalesce(d.end_time, d.start_time) < now() - interval '7 days';
   GET DIAGNOSTICS removed = ROW_COUNT;
   RETURN removed;

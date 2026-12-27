@@ -21,7 +21,7 @@ Admin page `/admin/schema`: shows, for the environment it runs in, which repo mi
 ## Limits
 
 - Migrations marked `unverifiable` (function body edits, data backfills, privilege changes) cannot be checked from the catalog; the page shows how many, so "nothing missing" does not mean "all applied".
-- Run history is kept for 7 days (0157), so a job that stopped longer ago reads "No run recorded yet".
+- Run history older than 7 days is purged (0157), except each job's newest run and newest successful run, so a job that stopped long ago still reads "No recent success" or "Last run failed".
 - A migration whose only markers are `noTable`/`noColumn` (0116, 0137, 0141) shows as present on a database that never had the table.
 - Trigger functions are skipped by the grant check, since Postgres grants EXECUTE to PUBLIC by default.
 

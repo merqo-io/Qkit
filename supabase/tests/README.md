@@ -54,14 +54,15 @@ from the Vitest/Playwright tests elsewhere in the repo.
 These new regression fixtures are prepared but have not been executed in this
 review: Docker Desktop's Linux database engine is unavailable.
 
-- `rls.test.sql` — a single pgTAP file (`plan(204)`, run inside one rolled-back
+- `rls.test.sql` — a single pgTAP file (`plan(209)`, run inside one rolled-back
   transaction with inline fixed-UUID fixtures — no shared state, no cleanup).
   What it actually asserts, by section:
   - `0157`: the probe adds only `cron_health`, reports `qkit-` jobs only with no
-    command or return message, survives an unreadable heartbeat, and stays
+    command or return message, survives an unreadable heartbeat and a failed or
+    cancelled history read, and stays
     service-role only; the run history purge is scheduled, is not executable by
     PUBLIC, `anon`, `authenticated` or `service_role`, and removes only `qkit-`
-    runs older than 7 days. A database without pg_cron is not covered.
+    runs older than 7 days, keeping each job's newest run and newest success. A database without pg_cron is not covered.
   - `0156`: `anon` and `authenticated` cannot execute
     `customer_order_status` or `booth_first_order_numbers`; a wrong token
     returns null; unpaid pay-first, finished and older-than-cutoff orders are

@@ -101,8 +101,9 @@ To change the secret, change it in Vercel, redeploy, then run
 failed, no recent success, switched off, no run recorded yet, missing, or (for
 the payment check) not set up or not reporting. Check it after a deploy. It
 needs `0157_cron_health.sql`, applied by hand in the SQL Editor; that file also
-schedules `qkit-cron-history-purge`, which keeps 7 days of `qkit-` run history
-in `cron.job_run_details`. As with the payment check, a failure to schedule is
+schedules `qkit-cron-history-purge`, which removes `qkit-` run history older
+than 7 days from `cron.job_run_details`, keeping each job's newest run and newest
+success. As with the payment check, a failure to schedule is
 only a notice, so a missing purge job shows on the page as missing.
 
 ## Production vs Preview environment variables
