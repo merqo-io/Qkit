@@ -9,7 +9,6 @@ const {
   rpc,
   predicates,
   names,
-  audit,
   banner,
   stuck,
   ranges,
@@ -21,7 +20,6 @@ const {
   rpc: vi.fn(),
   predicates: vi.fn(),
   names: vi.fn(),
-  audit: vi.fn(),
   banner: vi.fn(),
   stuck: vi.fn(),
   ranges: vi.fn(),
@@ -38,12 +36,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./banner-form", () => ({
   BannerForm: (props: unknown) => {
     banner(props);
-    return null;
-  },
-}));
-vi.mock("./audit-log", () => ({
-  AdminAuditLog: (props: unknown) => {
-    audit(props);
     return null;
   },
 }));
@@ -127,7 +119,10 @@ describe("admin overview", () => {
       screen.getByRole("heading", { name: "Overview" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Help requests/)).not.toBeInTheDocument();
-    expect(audit).toHaveBeenCalledWith({ entries: [] });
+    expect(
+      screen.getByRole("link", { name: "Open the activity log" }),
+    ).toHaveAttribute("href", "/admin/activity");
+    expect(from).not.toHaveBeenCalledWith("admin_audit");
     expect(from).not.toHaveBeenCalledWith("order_status_events");
   });
   it("shows help feedback from the counts function and a bounded comment query", async () => {
@@ -185,32 +180,8 @@ describe("admin overview", () => {
       { type: "landing_cta", created_at: current },
       { type: "upgrade_cta", created_at: current },
     ];
-    fixtures.admin_audit = [
-      {
-        id: "audit-1",
-        admin_id: "admin",
-        action: "set_plan",
-        target_id: "vendor-a",
-        detail: { to: "pro" },
-        created_at: current,
-      },
-      {
-        id: "audit-2",
-        admin_id: "admin",
-        action: "other",
-        target_id: null,
-        detail: null,
-        created_at: current,
-      },
-    ];
     render(await AdminPage());
     expect(screen.getByText("S$6.00")).toBeInTheDocument();
-    expect(audit).toHaveBeenCalledWith({
-      entries: [
-        expect.objectContaining({ detail: "to: pro" }),
-        expect.objectContaining({ detail: null }),
-      ],
-    });
     expect(from).not.toHaveBeenCalledWith("order_status_events");
   });
   it("scopes the shared support inbox to QKit and lists open help requests", async () => {

@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Label, Switch } from "@merqo/ui/primitives";
+import { AdminActionDialog } from "@merqo/ui";
 
+import { admin } from "@/lib/admin-manifest";
 import { setVendorShowcase } from "../../actions";
 
 /**
- * Admin switch for listing a vendor in the landing page's "Vendors on qkit"
- * showcase. Saves on change and rolls back the switch if the save fails.
+ * Admin control for listing a vendor in the landing page's "Vendors on qkit"
+ * showcase.
  */
 export function ShowcaseToggle({
   vendorId,
@@ -19,37 +19,34 @@ export function ShowcaseToggle({
   initial: boolean;
 }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [on, setOn] = useState(initial);
+  const label = initial ? "Hide from landing page" : "Show on landing page";
 
-  function onChange(next: boolean) {
-    setOn(next);
-    startTransition(async () => {
-      const res = await setVendorShowcase({ id: vendorId, show: next });
-      if (!res.success) {
-        setOn(!next);
-        toast.error(res.error);
-        return;
-      }
+  async function change() {
+    const res = await setVendorShowcase({ id: vendorId, show: !initial });
+    if (res.success) {
       toast.success(
-        next ? "Shown on the landing page" : "Hidden from the landing page",
+        initial ? "Hidden from the landing page" : "Shown on the landing page",
       );
       router.refresh();
-    });
+    }
+    return res;
   }
 
   return (
     <div className="space-y-1.5 rounded-xl border border-border bg-card px-4 py-3">
-      <div className="flex min-h-11 items-center gap-3">
-        <Switch
-          id="showcase-on-landing"
-          checked={on}
-          disabled={pending}
-          onCheckedChange={onChange}
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-medium">
+          {initial ? "Shown on landing page" : "Not on landing page"}
+        </p>
+        <AdminActionDialog
+          capability={admin.capabilities["qkit.vendor.showcase"]}
+          onAction={change}
+          triggerLabel={label}
+          title={label}
+          confirmLabel={label}
+          pendingLabel="Saving..."
+          className="min-h-11 rounded-lg"
         />
-        <Label htmlFor="showcase-on-landing" className="text-sm font-medium">
-          Show on landing page
-        </Label>
       </div>
       <p className="text-xs text-muted-foreground">
         Lists this vendor&apos;s profile name and picture under &quot;Vendors on
