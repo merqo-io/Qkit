@@ -30,7 +30,7 @@
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
     "@hookform/resolvers": "5.2.2",
-    "@merqo/ui": "github:merqo-io/merqo-ui#bfdaf388d84b98c3cf286f616a367ba53f6302ef",
+    "@merqo/ui": "github:merqo-io/merqo-ui#3a99300297c37344ab24357f848e24075b9b51af",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "2.107.0",
     "class-variance-authority": "^0.7.1",

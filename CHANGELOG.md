@@ -21,6 +21,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Bumped @merqo/ui to 0.85.1: the Terms of Service and Privacy Policy are updated to 2026-12-27 (backup disclosure and brand name casing), so vendors are asked to accept them again.
 - Settings no longer shows the unused "Undo window" field; the stored value is left as it is.
 - A sold-out item on the order page dims only its photo, so its name and price stay readable.
 - The booths and discount codes pages use the shared empty state.
