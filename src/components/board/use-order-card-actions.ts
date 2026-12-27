@@ -12,6 +12,7 @@ import {
   cancelOrder as cancelOrderAction,
   markOrderNoShow,
 } from "@/app/dashboard/order-cancel-actions";
+import { checkInCustomer } from "@/app/dashboard/arrival-actions";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import type { BoardOrder, OrderStatus } from "@/lib/types";
 
@@ -19,13 +20,15 @@ type ActionResult<T> =
   | ({ success: true } & T)
   | { success: false; error: string };
 
+// Pass a function where Retry must reach the server again: a promise already
+// rejected only rejects again.
 function runToasting<T>(
   run: ReturnType<typeof useAsyncAction>["run"],
-  call: Promise<ActionResult<T>>,
+  call: Promise<ActionResult<T>> | (() => Promise<ActionResult<T>>),
   onSuccess?: (res: { success: true } & T) => void,
 ) {
   return run(async () => {
-    const res = await call;
+    const res = await (typeof call === "function" ? call() : call);
     if (!res.success) toast.error(res.error);
     else onSuccess?.(res);
   });
@@ -156,6 +159,14 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
     );
   }
 
+  function checkIn() {
+    return runToasting(
+      run,
+      () => checkInCustomer(order.id),
+      (res) => setStatus(res.status),
+    );
+  }
+
   function bump() {
     return runToasting(run, bumpOrder(order.id), () => setBumpedLocally(true));
   }
@@ -199,6 +210,7 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
     moveBack,
     reprint,
     bump,
+    checkIn,
     restoreToReady,
     cancel,
     noShow,

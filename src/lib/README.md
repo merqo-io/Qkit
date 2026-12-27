@@ -691,3 +691,5 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
 `orders.ts` also exports `MOVE_BACK` (the previous stage a card can step back to) and `overtakenOrderIds(orders, waitsForArrival)`, which ignores a bumped Ready or Completed order as the overtaker and never flags a pending order at a booth that waits for arrival. `ticket.ts`'s `ticketAttention` returns a headline, an optional subline and a `money`, `heads_up` or `problem` tone for the card's single attention band, including the Ready-too-long case.
 
 `weak-password.ts` re-exports `weakPasswordMessage` from `@merqo/ui`; only `PASSWORD_REQUIREMENTS_HINT` and `passwordErrorToast` stay local.
+
+- `arrival-method.ts` (server): reads `booths.arrival_confirm_method` in its own query and recognizes the column being missing (migration 0159), so no page or save depends on it. A missing column reads as `tap`; any other failed read returns null, which no caller may treat as `tap`.

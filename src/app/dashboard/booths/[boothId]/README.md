@@ -18,6 +18,8 @@ The "Edit booth" title renders through the shared `PageHeader`.
 
 `page.tsx` is the edit form (the shared `booth-form.tsx` pre-filled with this booth's data, saved via `saveBooth`/`deleteBooth` in `../actions.ts`); `qr/` is the printable QR-code sub-route for this specific booth, linked from `booth-list.tsx`'s QR button; `menu/` is the menu-manager sub-route, linked from `booth-form.tsx`'s "Manage menu" link once the booth has an id.
 
+`page.tsx` reads `arrival_confirm_method` on its own (`@/lib/arrival-method`); a value it could not read is left unset, so a save does not overwrite it.
+
 The edit page's tests assume the cached-tier caps described in the parent booths README.
 
 ## Parent

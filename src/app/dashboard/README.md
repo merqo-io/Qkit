@@ -142,3 +142,8 @@ Select all targets eligible preparing orders. While tickets are being ticked the
 `page.tsx` and `realtime-order-board.tsx` pass the effective card theme (`effectiveCardTheme` of `vendors.card_theme` and the `cardThemes` entitlement) down to the board cards, so a lapsed vendor sees Clean while the stored choice is kept.
 
 The disconnected, numbers-degraded and load-error notices render through the shared `Alert` (`WarningNotice` in `board-sections.tsx`) in the warning tokens. `walkup-menu-grid.tsx` uses `warning` / `warning-text` tokens for stock mode, not raw amber.
+
+## Customer is here
+
+- `arrival-actions.ts`: `checkInCustomer(orderId)` stands in for the counter scan on a `qr_scan` booth. It re-reads the booth, then makes the same guarded move as `confirmArrival` (`confirmed` on print booths, else `preparing`, with `arrived_at`), using the service client because `arrived_at` is service-role write only. Ownership comes from `loadOwnOrder`.
+- `page.tsx` lists the scan booths in `CheckInBoothsProvider`, which is what puts the item on their waiting tickets.

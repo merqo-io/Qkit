@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
   Printer,
   Undo2,
+  UserCheck,
   Zap,
 } from "lucide-react";
 import {
@@ -32,6 +33,7 @@ import type { BoardOrder, OrderStatus, PaymentStatus } from "@/lib/types";
 export function TicketMenu({
   number,
   disabled,
+  onCheckIn,
   onMoveBack,
   onReprint,
   printLabel,
@@ -41,6 +43,7 @@ export function TicketMenu({
 }: {
   number: string | null;
   disabled: boolean;
+  onCheckIn?: () => void;
   onMoveBack?: () => void;
   onReprint?: () => void;
   printLabel?: string;
@@ -48,8 +51,15 @@ export function TicketMenu({
   onNoShow?: () => void;
   onCancel?: () => void;
 }) {
-  if (!onMoveBack && !onReprint && !onBump && !onNoShow && !onCancel)
-    return null;
+  const actions = [
+    onCheckIn,
+    onMoveBack,
+    onReprint,
+    onBump,
+    onNoShow,
+    onCancel,
+  ];
+  if (!actions.some(Boolean)) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -69,6 +79,12 @@ export function TicketMenu({
         align="end"
         className="max-h-(--radix-dropdown-menu-content-available-height) min-w-48 overflow-y-auto"
       >
+        {onCheckIn && (
+          <DropdownMenuItem onSelect={onCheckIn} className="h-11">
+            <UserCheck className="size-4" aria-hidden="true" />
+            Customer is here
+          </DropdownMenuItem>
+        )}
         {onMoveBack && (
           <DropdownMenuItem onSelect={onMoveBack} className="h-11">
             <ArrowLeft className="size-4" aria-hidden="true" />

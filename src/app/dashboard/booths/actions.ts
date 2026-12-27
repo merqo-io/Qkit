@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
+import { writeBoothRow } from "./write-booth-row";
 import { createServerClient } from "@/lib/supabase/server";
 import { loadEntitlement } from "@/lib/supabase/get-entitlement";
 import type { Entitlement } from "@/lib/plan";
@@ -161,12 +162,17 @@ async function upsertBoothRow(
       .maybeSingle();
 
     // RLS (booths_vendor_all) scopes the update to this vendor's own booths.
-    const { data: updated, error } = await supabase
-      .from("booths")
-      .update(row)
-      .eq("id", boothId)
-      .select("id")
-      .maybeSingle();
+    const {
+      result: { data: updated, error },
+      scanNotSaved,
+    } = await writeBoothRow(row, async (values: BoothRow) =>
+      supabase
+        .from("booths")
+        .update(values)
+        .eq("id", boothId)
+        .select("id")
+        .maybeSingle(),
+    );
     if (error || !updated) return fail("Could not save booth");
 
     if (prev)
@@ -175,14 +181,19 @@ async function upsertBoothRow(
         orphanedImagePaths(prev, row),
         "saveBooth",
       );
-    return ok({ boothId: updated.id });
+    return ok({ boothId: updated.id, scanNotSaved });
   }
 
-  const { data: inserted, error } = await supabase
-    .from("booths")
-    .insert({ ...row, vendor_id: vendorId })
-    .select("id")
-    .single();
+  const {
+    result: { data: inserted, error },
+    scanNotSaved,
+  } = await writeBoothRow(row, async (values: BoothRow) =>
+    supabase
+      .from("booths")
+      .insert({ ...values, vendor_id: vendorId })
+      .select("id")
+      .single(),
+  );
   if (error || !inserted) {
     console.error("createBooth failed", {
       code: error?.code,
@@ -192,10 +203,14 @@ async function upsertBoothRow(
     });
     return fail("Could not create booth");
   }
-  return ok({ boothId: inserted.id });
+  return ok({ boothId: inserted.id, scanNotSaved });
 }
 
-type SaveBoothResult = ActionResult<{ boothId: string }>;
+type SaveBoothResult = ActionResult<{
+  boothId: string;
+  // The vendor chose the counter scan on a database that cannot store it yet.
+  scanNotSaved?: boolean;
+}>;
 type DeleteBoothResult = ActionResult;
 
 /**
@@ -410,6 +425,8 @@ async function persistBooth(input: BoothFormInput): Promise<SaveBoothResult> {
     hours,
     social_links: data.social_links,
     requires_arrival_confirm: data.requires_arrival_confirm,
+    // Undefined is dropped from the request, so the stored method stays.
+    arrival_confirm_method: data.arrival_confirm_method,
     walkup_default: data.walkup_default,
     ...printPatch(entitlement, data.print_enabled, !data.boothId),
     pickup_scan_enabled: data.pickup_scan_enabled,

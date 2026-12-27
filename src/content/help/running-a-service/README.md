@@ -17,3 +17,5 @@ The "Running a service" user-guide article: work the live board, log walk-up ord
 ## Parent
 
 [help](../README.md)
+
+- The arrival section follows the booth form's method picker, the arrival poster and the ticket's "Customer is here" item.
