@@ -884,12 +884,53 @@ describe("OrderStatusPoller: estimate cadence", () => {
     expect(asked()).toEqual([true, true]);
   });
 
-  it("keeps the status and asks again when the estimate fails", async () => {
+  it("asks a failed estimate again at the normal pace, not the next tick", async () => {
     getWaitEstimate.mockResolvedValue(null);
+    renderPoller("confirmed");
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    for (let i = 0; i < 3; i++) await tick();
+
+    expect(asked()).toEqual([true, false, false, true]);
+  });
+
+  it("asks on the next tick when the whole poll failed", async () => {
+    getOrderStatus.mockResolvedValueOnce(null);
     renderPoller("confirmed");
     await act(() => vi.advanceTimersByTimeAsync(100));
     await tick();
 
     expect(asked()).toEqual([true, true]);
+  });
+
+  // One estimate period: the ask and the two ticks without one.
+  const period = async () => {
+    for (let i = 0; i < 3; i++) await tick();
+  };
+
+  it("takes the estimate off the screen after three failures in a row", async () => {
+    renderPoller("confirmed");
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    getWaitEstimate.mockResolvedValue(null);
+    await period();
+    await period();
+    expect(screen.getByText(/ahead of you/i)).toBeDefined();
+    await period();
+
+    expect(screen.queryByText(/ahead of you/i)).toBeNull();
+  });
+
+  it("counts failures afresh after an estimate arrives", async () => {
+    renderPoller("confirmed");
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    getWaitEstimate.mockResolvedValue(null);
+    await period();
+    await period();
+    getWaitEstimate.mockResolvedValue({ seconds: null, ordersAhead: 2 });
+    await period();
+    getWaitEstimate.mockResolvedValue(null);
+    await period();
+    await period();
+
+    expect(screen.getByText(/ahead of you/i)).toBeDefined();
   });
 });

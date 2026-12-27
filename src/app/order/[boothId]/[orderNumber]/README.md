@@ -82,7 +82,8 @@ subscription)`: saves the customer's web push subscription for the
 - `order-status-poller.tsx` — `OrderStatusPoller` client component: polls
   `pollOrder` every 5s (`usePolling`, paused once terminal), asking for the
   wait estimate on the first poll, then every 15s, on return to the tab and
-  after a status change; the last estimate stays on screen between. Poll-only by design since Supabase realtime is unreliable on
+  after a status change; the last estimate stays on screen between, and is
+  removed after 3 failed asks in a row. Poll-only by design since Supabase realtime is unreliable on
   customer devices (Safari/iOS, in-app webviews). Two checks in a row that
   fail, or that the server cannot answer, show a "No connection. Last
   checked ..." notice until one succeeds, so the page never keeps promising
@@ -329,7 +330,9 @@ includeEstimate)`: the poller's one server action, token-gated and
   rate-limited per token (90/60s). Returns `{ status, wait? }`, or `null` for
   an invalid or unknown order, a limited call or a failed read. It reads through
   the `customer_order_status` RPC (migration 0156); only when that function does
-  not exist (`PGRST202`/`42883`) does it read the tables instead. Both paths
+  not exist (`PGRST202`/`42883`) does it read the tables instead. If the RPC
+  fails otherwise while asked for the estimate, it is called once more for the
+  status alone. Both paths
   leave out active orders older than `STALE_ORDER_VIEW_HOURS`, so abandoned
   orders are not counted as ahead. `wait` is `{ seconds, ordersAhead }`, absent
   when not asked for and `null` when it could not be read (the status still

@@ -41,6 +41,8 @@ import { useReconnect } from "./use-reconnect";
 const POLL_MS = 5000;
 // The wait estimate moves slowly, so only every third tick asks for it.
 const ESTIMATE_MS = 15_000;
+// An estimate this many asks out of date is taken off the screen.
+const ESTIMATE_FAILURES_SHOWN = 3;
 
 interface Props {
   boothId: string;
@@ -179,6 +181,7 @@ export function OrderStatusPoller({
   const { pending: confirming, run: runConfirmArrival } = useAsyncAction();
   // When the estimate on screen was asked for; null makes the next poll ask.
   const estimatedAt = useRef<number | null>(null);
+  const failedEstimates = useRef(0);
 
   // Cleared on leaving rather than on returning: usePolling ticks the moment
   // the tab is back, possibly before a listener added here would run.
@@ -267,11 +270,11 @@ export function OrderStatusPoller({
     } catch {
       result = null;
     }
-    // An estimate that was asked for and did not arrive is asked for again.
-    if (due && !result?.wait) estimatedAt.current = null;
     // No status back, whether the request failed or the server could not
     // answer: what is on screen may be out of date.
     if (!result) {
+      // Nothing arrived, so the next tick asks for the estimate again.
+      if (due) estimatedAt.current = null;
       setMisses((n) => n + 1);
       return;
     }
@@ -284,7 +287,14 @@ export function OrderStatusPoller({
       // Pickup QR and completed-order content are rendered by the parent server page.
       router.refresh();
     }
-    if (result.wait) setWait(result.wait);
+    // With a good status, a failed estimate waits its normal turn.
+    if (!due) return;
+    if (result.wait) {
+      failedEstimates.current = 0;
+      setWait(result.wait);
+    } else if (++failedEstimates.current >= ESTIMATE_FAILURES_SHOWN) {
+      setWait(null);
+    }
   }, [boothId, orderNumber, token, status, router]);
   usePolling(poll, { intervalMs: POLL_MS, enabled: !isTerminal(status) });
 

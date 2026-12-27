@@ -10,7 +10,7 @@ import { isMissingFunction } from "@/lib/supabase/is-missing-function";
 import { estimateWaitSeconds, type StatsOrder } from "@/lib/stats";
 import { readKeysetRows } from "@/lib/supabase/read-keyset";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
-import type { OrderStatus, PaymentStatus } from "@/lib/types";
+import type { Database, OrderStatus, PaymentStatus } from "@/lib/types";
 import { ARRIVAL_AFTER_PAYMENT } from "./order-status-copy";
 
 // Active (non-terminal) statuses that occupy a spot in the live queue.
@@ -180,24 +180,43 @@ export async function pollOrder(
   ).toISOString();
   const ref = { boothId, orderNumber, token };
 
-  const { data, error } = await supabase.rpc("customer_order_status", {
+  const args = {
     p_booth_id: boothId,
     p_order_number: orderNumber,
     p_token: token,
     p_include_estimate: withEstimate,
     p_active_since: activeSince,
-  });
+  };
+  const { data, error } = await supabase.rpc("customer_order_status", args);
   if (error) {
-    if (isMissingFunction(error))
+    if (isMissingFunction(error, "customer_order_status"))
       return pollTables(supabase, ref, withEstimate, activeSince);
     console.error("pollOrder failed", error.message);
-    return null;
+    return withEstimate ? pollStatusAlone(supabase, args) : null;
   }
 
   const row = data as StatusRow | null;
   if (!row) return null;
   if (!withEstimate) return { status: row.status };
   return { status: row.status, wait: toEstimate(row as EstimateInputs) };
+}
+
+// The RPC reads status and estimate in one statement, so a failure in the
+// estimate part (a timeout, say) would take a readable status with it.
+async function pollStatusAlone(
+  supabase: ServiceClient,
+  args: Database["qkit"]["Functions"]["customer_order_status"]["Args"],
+): Promise<OrderPoll | null> {
+  const { data, error } = await supabase.rpc("customer_order_status", {
+    ...args,
+    p_include_estimate: false,
+  });
+  if (error) {
+    console.error("pollOrder: status retry failed", error.message);
+    return null;
+  }
+  const row = data as StatusRow | null;
+  return row ? { status: row.status, wait: null } : null;
 }
 
 async function pollTables(

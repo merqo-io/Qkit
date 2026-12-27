@@ -535,9 +535,49 @@ describe("pollOrder through customer_order_status", () => {
       data: null,
       error: { code: "57014", message: "timeout" },
     });
-    expect(await pollOrder(BOOTH, ORDER, TOKEN, true)).toBeNull();
+    expect(await pollOrder(BOOTH, ORDER, TOKEN, false)).toBeNull();
     expect(fromMock).not.toHaveBeenCalled();
     expect(errorSpy).toHaveBeenCalledWith("pollOrder failed", "timeout");
+  });
+
+  const TIMEOUT = {
+    data: null,
+    error: { code: "57014", message: "timeout" },
+  };
+
+  it("asks for the status alone when the call with the estimate fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    rpcMock
+      .mockResolvedValueOnce(TIMEOUT)
+      .mockResolvedValueOnce({ data: { status: "ready" }, error: null });
+    expect(await pollOrder(BOOTH, ORDER, TOKEN, true)).toEqual({
+      status: "ready",
+      wait: null,
+    });
+    expect(rpcMock.mock.calls.map((c) => c[1].p_include_estimate)).toEqual([
+      true,
+      false,
+    ]);
+    expect(rateLimitMockRef).toHaveBeenCalledTimes(1);
+    expect(fromMock).not.toHaveBeenCalled();
+  });
+
+  it("returns null when the status call fails too", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    rpcMock.mockResolvedValue(TIMEOUT);
+    expect(await pollOrder(BOOTH, ORDER, TOKEN, true)).toBeNull();
+    expect(rpcMock).toHaveBeenCalledTimes(2);
+    expect(errorSpy).toHaveBeenCalledWith(
+      "pollOrder: status retry failed",
+      "timeout",
+    );
+  });
+
+  it("does not retry when the estimate was not asked for", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    rpcMock.mockResolvedValue(TIMEOUT);
+    expect(await pollOrder(BOOTH, ORDER, TOKEN, false)).toBeNull();
+    expect(rpcMock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a good status when the estimate cannot be read", async () => {

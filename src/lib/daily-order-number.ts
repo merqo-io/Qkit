@@ -108,7 +108,7 @@ async function addFirstNumbers(
     ),
   });
   if (error) {
-    if (isMissingFunction(error)) return false;
+    if (isMissingFunction(error, "booth_first_order_numbers")) return false;
     throw error;
   }
   for (const row of data as FirstNumberRow[]) {

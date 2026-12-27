@@ -10,7 +10,7 @@
 -- app/browser boot. (Supabase's official RLS-testing path.)
 
 begin;
-select plan(185);
+select plan(187);
 
 -- ── Fixtures (created as the superuser test role → RLS bypassed here) ─────────
 -- Two vendors, each with one INACTIVE booth (inactive so the public-read policy
@@ -1617,16 +1617,20 @@ values
    '2026-03-01T08:30:00Z', gen_random_uuid());
 
 -- Numbering: day starts 2026-01-31T16:00Z, restarts at 02:00, 03:00, 04:00.
+-- The lowest number of the day sits on the day start, and each restart
+-- window's lowest on its own start, the second lower than the first window's,
+-- so moving either edge of a window changes an answer.
 insert into qkit.orders
   (booth_id, order_number, customer_name, items, total_cents, created_at)
 values
   ('00000000-0000-0000-0000-0000000b0f02', '1', 'Cust', '[]', 0, '2026-01-31T15:59:59Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '3', 'Cust', '[]', 0, '2026-01-31T16:00:00Z'),
   ('00000000-0000-0000-0000-0000000b0f02', '10', 'Cust', '[]', 0, '2026-02-01T01:00:00Z'),
-  ('00000000-0000-0000-0000-0000000b0f02', '9', 'Cust', '[]', 0, '2026-02-01T01:01:00Z'),
   ('00000000-0000-0000-0000-0000000b0f02', null, 'Cust', '[]', 0, '2026-02-01T01:02:00Z'),
-  ('00000000-0000-0000-0000-0000000b0f02', '12', 'Cust', '[]', 0, '2026-02-01T02:00:00Z'),
-  ('00000000-0000-0000-0000-0000000b0f02', '11', 'Cust', '[]', 0, '2026-02-01T02:30:00Z'),
-  ('00000000-0000-0000-0000-0000000b0f02', '14', 'Cust', '[]', 0, '2026-02-01T03:00:00.0005Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '11', 'Cust', '[]', 0, '2026-02-01T02:00:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '100', 'Cust', '[]', 0, '2026-02-01T02:30:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '12', 'Cust', '[]', 0, '2026-02-01T02:40:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '8', 'Cust', '[]', 0, '2026-02-01T03:00:00Z'),
   ('00000000-0000-0000-0000-0000000b0f02', '13', 'Cust', '[]', 0, '2026-02-01T03:10:00Z'),
   ('00000000-0000-0000-0000-0000000b0f02', null, 'Cust', '[]', 0, '2026-02-01T04:10:00Z'),
   ('00000000-0000-0000-0000-0000000b0f03', '2', 'Cust', '[]', 0, '2026-02-01T01:00:00Z');
@@ -1739,10 +1743,30 @@ select results_eq(
        '{"00000000-0000-0000-0000-0000000b0f02":["2026-02-01T02:00:00.000Z","2026-02-01T03:00:00.000Z","2026-02-01T04:00:00.000Z"],
          "00000000-0000-0000-0000-0000000b0f03":["2026-02-01T02:00:00.000Z"]}')) e
      order by 1 nulls first $$,
-  $$ values (null::text, '9'),
+  $$ values (null::text, '3'),
             ('2026-02-01T02:00:00.000Z', '11'),
-            ('2026-02-01T03:00:00.000Z', '13') $$,
+            ('2026-02-01T03:00:00.000Z', '8') $$,
   'first numbers per window compare numerically and only for the asked booths'
+);
+
+-- PostgREST matches arguments by name, and the app treats no match as a
+-- missing function: these must stay the names it sends.
+select lives_ok(
+  $$ select qkit.customer_order_status(
+       p_booth_id => '00000000-0000-0000-0000-0000000b0f01',
+       p_order_number => '1',
+       p_token => '00000000-0000-4000-8000-00000000f001',
+       p_include_estimate => true,
+       p_active_since => '2026-02-28T22:00:00Z') $$,
+  'customer_order_status takes the argument names the app sends'
+);
+
+select lives_ok(
+  $$ select qkit.booth_first_order_numbers(
+       p_booth_ids => array['00000000-0000-0000-0000-0000000b0f02']::uuid[],
+       p_day_start => '2026-01-31T16:00:00Z',
+       p_service_starts => '{}') $$,
+  'booth_first_order_numbers takes the argument names the app sends'
 );
 
 reset role;

@@ -93,6 +93,7 @@ the next order. Failed reads and nonadvancing cursors reject the whole result.
 
 `is-missing-function.ts` provides `isMissingFunction`: whether an RPC failed
 only because its migration is not applied yet (`PGRST202` or `42883`), the one
-case where a caller may fall back to table reads.
+case where a caller may fall back to table reads. It warns once per server
+instance and function, since a drifted argument name gives the same code.
 
 `read-all.ts` logs the failing page's error message (never row data) before it throws, so a failed admin read shows its cause in the server log.
