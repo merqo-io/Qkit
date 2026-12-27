@@ -226,6 +226,10 @@ export type DbFunctions = {
     Args: Record<string, never>;
     Returns: undefined;
   };
+  purge_cron_run_history: {
+    Args: Record<string, never>;
+    Returns: number;
+  };
   request_payment_check: {
     Args: Record<string, never>;
     Returns: undefined;

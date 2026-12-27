@@ -942,6 +942,7 @@ export type Database = {
         }
         Returns: Json
       }
+      purge_cron_run_history: { Args: never; Returns: number }
       purge_ops_events: { Args: never; Returns: undefined }
       purge_order_idempotency_keys: { Args: never; Returns: number }
       rate_limit_reached: {
