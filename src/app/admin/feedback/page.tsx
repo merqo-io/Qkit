@@ -13,6 +13,7 @@ import { summarizeReviews, type ReviewRow } from "@/lib/reviews";
 import { Paginated } from "@/components/widgets/paginated";
 import { Ticket } from "@/components/widgets/ticket";
 import { PageHeader } from "@merqo/ui";
+import { ADMIN_WIDTH } from "../page-width";
 
 export const revalidate = 0;
 
@@ -167,117 +168,119 @@ export default async function AdminFeedbackPage() {
     .sort((a, b) => a.avg - b.avg || b.count - a.count);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-5 py-7">
+    <div className={`${ADMIN_WIDTH} space-y-8 px-5 py-7`}>
       <PageHeader eyebrow="Internal" title="Feedback" className="mb-8" />
 
-      {/* ── Hero: vendor NPS (qkit's own loyalty metric) ─────────────────── */}
-      <Ticket as="section" shadow="none" className="fade-rise bg-card">
-        <div className="px-6 pt-8 pb-5">
-          <p className={EYEBROW_CLASS}>Vendor NPS · how vendors rate QKit</p>
-          <div className="mt-2 flex items-end gap-3">
-            <span className="font-display text-6xl font-semibold leading-none">
-              {nps.score ?? "-"}
-            </span>
-            <span className="pb-1 font-mono text-sm text-muted-foreground">
-              {nps.total} response{nps.total === 1 ? "" : "s"}
-            </span>
+      <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
+        {/* ── Hero: vendor NPS (qkit's own loyalty metric) ─────────────────── */}
+        <Ticket as="section" shadow="none" className="fade-rise bg-card">
+          <div className="px-6 pt-8 pb-5">
+            <p className={EYEBROW_CLASS}>Vendor NPS · how vendors rate QKit</p>
+            <div className="mt-2 flex items-end gap-3">
+              <span className="font-display text-6xl font-semibold leading-none">
+                {nps.score ?? "-"}
+              </span>
+              <span className="pb-1 font-mono text-sm text-muted-foreground">
+                {nps.total} response{nps.total === 1 ? "" : "s"}
+              </span>
+            </div>
+
+            <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-muted">
+              <Seg
+                n={nps.detractors}
+                total={nps.total}
+                className="bg-status-cancelled"
+              />
+              <Seg
+                n={nps.passives}
+                total={nps.total}
+                className="bg-muted-foreground/40"
+              />
+              <Seg n={nps.promoters} total={nps.total} className="bg-success" />
+            </div>
+            <div className="mt-2 flex justify-between font-mono text-xs text-muted-foreground">
+              <span>{nps.detractors} detractors</span>
+              <span>{nps.passives} passive</span>
+              <span className="text-success">{nps.promoters} promoters</span>
+            </div>
           </div>
 
-          <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-muted">
-            <Seg
-              n={nps.detractors}
-              total={nps.total}
-              className="bg-status-cancelled"
-            />
-            <Seg
-              n={nps.passives}
-              total={nps.total}
-              className="bg-muted-foreground/40"
-            />
-            <Seg n={nps.promoters} total={nps.total} className="bg-success" />
-          </div>
-          <div className="mt-2 flex justify-between font-mono text-xs text-muted-foreground">
-            <span>{nps.detractors} detractors</span>
-            <span>{nps.passives} passive</span>
-            <span className="text-success">{nps.promoters} promoters</span>
-          </div>
-        </div>
-
-        {npsComments.length > 0 && (
-          <>
-            <div className="perforation mx-6" />
-            <Paginated
-              variant="more"
-              pageSize={5}
-              label="notes"
-              className="px-6 py-2"
-            >
-              {npsComments.map((f) => (
-                <div
-                  key={f.id}
-                  className="border-b border-border/60 py-3 last:border-b-0"
-                >
-                  <div className="mb-1 flex items-center justify-between gap-3">
-                    {f.nps !== null && f.nps !== undefined && (
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">
-                        NPS {f.nps}
+          {npsComments.length > 0 && (
+            <>
+              <div className="perforation mx-6" />
+              <Paginated
+                variant="more"
+                pageSize={5}
+                label="notes"
+                className="px-6 py-2"
+              >
+                {npsComments.map((f) => (
+                  <div
+                    key={f.id}
+                    className="border-b border-border/60 py-3 last:border-b-0"
+                  >
+                    <div className="mb-1 flex items-center justify-between gap-3">
+                      {f.nps !== null && f.nps !== undefined && (
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">
+                          NPS {f.nps}
+                        </span>
+                      )}
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {formatStamp(f.created_at)}
                       </span>
-                    )}
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {formatStamp(f.created_at)}
-                    </span>
+                    </div>
+                    <p className="text-sm">{f.message}</p>
                   </div>
-                  <p className="text-sm">{f.message}</p>
-                </div>
-              ))}
-            </Paginated>
-          </>
-        )}
-      </Ticket>
+                ))}
+              </Paginated>
+            </>
+          )}
+        </Ticket>
 
-      {/* ── Platform CSAT: aggregate ordering-experience health ──────────── */}
-      <section className="fade-rise space-y-4 rounded-xl border border-border bg-card p-5">
-        <div>
-          <p className={EYEBROW_CLASS}>Platform CSAT</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            How customers rate ordering across every booth: your ordering-UX
-            health. Individual booth reviews live on each vendor&apos;s stats.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="font-display text-5xl font-semibold leading-none">
-            {csat.average?.toFixed(1) ?? "-"}
-          </span>
+        {/* ── Platform CSAT: aggregate ordering-experience health ──────────── */}
+        <section className="fade-rise space-y-4 rounded-xl border border-border bg-card p-5">
           <div>
-            <StarRow value={Math.round(csat.average ?? 0)} />
-            <p className="font-mono text-xs text-muted-foreground">
-              {csat.count} rating{csat.count === 1 ? "" : "s"}
+            <p className={EYEBROW_CLASS}>Platform CSAT</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              How customers rate ordering across every booth: your ordering-UX
+              health. Individual booth reviews live on each vendor&apos;s stats.
             </p>
           </div>
-        </div>
-        {csat.count > 0 && (
-          <div className="space-y-1">
-            {([5, 4, 3, 2, 1] as const).map((star) => {
-              const n = csat.distribution[star];
-              const pct = Math.round((n / csat.count) * 100);
-              return (
-                <div key={star} className="flex items-center gap-2 text-xs">
-                  <span className="w-3 text-muted-foreground">{star}</span>
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <span className="w-8 text-right font-mono text-muted-foreground">
-                    {n}
-                  </span>
-                </div>
-              );
-            })}
+          <div className="flex items-center gap-3">
+            <span className="font-display text-5xl font-semibold leading-none">
+              {csat.average?.toFixed(1) ?? "-"}
+            </span>
+            <div>
+              <StarRow value={Math.round(csat.average ?? 0)} />
+              <p className="font-mono text-xs text-muted-foreground">
+                {csat.count} rating{csat.count === 1 ? "" : "s"}
+              </p>
+            </div>
           </div>
-        )}
-      </section>
+          {csat.count > 0 && (
+            <div className="space-y-1">
+              {([5, 4, 3, 2, 1] as const).map((star) => {
+                const n = csat.distribution[star];
+                const pct = Math.round((n / csat.count) * 100);
+                return (
+                  <div key={star} className="flex items-center gap-2 text-xs">
+                    <span className="w-3 text-muted-foreground">{star}</span>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="w-8 text-right font-mono text-muted-foreground">
+                      {n}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
 
       {/* ── Per-vendor CSAT — segmented health, worst first ──────────────── */}
       {vendorCsat.length > 0 && (

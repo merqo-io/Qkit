@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin/access";
 import { createServiceClient } from "@/lib/supabase/server";
 import { environmentLabel, runSchemaProbe } from "@/lib/admin/schema-probe";
 import { SchemaReportView } from "./schema-report";
+import { ADMIN_WIDTH } from "../page-width";
 
 export const revalidate = 0;
 
@@ -17,7 +18,7 @@ export default async function AdminSchemaPage() {
   const environment = environmentLabel(process.env.VERCEL_ENV);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-5 py-7">
+    <div className={`${ADMIN_WIDTH} space-y-8 px-5 py-7`}>
       <PageHeader eyebrow="Internal" title="Schema check" className="mb-8" />
       <p className="text-sm text-muted-foreground">
         Environment: {environment}

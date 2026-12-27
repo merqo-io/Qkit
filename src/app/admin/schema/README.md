@@ -24,7 +24,9 @@ Admin page `/admin/schema`: shows, for the environment it runs in, which repo mi
 
 ## Connectivity
 
-Reads `qkit.admin_schema_probe()` from `supabase/migrations/0145_admin_schema_probe.sql`; its type is `admin_schema_probe` in `src/lib/db-types/functions.ts`. Linked from the overview card on `admin/page.tsx`.
+Reads `qkit.admin_schema_probe()` from `supabase/migrations/0145_admin_schema_probe.sql`; its type is `admin_schema_probe` in `src/lib/db-types/functions.ts`. Linked from the overview shortcuts (`admin/(overview)/page.tsx`).
+
+The page uses the shared staff width (`../page-width.ts`).
 
 ## Parent
 

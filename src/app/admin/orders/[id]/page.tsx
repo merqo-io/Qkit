@@ -6,6 +6,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/schemas";
 import { loadOrderDetail } from "@/lib/admin/order-inspector-queries";
 import { OrderDetail } from "./order-detail";
+import { ADMIN_WIDTH } from "../../page-width";
 
 export const revalidate = 0;
 
@@ -24,7 +25,7 @@ export default async function AdminOrderDetailPage({
   const nowMs = Date.now();
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-5 py-6">
+    <main className={`${ADMIN_WIDTH} space-y-6 px-5 py-7`}>
       <BackButton href="/admin/orders" label="All orders" />
       <OrderDetail detail={detail} nowMs={nowMs} />
     </main>

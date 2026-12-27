@@ -10,6 +10,7 @@ import {
 import { loadOpsEvents } from "@/lib/admin/order-inspector-queries";
 import { EventsFeed } from "./events-feed";
 import { EventsFilterForm } from "./events-filter-form";
+import { ADMIN_WIDTH } from "../page-width";
 
 export const revalidate = 0;
 
@@ -31,7 +32,7 @@ export default async function AdminEventsPage({
   );
 
   return (
-    <main className="mx-auto max-w-5xl space-y-5 px-5 py-6">
+    <main className={`${ADMIN_WIDTH} space-y-5 px-5 py-7`}>
       <h1 className="text-lg font-semibold">Ops events</h1>
       <EventsFilterForm filter={filter} />
       <EventsFeed events={shapeOpsEvents(rows, vendorNames)} />

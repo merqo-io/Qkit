@@ -1,28 +1,17 @@
 import { Skeleton } from "@merqo/ui/primitives";
+import { ADMIN_WIDTH } from "./page-width";
 
-// The admin layout (header and tabs) renders at once; this fills the content
-// area while the admin queries run. It mirrors the page's width and rhythm, a
-// row of stat tiles over two list blocks, so nothing jumps when data lands.
+// For any staff page without a skeleton of its own, so it takes no page's shape.
 export default function Loading() {
   return (
     <div
       role="status"
       aria-busy="true"
-      className="mx-auto max-w-5xl space-y-8 px-5 py-7"
+      className={`${ADMIN_WIDTH} space-y-8 px-5 py-7`}
     >
       <span className="sr-only">Loading</span>
-      <div aria-hidden="true" className=" space-y-8">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="space-y-2 rounded-xl border border-border bg-card p-4"
-            >
-              <Skeleton className="h-3 w-16 rounded" />
-              <Skeleton className="h-7 w-12 rounded" />
-            </div>
-          ))}
-        </div>
+      <div aria-hidden="true" className="space-y-8">
+        <Skeleton className="h-9 w-40 rounded-lg" />
         {Array.from({ length: 2 }).map((_, i) => (
           <div key={i} className="space-y-3">
             <Skeleton className="h-5 w-40 rounded" />

@@ -15,6 +15,8 @@ Read-only admin inspector for one booth: its full configuration plus automatic w
 - `src/lib/admin/booth-inspector.ts` — `inspectBooth`, `checksForBooth`, `summarizeMenu`, `readBoardSettings`, `oldestActiveBoothId`: turns booth, board settings and entitlement into the snapshot and the display sections. The vendor page reuses `checksForBooth` for its per-booth badges.
 - Telegram shows only the vendor's customer-alert switch: the vendor-side Telegram tables were dropped (migration 0077), so there is no connection state to check, and tokens or chat ids are never read.
 
+The inspector uses the shared staff width (`../page-width.ts`); on a wide screen its sections flow into two columns.
+
 ## Parent
 
 [admin](../README.md)

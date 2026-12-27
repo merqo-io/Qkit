@@ -4,13 +4,14 @@ import {
   CardSkeleton,
   PageHeaderSkeleton,
 } from "@/components/skeletons/page-skeletons";
+import { ADMIN_WIDTH } from "../page-width";
 
-// The page is narrower (max-w-3xl) than the rest of admin, so the shared admin
-// skeleton would jump on arrival; this one mirrors the NPS hero and its lists.
+// The shared admin skeleton would jump on arrival; this one mirrors the NPS hero
+// and its lists.
 export default function Loading() {
   return (
     <LoadingRegion
-      className="mx-auto block max-w-3xl px-5 py-7"
+      className={`${ADMIN_WIDTH} block px-5 py-7`}
       contentClassName="space-y-8"
     >
       <PageHeaderSkeleton className="mb-6" />

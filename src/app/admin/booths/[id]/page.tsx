@@ -13,6 +13,7 @@ import { resolveEntitlement, storedFromRow } from "@/lib/plan";
 import { inspectBooth } from "@/lib/admin/booth-inspector";
 import { uuidSchema } from "@/lib/schemas";
 import { sgtStartOfDayIso } from "@/lib/tz";
+import { ADMIN_WIDTH } from "../../page-width";
 
 export const revalidate = 0;
 
@@ -111,7 +112,7 @@ export default async function AdminBoothInspectorPage({
   const { checks, sections } = inspection;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-5 py-7">
+    <div className={`${ADMIN_WIDTH} space-y-8 px-5 py-7`}>
       <div className="space-y-3">
         <BackButton
           href={`/admin/vendors/${booth.vendor_id}`}
@@ -168,24 +169,26 @@ export default async function AdminBoothInspectorPage({
         )}
       </section>
 
-      {sections.map((section) => (
-        <section key={section.title} className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {section.title}
-          </h2>
-          <dl className="divide-y divide-border rounded-xl border border-border bg-card px-4 text-sm">
-            {section.rows.map((row, i) => (
-              <div
-                key={`${row.label}-${i}`}
-                className="flex items-baseline justify-between gap-4 py-2.5"
-              >
-                <dt className="text-muted-foreground">{row.label}</dt>
-                <dd className="text-right font-mono text-xs">{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
+      <div className="lg:columns-2 lg:gap-6 [&>*]:mb-6 [&>*]:break-inside-avoid">
+        {sections.map((section) => (
+          <section key={section.title} className="space-y-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {section.title}
+            </h2>
+            <dl className="divide-y divide-border rounded-xl border border-border bg-card px-4 text-sm">
+              {section.rows.map((row, i) => (
+                <div
+                  key={`${row.label}-${i}`}
+                  className="flex items-baseline justify-between gap-4 py-2.5"
+                >
+                  <dt className="text-muted-foreground">{row.label}</dt>
+                  <dd className="text-right font-mono text-xs">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
