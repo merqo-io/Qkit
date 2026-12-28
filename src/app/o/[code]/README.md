@@ -58,7 +58,9 @@ the current (non-legacy) customer ordering entry point.
   `docs/superpowers/specs/2026-08-16-telegram-order-alerts-design.md`).
   `notifyPrintkit(boothId, orderNumber, { requeue })`: only the dashboard's
   print action passes `requeue`, which sends a `failed` label to PrintKit's
-  requeue endpoint (see `@/lib/printkit`). It fires after vendor Start or
+  requeue endpoint (see `@/lib/printkit`). When that answers 404
+  `order_not_found` and creating the job then succeeds, the label is new, so it
+  is marked `queued` rather than reported as `retried`. It fires after vendor Start or
   confirmed payment — same best-effort, wrapped-in-its-own-try/catch contract.
   It prints nothing until the stored order is printable, and returns a
   `PrintOutcome` (queued, retried, printed, skipped or failed, with a reason) that only the
@@ -84,8 +86,8 @@ the current (non-legacy) customer ordering entry point.
   callback route landing first can never be overwritten back to `'queued'`
   — so the column doesn't lie about a job that's genuinely in progress for
   the whole window before that callback lands. Logs (doesn't discard) an
-  update failure too. Every failure log is a fixed string, an error name, or
-  PrintKit's numeric status, never the booth id, order number, or response text
+  update failure too. Every failure log is a fixed string, an error name,
+  PrintKit's numeric status, or the database's message for a failed status write (on one line), never the booth id, order number, or response text
   (CodeQL `js/log-injection`). Both functions are `export`ed so
   `order/[boothId]/[orderNumber]/finalize-paid-order.ts`'s `finalizePaidOrder` can
   fire the same two calls at claim time for a payment-required order

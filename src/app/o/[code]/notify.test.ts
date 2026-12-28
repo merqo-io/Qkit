@@ -129,6 +129,15 @@ afterEach(() => {
 });
 
 describe("notifyPrintkit run more than once for one order", () => {
+  it("logs why the queued write did not land", async () => {
+    updateResult.mockReturnValue({ error: { message: "boom" } });
+    await notifyPrintkit(BOOTH, "0007");
+    expect(errorSpy).toHaveBeenCalledWith(
+      "notifyPrintkit: print_status update failed",
+      "boom",
+    );
+  });
+
   it("marks the order queued after creating the job", async () => {
     await notifyPrintkit(BOOTH, "0007");
     expect(createPrintJobMock).toHaveBeenCalledWith({
@@ -335,7 +344,7 @@ describe("failure logging never carries caller or remote text", () => {
     expect(logged()).not.toContain("FORGED");
   });
 
-  it("omits the database message when the print_status write fails", async () => {
+  it("keeps the database message on one line when the print_status write fails", async () => {
     const failingUpdate = () => {
       const node = {
         eq: () => node,
@@ -347,8 +356,8 @@ describe("failure logging never carries caller or remote text", () => {
     };
     updateMock.mockImplementationOnce(failingUpdate as never);
     await notifyPrintkit(BOOTH, "0007");
-    expect(errorSpy).toHaveBeenCalled();
-    expect(logged()).not.toContain("FORGED");
+    expect(logged()).toContain("x FORGED");
+    expect(logged()).not.toContain("\n");
   });
 
   it("logs only the error name when notifyPrintkit throws", async () => {
@@ -651,7 +660,52 @@ describe("notifyPrintkit requeueing a failed label", () => {
     expect(await run()).toEqual({ status: "queued" });
     expect(errorSpy).toHaveBeenCalledWith(
       "notifyPrintkit: print_status update failed",
+      "boom",
     );
+  });
+
+  const noJob = () =>
+    requeuePrintJobMock.mockResolvedValue({
+      ok: false,
+      status: 404,
+      error: "x",
+      code: "order_not_found",
+    });
+
+  it("says queued when PrintKit held no job and accepts a new one", async () => {
+    noJob();
+    expect(await run()).toEqual({ status: "queued" });
+    expect(createPrintJobMock).toHaveBeenCalledTimes(1);
+    expect(updateMock).toHaveBeenCalledExactlyOnceWith({
+      print_status: "queued",
+      print_status_updated_at: expect.any(String),
+    });
+    expect(updateFilters).toEqual([
+      ["id", "o1"],
+      ["print_status", "failed"],
+      ["print_status_updated_at", FAILED_AT],
+    ]);
+  });
+
+  it("logs why the write after creating the job did not land", async () => {
+    noJob();
+    updateResult.mockReturnValue({ error: { message: "boom" } });
+    expect(await run()).toEqual({ status: "queued" });
+    expect(errorSpy).toHaveBeenCalledWith(
+      "notifyPrintkit: print_status update failed",
+      "boom",
+    );
+  });
+
+  it("says retried when the new job meets an existing one", async () => {
+    noJob();
+    createPrintJobMock.mockResolvedValue({
+      ok: false,
+      status: 409,
+      error: "x",
+    });
+    expect(await run()).toEqual({ status: "retried" });
+    expect(updateMock).not.toHaveBeenCalled();
   });
 
   it("creates the job instead when PrintKit answers 404, JSON or HTML", async () => {
