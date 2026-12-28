@@ -130,11 +130,11 @@ afterEach(() => {
 
 describe("notifyPrintkit run more than once for one order", () => {
   it("logs why the queued write did not land", async () => {
-    updateResult.mockReturnValue({ error: { message: "boom" } });
+    updateResult.mockReturnValue({ error: { code: "57014", message: "boom" } });
     await notifyPrintkit(BOOTH, "0007");
     expect(errorSpy).toHaveBeenCalledWith(
       "notifyPrintkit: print_status update failed",
-      "boom",
+      "57014",
     );
   });
 
@@ -344,7 +344,7 @@ describe("failure logging never carries caller or remote text", () => {
     expect(logged()).not.toContain("FORGED");
   });
 
-  it("keeps the database message on one line when the print_status write fails", async () => {
+  it("omits the database message when the print_status write fails", async () => {
     const failingUpdate = () => {
       const node = {
         eq: () => node,
@@ -356,9 +356,22 @@ describe("failure logging never carries caller or remote text", () => {
     };
     updateMock.mockImplementationOnce(failingUpdate as never);
     await notifyPrintkit(BOOTH, "0007");
-    expect(logged()).toContain("x FORGED");
-    expect(logged()).not.toContain("\n");
+    expect(errorSpy).toHaveBeenCalled();
+    expect(logged()).not.toContain("FORGED");
   });
+
+  it.each([undefined, "", FORGED, "pgrst116", "ABCDEFGHIJK"])(
+    "logs a print_status error code of %j as unknown",
+    async (code) => {
+      updateResult.mockReturnValue({ error: { code, message: FORGED } });
+      await notifyPrintkit(BOOTH, "0007");
+      expect(errorSpy).toHaveBeenCalledWith(
+        "notifyPrintkit: print_status update failed",
+        "unknown",
+      );
+      expect(logged()).not.toContain("FORGED");
+    },
+  );
 
   it("logs only the error name when notifyPrintkit throws", async () => {
     boothsMaybeSingle.mockRejectedValue(new TypeError(FORGED));
@@ -656,11 +669,11 @@ describe("notifyPrintkit requeueing a failed label", () => {
   });
 
   it("still says queued when the write does not land, and logs it", async () => {
-    updateResult.mockReturnValue({ error: { message: "boom" } });
+    updateResult.mockReturnValue({ error: { code: "57014", message: "boom" } });
     expect(await run()).toEqual({ status: "queued" });
     expect(errorSpy).toHaveBeenCalledWith(
       "notifyPrintkit: print_status update failed",
-      "boom",
+      "57014",
     );
   });
 
@@ -689,11 +702,11 @@ describe("notifyPrintkit requeueing a failed label", () => {
 
   it("logs why the write after creating the job did not land", async () => {
     noJob();
-    updateResult.mockReturnValue({ error: { message: "boom" } });
+    updateResult.mockReturnValue({ error: { code: "57014", message: "boom" } });
     expect(await run()).toEqual({ status: "queued" });
     expect(errorSpy).toHaveBeenCalledWith(
       "notifyPrintkit: print_status update failed",
-      "boom",
+      "57014",
     );
   });
 

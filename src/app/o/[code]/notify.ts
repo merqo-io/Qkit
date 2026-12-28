@@ -224,12 +224,12 @@ async function replaceFailedStatus(
   if (error) logStatusUpdateFailure(error);
 }
 
-function logStatusUpdateFailure(error: { message: string }) {
-  // One line, so the message cannot pose as a log entry of its own.
-  console.error(
-    "notifyPrintkit: print_status update failed",
-    error.message.replace(/[\r\n]+/g, " "),
-  );
+function logStatusUpdateFailure(error: { code?: string }) {
+  // Only a code-shaped value: nothing free-form reaches the log.
+  const code = /^[A-Z0-9]{1,10}$/.test(error.code ?? "")
+    ? error.code
+    : "unknown";
+  console.error("notifyPrintkit: print_status update failed", code);
 }
 
 const QUEUE_WINDOW_MS = 24 * 60 * 60 * 1000;

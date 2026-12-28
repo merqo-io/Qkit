@@ -59,9 +59,10 @@ the current (non-legacy) customer ordering entry point.
   `notifyPrintkit(boothId, orderNumber, { requeue })`: only the dashboard's
   print action passes `requeue`, which sends a `failed` label to PrintKit's
   requeue endpoint (see `@/lib/printkit`). When that answers 404
-  `order_not_found` and creating the job then succeeds, the label is new, so it
-  is marked `queued` rather than reported as `retried`. It fires after vendor Start or
-  confirmed payment — same best-effort, wrapped-in-its-own-try/catch contract.
+  `order_not_found` and creating the job then succeeds, the label is new, so
+  it is marked `queued` rather than reported as `retried`. It fires after
+  vendor Start or confirmed payment — same best-effort,
+  wrapped-in-its-own-try/catch contract.
   It prints nothing until the stored order is printable, and returns a
   `PrintOutcome` (queued, retried, printed, skipped or failed, with a reason) that only the
   dashboard's print action reads. It looks up the
@@ -87,10 +88,11 @@ the current (non-legacy) customer ordering entry point.
   — so the column doesn't lie about a job that's genuinely in progress for
   the whole window before that callback lands. Logs (doesn't discard) an
   update failure too. Every failure log is a fixed string, an error name,
-  PrintKit's numeric status, or the database's message for a failed status write (on one line), never the booth id, order number, or response text
-  (CodeQL `js/log-injection`). Both functions are `export`ed so
-  `order/[boothId]/[orderNumber]/finalize-paid-order.ts`'s `finalizePaidOrder` can
-  fire the same two calls at claim time for a payment-required order
+  PrintKit's numeric status, or the database's error code for a failed status
+  write, never the booth id, order number, or response text (CodeQL
+  `js/log-injection`). Both functions are `export`ed so
+  `order/[boothId]/[orderNumber]/finalize-paid-order.ts`'s `finalizePaidOrder`
+  can fire the same two calls at claim time for a payment-required order
   (numbering + vendor notification are deferred to a successful claim
   there, not `placeOrder` time) without duplicating either function's logic.
   A failed vendor Telegram or print job is also recorded for the admin with
