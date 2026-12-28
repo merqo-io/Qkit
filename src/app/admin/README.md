@@ -12,7 +12,7 @@ Internal admin dashboard, vendor management, activation stats, and support-reque
   - `setVendorShowcase({ id, show })` — `qkit.vendor.showcase` (medium, confirmed). Sets `vendors.showcase_on_landing` (the column is in no vendor's UPDATE grant) and busts the `showcase-vendors` cache tag with `updateTag`.
 - `actions.test.ts` — the three writes and their audit rows, and refusal of a non-admin before any service client.
 - `(overview)/`: the `/admin` route, its skeleton and its mapping helpers. A route group, so child routes do not inherit the overview skeleton.
-- `page-width.ts`: `ADMIN_WIDTH`, the width `@merqo/ui`'s admin templates use; the orders, order detail, events, feedback, schema and booth pages take it. Overview and Activity get the same width from their `@merqo/ui` templates. `vendors/` and `vendors/[id]` do not take it yet and keep narrower caps.
+- The orders, order detail, events, feedback, schema and booth pages take `ADMIN_MAIN` from `@merqo/ui`, so they share the width of its admin templates, which Overview and Activity use. `vendors/` and `vendors/[id]` do not take it yet and keep narrower caps.
 - `admin-frame.tsx` — `AdminFrame`, the client wrapper that gives `@merqo/ui`'s `AdminShell` the current path; `ADMIN_TABS` is `adminTabs(admin)`: Overview, Vendors, Orders, Events, Feedback, Schema, Activity.
 - `contract.test.ts` — `checkAdminContract` over this folder; `booths/` has no tab on purpose.
 - `activity/` — sub-route: the staff activity log.

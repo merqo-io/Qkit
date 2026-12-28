@@ -1,3 +1,4 @@
+import { ADMIN_MAIN } from "@merqo/ui";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/access";
 // eslint-disable-next-line no-restricted-imports -- admin searches orders across vendors that RLS hides; gated by requireAdmin
@@ -9,7 +10,6 @@ import {
 import { searchOrders } from "@/lib/admin/order-inspector-queries";
 import { OrderList } from "./order-list";
 import { OrderSearchForm } from "./order-search-form";
-import { ADMIN_WIDTH } from "../page-width";
 
 export const revalidate = 0;
 
@@ -41,7 +41,7 @@ export default async function AdminOrdersPage({
   const searched = !!(params.q || params.booth || params.from || params.to);
 
   return (
-    <main className={`${ADMIN_WIDTH} space-y-5 px-5 py-7`}>
+    <main className={`${ADMIN_MAIN} space-y-5`}>
       <h1 className="text-lg font-semibold">Orders</h1>
       <OrderSearchForm params={params} />
       <OrderList

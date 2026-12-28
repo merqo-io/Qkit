@@ -17,7 +17,7 @@ Admin view of submitted vendor/customer feedback — QKit's own vendor loyalty m
 
 Reads three tables directly (no server actions here — it's read-only). Depends on `@/lib/nps` and `@/lib/reviews` for the score math, and on `Paginated`/`Ticket` shared components. Sibling to `admin/vendors/` under the `admin/layout.tsx` shell, reachable via the "Feedback" tab in `admin/admin-frame.tsx`.
 
-The page and its skeleton use the shared staff width (`../page-width.ts`); on a wide screen vendor NPS and platform CSAT sit side by side.
+The page and its skeleton use the shared staff width (`ADMIN_MAIN` from `@merqo/ui`); on a wide screen vendor NPS and platform CSAT sit side by side.
 
 ## Parent
 

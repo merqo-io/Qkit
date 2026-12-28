@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  adminActionLabel,
   AuditLogTable,
   EmptyState,
   type AdminOverviewProps,
@@ -21,15 +22,6 @@ import { funnelRows, UNAVAILABLE } from "./overview-numbers";
 
 const ACTIVITY_SHOWN = 8;
 
-function actionLabel(name: string): string {
-  const capabilities: Record<string, { label: string }> = admin.capabilities;
-  return (
-    capabilities[name]?.label ??
-    LEGACY_ACTIONS.find((a) => a.name === name)?.label ??
-    name
-  );
-}
-
 export function RecentActivity({ rows }: { rows: AuditLogEntry[] | null }) {
   if (!rows) {
     return (
@@ -45,7 +37,7 @@ export function RecentActivity({ rows }: { rows: AuditLogEntry[] | null }) {
       entries={rows.slice(0, ACTIVITY_SHOWN)}
       targetLabel="Target"
       LinkComponent={Link}
-      formatAction={actionLabel}
+      formatAction={(name) => adminActionLabel(admin, LEGACY_ACTIONS, name)}
     />
   );
 }

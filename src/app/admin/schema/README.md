@@ -26,7 +26,7 @@ Admin page `/admin/schema`: shows, for the environment it runs in, which repo mi
 
 Reads `qkit.admin_schema_probe()` from `supabase/migrations/0145_admin_schema_probe.sql`; its type is `admin_schema_probe` in `src/lib/db-types/functions.ts`. Linked from the overview shortcuts (`admin/(overview)/page.tsx`).
 
-The page uses the shared staff width (`../page-width.ts`).
+The page uses the shared staff width (`ADMIN_MAIN` from `@merqo/ui`).
 
 ## Parent
 

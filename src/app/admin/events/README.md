@@ -15,7 +15,7 @@ Read-only admin feed of `qkit.ops_events` (webhook rejections and action errors,
 
 Logic lives in `@/lib/admin/ops-events-feed`; the loader is in `@/lib/admin/order-inspector-queries`. Reached from the "Events" tab in `admin-frame.tsx`.
 
-The page uses the shared staff width (`../page-width.ts`).
+The page uses the shared staff width (`ADMIN_MAIN` from `@merqo/ui`).
 
 ## Parent
 

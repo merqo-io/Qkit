@@ -1,14 +1,10 @@
+import { ADMIN_MAIN } from "@merqo/ui";
 import { Skeleton } from "@merqo/ui/primitives";
-import { ADMIN_WIDTH } from "./page-width";
 
 // For any staff page without a skeleton of its own, so it takes no page's shape.
 export default function Loading() {
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      className={`${ADMIN_WIDTH} space-y-8 px-5 py-7`}
-    >
+    <div role="status" aria-busy="true" className={`${ADMIN_MAIN} space-y-8`}>
       <span className="sr-only">Loading</span>
       <div aria-hidden="true" className="space-y-8">
         <Skeleton className="h-9 w-40 rounded-lg" />

@@ -12,8 +12,7 @@ import { npsBreakdown } from "@/lib/nps";
 import { summarizeReviews, type ReviewRow } from "@/lib/reviews";
 import { Paginated } from "@/components/widgets/paginated";
 import { Ticket } from "@/components/widgets/ticket";
-import { PageHeader } from "@merqo/ui";
-import { ADMIN_WIDTH } from "../page-width";
+import { PageHeader, ADMIN_MAIN } from "@merqo/ui";
 
 export const revalidate = 0;
 
@@ -168,7 +167,7 @@ export default async function AdminFeedbackPage() {
     .sort((a, b) => a.avg - b.avg || b.count - a.count);
 
   return (
-    <div className={`${ADMIN_WIDTH} space-y-8 px-5 py-7`}>
+    <div className={`${ADMIN_MAIN} space-y-8`}>
       <PageHeader eyebrow="Internal" title="Feedback" className="mb-8" />
 
       <div className="grid gap-8 lg:grid-cols-2 lg:items-start">

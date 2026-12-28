@@ -1,17 +1,17 @@
+import { ADMIN_MAIN } from "@merqo/ui";
 import { Skeleton } from "@merqo/ui/primitives";
 import { LoadingRegion } from "@/components/skeletons/loading-region";
 import {
   CardSkeleton,
   PageHeaderSkeleton,
 } from "@/components/skeletons/page-skeletons";
-import { ADMIN_WIDTH } from "../page-width";
 
 // The shared admin skeleton would jump on arrival; this one mirrors the NPS hero
 // and its lists.
 export default function Loading() {
   return (
     <LoadingRegion
-      className={`${ADMIN_WIDTH} block px-5 py-7`}
+      className={`${ADMIN_MAIN} block`}
       contentClassName="space-y-8"
     >
       <PageHeaderSkeleton className="mb-6" />

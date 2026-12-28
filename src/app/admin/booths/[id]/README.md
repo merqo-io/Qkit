@@ -13,7 +13,7 @@ Per-booth admin inspector route, keyed by booth id.
 
 Linked from the booth list on `admin/vendors/[id]`. Rules live in `src/lib/admin/booth-checks.ts`; see the parent README.
 
-The page uses the shared staff width (`../../page-width.ts`); on a wide screen its sections flow into two columns.
+The page uses the shared staff width (`ADMIN_MAIN` from `@merqo/ui`); on a wide screen its sections flow into two columns.
 
 ## Parent
 

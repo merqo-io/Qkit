@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, CircleAlert } from "lucide-react";
 import { cn } from "@merqo/ui/primitives";
-import { BackButton } from "@merqo/ui";
+import { BackButton, ADMIN_MAIN } from "@merqo/ui";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/admin/access";
 // eslint-disable-next-line no-restricted-imports -- admin reads the vendor's profile name through the shared merqo schema; gated by requireAdmin
@@ -13,7 +13,6 @@ import { resolveEntitlement, storedFromRow } from "@/lib/plan";
 import { inspectBooth } from "@/lib/admin/booth-inspector";
 import { uuidSchema } from "@/lib/schemas";
 import { sgtStartOfDayIso } from "@/lib/tz";
-import { ADMIN_WIDTH } from "../../page-width";
 
 export const revalidate = 0;
 
@@ -112,7 +111,7 @@ export default async function AdminBoothInspectorPage({
   const { checks, sections } = inspection;
 
   return (
-    <div className={`${ADMIN_WIDTH} space-y-8 px-5 py-7`}>
+    <div className={`${ADMIN_MAIN} space-y-8`}>
       <div className="space-y-3">
         <BackButton
           href={`/admin/vendors/${booth.vendor_id}`}
