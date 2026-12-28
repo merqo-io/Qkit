@@ -29,6 +29,8 @@ function order(overrides: Partial<BoardOrder> = {}): BoardOrder {
     priority_bumped_at: null,
     source: "qr",
     auto_completed: false,
+    arrived_at: null,
+    is_test: false,
     ...overrides,
   };
 }
