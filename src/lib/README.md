@@ -644,7 +644,9 @@ every module listed here.
 payloads via `orderRowSchema`) and `reorder-handoff.ts`/`cart-storage.ts`
 (which validate `sessionStorage` reads via `isValidLine`). `orders.ts`'s
 `BOARD_ORDER_COLUMNS` is shared between the dashboard's server query and
-`src/hooks/use-realtime-orders.ts`'s resync query so both stay in sync.
+`src/hooks/use-realtime-orders.ts`'s resync query so both stay in sync, and
+`orderRowSchema` must carry every one of them (tested): a realtime row
+replaces the board's copy whole.
 `stats.ts` feeds `sales-summary.ts` (the frozen `/api/v1/sales/summary`
 contract) and the admin/vendor stats dashboards. `stuck-orders.ts` feeds the
 `/admin` overview's "Stuck orders" stat + `StuckOrdersSection` list. `plan.ts`'s `Entitlement`

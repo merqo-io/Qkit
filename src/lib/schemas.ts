@@ -704,6 +704,11 @@ export const orderRowSchema = z.object({
   // 0065 lands everywhere) shouldn't drop the event; degrade to false,
   // matching the column's own DB default.
   auto_completed: z.boolean().catch(false),
+  // Tolerant like source above. A realtime row replaces the board's copy
+  // whole, so a column left out here disappears from the card: arrived_at is
+  // what its timer counts from, is_test is what marks it as a test order.
+  arrived_at: z.string().nullable().catch(null),
+  is_test: z.boolean().catch(false),
 });
 
 /** Parse a JSONB menu_items value, dropping any malformed entries. */
