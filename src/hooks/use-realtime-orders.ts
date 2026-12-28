@@ -208,9 +208,10 @@ export function useRealtimeOrders(
   const [status, setStatus] = useState<RealtimeStatus>("connecting");
   // True once one full read of the active orders is in `orders`.
   const [synced, setSynced] = useState(false);
-  // The last read failed or stalled, so the list may hold closed orders that a
-  // healthy channel will never mention again.
+  // A read failed or stalled, or a change could not be parsed, so the list may
+  // hold closed orders that a healthy channel will never mention again.
   const [readOwed, setReadOwed] = useState(false);
+  const unreadableChanges = useRef(0);
   const supabase = createClient();
   const filterString = useMemo(() => boothIds.join(","), [boothIds]);
   const eventVersion = useRef(0);
@@ -233,6 +234,7 @@ export function useRealtimeOrders(
     if (boothIds.length === 0) return;
     const snapshotVersion = eventVersion.current;
     const requestVersion = ++resyncVersion.current;
+    const unreadableBefore = unreadableChanges.current;
     const superseded = () => requestVersion !== resyncVersion.current;
     const stall = setTimeout(() => {
       if (!superseded()) setReadOwed(true);
@@ -252,7 +254,8 @@ export function useRealtimeOrders(
       mergeSnapshot(prev, data, changedAt.current, snapshotVersion),
     );
     setSynced(true);
-    setReadOwed(false);
+    // A change that arrived mid-read may be missing from this snapshot.
+    if (unreadableChanges.current === unreadableBefore) setReadOwed(false);
     onChangeRef.current?.(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the supabase client is stable; only the booth filter matters
   }, [filterString]);
@@ -279,9 +282,11 @@ export function useRealtimeOrders(
           if (!active) return;
           // Realtime payloads are untrusted — validate before use.
           const event = parseRealtimeOrderEvent(payload);
-          // The change is real even when its row cannot be read from it.
+          // The change is real even so. Left to the poll: reading per event
+          // would let a burst keep superseding reads before any lands.
           if (!event) {
-            void resync();
+            unreadableChanges.current++;
+            setReadOwed(true);
             return;
           }
           const id = event.type === "DELETE" ? event.id : event.order.id;

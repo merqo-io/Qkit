@@ -53,7 +53,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- The order board now retries, every 15 seconds while it is on screen, when a refresh of its orders fails or hangs, and refreshes when a live change cannot be read. Either could leave a completed or cancelled order showing as active until a reload.
+- The order board now retries, every 15 seconds while it is on screen, when a refresh of its orders fails or hangs, or when a live change cannot be read. Either could leave a completed or cancelled order showing as active until a reload.
 - A screen reader now says "1 minute since arrival" for a ticket's timer, not "1 minutes".
 - The order board times a checked-in order from arrival as soon as the check-in reaches it, without a reload. A test order also keeps its Test badge through a live update, and is no longer offered Print label after one.
 - On the orders board, Retry after a failed bump, "Reprint label" or "Restore to ready" now contacts the server again; before, it did nothing.

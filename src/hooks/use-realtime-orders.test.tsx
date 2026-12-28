@@ -573,16 +573,125 @@ describe("useRealtimeOrders reads owed while the channel is healthy", () => {
     expect(mockFrom).not.toHaveBeenCalled();
   });
 
-  it("refetches when a change cannot be parsed", async () => {
-    const { result } = await openBoard();
-    reply([]);
-    await act(async () =>
+  const unreadable = () =>
+    act(async () =>
       pgCallback?.({
         eventType: "UPDATE",
         new: { id: "o1", status: "completed" },
         old: {},
       }),
     );
+
+  // A read that stays open until the test lands it.
+  function holdRead(data: BoardOrder[]) {
+    let land: () => void = () => {};
+    const query = makeOrdersQuery({ data, error: null });
+    // Only the first page is held; the empty one after it ends the paging.
+    query.limit
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          land = () => resolve({ data, error: null });
+        }),
+      )
+      .mockResolvedValue({ data: [], error: null });
+    mockFrom.mockReturnValue(query);
+    return () => act(async () => land());
+  }
+
+  it("reads on the next poll when a change cannot be parsed", async () => {
+    const { result } = await openBoard();
+    reply([]);
+    await unreadable();
+    expect(mockFrom).not.toHaveBeenCalled();
+
+    await advance(15_000);
     expect(result.current.orders).toEqual([]);
+    await advance(120_000);
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps reads bounded and lands them under a burst of unreadable changes", async () => {
+    const { result } = await openBoard();
+    const query = makeOrdersQuery({ data: [], error: null });
+    query.limit.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(() => resolve({ data: [], error: null }), 20_000);
+        }),
+    );
+    mockFrom.mockReturnValue(query);
+
+    for (let second = 0; second < 90; second++) {
+      await unreadable();
+      await advance(1_000);
+    }
+    expect(result.current.orders).toEqual([]);
+    expect(mockFrom.mock.calls.length).toBeLessThanOrEqual(3);
+  });
+
+  it.each([
+    ["a tab-visible read", showTab],
+    [
+      "a reconnect read",
+      async () => {
+        await act(async () => statusCallback?.("CHANNEL_ERROR"));
+        await act(async () => statusCallback?.("SUBSCRIBED"));
+      },
+    ],
+  ])(
+    "reads once more after %s that a change arrived during",
+    async (_name, startRead) => {
+      const { result } = await openBoard();
+      const land = holdRead([order()]);
+      await startRead();
+      await unreadable();
+      await land();
+      expect(result.current.orders).toHaveLength(1);
+
+      reply([]);
+      mockFrom.mockClear();
+      await advance(15_000);
+      expect(result.current.orders).toEqual([]);
+      await advance(120_000);
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("does not read for unreadable changes while the tab is hidden", async () => {
+    await openBoard();
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    await unreadable();
+    await unreadable();
+    await advance(120_000);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it("reads the new booths when the filter changes while a read is owed", async () => {
+    const first = [order()];
+    const second = [order({ id: "o2", booth_id: "b2" })];
+    reply(first);
+    const { result, rerender } = renderHook(
+      ({ booths }) => useRealtimeOrders(booths, first),
+      { initialProps: { booths: BOOTHS } },
+    );
+    await act(async () => statusCallback?.("SUBSCRIBED"));
+    fail();
+    await showTab();
+    const landOld = holdRead(first);
+    await showTab();
+
+    const query = makeOrdersQuery({ data: second, error: null });
+    mockFrom.mockReturnValue(query);
+    mockFrom.mockClear();
+    rerender({ booths: ["b2"] });
+    await advance(15_000);
+    expect(query.in).toHaveBeenCalledWith("booth_id", ["b2"]);
+    expect(result.current.orders).toEqual(second);
+
+    mockFrom.mockClear();
+    await landOld();
+    await advance(120_000);
+    expect(result.current.orders).toEqual(second);
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 });
