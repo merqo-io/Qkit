@@ -82,3 +82,24 @@ describe("BoothQrPoster", () => {
     vi.restoreAllMocks();
   });
 });
+
+describe("BoothQrPoster arrival poster", () => {
+  const ARRIVAL = { name: "Arrival poster" };
+
+  it("is not offered unless the booth confirms arrival by scan", () => {
+    render(<BoothQrPoster {...props} />);
+    expect(screen.queryByRole("button", ARRIVAL)).toBeNull();
+    expect(screen.queryByText("Scan when you arrive")).toBeNull();
+  });
+
+  it("swaps in a poster told apart from the ordering one", () => {
+    render(<BoothQrPoster {...props} arrivalPoster />);
+    expect(screen.getByText("Scan to order")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", ARRIVAL));
+    expect(screen.getByText("Scan when you arrive")).toBeInTheDocument();
+    expect(screen.queryByText("Scan to order")).toBeNull();
+    expect(screen.getByText(/\/order\/b-1\/arrive$/)).toBeInTheDocument();
+    // Regenerating only changes the ordering code.
+    expect(screen.queryByRole("button", { name: /regenerate/i })).toBeNull();
+  });
+});

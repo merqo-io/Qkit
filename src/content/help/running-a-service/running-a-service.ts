@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Running a service",
   summary:
     "Work the live board, log walk-up orders, restart the count, use a second screen and show the TV screen.",
-  reviewed: "2026-12-24",
+  reviewed: "2026-12-27",
   uiLabels: [
     "Live orders",
     "Incoming",
@@ -19,6 +19,12 @@ export const article: HelpArticle = {
     "Move back",
     "Undo",
     "Check payment",
+    "Hold prep until arrival",
+    "Tap on their phone",
+    "Scan a QR code at the counter",
+    "Arrival poster",
+    "Not here yet",
+    "Customer is here",
     "Bump to front",
     "Cancel order",
     "Select",
@@ -102,6 +108,24 @@ export const article: HelpArticle = {
     {
       type: "paragraph",
       text: "To push an urgent order up the queue, open the three-dot menu on its ticket and choose Bump to front. The same menu has Cancel order.",
+    },
+
+    { type: "heading", level: 2, text: "Wait for the customer to arrive" },
+    {
+      type: "paragraph",
+      text: "With Hold prep until arrival on, a new ticket says Not here yet and has no Start button. In the booth settings, choose how customers say they have arrived: Tap on their phone, on their order page, or Scan a QR code at the counter.",
+    },
+    {
+      type: "steps",
+      items: [
+        "For the counter scan, save the booth, then open its QR page and choose Arrival poster.",
+        "Print it and put it on your counter. It is not the ordering poster: it does not take new orders.",
+        "Customers scan it when they arrive and confirm their order.",
+      ],
+    },
+    {
+      type: "paragraph",
+      text: "If the scan does not work, ask for the order number, open the three-dot menu on that ticket and choose Customer is here. It is only on booths that use the counter scan. An order with a payment to check shows Check payment first.",
     },
 
     { type: "heading", level: 2, text: "Orders with a payment to check" },

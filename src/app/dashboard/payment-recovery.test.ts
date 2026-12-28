@@ -132,6 +132,16 @@ vi.mock("@/lib/rate-limit", () => {
       h.strictHits(key, limit, windowSeconds);
       return hit(key, limit);
     },
+    rateLimitStrictState: async (
+      key: string,
+      limit: number,
+      windowSeconds: number,
+    ) => {
+      h.strictHits(key, limit, windowSeconds);
+      return (await hit(key, limit)) ? "open" : "full";
+    },
+    rateLimitState: (key: string, limit: number) =>
+      Promise.resolve((h.hits.get(key) ?? 0) < limit ? "open" : "full"),
   };
 });
 vi.mock("next/server", async (importOriginal) => ({
@@ -263,7 +273,7 @@ beforeEach(() => {
   resetTurns();
   vi.spyOn(Math, "random").mockReturnValue(0);
   h.createCheckout.mockReset();
-  h.notifyVendor.mockReset().mockResolvedValue(true);
+  h.notifyVendor.mockReset().mockResolvedValue("sent");
   h.newOrderAlert.mockReset().mockResolvedValue(undefined);
   h.print.mockReset().mockResolvedValue(undefined);
   h.statusEvent.mockReset().mockResolvedValue(undefined);
@@ -742,6 +752,34 @@ describe("sweepAbandonedPayments with paykit", () => {
     expect(order.status).toBe("preparing");
   });
 
+  it("reaches a newer unpaid order behind ones that stay unknown", async () => {
+    for (let n = 1; n <= 12; n++) addOrder(n, { created_at: ago(100 - n) });
+    const newer = addOrder(13, old);
+    h.getCheckout.mockImplementation((orderId: string) =>
+      Promise.resolve(answered(orderId === newer.id ? 404 : 500)),
+    );
+    await sweep();
+    expect(looked()).toHaveLength(10);
+    expect(newer.status).toBe("pending");
+    // The next poll: the run window has passed, the recheck windows have not.
+    h.hits.delete("paykit-sweep:v1");
+    await sweep();
+    expect(looked()).toHaveLength(13);
+    expect(newer.status).toBe("cancelled");
+  });
+
+  it("asks about an order the lookup cap turned away on the next run", async () => {
+    addOrder(1, old);
+    h.hits.set("paykit-background-lookup", 60);
+    fails(404);
+    await sweep();
+    expect(h.getCheckout).not.toHaveBeenCalled();
+    h.hits.delete("paykit-background-lookup");
+    h.hits.delete("paykit-sweep:v1");
+    await sweep();
+    expect(looked()).toEqual([id(1)]);
+  });
+
   it("leaves another vendor's orders unread and uncancelled", async () => {
     const theirs = addOrder(1, { ...old, booth_id: "b2" });
     fails(404);
@@ -906,7 +944,7 @@ describe("money on a cancelled order", () => {
   it("tries again after a send that failed, and records that it failed", async () => {
     addOrder(1, cancelled);
     holds("claimed");
-    h.notifyVendor.mockResolvedValueOnce(false);
+    h.notifyVendor.mockResolvedValueOnce("failed");
     await callback(id(1));
     expect(opsEvents().map((e) => e.code)).toEqual([
       "paid_after_cancel_unsent",

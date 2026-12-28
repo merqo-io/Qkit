@@ -890,3 +890,78 @@ describe("BoothForm event-mode create note", () => {
     expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
 });
+
+describe("BoothForm arrival method", () => {
+  const HOLD = { name: "Hold prep until arrival" };
+  const scan = () =>
+    screen.getByRole("radio", { name: "Scan a QR code at the counter" });
+  const tap = () => screen.getByRole("radio", { name: "Tap on their phone" });
+
+  it("preselects the counter scan when a vendor switches the hold on", async () => {
+    const user = await renderEdit();
+    expect(screen.queryByRole("radio")).toBeNull();
+    await user.click(screen.getByRole("switch", HOLD));
+    expect(scan()).toBeChecked();
+    expect(screen.getByText(/print the arrival poster/i)).toBeInTheDocument();
+    // Not saved yet, so leaving for the QR page would lose the choice.
+    expect(screen.queryByRole("link", { name: /qr page/i })).toBeNull();
+    expect(screen.getByText(/save first/i)).toBeInTheDocument();
+  });
+
+  it("links to the QR page once the counter scan is saved", async () => {
+    await renderEdit({
+      requires_arrival_confirm: true,
+      arrival_confirm_method: "qr_scan",
+    });
+    expect(screen.getByRole("link", { name: /qr page/i })).toHaveAttribute(
+      "href",
+      `/dashboard/booths/${BOOTH_ID}/qr`,
+    );
+  });
+
+  it("keeps tap when a new booth's automatic hold is switched off and on", async () => {
+    const user = userEvent.setup();
+    renderNewBooth(ENTITLEMENT);
+    await user.click(screen.getByRole("switch", HOLD));
+    await user.click(screen.getByRole("switch", HOLD));
+    expect(tap()).toBeChecked();
+  });
+
+  it("keeps a booth that already held prep on its stored method", async () => {
+    const user = await renderEdit({ requires_arrival_confirm: true });
+    expect(tap()).toBeChecked();
+    await user.click(screen.getByRole("switch", HOLD));
+    await user.click(screen.getByRole("switch", HOLD));
+    expect(tap()).toBeChecked();
+  });
+
+  it("leaves an automatic hold on a new booth on tap, then saves the choice", async () => {
+    const user = userEvent.setup();
+    renderNewBooth(ENTITLEMENT);
+    expect(tap()).toBeChecked();
+    expect(screen.queryByText(/print the arrival poster/i)).toBeNull();
+
+    await user.click(scan());
+    // No booth yet, so no QR page to link to.
+    expect(screen.queryByRole("link", { name: /qr page/i })).toBeNull();
+    await user.type(screen.getByLabelText("Booth name"), "Ice Cream Cart");
+    await user.click(screen.getByRole("button", { name: /save booth/i }));
+    expect(saveBooth).toHaveBeenCalledWith(
+      expect.objectContaining({ arrival_confirm_method: "qr_scan" }),
+      [],
+    );
+  });
+
+  it("sends back the stored method, and none it never read", async () => {
+    const user = await renderEdit({
+      requires_arrival_confirm: true,
+      arrival_confirm_method: "qr_scan",
+    });
+    expect(scan()).toBeChecked();
+    await user.click(screen.getByRole("button", { name: /save booth/i }));
+    expect(saveBooth).toHaveBeenLastCalledWith(
+      expect.objectContaining({ arrival_confirm_method: "qr_scan" }),
+      [],
+    );
+  });
+});

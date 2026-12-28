@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - An open board repairs a ticket stuck on "Label not printed yet" when PrintKit's callback was lost: it asks PrintKit what happened to labels queued for more than two minutes and marks them printed or failed, so the reprint button returns. A PrintKit without the status route changes nothing.
+- Staff portal: an Activity page (`/admin/activity`) with action and date filters, paging and a per-vendor view, and a Schema tab.
+- A booth that holds prep until arrival can now have customers check in by scanning a poster at the counter instead of tapping on their phone. Print the arrival poster from the booth's QR page. If the scan does not work, staff choose "Customer is here" in the ticket's menu. Existing booths stay on the tap button. Needs migration 0159, run by hand after deploying; until then every booth behaves as tap.
+- Tapping "I'm here, start my order" now asks "Are you at the counter?" first, so a pocket press does not start an order.
+- A scheduled payment check (migration 0155) asks PayKit about pay-first orders unpaid for over 30 minutes and cancels only the ones it holds no money for, with no order board open. While it runs, the database sweep waits 24 hours instead of 30 minutes. Set-up per environment: `docs/DEPLOY.md`, "Scheduled payment check".
+- A failed Telegram message, push alert or print job now shows in the admin events feed, at most once per booth, channel and hour.
 - The Cancel order dialog warns "The customer says they paid. Check your payment app first: cancelling does not refund them." for a claimed payment, and the not collected dialog warns too if the claim arrives while it is open.
 - New orders chime and show a toast on every dashboard page, not only the board. The toast away from the board links back to it, uses the daily order number, and an order is only announced once. Sound comes back on its own, or on the next tap, after the browser pauses it.
 - The TV queue screen says "Reconnecting. Orders may be out of date." with the last update time after three failed refreshes, and keeps showing the last queue until the connection returns.
@@ -20,9 +25,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Staff portal: tabs use the shared Merqo admin frame; saving the banner and changing a vendor's landing page listing ask for confirmation; the recent-activity list on Overview is now a link to Activity. New audit rows use `qkit.support.resolve`, `qkit.banner.set` and `qkit.vendor.showcase`.
+- The customer status page makes one server call every 5 seconds instead of two, and refreshes the wait estimate every 15 seconds. With migration 0156 applied that call and the ticket-number lookup each read the database once; without it they read as before.
+- The wait estimate no longer counts unfinished orders older than 12 hours as ahead of the customer.
+- Bumped @merqo/ui to 0.85.1: the Terms of Service and Privacy Policy are updated to 2026-12-27 (backup disclosure and brand name casing), so vendors are asked to accept them again.
 - Settings no longer shows the unused "Undo window" field; the stored value is left as it is.
 - A sold-out item on the order page dims only its photo, so its name and price stay readable.
 - The booths and discount codes pages use the shared empty state.
+- Bumped @merqo/ui to 0.85.0: during a festival run, the background pattern on the vendor dashboard now also runs down both side margins on wide screens, not only the space below the content.
 - Bumped @merqo/ui to 0.84.0: when merqo gives no answer to the terms and privacy check (unreachable, error or bad reply), a vendor whose acceptance was confirmed in the last 24 hours stays on the dashboard instead of being sent to the accept page. Its `strictAudit`, `TrendChart` and `disconnectConsequence` additions are not used.
 - Bumped @merqo/ui to 0.83.0: the festive components, plus the shared fixes from 0.82.0 (audit log columns line up with their values, the admin tab strip shows that more tabs are off-screen) and its opt-in admin templates, which qkit does not use.
 - Bumped @merqo/ui to 0.81.0: SkeletonReveal, Input/Textarea showCount, skeleton delayMs, StatTile animateValue; TabsList sliding indicator, popovers scale from trigger, DataTable long-token wrapping, 44px PricingLadder toggle.
@@ -44,6 +54,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The order board times a checked-in order from arrival as soon as the check-in reaches it, without a reload. A test order also keeps its Test badge through a live update, and is no longer offered Print label after one.
+- On the orders board, Retry after a failed bump, "Reprint label" or "Restore to ready" now contacts the server again; before, it did nothing.
+- The business name you type when setting up QKit is now saved, even if you opened Merqo or another kit first. Before, your account could keep the name "My Stall".
+- "Move back" on a completed order restarts the ready timer, so auto-clear no longer completes it again at once.
+- The admin tabs scroll on a narrow phone instead of widening the page.
 - "Reprint label" now puts a failed label back in PrintKit's print queue; before, nothing happened.
 - PrintKit's print status callbacks are limited to 600 a minute instead of 60, a limit all vendors shared.
 - The page heading no longer touches what is below it on the Menu page, the user guide and its articles, and the discount codes loading placeholder.

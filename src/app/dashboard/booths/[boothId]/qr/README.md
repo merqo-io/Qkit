@@ -29,3 +29,7 @@ Reached from `booth-list.tsx`'s QR button and from `BoothQrPoster`'s own "Back t
 ## Parent
 
 [[boothId]](../README.md)
+
+## Arrival poster
+
+On a booth that holds prep and uses `qr_scan`, `arrivalPoster` adds a choice between the ordering poster and an arrival poster for `/order/[boothId]/arrive`. The arrival one has its own heading and frame, and a caption in its PNG.

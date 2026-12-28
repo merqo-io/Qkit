@@ -1,7 +1,6 @@
 import { readAllRows } from "@/lib/supabase/read-all";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { AuditLogEntry } from "@merqo/ui";
 import { requireAdmin } from "@/lib/admin/access";
 // eslint-disable-next-line no-restricted-imports -- admin reads rows across vendors that RLS hides; gated by requireAdmin
 import { createServerClient, createServiceClient } from "@/lib/supabase/server";
@@ -18,7 +17,6 @@ import { Paginated } from "@/components/widgets/paginated";
 import { Stat } from "./stat";
 import { ResolveMessageButton } from "./resolve-message-button";
 import { StuckOrdersSection } from "./stuck-orders-section";
-import { AdminAuditLog } from "./audit-log";
 import { HelpFreshnessSection } from "./help-freshness-section";
 import {
   HELP_COMMENTS_SHOWN,
@@ -44,13 +42,6 @@ export const revalidate = 0;
 
 const ENTITLEMENT_SCAN_LIMIT = 1000;
 const HELP_REQUEST_LIMIT = 200;
-
-function humanizeDetail(detail: unknown): string {
-  if (!detail || typeof detail !== "object") return "";
-  return Object.entries(detail as Record<string, unknown>)
-    .map(([k, v]) => `${k}: ${String(v)}`)
-    .join(", ");
-}
 
 export default async function AdminPage() {
   await requireAdmin();
@@ -82,7 +73,6 @@ export default async function AdminPage() {
     cohortRows,
     cohortBoothRows,
     orders,
-    { data: auditRows },
     { data: platformSettingsRow },
     { data: entitlementRows },
     { data: messageRows },
@@ -125,11 +115,6 @@ export default async function AdminPage() {
         .order("id")
         .range(from, to),
     ),
-    supabase
-      .from("admin_audit")
-      .select("id, admin_id, action, target_id, detail, created_at")
-      .order("created_at", { ascending: false })
-      .limit(60),
     supabase
       .from("platform_settings")
       .select("banner_enabled, banner_message")
@@ -249,15 +234,6 @@ export default async function AdminPage() {
     inWindow(o.created_at, cutoff14d, cutoff7d),
   ).length;
 
-  const auditEntries: AuditLogEntry[] = (auditRows ?? []).map((row) => ({
-    id: row.id,
-    actor: row.admin_id,
-    action: row.action,
-    target: row.target_id,
-    detail: humanizeDetail(row.detail) || null,
-    createdAt: row.created_at,
-  }));
-
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-5 py-7">
       <PageHeader eyebrow="Internal" title="Overview" className="mb-8" />
@@ -360,7 +336,14 @@ export default async function AdminPage() {
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Recent admin activity
         </h2>
-        <AdminAuditLog entries={auditEntries} />
+        <p className="text-sm">
+          <Link
+            href="/admin/activity"
+            className="inline-flex min-h-11 items-center underline"
+          >
+            Open the activity log
+          </Link>
+        </p>
       </section>
 
       <section className="space-y-3">

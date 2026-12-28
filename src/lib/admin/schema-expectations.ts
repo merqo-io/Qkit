@@ -351,6 +351,22 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
     file: "0154_server_only_ordering",
     markers: [{ kind: "function", name: "rate_limit_reached" }],
   },
+  "0155": {
+    file: "0155_payment_check_cron",
+    markers: [
+      { kind: "table", table: "job_heartbeats" },
+      { kind: "function", name: "request_payment_check" },
+      { kind: "cronJob", name: "qkit-payment-check" },
+    ],
+  },
+  "0156": {
+    file: "0156_customer_status_rpcs",
+    markers: [
+      { kind: "function", name: "customer_order_status" },
+      { kind: "function", name: "booth_first_order_numbers" },
+      { kind: "index", name: "orders_booth_open_idx" },
+    ],
+  },
   "0158": {
     file: "0158_order_events_items",
     markers: [
@@ -359,6 +375,12 @@ export const MIGRATION_EXPECTATIONS: Record<string, MigrationExpectation> = {
         reason:
           "Replaces a function body, a trigger's events and privileges; the probe sees none of them.",
       },
+    ],
+  },
+  "0159": {
+    file: "0159_arrival_confirm_method",
+    markers: [
+      { kind: "column", table: "booths", column: "arrival_confirm_method" },
     ],
   },
 };

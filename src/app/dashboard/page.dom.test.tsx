@@ -25,7 +25,11 @@ vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: async () => {
     serviceClient();
     return {
-      rpc,
+      // Numbering reads the rows, as on a database without migration 0156.
+      rpc: (name: string, args: unknown) =>
+        name === "booth_first_order_numbers"
+          ? Promise.resolve({ data: null, error: { code: "PGRST202" } })
+          : rpc(name, args),
       from: (table: string) => {
         if (table !== "booth_service_starts") return from(table);
         const log = {
@@ -48,6 +52,25 @@ vi.mock("./realtime-order-board", () => ({
     return null;
   },
 }));
+const { arrivalMethods, checkInIds } = vi.hoisted(() => ({
+  arrivalMethods: vi.fn(),
+  checkInIds: vi.fn(),
+}));
+vi.mock("@/lib/arrival-method", () => ({
+  readArrivalMethods: arrivalMethods,
+}));
+vi.mock("@/components/board/check-in-booths", () => ({
+  CheckInBoothsProvider: ({
+    boothIds,
+    children,
+  }: {
+    boothIds: string[];
+    children: React.ReactNode;
+  }) => {
+    checkInIds(boothIds);
+    return children;
+  },
+}));
 vi.mock("./setup-checklist", () => ({
   SetupChecklist: (props: unknown) => {
     checklist(props);
@@ -57,6 +80,7 @@ vi.mock("./setup-checklist", () => ({
 import DashboardPage from "./page";
 beforeEach(() => {
   vi.clearAllMocks();
+  arrivalMethods.mockResolvedValue({});
   gate.mockResolvedValue({
     vendor: {
       id: "vendor-a",
@@ -492,5 +516,23 @@ describe("dashboard initial load", () => {
         );
       },
     );
+  });
+});
+
+describe("dashboard check-in booths", () => {
+  it.each([
+    ["a tap booth", { a: "tap" }, []],
+    ["a scan booth", { a: "qr_scan" }, ["a"]],
+    ["a missing column", {}, []],
+    ["a failed read", null, []],
+  ])("offers check-in correctly for %s", async (_name, methods, expected) => {
+    arrivalMethods.mockResolvedValue(methods);
+    fixtures.booths = {
+      data: [{ ...booths[0], requires_arrival_confirm: true }],
+    };
+    render(await DashboardPage());
+    expect(checkInIds).toHaveBeenLastCalledWith(expected);
+    // The board itself loads whatever the read did.
+    expect(board).toHaveBeenCalled();
   });
 });

@@ -1,5 +1,9 @@
 import { formatTime } from "@merqo/ui";
-import type { CancelReason, OrderStatus } from "@/lib/types";
+import type {
+  CancelReason,
+  OrderStatus,
+  ArrivalConfirmMethod,
+} from "@/lib/types";
 
 // What the page says at each status: a headline naming where things stand, and
 // one line of what to do about it. Written as the stall talking ("we're making
@@ -62,6 +66,21 @@ const CANCELLED_AFTER_PAYMENT_DETAIL =
 // same words.
 export const ARRIVAL_AFTER_PAYMENT =
   'The booth is checking your payment. You can tap "I\'m here" after that.';
+
+// The same wait on a booth that checks arrival by its counter scan.
+export const SCAN_AFTER_PAYMENT =
+  "The booth is checking your payment. You can scan the code at the counter after that.";
+
+// The method could not be read, so this has to hold for a tap or a scan booth.
+const EITHER_WAY =
+  "Scan the code at the counter if there is one, or reload this page. You can also ask the staff for help with your order number.";
+
+// Where staff may have no way to check a customer in, nothing is promised.
+export const ASK_STAFF = "Ask the staff for help with your order number.";
+
+// The way out when the scan does not work: staff check the customer in.
+export const TELL_STAFF =
+  "Tell the staff your order number and they can check you in.";
 
 // Overrides for the same statuses while the stall is still checking a payment
 // the customer has sent — the kitchen may already be moving, but the text must
@@ -143,6 +162,38 @@ export function staleNotice(lastCheckedAt: number | null): string {
 
 type StatusCopy = { headline: string; detail: string };
 
+// What a pending order at an arrival booth says while it waits for the
+// customer.
+function arrivalCopy(
+  awaitingPayment: boolean,
+  method: ArrivalConfirmMethod | "unknown",
+): StatusCopy {
+  if (method === "unknown")
+    return {
+      headline: awaitingPayment
+        ? STATUS_COPY.pending.headline
+        : "Check in when you're at the counter",
+      detail: awaitingPayment
+        ? `The booth is checking your payment. After that: ${EITHER_WAY.charAt(0).toLowerCase()}${EITHER_WAY.slice(1)}`
+        : `We make it fresh, so we start once you arrive. ${EITHER_WAY}`,
+    };
+  const scan = method === "qr_scan";
+  if (awaitingPayment)
+    return {
+      headline: STATUS_COPY.pending.headline,
+      detail: scan ? SCAN_AFTER_PAYMENT : ARRIVAL_AFTER_PAYMENT,
+    };
+  if (scan)
+    return {
+      headline: "Scan the code at the counter",
+      detail: `We make it fresh, so we start once you arrive. If the scan does not work: ${TELL_STAFF.charAt(0).toLowerCase()}${TELL_STAFF.slice(1)}`,
+    };
+  return {
+    headline: "Tap when you're at the counter",
+    detail: "We make it fresh, so we start once you arrive.",
+  };
+}
+
 /** The headline and the one line under it for where an order stands. */
 export function statusCopy(
   status: OrderStatus,
@@ -151,23 +202,16 @@ export function statusCopy(
     awaitingPayment,
     paymentSent,
     cancelReason = null,
+    arrivalMethod = "tap",
   }: {
     needsArrival: boolean;
     awaitingPayment: boolean;
     paymentSent: boolean;
     cancelReason?: CancelReason | null;
+    arrivalMethod?: ArrivalConfirmMethod | "unknown";
   },
 ): StatusCopy {
-  if (needsArrival && awaitingPayment)
-    return {
-      headline: STATUS_COPY.pending.headline,
-      detail: ARRIVAL_AFTER_PAYMENT,
-    };
-  if (needsArrival)
-    return {
-      headline: "Tap when you're at the counter",
-      detail: "We make it fresh, so we start once you arrive.",
-    };
+  if (needsArrival) return arrivalCopy(awaitingPayment, arrivalMethod);
   if (status === "cancelled" && paymentSent)
     return {
       headline: STATUS_COPY.cancelled.headline,

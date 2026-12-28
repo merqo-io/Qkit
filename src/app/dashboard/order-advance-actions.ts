@@ -109,12 +109,17 @@ export async function revertOrderAdvance(
 
   const patch: {
     status: OrderStatus;
-    ready_at?: null;
+    ready_at?: string | null;
     completed_at?: null;
+    auto_completed?: false;
   } = { status: revertTo };
   if (revertFrom === "ready") patch.ready_at = null;
   if (revertFrom === "completed") {
     patch.completed_at = null;
+    // Back at ready the order gets a fresh timer, or the auto-clear sweep
+    // would complete it again at once.
+    patch.ready_at = new Date().toISOString();
+    patch.auto_completed = false;
   }
 
   // Guard on the status we read: if something else moved the order during

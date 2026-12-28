@@ -10,7 +10,7 @@
 -- app/browser boot. (Supabase's official RLS-testing path.)
 
 begin;
-select plan(159);
+select plan(187);
 
 -- ── Fixtures (created as the superuser test role → RLS bypassed here) ─────────
 -- Two vendors, each with one INACTIVE booth (inactive so the public-read policy
@@ -1450,6 +1450,326 @@ select is(
   'pending',
   'a vendor with pending_expire_min null never has orders expired'
 );
+
+-- Migration 0155: with a payment-check heartbeat the SQL sweep leaves an unpaid
+-- order to the scheduled check for 24 hours; without one it keeps 30 minutes.
+insert into qkit.orders (booth_id, order_number, customer_name, items, total_cents,
+                         status, payment_status, created_at)
+values
+  ('00000000-0000-0000-0000-0000000b0012', 'H-001', 'Cust', '[{"menuItemId":"teh","name":"Teh","quantity":1}]'::jsonb,
+   100, 'pending', 'pending', now() - interval '31 minutes'),
+  ('00000000-0000-0000-0000-0000000b0012', 'H-002', 'Cust', '[{"menuItemId":"teh","name":"Teh","quantity":1}]'::jsonb,
+   100, 'pending', 'pending', now() - interval '24 hours 1 minute');
+
+insert into qkit.job_heartbeats (job, last_ok_at)
+values ('payment-check', now() - interval '14 minutes');
+
+select qkit.sweep_stale_orders();
+
+select is(
+  (select status::text from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'H-001'),
+  'pending',
+  'a live heartbeat keeps an unpaid order past 30 minutes'
+);
+
+select is(
+  (select status::text || ':' || cancel_reason from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'H-002'),
+  'cancelled:unpaid',
+  'a live heartbeat still cancels an unpaid order at 24 hours'
+);
+
+update qkit.job_heartbeats set last_ok_at = now() - interval '16 minutes'
+where job = 'payment-check';
+
+select qkit.sweep_stale_orders();
+
+select is(
+  (select status::text || ':' || cancel_reason from qkit.orders where booth_id = '00000000-0000-0000-0000-0000000b0012' and order_number = 'H-001'),
+  'cancelled:unpaid',
+  'a stale heartbeat cancels at 30 minutes again'
+);
+
+-- Nothing to post to: no Vault entries.
+select lives_ok(
+  $$ select qkit.request_payment_check() $$,
+  'the payment check request does nothing without its Vault entries'
+);
+
+select is(
+  (select count(*)::int from net.http_request_queue where url = 'https://qkit.test/cron'),
+  0,
+  'and queues no request'
+);
+
+-- Queued requests are rolled back with this transaction, so none is sent.
+select vault.create_secret('https://qkit.test/cron', 'qkit_payment_check_url');
+select vault.create_secret('test-cron-secret', 'qkit_payment_check_secret');
+select qkit.request_payment_check();
+
+select is(
+  (select headers->>'Authorization' from net.http_request_queue where url = 'https://qkit.test/cron'),
+  'Bearer test-cron-secret',
+  'with both Vault entries the check is posted with its bearer secret'
+);
+
+select is(
+  (select count(*)::int from cron.job where jobname = 'qkit-payment-check'),
+  1,
+  'the payment check is scheduled'
+);
+
+set local role service_role;
+
+select lives_ok(
+  $$ insert into qkit.job_heartbeats (job, last_ok_at) values ('rls-test', now())
+     on conflict (job) do update set last_ok_at = excluded.last_ok_at $$,
+  'the server can write a heartbeat'
+);
+
+select throws_ok(
+  $$ select qkit.request_payment_check() $$,
+  '42501',
+  NULL,
+  'service_role cannot run the payment check request'
+);
+
+reset role;
+set local role anon;
+
+select throws_ok(
+  $$ select * from qkit.job_heartbeats $$,
+  '42501',
+  NULL,
+  'anon cannot read job heartbeats'
+);
+
+select throws_ok(
+  $$ insert into qkit.job_heartbeats (job, last_ok_at) values ('payment-check', now()) $$,
+  '42501',
+  NULL,
+  'anon cannot write job heartbeats'
+);
+
+select throws_ok(
+  $$ select qkit.request_payment_check() $$,
+  '42501',
+  NULL,
+  'anon cannot run the payment check request'
+);
+
+reset role;
+set local role authenticated;
+
+select throws_ok(
+  $$ select * from qkit.job_heartbeats $$,
+  '42501',
+  NULL,
+  'a vendor cannot read job heartbeats'
+);
+
+select throws_ok(
+  $$ update qkit.job_heartbeats set last_ok_at = now() $$,
+  '42501',
+  NULL,
+  'a vendor cannot write job heartbeats'
+);
+
+select throws_ok(
+  $$ select qkit.request_payment_check() $$,
+  '42501',
+  NULL,
+  'a vendor cannot run the payment check request'
+);
+
+reset role;
+
+-- ── Customer status RPCs (0156) ─────────────────────────────────────────────
+insert into qkit.booths (id, vendor_id, name, is_active)
+values
+  ('00000000-0000-0000-0000-0000000b0f01',
+   '00000000-0000-0000-0000-00000000000a', 'A Queue', false),
+  ('00000000-0000-0000-0000-0000000b0f02',
+   '00000000-0000-0000-0000-00000000000a', 'A Numbers', false),
+  ('00000000-0000-0000-0000-0000000b0f03',
+   '00000000-0000-0000-0000-00000000000b', 'B Numbers', false);
+
+insert into qkit.orders
+  (id, booth_id, order_number, customer_name, items, total_cents, status,
+   payment_status, source, created_at, access_token)
+values
+  ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000b0f01',
+   '1', 'Cust', '[]', 100, 'confirmed', 'not_required', 'qr',
+   '2026-03-01T10:00:00Z', '00000000-0000-4000-8000-00000000f001'),
+  ('00000000-0000-0000-0000-00000000f002', '00000000-0000-0000-0000-0000000b0f01',
+   '2', 'Cust', '[]', 100, 'preparing', 'pending', 'walkup',
+   '2026-03-01T09:00:00Z', gen_random_uuid()),
+  ('00000000-0000-0000-0000-00000000f003', '00000000-0000-0000-0000-0000000b0f01',
+   '3', 'Cust', '[]', 100, 'pending', 'pending', 'qr',
+   '2026-03-01T09:30:00Z', gen_random_uuid()),
+  ('00000000-0000-0000-0000-00000000f004', '00000000-0000-0000-0000-0000000b0f01',
+   '4', 'Cust', '[]', 100, 'confirmed', 'not_required', 'qr',
+   '2026-02-26T09:00:00Z', gen_random_uuid()),
+  ('00000000-0000-0000-0000-00000000f005', '00000000-0000-0000-0000-0000000b0f01',
+   '5', 'Cust', '[]', 100, 'completed', 'not_required', 'qr',
+   '2026-03-01T08:00:00Z', gen_random_uuid()),
+  ('00000000-0000-0000-0000-00000000f006', '00000000-0000-0000-0000-0000000b0f01',
+   '6', 'Cust', '[]', 100, 'cancelled', 'not_required', 'qr',
+   '2026-03-01T08:30:00Z', gen_random_uuid());
+
+-- Numbering: day starts 2026-01-31T16:00Z, restarts at 02:00, 03:00, 04:00.
+-- The lowest number of the day sits on the day start, and each restart
+-- window's lowest on its own start, the second lower than the first window's,
+-- so moving either edge of a window changes an answer.
+insert into qkit.orders
+  (booth_id, order_number, customer_name, items, total_cents, created_at)
+values
+  ('00000000-0000-0000-0000-0000000b0f02', '1', 'Cust', '[]', 0, '2026-01-31T15:59:59Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '3', 'Cust', '[]', 0, '2026-01-31T16:00:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '10', 'Cust', '[]', 0, '2026-02-01T01:00:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', null, 'Cust', '[]', 0, '2026-02-01T01:02:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '11', 'Cust', '[]', 0, '2026-02-01T02:00:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '100', 'Cust', '[]', 0, '2026-02-01T02:30:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '12', 'Cust', '[]', 0, '2026-02-01T02:40:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '8', 'Cust', '[]', 0, '2026-02-01T03:00:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', '13', 'Cust', '[]', 0, '2026-02-01T03:10:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f02', null, 'Cust', '[]', 0, '2026-02-01T04:10:00Z'),
+  ('00000000-0000-0000-0000-0000000b0f03', '2', 'Cust', '[]', 0, '2026-02-01T01:00:00Z');
+
+select has_index('qkit', 'orders', 'orders_booth_open_idx',
+  'the open-order index exists');
+
+set local role anon;
+
+select throws_ok(
+  $$ select qkit.customer_order_status(
+       '00000000-0000-0000-0000-0000000b0f01', '1',
+       '00000000-0000-4000-8000-00000000f001', true, '2026-02-28T22:00:00Z') $$,
+  '42501',
+  NULL,
+  'anon cannot read an order status by RPC'
+);
+
+select throws_ok(
+  $$ select qkit.booth_first_order_numbers(
+       array['00000000-0000-0000-0000-0000000b0f03']::uuid[],
+       '2026-01-31T16:00:00Z', '{}') $$,
+  '42501',
+  NULL,
+  'anon cannot read first order numbers'
+);
+
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+
+select throws_ok(
+  $$ select qkit.customer_order_status(
+       '00000000-0000-0000-0000-0000000b0f01', '1',
+       '00000000-0000-4000-8000-00000000f001', true, '2026-02-28T22:00:00Z') $$,
+  '42501',
+  NULL,
+  'a vendor cannot run the customer status RPC'
+);
+
+select throws_ok(
+  $$ select qkit.booth_first_order_numbers(
+       array['00000000-0000-0000-0000-0000000b0f03']::uuid[],
+       '2026-01-31T16:00:00Z', '{}') $$,
+  '42501',
+  NULL,
+  'a vendor cannot read another vendor''s numbers through the RPC'
+);
+
+reset role;
+set local role service_role;
+
+select is(
+  qkit.customer_order_status(
+    '00000000-0000-0000-0000-0000000b0f01', '1',
+    '00000000-0000-4000-8000-00000000f002', true, '2026-02-28T22:00:00Z'),
+  null::jsonb,
+  'a token that does not match the order returns nothing'
+);
+
+select is(
+  qkit.customer_order_status(
+    '00000000-0000-0000-0000-0000000b0f01', '1',
+    '00000000-0000-4000-8000-00000000f001', false, '2026-02-28T22:00:00Z'),
+  '{"status":"confirmed"}'::jsonb,
+  'without the estimate only the status is returned'
+);
+
+select results_eq(
+  $$ select e->>'id'
+     from jsonb_array_elements(qkit.customer_order_status(
+       '00000000-0000-0000-0000-0000000b0f01', '1',
+       '00000000-0000-4000-8000-00000000f001', true,
+       '2026-02-28T22:00:00Z')->'active') e
+     order by 1 $$,
+  $$ values ('00000000-0000-0000-0000-00000000f001'),
+            ('00000000-0000-0000-0000-00000000f002') $$,
+  'unpaid pay-first, finished and older-than-cutoff orders are left out'
+);
+
+select results_eq(
+  $$ select distinct k
+     from jsonb_array_elements(qkit.customer_order_status(
+       '00000000-0000-0000-0000-0000000b0f01', '1',
+       '00000000-0000-4000-8000-00000000f001', true,
+       '2026-02-28T22:00:00Z')->'active') e,
+     jsonb_object_keys(e) k
+     order by 1 $$,
+  $$ values ('created_at'), ('id'), ('priority_bumped_at'), ('status') $$,
+  'queue rows carry no customer, item or token fields'
+);
+
+select results_eq(
+  $$ select k, count(*)::int
+     from jsonb_array_elements(qkit.customer_order_status(
+       '00000000-0000-0000-0000-0000000b0f01', '1',
+       '00000000-0000-4000-8000-00000000f001', true,
+       '2026-02-28T22:00:00Z')->'recent') e,
+     jsonb_object_keys(e) k
+     group by k order by k $$,
+  $$ values ('created_at', 1), ('ready_at', 1), ('status', 1) $$,
+  'the completed history carries timings only'
+);
+
+select results_eq(
+  $$ select e->>'start', e->>'first'
+     from jsonb_array_elements(qkit.booth_first_order_numbers(
+       array['00000000-0000-0000-0000-0000000b0f02']::uuid[],
+       '2026-01-31T16:00:00Z',
+       '{"00000000-0000-0000-0000-0000000b0f02":["2026-02-01T02:00:00.000Z","2026-02-01T03:00:00.000Z","2026-02-01T04:00:00.000Z"],
+         "00000000-0000-0000-0000-0000000b0f03":["2026-02-01T02:00:00.000Z"]}')) e
+     order by 1 nulls first $$,
+  $$ values (null::text, '3'),
+            ('2026-02-01T02:00:00.000Z', '11'),
+            ('2026-02-01T03:00:00.000Z', '8') $$,
+  'first numbers per window compare numerically and only for the asked booths'
+);
+
+-- PostgREST matches arguments by name, and the app treats no match as a
+-- missing function: these must stay the names it sends.
+select lives_ok(
+  $$ select qkit.customer_order_status(
+       p_booth_id => '00000000-0000-0000-0000-0000000b0f01',
+       p_order_number => '1',
+       p_token => '00000000-0000-4000-8000-00000000f001',
+       p_include_estimate => true,
+       p_active_since => '2026-02-28T22:00:00Z') $$,
+  'customer_order_status takes the argument names the app sends'
+);
+
+select lives_ok(
+  $$ select qkit.booth_first_order_numbers(
+       p_booth_ids => array['00000000-0000-0000-0000-0000000b0f02']::uuid[],
+       p_day_start => '2026-01-31T16:00:00Z',
+       p_service_starts => '{}') $$,
+  'booth_first_order_numbers takes the argument names the app sends'
+);
+
+reset role;
 
 select * from finish();
 rollback;

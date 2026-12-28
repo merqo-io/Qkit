@@ -46,3 +46,5 @@ order has its number.
 ## Parent
 
 [order](../README.md)
+
+- `arrive/` — where the counter's arrival poster points; see its README.

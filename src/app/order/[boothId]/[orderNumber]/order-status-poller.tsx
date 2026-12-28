@@ -1,12 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@merqo/ui/primitives";
 
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { toast } from "sonner";
-import { usePolling } from "@merqo/ui";
+import { ConfirmDialog, usePolling } from "@merqo/ui";
 import {
   isNotifySupported,
   notifyPermission,
@@ -17,13 +23,13 @@ import {
 import { noteDisplayNumber } from "@/lib/recent-orders";
 import { subscribeToPush } from "@/lib/push/client";
 import { savePushSubscription } from "./push-actions";
-import {
-  getOrderStatus,
-  getWaitEstimate,
-  confirmArrival,
-} from "./status-actions";
+import { pollOrder, confirmArrival, type OrderPoll } from "./status-actions";
 import { elapsedLabel, isTerminal } from "@/lib/orders";
-import type { CancelReason, OrderStatus } from "@/lib/types";
+import type {
+  ArrivalConfirmMethod,
+  CancelReason,
+  OrderStatus,
+} from "@/lib/types";
 import { AlertSheet } from "./alert-sheet";
 import { ALERT_COPY, statusCopy } from "./order-status-copy";
 import { StageTrack, StatusHeadline, WaitEstimate } from "./order-status-parts";
@@ -37,6 +43,10 @@ import { useReconnect } from "./use-reconnect";
 // latency is fine and a poll works everywhere. The vendor dashboard, on
 // desktop where latency matters, keeps realtime.
 const POLL_MS = 5000;
+// The wait estimate moves slowly, so only every third tick asks for it.
+const ESTIMATE_MS = 15_000;
+// An estimate this many asks out of date is taken off the screen.
+const ESTIMATE_FAILURES_SHOWN = 3;
 
 interface Props {
   boothId: string;
@@ -64,6 +74,8 @@ interface Props {
   // 'pending' order can also mean the vendor hasn't accepted it yet (no
   // printer connected, 0086) — that case shows no self-start button.
   requiresArrivalConfirm: boolean;
+  // 'qr_scan' takes the tap away: the customer scans a poster at the counter.
+  arrivalMethod?: ArrivalConfirmMethod | "unknown";
   // Server-built pieces: the Telegram row of the alert sheet, and the pickup
   // QR that takes the alert pill's place once the order is ready.
   telegramRow?: ReactNode;
@@ -100,24 +112,53 @@ function ReadySlot({
   return serverStillShowsOldSlot ? <PickupPlaceholder /> : pickupSlot;
 }
 
+// Starting cannot be undone by the customer and may mean food that melts, so a
+// pocket press or an early tap gets a second question first.
 function ArrivalButton({
   confirming,
-  onClick,
+  onConfirm,
 }: {
   confirming: boolean;
-  onClick: () => void;
+  onConfirm: () => Promise<void>;
 }) {
+  const [asking, setAsking] = useState(false);
   return (
-    <Button
-      type="button"
-      size="lg"
-      className="h-14 w-full rounded-xl text-base font-semibold"
-      onClick={onClick}
-      disabled={confirming}
-    >
-      {confirming ? "Starting…" : "I'm here, start my order"}
-    </Button>
+    <>
+      <Button
+        type="button"
+        size="lg"
+        className="h-14 w-full rounded-xl text-base font-semibold"
+        onClick={() => setAsking(true)}
+        disabled={confirming}
+      >
+        {confirming ? "Starting…" : "I'm here, start my order"}
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Are you at the counter?"
+        description="Say yes only if you are there now. This tells the stall to go ahead, and you can't undo it."
+        confirmLabel="Yes, I'm here"
+        cancelLabel="Not yet"
+        onConfirm={onConfirm}
+      />
+    </>
   );
+}
+
+// Only a booth known to be on 'tap' gets the button: at a scan booth the
+// poster at the counter is the way in.
+function ArrivalAction({
+  offered,
+  method,
+  ...button
+}: {
+  offered: boolean;
+  method: ArrivalConfirmMethod | "unknown";
+  confirming: boolean;
+  onConfirm: () => Promise<void>;
+}) {
+  return offered && method === "tap" ? <ArrivalButton {...button} /> : null;
 }
 
 export function OrderStatusPoller({
@@ -132,6 +173,7 @@ export function OrderStatusPoller({
   paymentSent,
   cancelReason,
   requiresArrivalConfirm,
+  arrivalMethod = "tap",
   telegramRow,
   telegramConnected,
   pickupSlot,
@@ -150,7 +192,7 @@ export function OrderStatusPoller({
   // mounted, but poll-only pages must tolerate a transient blip). Otherwise
   // seconds may itself be null (not enough recent history) while ordersAhead
   // is still known — the queue-position fallback covers that case instead of
-  // showing nothing. Recomputed on the same poll as status, live not frozen.
+  // showing nothing. Refreshed by the poll every ESTIMATE_MS; the last one stays between.
   const [wait, setWait] = useState<{
     seconds: number | null;
     ordersAhead: number;
@@ -173,6 +215,19 @@ export function OrderStatusPoller({
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   const { pending: confirming, run: runConfirmArrival } = useAsyncAction();
+  // When the estimate on screen was asked for; null makes the next poll ask.
+  const estimatedAt = useRef<number | null>(null);
+  const failedEstimates = useRef(0);
+
+  // Cleared on leaving rather than on returning: usePolling ticks the moment
+  // the tab is back, possibly before a listener added here would run.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") estimatedAt.current = null;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   function onConfirmArrival() {
     return runConfirmArrival(async () => {
@@ -181,6 +236,7 @@ export function OrderStatusPoller({
         toast.error(res.error);
         return;
       }
+      estimatedAt.current = null;
       setStatus("preparing");
     });
   }
@@ -238,32 +294,43 @@ export function OrderStatusPoller({
   // (no WebSocket dependency); the shared hook pauses while backgrounded and
   // refreshes the instant the tab returns.
   const poll = useCallback(async () => {
-    let next: OrderStatus | null;
-    let estimate: Awaited<ReturnType<typeof getWaitEstimate>>;
+    const askedAt = Date.now();
+    // Half a tick of slack, so timer jitter cannot push the ask to the next one.
+    const due =
+      estimatedAt.current === null ||
+      askedAt - estimatedAt.current >= ESTIMATE_MS - POLL_MS / 2;
+    if (due) estimatedAt.current = askedAt;
+    let result: OrderPoll | null;
     try {
-      [next, estimate] = await Promise.all([
-        getOrderStatus(boothId, orderNumber, token),
-        getWaitEstimate(boothId, orderNumber, token),
-      ]);
+      result = await pollOrder(boothId, orderNumber, token, due);
     } catch {
-      next = null;
-      estimate = null;
+      result = null;
     }
     // No status back, whether the request failed or the server could not
     // answer: what is on screen may be out of date.
-    if (!next) {
+    if (!result) {
+      // Nothing arrived, so the next tick asks for the estimate again.
+      if (due) estimatedAt.current = null;
       setMisses((n) => n + 1);
       return;
     }
     setMisses(0);
     setOffline(false);
     setLastCheckedAt(Date.now());
-    if (next !== status) {
-      setStatus(next);
+    if (result.status !== status) {
+      if (!due) estimatedAt.current = null;
+      setStatus(result.status);
       // Pickup QR and completed-order content are rendered by the parent server page.
       router.refresh();
     }
-    setWait(estimate);
+    // With a good status, a failed estimate waits its normal turn.
+    if (!due) return;
+    if (result.wait) {
+      failedEstimates.current = 0;
+      setWait(result.wait);
+    } else if (++failedEstimates.current >= ESTIMATE_FAILURES_SHOWN) {
+      setWait(null);
+    }
   }, [boothId, orderNumber, token, status, router]);
   usePolling(poll, { intervalMs: POLL_MS, enabled: !isTerminal(status) });
 
@@ -299,6 +366,7 @@ export function OrderStatusPoller({
     awaitingPayment,
     paymentSent,
     cancelReason,
+    arrivalMethod,
   });
 
   return (
@@ -313,9 +381,12 @@ export function OrderStatusPoller({
         offline={offline}
       />
 
-      {needsArrival && !awaitingPayment && (
-        <ArrivalButton confirming={confirming} onClick={onConfirmArrival} />
-      )}
+      <ArrivalAction
+        offered={needsArrival && !awaitingPayment}
+        method={arrivalMethod}
+        confirming={confirming}
+        onConfirm={onConfirmArrival}
+      />
 
       {waiting && !needsArrival && (
         <WaitEstimate wait={wait} hideQueue={status === "preparing"} />
