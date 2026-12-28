@@ -37,6 +37,11 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
   best-effort customer notifications: the Telegram ping (headed by the status-page display number, raw number on the Track order link) unless the vendor opts
   out, and the customer's web push (`sendOrderReadyPush`, scheduled with
   `after()` so the vendor never waits on it).
+  Moving an order back from completed also
+  restarts the ready timer (`ready_at`) and clears `auto_completed`, so the
+  auto-clear sweep does not complete it again at once. A failed customer
+  Telegram ping goes to the admin events feed (`recordNotifyFailure`); a
+  customer who never connected does not.
   Payment is not written here: the vendor confirms or declines in PayKit, whose
   status callback (`api/paykit/payment-status`) mirrors `payment_status` and
   starts a pending order once PayKit holds confirmed.
@@ -46,7 +51,7 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
   changed", "Order not found") record nothing.
   Cancellation rejects confirmed payments and manually closed orders, while
   allowing unpaid auto-completed orders. `bumpOrder` changes queue priority;
-  ready/abandoned sweeps affect only eligible orders in the vendor's RLS scope. The ready sweep (`sweepReadyOrders`) skips booths with `pickup_scan_enabled`, and `qkit.sweep_stale_orders` (0142) does the same in its ready block only.
+  ready/abandoned sweeps affect only eligible orders in the vendor's RLS scope. The ready sweep (`sweepReadyOrders`) skips booths with `pickup_scan_enabled`, and `qkit.sweep_stale_orders` (0142) does the same in its ready block only. The unpaid cancel goes through `cancelIfUnpaid` (`@/lib/paykit/cancel-unpaid`), which `/api/cron/payment-check` also uses when no board is open.
   `restoreAutoCompleted` restores only sweep-completed orders, restamping ready time.
 - An order that becomes completed (`advanceOrder`, `sweepReadyOrders`) nudges StockKit through `src/lib/stockkit-nudge.ts`, once per action; "Mark all" runs one `advanceOrder` per order, so it nudges once per order.
 - `page.tsx` — `DashboardPage()` (server, `revalidate = 0`): reuses the layout's primed `requireEntitledVendor()` cache, reads the vendor's `booths` (id/name/is_active/hours/`walkup_default`) and computes `open`/closed per booth via `isBoothOpen`, reads non-terminal `orders` (`BOARD_ORDER_COLUMNS`) across those booths, and renders `RealtimeOrderBoard` with a `loadError` flag (a DB read error surfaces a retry banner instead of masquerading as an empty board). When `board_settings.daily_order_number_reset` is on, also reads each booth's day and per-restart baselines (first `order_number` since SGT midnight and since each "Start new service" today) and today's restart times in one `numberingStateByBooth` read across all booths (through `createServiceClient()`, scoped to the RLS-read booth ids, so the restart log is always visible as on the customer status page; the Completed page does the same) (skipped entirely otherwise), and passes them down as `dailyOrderNumberBaselines`, `baselinesDayStart` and `serviceStarts`; `baselineFor` (`@/lib/numbering-baselines`) picks one per order by its `created_at`, so an order keeps its number across any number of restarts. The board rolls its day over at SGT midnight by timer and learns a restart from `startNewService`'s returned time before the page refresh arrives. `loadCupsToday` adds one `booth_cups_today` RPC per booth that has a `daily_cup_cap` (migration 0094, usually none), surfaced on the board as a per-booth cup counter. The board keeps that counter live itself (`useCupsToday`, re-reading the RPC per booth as realtime order changes arrive), so this server read is only the starting value.
@@ -76,7 +81,7 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
 - `use-new-order-alerts.dom.test.tsx`, `board-alerts.dom.test.tsx`, `board-sound-chip.dom.test.tsx`, `new-order-alerts-provider.dom.test.tsx`, `alert-number-actions.test.ts` — the alert rule, the alerts across realtime, refetch and refresh, the sound unlock, the moves between the board and other pages, and the number lookup.
 - `use-booth-active.ts` — optimistic booth active flags and the active count.
 - `use-board-lifecycle.ts` — undo-window ids, the walk-up auto-open on load, the periodic order sweeps and the payment reconcile.
-- `order-sweep-actions.ts` also holds `reconcilePayments` (repairs a lost PayKit callback for open QR orders, then walk-ups and completed orders) and makes the unpaid sweep ask PayKit before cancelling; both run after the response so they never delay a vendor's tap, and share one cap on PayKit lookups across all vendors. Details: `src/lib/paykit/README.md`.
+- `order-sweep-actions.ts` also holds `reconcilePayments` (repairs a lost PayKit callback for open QR orders, then walk-ups and completed orders) and makes the unpaid sweep ask PayKit before cancelling; both run after the response so they never delay a vendor's tap, and share one cap on PayKit lookups across all vendors. The unpaid sweep reads up to 100 orders, makes at most 10 lookups and asks about one order once in 10 minutes. Details: `src/lib/paykit/README.md`.
 - `payment-recovery.test.ts` — the lost-callback cases end to end over an in-memory database: reconcile, sweep, cancel and the cancelled-order alert, including the races.
 - `use-board-numbering.ts` — the day's order-number baselines and the number shown for a new order.
 - `board-sections.tsx` — the board's three columns and what frames them: `OrderSection` (one column, with an optional control in its header), `SectionSwitcher` (the Incoming/Preparing switch shown below `lg`, a `@merqo/ui` `SegmentedControl` radio group with the counts in its labels, with a Ready tab only when the Ready column is on) and `LoadErrorBanner`. Moved out of `realtime-order-board.tsx` unchanged. On touch screens (`pointer-coarse`) the column header row is at least 44px tall.
@@ -108,7 +113,7 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
 
 ## Festive decorations
 
-During a festival run (Singapore dates, picked by `@merqo/ui`) `layout.tsx` shows `FestiveStrip` under the nav and `FestiveBackdrop` below the page content, and `dashboard-nav.tsx` hangs `FestiveMotif` beside the wordmark and turns on the account menu's `festiveSwitch`. The layout passes one `now` to all of them so they are in the server HTML. Outside a run they render nothing.
+During a festival run (Singapore dates, picked by `@merqo/ui`) `layout.tsx` shows `FestiveStrip` under the nav and `FestiveBackdrop` below the page content and, on wide screens, down both side margins, and `dashboard-nav.tsx` hangs `FestiveMotif` beside the wordmark and turns on the account menu's `festiveSwitch`. The layout passes one `now` to all of them so they are in the server HTML. Outside a run they render nothing.
 
 `main` is a flex column so the backdrop can take the room left over, and goes back to a block in print. A page that returns a root centred with `mx-auto` also needs `w-full` (`PageContainer` has it).
 
@@ -138,3 +143,8 @@ Select all targets eligible preparing orders. While tickets are being ticked the
 `page.tsx` and `realtime-order-board.tsx` pass the effective card theme (`effectiveCardTheme` of `vendors.card_theme` and the `cardThemes` entitlement) down to the board cards, so a lapsed vendor sees Clean while the stored choice is kept.
 
 The disconnected, numbers-degraded and load-error notices render through the shared `Alert` (`WarningNotice` in `board-sections.tsx`) in the warning tokens. `walkup-menu-grid.tsx` uses `warning` / `warning-text` tokens for stock mode, not raw amber.
+
+## Customer is here
+
+- `arrival-actions.ts`: `checkInCustomer(orderId)` stands in for the counter scan on a `qr_scan` booth. It re-reads the booth, then makes the same guarded move as `confirmArrival` (`confirmed` on print booths, else `preparing`, with `arrived_at`), using the service client because `arrived_at` is service-role write only. Ownership comes from `loadOwnOrder`.
+- `page.tsx` lists the scan booths in `CheckInBoothsProvider`, which is what puts the item on their waiting tickets.

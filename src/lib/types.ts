@@ -71,7 +71,7 @@ export type BoardSettings = {
   daily_order_number_reset: boolean;
   // false = the status page always shows a queue-position label, never a
   // minute guess — the "orders ahead of you" line itself is unaffected,
-  // only the numeric estimate layered on top of it. See getWaitEstimate in
+  // only the numeric estimate layered on top of it. See pollOrder in
   // status-actions.ts. Default true.
   show_wait_estimate: boolean;
   // Vendor-set fallback prep time (minutes) for the customer wait estimate,
@@ -142,6 +142,10 @@ export type PrintStatus =
 // The kind stored in booths.payment (JSONB, a `{kind}` marker) and mirrored
 // on orders.payment_method_kind. The payment details live in paykit.
 export type PaymentKind = "pointer" | "paynow";
+
+// How a booth that holds prep until arrival is told the customer is there.
+export const ARRIVAL_CONFIRM_METHODS = ["tap", "qr_scan"] as const;
+export type ArrivalConfirmMethod = (typeof ARRIVAL_CONFIRM_METHODS)[number];
 
 // Vendor/booth social + website links (qkit.vendors.social_links,
 // qkit.booths.social_links jsonb). All fields optional; an absent/empty

@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "getting-started",
   title: "Getting started",
   summary: "Build your first booth, print the QR and take your first order.",
-  reviewed: "2026-12-24",
+  reviewed: "2026-12-27",
   uiLabels: [
     "Create account",
     "Continue with Google",
@@ -148,7 +148,7 @@ export const article: HelpArticle = {
       items: [
         "Scan your own QR on a phone and place a test order.",
         "Open your dashboard. The order shows up on the board under Incoming straight away, with no refresh.",
-        "A new booth has Hold prep until arrival turned on, so the order waits under Incoming until you tap I'm here, start my order on the phone. It then moves under Preparing by itself. With the setting off, you tap Start.",
+        "A new booth has Hold prep until arrival turned on, so the order waits under Incoming until you tap I'm here, start my order on the phone and confirm. It then moves under Preparing by itself. With the setting off, you tap Start.",
         "Tap Mark ready and it moves under Ready. Tap Complete once it is collected.",
       ],
     },

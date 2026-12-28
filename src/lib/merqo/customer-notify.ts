@@ -150,34 +150,37 @@ export async function notifyCustomer(
   }
 }
 
+export type VendorNotifyResult = "sent" | "not_connected" | "failed";
+
 /**
  * Fire-and-forget: notifies a vendor via merqo's shared bot
  * (`POST /api/merqo/notify-vendor`) — the Phase A2 replacement for a kit's
  * own per-kit vendor-alert bot. Never throws, same rule as `notifyCustomer`.
- * False means nothing was sent, for a caller that must not count it as sent:
- * a failed call, an unreadable answer, or merqo's 200 with `sent: false` (no
- * Telegram link). True means merqo took the message, not that it arrived.
+ * Only "sent" may be counted as sent: it means merqo took the message, not
+ * that it arrived. "not_connected" is merqo's 200 with `sent: false` (no
+ * Telegram link); "failed" is a failed call or an unreadable answer.
  */
 export async function notifyVendor(
   vendorId: string,
   message: string,
-): Promise<boolean> {
+): Promise<VendorNotifyResult> {
   const result = await merqoFetch("/api/merqo/notify-vendor", {
     vendor_id: vendorId,
     message,
   });
   if (!result.res) {
     console.error("notifyVendor failed", result.error);
-    return false;
+    return "failed";
   }
   if (!result.res.ok) {
     console.error("notifyVendor: non-2xx response", result.res.status);
-    return false;
+    return "failed";
   }
   try {
     const parsed = notifyResultSchema.safeParse(await result.res.json());
-    return parsed.success && parsed.data.sent !== false;
+    if (!parsed.success) return "failed";
+    return parsed.data.sent === false ? "not_connected" : "sent";
   } catch {
-    return false;
+    return "failed";
   }
 }

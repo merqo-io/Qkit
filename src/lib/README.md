@@ -112,8 +112,10 @@ boothId, orderNumber, createdAt?)`: the day's rank when the vendor has daily
   covers a booth with no order yet), empty on failure. The order board uses it
   directly; `numberingBaselinesByBooth` is its baselines half, for the
   Completed page.
-  Baselines use numeric comparison across pages; a single-booth lookup uses
-  the same batched read.
+  Baselines use numeric comparison; a single-booth lookup uses the same
+  batched read. They come from the `booth_first_order_numbers` RPC (migration
+  0156), one row per booth and window; only when that function does not exist
+  are today's orders read and ranked here instead.
 - `daily-order-number.test.ts` — day and per-service baselines, none today, the
   restart log with its `cap_reset_at` fallback, `baselineFor` with 0 to 3
   restarts, an order at the restart instant, earlier days, bad input, the Start
@@ -246,6 +248,15 @@ orderId, code)` opens its own service client, resolves the vendor from the
 - `ops-events.test.ts` — insert shape, insert error and client throw both
   resolve, 64-char truncation, vendor resolution, grouping, the recent cap and
   newest-first order, and a failed read.
+- `ops-notify-failures.ts`: `recordNotifyFailure(channel, {orderId?, boothId?,
+vendorId?})` puts a failed message or print job in `ops_events` as
+  `action_error` with code `notify_telegram_vendor`,
+  `notify_telegram_customer`, `notify_push` or `notify_print`; `ref` is the
+  order id, else the booth id. At most one row per booth, channel and hour
+  (`rateLimit`). Written through `after()` in a request, so nobody waits for
+  it, and never throws.
+- `ops-notify-failures.test.ts`: row shape, the hourly limit, deferral, and a
+  failing insert or lookup.
 - `order-alerts.ts` — customer/vendor "order ready"/"new order" alerting:
   `isNotifySupported`/`notifyPermission`/`requestNotifyPermission`,
   `vibrateReady` (phone buzz on ready),
@@ -396,6 +407,8 @@ nowMs)` (effective tier, caps, Event Pass window, stats ranges and floor),
 - `rateLimitReached` (same file) asks whether a bucket is full without counting
   a hit (`rate_limit_reached`, migration `0154`); it fails closed, except that a
   missing function reads as not full.
+- `rateLimitState` and `rateLimitStrictState` (same file) are the look and the
+  take that tell a full bucket (`full`) from a broken limiter (`error`).
 - `rate-limit.test.ts` — tests the fail-open behavior and IP extraction.
 - `order-session.ts` — `orderSessionId()`: reads or mints (and sets) the httpOnly,
   SameSite=Lax `qkit_order_sid` cookie (Secure in production), a server-made
@@ -613,6 +626,9 @@ boolean`, migration 0080 — orders, booth_item_sold —
   the vendor's walk-up order dialog).
 - `utils.test.ts` — tests price formatting, dollar-string parsing edge cases,
   and pluralization.
+- `admin-manifest.ts` — `defineAdmin` for the staff portal (sections and the three capabilities) and `LEGACY_ACTIONS`, the other names `admin_audit` holds.
+- `admin-runner.ts` — `runAdminAction`, the one path for staff writes: access check, then the audit row.
+- `admin-activity.ts` — `listActivity`: one page of `admin_audit`, filtered and paged in SQL, with names and links looked up and `detail` reduced to an allowlist; `null` when the read fails. Tested in `admin-activity.test.ts`.
 - `admin/` — admin-only logic (access gate, fleet stats, vendor health, vendor names). See its own README.
 - `booth/` — booth helpers (access and serve limits, short codes, colours, image paths). See its own README.
 - `merqo/` — everything between QKit and merqo, the hub (route auth, metrics, plan requests, vendor status/activity/profile, support, notify calls). See its own README.
@@ -634,7 +650,9 @@ every module listed here.
 payloads via `orderRowSchema`) and `reorder-handoff.ts`/`cart-storage.ts`
 (which validate `sessionStorage` reads via `isValidLine`). `orders.ts`'s
 `BOARD_ORDER_COLUMNS` is shared between the dashboard's server query and
-`src/hooks/use-realtime-orders.ts`'s resync query so both stay in sync.
+`src/hooks/use-realtime-orders.ts`'s resync query so both stay in sync, and
+`orderRowSchema` must carry every one of them (tested): a realtime row
+replaces the board's copy whole.
 `stats.ts` feeds `sales-summary.ts` (the frozen `/api/v1/sales/summary`
 contract) and the admin/vendor stats dashboards. `stuck-orders.ts` feeds the
 `/admin` overview's "Stuck orders" stat + `StuckOrdersSection` list. `plan.ts`'s `Entitlement`
@@ -684,3 +702,5 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
 `orders.ts` also exports `MOVE_BACK` (the previous stage a card can step back to) and `overtakenOrderIds(orders, waitsForArrival)`, which ignores a bumped Ready or Completed order as the overtaker and never flags a pending order at a booth that waits for arrival. `ticket.ts`'s `ticketAttention` returns a headline, an optional subline and a `money`, `heads_up` or `problem` tone for the card's single attention band, including the Ready-too-long case.
 
 `weak-password.ts` re-exports `weakPasswordMessage` from `@merqo/ui`; only `PASSWORD_REQUIREMENTS_HINT` and `passwordErrorToast` stay local.
+
+- `arrival-method.ts` (server): reads `booths.arrival_confirm_method` in its own query and recognizes the column being missing (migration 0159), so no page or save depends on it. A missing column reads as `tap`; any other failed read returns null, which no caller may treat as `tap`.

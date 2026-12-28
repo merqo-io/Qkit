@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import QRCode from "react-qr-code";
 import { Download, Printer } from "lucide-react";
@@ -27,6 +27,8 @@ interface Props {
   maxBooths: number | null;
   code: string;
   goLive?: ReactNode;
+  // The booth confirms arrival by a counter scan, so it has a second poster.
+  arrivalPoster?: boolean;
 }
 
 function slugify(value: string): string {
@@ -37,6 +39,68 @@ function slugify(value: string): string {
       .replace(/^-+/, "")
       // eslint-disable-next-line sonarjs/super-linear-regex -- a single anchored quantifier ("-+$", no alternation/nested groups) has no real backtracking ambiguity to simplify further
       .replace(/-+$/, "") || "booth"
+  );
+}
+
+const PNG_CAPTION_HEIGHT = 160;
+
+// The two posters stand on the same counter, so the arrival one is told apart
+// by its wording and a heavy frame that survive a black-and-white print.
+function PosterChoice({
+  arrive,
+  onChange,
+}: {
+  arrive: boolean;
+  onChange: (arrive: boolean) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Which poster"
+      className="mb-5 grid grid-cols-2 gap-2 print:hidden"
+    >
+      {[
+        { value: false, label: "Ordering poster" },
+        { value: true, label: "Arrival poster" },
+      ].map((option) => (
+        <Button
+          key={option.label}
+          type="button"
+          variant={arrive === option.value ? "default" : "outline"}
+          aria-pressed={arrive === option.value}
+          className="h-11 rounded-xl"
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function PosterHeading({ arrive, name }: { arrive: boolean; name: string }) {
+  if (!arrive)
+    return (
+      <>
+        <p className={EYEBROW_CLASS}>Scan to order</p>
+        <h1 className="font-display mt-2 text-3xl font-semibold leading-tight">
+          {name}
+        </h1>
+      </>
+    );
+  return (
+    <div className="rounded-xl border-4 border-foreground px-4 py-4">
+      <p className="text-sm font-bold uppercase tracking-[0.18em]">
+        Already ordered?
+      </p>
+      <h1 className="font-display mt-1 text-3xl font-bold uppercase leading-tight">
+        Scan when you arrive
+      </h1>
+      <p className="mt-2 break-words text-base">
+        We start your order at {name} once you are here. This code does not take
+        new orders.
+      </p>
+    </div>
   );
 }
 
@@ -51,6 +115,7 @@ export function BoothQrPoster({
   maxBooths,
   code,
   goLive,
+  arrivalPoster = false,
 }: Props) {
   const qrRef = useRef<HTMLDivElement>(null);
   // origin is only known on the client. useSyncExternalStore returns the server
@@ -62,7 +127,10 @@ export function BoothQrPoster({
     () => null,
   );
 
-  const url = origin ? `${origin}${orderPath(code)}` : null;
+  const [chosenArrive, setArrive] = useState(false);
+  const arrive = arrivalPoster && chosenArrive;
+  const path = arrive ? `/order/${boothId}/arrive` : orderPath(code);
+  const url = origin ? `${origin}${path}` : null;
 
   function downloadPng() {
     const svg = qrRef.current?.querySelector("svg");
@@ -74,25 +142,34 @@ export function BoothQrPoster({
       "data:image/svg+xml;base64," +
       window.btoa(unescape(encodeURIComponent(svgString)));
 
+    // A saved image of the bare code could not be told from the ordering one.
+    const captionHeight = arrive ? PNG_CAPTION_HEIGHT : 0;
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement("canvas");
       canvas.width = size;
-      canvas.height = size;
+      canvas.height = size + captionHeight;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, size, size);
+      ctx.fillRect(0, 0, size, size + captionHeight);
+      if (arrive) {
+        ctx.fillStyle = "black";
+        ctx.textAlign = "center";
+        ctx.font = "bold 64px sans-serif";
+        ctx.fillText("SCAN WHEN YOU ARRIVE", size / 2, 110);
+      }
       // Scanners need a blank border 4 modules wide. Whole pixels per module
       // keep the edges sharp.
       const modules = Number(svg.getAttribute("viewBox")?.split(" ")[2]);
       const cell = Math.floor(size / (modules + QUIET_MODULES * 2));
       const side = cell * modules;
       const offset = Math.floor((size - side) / 2);
-      ctx.drawImage(img, offset, offset, side, side);
+      ctx.drawImage(img, offset, offset + captionHeight, side, side);
       canvas.toBlob((blob) => {
         if (!blob) return;
-        downloadBlob(blob, `${slugify(name)}-qr.png`);
+        const kind = arrive ? "arrival-qr" : "qr";
+        downloadBlob(blob, `${slugify(name)}-${kind}.png`);
       }, "image/png");
     };
     img.src = svgUrl;
@@ -110,11 +187,10 @@ export function BoothQrPoster({
 
       {goLive && <div className="mb-5 print:hidden">{goLive}</div>}
 
+      {arrivalPoster && <PosterChoice arrive={arrive} onChange={setArrive} />}
+
       <Ticket shadow="none" className="bg-card p-8 text-center">
-        <p className={EYEBROW_CLASS}>Scan to order</p>
-        <h1 className="font-display mt-2 text-3xl font-semibold leading-tight">
-          {name}
-        </h1>
+        <PosterHeading arrive={arrive} name={name} />
 
         <div className="my-7 flex justify-center">
           {/* 44px covers 4 modules of the smallest code an order link makes
@@ -185,9 +261,12 @@ export function BoothQrPoster({
         </Button>
       </div>
 
-      <div className="mt-3 print:hidden">
-        <RegenerateButton boothId={boothId} boothName={name} />
-      </div>
+      {/* Regenerating replaces the ordering code; the arrival one is fixed. */}
+      {!arrive && (
+        <div className="mt-3 print:hidden">
+          <RegenerateButton boothId={boothId} boothName={name} />
+        </div>
+      )}
     </div>
   );
 }

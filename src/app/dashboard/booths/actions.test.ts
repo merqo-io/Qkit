@@ -1404,3 +1404,59 @@ describe("saveBooth open state", () => {
     expect(h.updateSpy).not.toHaveBeenCalled();
   });
 });
+
+describe("saveBooth arrival method", () => {
+  const MISSING = {
+    code: "PGRST204",
+    message:
+      "Could not find the 'arrival_confirm_method' column of 'booths' in the schema cache",
+  };
+
+  // The column is missing: a write that names it fails, one that does not works.
+  function withoutColumn() {
+    h.state.updateResult = { data: null, error: MISSING };
+    h.updateSpy.mockImplementation((row: Record<string, unknown>) => {
+      if (!("arrival_confirm_method" in row))
+        h.state.updateResult = { data: { id: BOOTH_ID }, error: null };
+    });
+  }
+
+  const save = (method: "tap" | "qr_scan") =>
+    saveBooth(makeBooth({ boothId: BOOTH_ID, arrival_confirm_method: method }));
+
+  it("writes the chosen method", async () => {
+    await expect(save("qr_scan")).resolves.toEqual({
+      success: true,
+      boothId: "b-edit",
+    });
+    expect(h.updateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ arrival_confirm_method: "qr_scan" }),
+    );
+  });
+
+  it("leaves the stored method alone when none is sent", async () => {
+    await saveBooth(makeBooth({ boothId: BOOTH_ID }));
+    expect(h.updateSpy.mock.calls[0]?.[0]).toHaveProperty(
+      "arrival_confirm_method",
+      undefined,
+    );
+  });
+
+  it("saves the rest without the column, and says the scan was not saved", async () => {
+    withoutColumn();
+    await expect(save("qr_scan")).resolves.toEqual({
+      success: true,
+      boothId: BOOTH_ID,
+      scanNotSaved: true,
+    });
+    expect(h.updateSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("saves quietly without the column on tap", async () => {
+    withoutColumn();
+    await expect(save("tap")).resolves.toEqual({
+      success: true,
+      boothId: BOOTH_ID,
+    });
+  });
+});

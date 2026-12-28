@@ -1,3 +1,5 @@
+import { readArrivalMethods } from "@/lib/arrival-method";
+import { CheckInBoothsProvider } from "@/components/board/check-in-booths";
 import { PageContainer } from "@merqo/ui";
 import { createServerClient } from "@/lib/supabase/server";
 import { effectiveCardTheme } from "@/lib/card-theme";
@@ -50,6 +52,19 @@ async function loadCupsToday(
 
 // tours_seen is JSON, so a malformed row (string, number, array) must read as
 // "not seen" instead of throwing on the dashboard's main page.
+// The booths whose tickets offer "Customer is here". An unreadable method only
+// hides it: the board still loads.
+async function loadCheckInBoothIds(
+  supabase: Parameters<typeof readArrivalMethods>[0],
+  booths: { id: string; requires_arrival_confirm: boolean }[],
+): Promise<string[]> {
+  const methods = await readArrivalMethods(
+    supabase,
+    booths.filter((b) => b.requires_arrival_confirm).map((b) => b.id),
+  );
+  return Object.keys(methods ?? {}).filter((id) => methods?.[id] === "qr_scan");
+}
+
 function hasSeenOrdersTour(toursSeen: unknown): boolean {
   return (
     typeof toursSeen === "object" &&
@@ -121,6 +136,8 @@ export default async function DashboardPage() {
     ),
   }));
 
+  const checkInBoothIds = await loadCheckInBoothIds(supabase, booths ?? []);
+
   let orders: BoardOrder[] = [];
   let ordersErr = null;
   if (boothIds.length) {
@@ -184,21 +201,23 @@ export default async function DashboardPage() {
             ordersTourSeen={hasSeenOrdersTour(vendor.tours_seen)}
           />
         )}
-        <RealtimeOrderBoard
-          booths={boothViews}
-          initialOrders={orders}
-          boardSettings={vendor.board_settings}
-          loadError={loadError}
-          numbersDegraded={Boolean(degraded)}
-          dailyOrderNumberBaselines={dailyOrderNumberBaselines}
-          baselinesDayStart={baselinesDayStart}
-          serviceStarts={serviceStarts}
-          optionCodes={optionCodes}
-          cardTheme={effectiveCardTheme(
-            vendor.card_theme,
-            entitlement.cardThemes,
-          )}
-        />
+        <CheckInBoothsProvider boothIds={checkInBoothIds}>
+          <RealtimeOrderBoard
+            booths={boothViews}
+            initialOrders={orders}
+            boardSettings={vendor.board_settings}
+            loadError={loadError}
+            numbersDegraded={Boolean(degraded)}
+            dailyOrderNumberBaselines={dailyOrderNumberBaselines}
+            baselinesDayStart={baselinesDayStart}
+            serviceStarts={serviceStarts}
+            optionCodes={optionCodes}
+            cardTheme={effectiveCardTheme(
+              vendor.card_theme,
+              entitlement.cardThemes,
+            )}
+          />
+        </CheckInBoothsProvider>
       </>
     </PageContainer>
   );

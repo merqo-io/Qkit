@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { OrderCard } from "./order-card";
+import { CheckInBoothsProvider } from "./check-in-booths";
 import { buildOptionCodes } from "@/lib/ticket";
 import { TooltipProvider } from "@merqo/ui/primitives";
 
@@ -37,6 +38,10 @@ vi.mock("@/app/dashboard/order-advance-actions", () => ({
   restoreAutoCompleted,
   reprintLabel,
 }));
+const { checkInCustomer } = vi.hoisted(() => ({
+  checkInCustomer: vi.fn(),
+}));
+vi.mock("@/app/dashboard/arrival-actions", () => ({ checkInCustomer }));
 vi.mock("@/app/dashboard/order-cancel-actions", () => ({
   cancelOrder,
   markOrderNoShow,
@@ -85,6 +90,7 @@ beforeEach(() => {
   bumpOrder.mockReset();
   revertOrderAdvance.mockReset();
   restoreAutoCompleted.mockReset();
+  checkInCustomer.mockReset();
   reprintLabel.mockReset();
   reprintLabel.mockResolvedValue({ success: true });
   advanceOrder.mockResolvedValue({ success: true, status: "ready" });
@@ -1131,5 +1137,145 @@ describe("OrderCard claimed payment warning", () => {
     expect(await screen.findByText(warning)).toHaveTextContent(
       "can't be marked as not collected",
     );
+  });
+});
+
+describe("OrderCard: Customer is here", () => {
+  const ITEM = { name: "Customer is here" };
+
+  async function openMenu(
+    order: Partial<BoardOrder>,
+    boothIds: string[] = ["b1"],
+  ) {
+    const user = userEvent.setup();
+    render(
+      <CheckInBoothsProvider boothIds={boothIds}>
+        <OrderCard order={makeOrder(order)} awaitingArrival />
+      </CheckInBoothsProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: /more actions/i }));
+    return user;
+  }
+
+  it("checks the customer in from a waiting ticket, with no Start button", async () => {
+    checkInCustomer.mockResolvedValue({ success: true, status: "preparing" });
+    const user = await openMenu({ status: "pending" });
+    await user.click(screen.getByRole("menuitem", ITEM));
+    expect(checkInCustomer).toHaveBeenCalledWith("o1");
+    expect(
+      await screen.findByRole("button", { name: "Mark ready" }),
+    ).toBeInTheDocument();
+  });
+
+  // A booth on tap, or one read without the column, is simply not listed.
+  it.each([
+    ["a tap booth", { status: "pending" as const }, []],
+    [
+      "an unsent payment",
+      { status: "pending" as const, payment_status: "pending" as const },
+      ["b1"],
+    ],
+    [
+      "a claimed payment",
+      { status: "pending" as const, payment_status: "claimed" as const },
+      ["b1"],
+    ],
+    ["a started order", { status: "preparing" as const }, ["b1"]],
+  ])("is not offered for %s", async (_name, order, boothIds) => {
+    await openMenu(order, boothIds);
+    expect(screen.queryByRole("menuitem", ITEM)).toBeNull();
+  });
+});
+
+describe("OrderCard: retrying Customer is here", () => {
+  it("calls the server again after a transport failure", async () => {
+    checkInCustomer
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ success: true, status: "preparing" });
+    const user = userEvent.setup();
+    render(
+      <CheckInBoothsProvider boothIds={["b1"]}>
+        <OrderCard order={makeOrder({ status: "pending" })} awaitingArrival />
+      </CheckInBoothsProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: /more actions/i }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Customer is here" }),
+    );
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+    const options = vi.mocked(toast.error).mock.calls[0]?.[1] as unknown as {
+      action: { onClick: () => void };
+    };
+    options.action.onClick();
+
+    await waitFor(() => expect(checkInCustomer).toHaveBeenCalledTimes(2));
+    expect(
+      await screen.findByRole("button", { name: "Mark ready" }),
+    ).toBeInTheDocument();
+  });
+});
+
+// Presses Retry on the transport-failure toast, as the vendor would.
+async function tapRetry() {
+  await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  const options = vi.mocked(toast.error).mock.calls[0]?.[1] as unknown as {
+    action: { onClick: () => void };
+  };
+  options.action.onClick();
+}
+
+describe("OrderCard: retrying after a transport failure", () => {
+  const offline = () => new TypeError("Failed to fetch");
+
+  it("bumps again", async () => {
+    bumpOrder.mockRejectedValueOnce(offline());
+    const user = userEvent.setup();
+    render(<OrderCard order={makeOrder({ priority_bumped_at: null })} />, {
+      wrapper: TooltipProvider,
+    });
+    await openMore(user);
+    await user.click(screen.getByRole("menuitem", { name: /bump to front/i }));
+
+    await tapRetry();
+
+    await waitFor(() => expect(bumpOrder).toHaveBeenCalledTimes(2));
+    expect(
+      await screen.findByLabelText(/manually bumped to the front/i),
+    ).toBeInTheDocument();
+  });
+
+  it("reprints again", async () => {
+    reprintLabel.mockRejectedValueOnce(offline());
+    const user = userEvent.setup();
+    render(<OrderCard order={makeOrder({ print_status: "failed" })} />, {
+      wrapper: TooltipProvider,
+    });
+    await openMore(user);
+    await user.click(screen.getByRole("menuitem", { name: /reprint label/i }));
+
+    await tapRetry();
+
+    await waitFor(() => expect(reprintLabel).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Label sent to the printer"),
+    );
+  });
+
+  it("restores to ready again", async () => {
+    restoreAutoCompleted.mockRejectedValueOnce(offline());
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        order={makeOrder({ status: "completed", auto_completed: true })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    await user.click(screen.getByRole("button", { name: /restore to ready/i }));
+
+    await tapRetry();
+
+    await waitFor(() => expect(restoreAutoCompleted).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Ready")).toBeInTheDocument();
   });
 });

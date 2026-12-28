@@ -84,12 +84,22 @@ amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`pay
   (cancels only on `unpaid`) and `cancelOrder` (refuses on `confirmed`, and on
   a `claimed` that QKit still showed as `pending`). The two background callers
   share one cap across all vendors (`background-lookups.ts`). The database job
-  `qkit.sweep_stale_orders` runs by pg_cron every 5 minutes whether or not a
-  board is open and cannot call PayKit, so it can cancel a paid order whose
-  claim callback was lost before the app has repaired it.
+  `qkit.sweep_stale_orders` cannot call PayKit: while `/api/cron/payment-check`
+  is running it waits 24 hours before cancelling an unpaid order, and otherwise
+  cancels at 30 minutes, so then it can cancel a paid order whose claim
+  callback was lost.
+- `cancel-unpaid.ts` — server-only. `cancelIfUnpaid` is the check-then-cancel
+  step of `sweepAbandonedPayments` and the scheduled payment check: it cancels
+  only on `unpaid`, only an order still unpaid, pending, from the QR page and
+  older than the cutoff, and logs the status change. `cancelUnpaidInTurn` runs
+  it over a list for both: one lookup per order every 10 minutes on a key the two
+  share, a given number of lookups per run, and no recheck window spent on an
+  order the shared cap turns away. It reports a database or limiter failure.
 - `background-lookups.ts` — server-only. `takeBackgroundLookup` is the cap of
   60 background PayKit lookups a minute across all vendors; it refuses when the
-  cap is used up or the limiter errors, and the caller ends its run. Lookups a
+  cap is used up or the limiter errors, and the caller ends its run.
+  `backgroundLookupState` and `takeBackgroundLookupState` look at and take from
+  the same cap, keeping those two cases apart. Lookups a
   customer or vendor is waiting on do not use it. `takeLateBackgroundLookup` is
   asked first for walk-ups and completed orders: at most 15 of the 60.
 - `late-turns.ts` — server-only. `nextTurns` / `passTurn` rotate through those

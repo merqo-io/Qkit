@@ -14,7 +14,11 @@ const {
   updateTagMock,
   vendorUpdate,
   vendorSingle,
+  supportMsgRead,
+  serviceClient,
 } = vi.hoisted(() => ({
+  supportMsgRead: vi.fn(),
+  serviceClient: vi.fn(),
   updateTagMock: vi.fn(),
   vendorUpdate: vi.fn(),
   vendorSingle: vi.fn(),
@@ -33,7 +37,7 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
-  createServiceClient: () =>
+  createServiceClient: serviceClient.mockImplementation(() =>
     Promise.resolve({
       from: (table: string) => {
         switch (table) {
@@ -68,11 +72,19 @@ vi.mock("@/lib/supabase/server", () => ({
               },
               select: () => ({ maybeSingle: supportMsgUpdateSingle }),
             };
-            return { update: () => chain };
+            const read = {
+              eq: (column: string, value: string) => {
+                supportMsgEq(column, value);
+                return read;
+              },
+              maybeSingle: supportMsgRead,
+            };
+            return { update: () => chain, select: () => read };
           },
         };
       },
     }),
+  ),
 }));
 
 const VENDOR = "00000000-0000-4000-8000-000000000001";
@@ -80,6 +92,10 @@ const ADMIN = "admin-1";
 
 beforeEach(() => {
   supportMsgEq.mockReset();
+  serviceClient.mockClear();
+  supportMsgRead
+    .mockReset()
+    .mockResolvedValue({ data: { user_id: VENDOR }, error: null });
   requireAdminMock.mockReset().mockResolvedValue({ user: { id: ADMIN } });
   auditInsert.mockReset().mockResolvedValue({ error: null });
   supportMsgUpdateSingle
@@ -101,7 +117,7 @@ describe("setVendorShowcase", () => {
     expect(auditInsert).toHaveBeenCalledWith(
       expect.objectContaining({
         admin_id: ADMIN,
-        action: "set_vendor_showcase",
+        action: "qkit.vendor.showcase",
         target_id: VENDOR,
         detail: { showcase_on_landing: true },
       }),
@@ -134,7 +150,7 @@ describe("resolveSupportMessage", () => {
     expect(auditInsert).toHaveBeenCalledWith(
       expect.objectContaining({
         admin_id: ADMIN,
-        action: "resolve_support_message",
+        action: "qkit.support.resolve",
         target_id: VENDOR,
         detail: { message_id: MESSAGE },
       }),
@@ -145,6 +161,14 @@ describe("resolveSupportMessage", () => {
     supportMsgUpdateSingle.mockResolvedValue({ data: null, error: null });
     const res = await resolveSupportMessage({ id: MESSAGE });
     expect(res).toEqual({ success: false, error: "Could not resolve" });
+    expect(auditInsert).not.toHaveBeenCalled();
+  });
+
+  it("does not write or audit when the request cannot be read", async () => {
+    supportMsgRead.mockResolvedValue({ data: null, error: { message: "x" } });
+    const res = await resolveSupportMessage({ id: MESSAGE });
+    expect(res).toEqual({ success: false, error: "Could not resolve" });
+    expect(supportMsgUpdateSingle).not.toHaveBeenCalled();
     expect(auditInsert).not.toHaveBeenCalled();
   });
 
@@ -166,7 +190,7 @@ describe("setBanner", () => {
     expect(auditInsert).toHaveBeenCalledWith(
       expect.objectContaining({
         admin_id: ADMIN,
-        action: "set_banner",
+        action: "qkit.banner.set",
         detail: {
           banner_enabled: true,
           banner_message: "Scheduled maintenance 10pm-11pm SGT",
@@ -191,6 +215,22 @@ describe("setBanner", () => {
       banner_message: "",
     });
     expect(res).toEqual({ success: false, error: "Could not update banner" });
+    expect(auditInsert).not.toHaveBeenCalled();
+  });
+});
+
+describe("a caller who is not staff", () => {
+  it.each([
+    ["resolveSupportMessage", () => resolveSupportMessage({ id: VENDOR })],
+    [
+      "setBanner",
+      () => setBanner({ banner_enabled: true, banner_message: "Hi" }),
+    ],
+    ["setVendorShowcase", () => setVendorShowcase({ id: VENDOR, show: true })],
+  ])("is refused by %s before any service client", async (_name, run) => {
+    requireAdminMock.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
+    await expect(run()).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(serviceClient).not.toHaveBeenCalled();
     expect(auditInsert).not.toHaveBeenCalled();
   });
 });

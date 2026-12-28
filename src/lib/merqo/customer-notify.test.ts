@@ -219,9 +219,9 @@ describe("notifyVendor", () => {
   });
 
   it.each([
-    ["sent", JSON.stringify({ ok: true, sent: true }), true],
-    ["not sent", JSON.stringify({ ok: true, sent: false }), false],
-    ["unreadable", "<html>", false],
+    ["sent", JSON.stringify({ ok: true, sent: true }), "sent"],
+    ["not sent", JSON.stringify({ ok: true, sent: false }), "not_connected"],
+    ["unreadable", "<html>", "failed"],
   ])("reports a 200 whose body says %s", async (_name, body, sent) => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(body, { status: 200 }),
@@ -233,11 +233,11 @@ describe("notifyVendor", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ error: "nope" }), { status: 500 }),
     );
-    await expect(notifyVendor("vendor-1", "hi")).resolves.toBe(false);
+    await expect(notifyVendor("vendor-1", "hi")).resolves.toBe("failed");
   });
 
   it("never throws on a timeout/network error", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network"));
-    await expect(notifyVendor("vendor-1", "hi")).resolves.toBe(false);
+    await expect(notifyVendor("vendor-1", "hi")).resolves.toBe("failed");
   });
 });

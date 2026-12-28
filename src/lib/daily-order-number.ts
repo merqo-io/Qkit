@@ -7,6 +7,7 @@ import {
 } from "@/lib/numbering-baselines";
 import { displayOrderNumber } from "@/lib/orders";
 import { boardSettingsSchema } from "@/lib/schemas";
+import { isMissingFunction } from "@/lib/supabase/is-missing-function";
 import { readAllRows } from "@/lib/supabase/read-all";
 import { sgtStartOfDayIso } from "@/lib/tz";
 
@@ -82,6 +83,71 @@ export type NumberingState = {
   degraded?: true;
 };
 
+type FirstNumberRow = {
+  booth_id: string;
+  // null for the day window, else the service start exactly as sent.
+  start: string | null;
+  first: string;
+};
+
+/**
+ * Adds these booths' baselines through booth_first_order_numbers (migration
+ * 0156). False on a database without it, which the caller reads row by row.
+ */
+async function addFirstNumbers(
+  client: Client,
+  boothIds: string[],
+  startsByBooth: Record<string, string[]>,
+  baselines: Record<string, NumberingBaselines>,
+): Promise<boolean> {
+  const { data, error } = await client.rpc("booth_first_order_numbers", {
+    p_booth_ids: boothIds,
+    p_day_start: sgtStartOfDayIso(),
+    p_service_starts: Object.fromEntries(
+      boothIds.map((id) => [id, startsByBooth[id] ?? []]),
+    ),
+  });
+  if (error) {
+    if (isMissingFunction(error, "booth_first_order_numbers")) return false;
+    throw error;
+  }
+  for (const row of data as FirstNumberRow[]) {
+    const entry = (baselines[row.booth_id] ??= {
+      day: null,
+      services: emptyServices(startsByBooth[row.booth_id] ?? []),
+    });
+    if (row.start === null) entry.day = row.first;
+    else
+      for (const service of entry.services)
+        if (service.start === row.start) service.baseline = row.first;
+  }
+  return true;
+}
+
+async function addBaselinesFromRows(
+  client: Client,
+  boothIds: string[],
+  startsByBooth: Record<string, string[]>,
+  baselines: Record<string, NumberingBaselines>,
+): Promise<void> {
+  const query = client
+    .from("orders")
+    .select("booth_id, order_number, created_at")
+    .in("booth_id", boothIds)
+    .gte("created_at", sgtStartOfDayIso())
+    .order("order_number", { ascending: true })
+    .order("id");
+  const todaysOrders = await readAllRows((from, to) => query.range(from, to));
+  for (const o of todaysOrders) {
+    if (o.order_number === null || o.order_number === undefined) continue;
+    const entry = (baselines[o.booth_id] ??= {
+      day: null,
+      services: emptyServices(startsByBooth[o.booth_id] ?? []),
+    });
+    accumulateBaseline(entry, o.order_number, o.created_at);
+  }
+}
+
 async function readBaselines(
   client: Client,
   boothIds: string[],
@@ -92,25 +158,10 @@ async function readBaselines(
     client,
     boothIds,
   );
-  const dayStart = sgtStartOfDayIso();
   for (let offset = 0; offset < boothIds.length; offset += 100) {
     const chunk = boothIds.slice(offset, offset + 100);
-    const query = client
-      .from("orders")
-      .select("booth_id, order_number, created_at")
-      .in("booth_id", chunk)
-      .gte("created_at", dayStart)
-      .order("order_number", { ascending: true })
-      .order("id");
-    const todaysOrders = await readAllRows((from, to) => query.range(from, to));
-    for (const o of todaysOrders) {
-      if (o.order_number === null || o.order_number === undefined) continue;
-      const entry = (baselines[o.booth_id] ??= {
-        day: null,
-        services: emptyServices(startsByBooth[o.booth_id] ?? []),
-      });
-      accumulateBaseline(entry, o.order_number, o.created_at);
-    }
+    if (!(await addFirstNumbers(client, chunk, startsByBooth, baselines)))
+      await addBaselinesFromRows(client, chunk, startsByBooth, baselines);
   }
   return degraded
     ? { baselines, starts: startsByBooth, degraded }

@@ -14,6 +14,7 @@ import { AttentionBand, TicketFooter } from "./order-card-footer";
 import { CancelOrderDialog } from "./order-card-cancel-dialog";
 import { NoShowDialog } from "./order-card-no-show-dialog";
 import { TicketHeading } from "./order-card-heading";
+import { useCanCheckIn } from "./check-in-booths";
 import { useAutoClearCountdown } from "./use-auto-clear-countdown";
 import { useOrderCardActions } from "./use-order-card-actions";
 import { useOrderCardTiming } from "./use-order-card-timing";
@@ -118,20 +119,34 @@ function cardMenu({
   actions,
   openNoShow,
   openCancel,
+  canCheckIn,
 }: {
   order: BoardOrder;
   status: OrderStatus;
   payStatus: string;
   bumped: boolean;
   printsLabels: boolean;
-  actions: { moveBack: () => void; reprint: () => void; bump: () => void };
+  actions: {
+    checkIn: () => void;
+    moveBack: () => void;
+    reprint: () => void;
+    bump: () => void;
+  };
+  // The booth confirms arrival by a counter scan, which staff may stand in for.
+  canCheckIn: boolean;
   openNoShow: () => void;
   openCancel: () => void;
 }) {
   const closed = isTerminal(status);
   const printLabel = printMenuLabel({ order, status, payStatus, printsLabels });
+  // An unverified payment shows "Check payment" instead: it must not start.
+  const checkInAllowed =
+    canCheckIn &&
+    status === "pending" &&
+    (payStatus === "confirmed" || payStatus === "not_required");
   return {
     printLabel: printLabel ?? undefined,
+    onCheckIn: checkInAllowed ? actions.checkIn : undefined,
     onMoveBack: MOVE_BACK[status] ? actions.moveBack : undefined,
     onReprint: printLabel ? actions.reprint : undefined,
     onBump: !closed && !bumped ? actions.bump : undefined,
@@ -216,10 +231,12 @@ function OrderCardInner({
     moveBack,
     reprint,
     bump,
+    checkIn,
     restoreToReady,
     cancel,
     noShow,
   } = useOrderCardActions({ order });
+  const canCheckIn = useCanCheckIn(order.booth_id);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [noShowOpen, setNoShowOpen] = useState(false);
 
@@ -281,7 +298,8 @@ function OrderCardInner({
               payStatus,
               bumped,
               printsLabels,
-              actions: { moveBack, reprint, bump },
+              actions: { checkIn, moveBack, reprint, bump },
+              canCheckIn,
               openNoShow: () => setNoShowOpen(true),
               openCancel: () => setCancelOpen(true),
             })}
