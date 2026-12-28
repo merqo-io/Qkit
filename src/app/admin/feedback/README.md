@@ -15,7 +15,7 @@ Admin view of submitted vendor/customer feedback — QKit's own vendor loyalty m
 
 ## Connectivity
 
-Reads three tables directly (no server actions here — it's read-only). Depends on `@/lib/nps` and `@/lib/reviews` for the score math, and on `Paginated`/`Ticket` shared components. Sibling to `admin/vendors/` under the `admin/layout.tsx` shell, reachable via the "Feedback" tab in `admin/admin-nav.tsx`.
+Reads three tables directly (no server actions here — it's read-only). Depends on `@/lib/nps` and `@/lib/reviews` for the score math, and on `Paginated`/`Ticket` shared components. Sibling to `admin/vendors/` under the `admin/layout.tsx` shell, reachable via the "Feedback" tab in `admin/admin-frame.tsx`.
 
 ## Parent
 

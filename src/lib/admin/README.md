@@ -45,3 +45,5 @@ Aggregations take a `paid` flag derived from the cached tier (any tier above fre
 `access.ts`: `requireAdmin()` also requires a verified second factor (`aal2`) and redirects to `/mfa`; `requireAdminMember()` is the membership-only check the MFA page uses.
 
 `booth-inspector.ts` formats the booth "Last order" value with `formatStamp` from `order-inspector.ts` (Singapore time, SGT label).
+
+`schema-expectations.ts` lists `booths.arrival_confirm_method` for migration 0159.

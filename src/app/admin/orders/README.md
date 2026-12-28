@@ -15,7 +15,7 @@ Read-only admin order inspector for troubleshooting without the Supabase SQL edi
 
 ## Connectivity
 
-Logic lives in `@/lib/admin/order-inspector` and `order-inspector-queries`. Linked from the "Orders" tab in `admin-nav.tsx`, the stuck orders list on `/admin` and the ops events feed.
+Logic lives in `@/lib/admin/order-inspector` and `order-inspector-queries`. Linked from the "Orders" tab in `admin-frame.tsx`, the stuck orders list on `/admin` and the ops events feed.
 
 ## Parent
 

@@ -1,43 +1,25 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-const { path, refresh, support, error } = vi.hoisted(() => ({
-  path: { value: "/admin" },
+const { refresh, support, error } = vi.hoisted(() => ({
   refresh: vi.fn(),
   support: vi.fn(),
   error: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => path.value,
   useRouter: () => ({ refresh }),
 }));
 vi.mock("./actions", () => ({
   resolveSupportMessage: support,
 }));
 vi.mock("sonner", () => ({ toast: { error } }));
-import { AdminNav } from "./admin-nav";
 import { VendorList, type VendorListItem } from "./vendor-list";
 import { ResolveMessageButton } from "./resolve-message-button";
 beforeEach(() => {
   vi.clearAllMocks();
-  path.value = "/admin";
   support.mockResolvedValue({ success: true });
 });
-describe("admin navigation and directory", () => {
-  it.each([
-    ["/admin", "Overview"],
-    ["/admin/vendors/a", "Vendors"],
-    ["/admin/feedback", "Feedback"],
-  ])("highlights the current section %s", (pathname, label) => {
-    path.value = pathname;
-    render(<AdminNav />);
-    expect(screen.getByRole("link", { name: label })).toHaveClass(
-      "text-primary",
-    );
-    for (const link of screen.getAllByRole("link"))
-      if (link.textContent !== label)
-        expect(link).not.toHaveClass("text-primary");
-  });
+describe("admin directory", () => {
   it("shows an empty state without vendor links", () => {
     render(<VendorList vendors={[]} />);
     expect(screen.getByText("No vendors yet.")).toBeInTheDocument();

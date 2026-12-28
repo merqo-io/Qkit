@@ -105,6 +105,7 @@ export type Database = {
       }
       booths: {
         Row: {
+          arrival_confirm_method: string
           cap_reset_at: string | null
           created_at: string
           daily_cup_cap: number | null
@@ -131,6 +132,7 @@ export type Database = {
           walkup_default: boolean
         }
         Insert: {
+          arrival_confirm_method?: string
           cap_reset_at?: string | null
           created_at?: string
           daily_cup_cap?: number | null
@@ -157,6 +159,7 @@ export type Database = {
           walkup_default?: boolean
         }
         Update: {
+          arrival_confirm_method?: string
           cap_reset_at?: string | null
           created_at?: string
           daily_cup_cap?: number | null

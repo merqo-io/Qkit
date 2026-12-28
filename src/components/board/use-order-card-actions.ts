@@ -12,6 +12,7 @@ import {
   cancelOrder as cancelOrderAction,
   markOrderNoShow,
 } from "@/app/dashboard/order-cancel-actions";
+import { checkInCustomer } from "@/app/dashboard/arrival-actions";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import type { BoardOrder, OrderStatus } from "@/lib/types";
 
@@ -19,13 +20,15 @@ type ActionResult<T> =
   | ({ success: true } & T)
   | { success: false; error: string };
 
+// Takes a function, not a promise, so that Retry reaches the server again: a
+// promise already rejected only rejects again.
 function runToasting<T>(
   run: ReturnType<typeof useAsyncAction>["run"],
-  call: Promise<ActionResult<T>>,
+  call: () => Promise<ActionResult<T>>,
   onSuccess?: (res: { success: true } & T) => void,
 ) {
   return run(async () => {
-    const res = await call;
+    const res = await call();
     if (!res.success) toast.error(res.error);
     else onSuccess?.(res);
   });
@@ -149,20 +152,37 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
   }
 
   function reprint() {
-    return runToasting(run, reprintLabel(order.id), (res) =>
-      res.notice
-        ? toast.info(res.notice)
-        : toast.success("Label sent to the printer"),
+    return runToasting(
+      run,
+      () => reprintLabel(order.id),
+      (res) =>
+        res.notice
+          ? toast.info(res.notice)
+          : toast.success("Label sent to the printer"),
+    );
+  }
+
+  function checkIn() {
+    return runToasting(
+      run,
+      () => checkInCustomer(order.id),
+      (res) => setStatus(res.status),
     );
   }
 
   function bump() {
-    return runToasting(run, bumpOrder(order.id), () => setBumpedLocally(true));
+    return runToasting(
+      run,
+      () => bumpOrder(order.id),
+      () => setBumpedLocally(true),
+    );
   }
 
   function restoreToReady() {
-    return runToasting(run, restoreAutoCompleted(order.id), (res) =>
-      setStatus(res.status),
+    return runToasting(
+      run,
+      () => restoreAutoCompleted(order.id),
+      (res) => setStatus(res.status),
     );
   }
 
@@ -199,6 +219,7 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
     moveBack,
     reprint,
     bump,
+    checkIn,
     restoreToReady,
     cancel,
     noShow,

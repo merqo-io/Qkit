@@ -143,6 +143,10 @@ export type PrintStatus =
 // on orders.payment_method_kind. The payment details live in paykit.
 export type PaymentKind = "pointer" | "paynow";
 
+// How a booth that holds prep until arrival is told the customer is there.
+export const ARRIVAL_CONFIRM_METHODS = ["tap", "qr_scan"] as const;
+export type ArrivalConfirmMethod = (typeof ARRIVAL_CONFIRM_METHODS)[number];
+
 // Vendor/booth social + website links (qkit.vendors.social_links,
 // qkit.booths.social_links jsonb). All fields optional; an absent/empty
 // object means "nothing set".

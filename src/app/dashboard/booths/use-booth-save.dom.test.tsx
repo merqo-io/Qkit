@@ -32,6 +32,7 @@ const VALUES: BoothFormValues = {
   takesPayment: false,
   socialLinks: null,
   requiresArrivalConfirm: false,
+  arrivalConfirmMethod: "tap" as const,
   walkupDefault: false,
   printEnabled: false,
   pickupScanEnabled: false,

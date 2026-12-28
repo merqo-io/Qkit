@@ -58,3 +58,24 @@ describe("statusCopy for cancelled orders", () => {
     ).toMatch(/refund/);
   });
 });
+
+describe("statusCopy while an arrival booth waits", () => {
+  const waiting = (arrivalMethod: "tap" | "qr_scan" | "unknown") =>
+    statusCopy("pending", {
+      needsArrival: true,
+      awaitingPayment: false,
+      paymentSent: false,
+      arrivalMethod,
+    });
+
+  it("asks a tap booth's customer to tap", () => {
+    expect(waiting("tap").headline).toBe("Tap when you're at the counter");
+  });
+
+  it("promises a staff check-in only at a counter-scan booth", () => {
+    expect(waiting("qr_scan").detail).toMatch(/they can check you in/);
+    expect(waiting("unknown").detail).not.toMatch(/check you in/);
+    expect(waiting("unknown").detail).toMatch(/reload this page/);
+    expect(waiting("unknown").detail).toMatch(/ask the staff for help/i);
+  });
+});
