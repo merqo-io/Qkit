@@ -4,6 +4,7 @@ import {
   parseRealtimeOrderEvent,
   type RealtimeOrderEvent,
 } from "./realtime-orders";
+import { BOARD_ORDER_COLUMNS } from "./orders";
 import type { Order } from "./types";
 
 function row(overrides: Partial<Order> = {}): Order {
@@ -32,6 +33,8 @@ function row(overrides: Partial<Order> = {}): Order {
     priority_bumped_at: null,
     source: "qr",
     auto_completed: false,
+    arrived_at: null,
+    is_test: false,
     ...overrides,
   };
 }
@@ -69,6 +72,45 @@ describe("parseRealtimeOrderEvent", () => {
       old: {},
     });
     expect(event).toEqual({ type: "UPDATE", order: expected });
+  });
+
+  it("keeps arrived_at and is_test", () => {
+    const event = parseRealtimeOrderEvent({
+      eventType: "UPDATE",
+      new: row({ arrived_at: "2026-06-12T04:20:00Z", is_test: true }),
+      old: {},
+    });
+    expect(event).toMatchObject({
+      order: { arrived_at: "2026-06-12T04:20:00Z", is_test: true },
+    });
+  });
+
+  it.each([
+    ["arrived_at", null],
+    ["is_test", false],
+  ] as const)("keeps the event when the payload has no %s", (column, value) => {
+    const payload = row({ arrived_at: "2026-06-12T04:20:00Z", is_test: true });
+    delete payload[column];
+    const event = parseRealtimeOrderEvent({
+      eventType: "UPDATE",
+      new: payload,
+      old: {},
+    });
+    expect(event).toMatchObject({ order: { [column]: value } });
+  });
+
+  // The schema drops unknown keys, so a column the board selects but the
+  // schema omits would vanish from a card on its next realtime change.
+  it("carries every column the board selects", () => {
+    const event = parseRealtimeOrderEvent({
+      eventType: "UPDATE",
+      new: row(),
+      old: {},
+    });
+    const parsed = event && "order" in event ? Object.keys(event.order) : [];
+    expect(parsed).toEqual(
+      expect.arrayContaining(BOARD_ORDER_COLUMNS.split(", ")),
+    );
   });
 
   it("parses a DELETE from old.id only (no schema needed)", () => {
