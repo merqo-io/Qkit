@@ -105,6 +105,7 @@ export type Database = {
       }
       booths: {
         Row: {
+          arrival_confirm_method: string
           cap_reset_at: string | null
           created_at: string
           daily_cup_cap: number | null
@@ -131,6 +132,7 @@ export type Database = {
           walkup_default: boolean
         }
         Insert: {
+          arrival_confirm_method?: string
           cap_reset_at?: string | null
           created_at?: string
           daily_cup_cap?: number | null
@@ -157,6 +159,7 @@ export type Database = {
           walkup_default?: boolean
         }
         Update: {
+          arrival_confirm_method?: string
           cap_reset_at?: string | null
           created_at?: string
           daily_cup_cap?: number | null
@@ -837,6 +840,14 @@ export type Database = {
       }
       booth_cups_left: { Args: { p_booth_id: string }; Returns: number }
       booth_cups_today: { Args: { p_booth_id: string }; Returns: number }
+      booth_first_order_numbers: {
+        Args: {
+          p_booth_ids: string[]
+          p_day_start: string
+          p_service_starts: Json
+        }
+        Returns: Json
+      }
       booth_limit_excluded_ids: { Args: { p_menu: Json }; Returns: string[] }
       booth_open: { Args: { p_hours: Json; p_now: string }; Returns: boolean }
       booth_pro_gates_active: { Args: { p_booth_id: string }; Returns: boolean }
@@ -847,6 +858,16 @@ export type Database = {
       check_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
+      }
+      customer_order_status: {
+        Args: {
+          p_active_since: string
+          p_booth_id: string
+          p_include_estimate: boolean
+          p_order_number: string
+          p_token: string
+        }
+        Returns: Json
       }
       gen_short_code: { Args: never; Returns: string }
       get_booth_for_order: { Args: { p_short_code: string }; Returns: Json }

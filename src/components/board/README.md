@@ -80,3 +80,7 @@ reduces a stored Ticket or Receipt to Clean when the plan has no `cardThemes`.
 ## Parent
 
 [components](../README.md)
+
+## Customer is here
+
+A pending ticket whose payment is confirmed or not required, on a booth listed by `check-in-booths.tsx` (`CheckInBoothsProvider`), has "Customer is here" in its menu. There is still no Start button before arrival.

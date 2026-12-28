@@ -8,7 +8,7 @@ import { PageHeader } from "@merqo/ui";
 
 export const revalidate = 0;
 
-// Matches getWaitEstimate's own RECENT_ORDER_LIMIT (status-actions.ts) — same
+// Matches pollOrder's own RECENT_ORDER_LIMIT (status-actions.ts) — same
 // "last N completed orders" window the live per-order estimate draws from.
 const RECENT_ORDER_LIMIT = 20;
 

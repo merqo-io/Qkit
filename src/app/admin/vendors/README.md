@@ -11,7 +11,7 @@ Admin vendor list, pre-sorted by urgency, with drill-down into per-vendor manage
 
 ## Connectivity
 
-`page.tsx` is the fleet-wide triage list; each row links to `[id]/page.tsx` for the single-vendor deep dive and action panel. Reuses `Stat` from `../stat` and `VendorList`/`VendorListItem` from `../vendor-list`. Reachable via the "Vendors" tab in `admin/admin-nav.tsx`, under the `admin/layout.tsx` shell.
+`page.tsx` is the fleet-wide triage list; each row links to `[id]/page.tsx` for the single-vendor deep dive and action panel. Reuses `Stat` from `../stat` and `VendorList`/`VendorListItem` from `../vendor-list`. Reachable via the "Vendors" tab in `admin/admin-frame.tsx`, under the `admin/layout.tsx` shell.
 
 ## Parent
 

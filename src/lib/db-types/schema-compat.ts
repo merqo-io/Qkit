@@ -16,9 +16,12 @@ type Expect<T extends true> = T;
 // - orders.arrived_at / orders.cancel_reason / orders.discount_code_id / orders.pay_code / orders.is_test are optional on Row so the
 //   many order fixtures and realtime payload builders that predate them stay
 //   valid; the DB always returns them.
+// - booths.arrival_confirm_method is optional on Row: it is missing from a
+//   database that has not had 0159 applied by hand.
 // - get_showcase_vendors.logo_url is nullable: the generator cannot see that
 //   the function's CASE expression yields NULL for vendors without an avatar.
 type Allowed =
+  | "booths.arrival_confirm_method:optional"
   | "orders.arrived_at:optional"
   | "orders.cancel_reason:optional"
   | "orders.is_test:optional"
