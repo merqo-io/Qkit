@@ -464,3 +464,125 @@ describe("useRealtimeOrders synced", () => {
 
 const BOOTHS = ["b1"];
 const NONE: BoardOrder[] = [];
+
+describe("useRealtimeOrders reads owed while the channel is healthy", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const reply = (data: BoardOrder[]) =>
+    mockFrom.mockReturnValue(makeOrdersQuery({ data, error: null }));
+  const fail = () =>
+    mockFrom.mockReturnValue(
+      makeOrdersQuery({ data: null, error: { message: "down" } }),
+    );
+  const advance = (ms: number) =>
+    act(async () => vi.advanceTimersByTimeAsync(ms));
+  const showTab = () =>
+    act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+  // The order is on the board and the channel is up; it is then closed while
+  // the tab is away, with no event reaching the hook.
+  async function openBoard() {
+    const initial = [order()];
+    reply(initial);
+    const view = renderHook(() => useRealtimeOrders(BOOTHS, initial));
+    await act(async () => statusCallback?.("SUBSCRIBED"));
+    mockFrom.mockClear();
+    return view;
+  }
+
+  it("retries a failed refetch until one read lands, then stops", async () => {
+    const { result } = await openBoard();
+    fail();
+    await showTab();
+    expect(result.current.orders).toHaveLength(1);
+
+    await advance(15_000);
+    expect(mockFrom).toHaveBeenCalledTimes(2);
+
+    reply([]);
+    await advance(15_000);
+    expect(result.current.orders).toEqual([]);
+    expect(result.current.status).toBe("connected");
+
+    mockFrom.mockClear();
+    await advance(120_000);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it("does not retry a failed refetch while the tab is hidden", async () => {
+    const { result } = await openBoard();
+    fail();
+    await showTab();
+    mockFrom.mockClear();
+    const visibility = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("hidden");
+    await advance(120_000);
+    expect(mockFrom).not.toHaveBeenCalled();
+
+    visibility.mockReturnValue("visible");
+    reply([]);
+    await advance(15_000);
+    expect(result.current.orders).toEqual([]);
+  });
+
+  it("reads again when a refetch hangs", async () => {
+    const { result } = await openBoard();
+    const hung = makeOrdersQuery({ data: [], error: null });
+    hung.limit.mockReturnValue(new Promise(() => {}));
+    mockFrom.mockReturnValue(hung);
+    await showTab();
+
+    reply([]);
+    await advance(59_000);
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+    await advance(1_000);
+    await advance(15_000);
+    expect(result.current.orders).toEqual([]);
+
+    mockFrom.mockClear();
+    await advance(120_000);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it("does not retry for a superseded read that fails late", async () => {
+    await openBoard();
+    let rejectSlow: (error: Error) => void = () => {};
+    const slow = makeOrdersQuery({ data: [], error: null });
+    slow.limit.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        rejectSlow = reject;
+      }),
+    );
+    mockFrom.mockReturnValue(slow);
+    await showTab();
+    reply([]);
+    await showTab();
+    mockFrom.mockClear();
+
+    await act(async () => rejectSlow(new Error("late")));
+    await advance(120_000);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it("refetches when a change cannot be parsed", async () => {
+    const { result } = await openBoard();
+    reply([]);
+    await act(async () =>
+      pgCallback?.({
+        eventType: "UPDATE",
+        new: { id: "o1", status: "completed" },
+        old: {},
+      }),
+    );
+    expect(result.current.orders).toEqual([]);
+  });
+});
