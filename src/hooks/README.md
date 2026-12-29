@@ -66,7 +66,7 @@ entries, items, add, increment, decrement }` (`add` takes an optional quantity):
   (`vendor-orders`, schema `qkit`, table `orders`, filtered to
   `booth_id=in.(...)`), validates every payload through
   `parseRealtimeOrderEvent` from `@/lib/realtime-orders` before applying it via
-  `applyRealtimeOrderEvent`. While the channel is not connected and the page is visible it refetches every 15 seconds, one read at a time. A new `initialOrders` (from `router.refresh()`) adds or updates orders but never restores one that was deleted or refetched away. On every `SUBSCRIBED`, including initial connection, it refetches
+  `applyRealtimeOrderEvent`. While the channel is not connected, or after a read has failed or not settled for 60 seconds, and the page is visible, it refetches every 15 seconds, one read at a time, until the channel is up and a read has landed. A change whose payload does not parse is not applied; it leaves a read owed to the same poll, which only a read started after that change settles. A new `initialOrders` (from `router.refresh()`) adds or updates orders but never restores one that was deleted or refetched away. On every `SUBSCRIBED`, including initial connection, it refetches
   the active-order set with the same columns as the dashboard server query
   (`BOARD_ORDER_COLUMNS` from `@/lib/orders`) and merges by `id`, keeping
   whichever of {local, snapshot} has the newer `updated_at`. Keyset-paged snapshots
@@ -87,7 +87,7 @@ refreshCups }`: keeps the board's per-booth "N/cap items" count current by
   `SUBSCRIBED` recovers the hydration gap, an `INSERT` payload updates state, the fallback
   poll starts and stops with the channel, refreshed initial orders merge, a reconnect (`CLOSED` → `SUBSCRIBED`) triggers a resync that
   keeps the newer of {local, snapshot} per id, error statuses flip to
-  `"disconnected"`, `online`/`offline` and tab-visible events refetch or flip `online`, and `onChange` reports the booth per change. `useCupsToday`
+  `"disconnected"`, `online`/`offline` and tab-visible events refetch or flip `online`, a failed or hung refetch on a connected channel is retried until one lands (not while hidden), an unreadable change is left to the poll, and `onChange` reports the booth per change. `useCupsToday`
   is covered through the board's DOM tests.
 - `use-printer-status.ts` — `usePrinterStatus(boothId)` returns a small view
   of this booth's printer as PrintKit reports it: `loading`, `unreachable`, `unconfigured` (QKit has no PrintKit address or

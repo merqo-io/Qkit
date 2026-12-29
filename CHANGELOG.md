@@ -54,6 +54,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The order board now retries, every 15 seconds while it is on screen, when a refresh of its orders fails or hangs, or when a live change cannot be read. Either could leave a completed or cancelled order showing as active until a reload.
+- A screen reader now says "1 minute since arrival" for a ticket's timer, not "1 minutes".
 - History lists unpaid cancelled orders under the Cancelled filter. They add nothing to any total and are left out of the CSV statement.
 - An order with no number reads "Order" in History and in the customer's recent orders, instead of "No number" or "New order".
 - The order board times a checked-in order from arrival as soon as the check-in reaches it, without a reload. A test order also keeps its Test badge through a live update, and is no longer offered Print label after one.
