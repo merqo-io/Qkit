@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The admin schema check shows whether each scheduled database job is running, has failed, has stopped succeeding, is switched off or is missing, and database run history for these jobs older than 7 days is now purged, apart from each job's latest run and latest success. Apply `0157_cron_health.sql` to turn it on.
 - Staff portal: an Activity page (`/admin/activity`) with action and date filters, paging and a per-vendor view, and a Schema tab.
 - A booth that holds prep until arrival can now have customers check in by scanning a poster at the counter instead of tapping on their phone. Print the arrival poster from the booth's QR page. If the scan does not work, staff choose "Customer is here" in the ticket's menu. Existing booths stay on the tap button. Needs migration 0159, run by hand after deploying; until then every booth behaves as tap.
 - Tapping "I'm here, start my order" now asks "Are you at the counter?" first, so a pocket press does not start an order.
@@ -55,6 +56,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The order board now retries, every 15 seconds while it is on screen, when a refresh of its orders fails or hangs, or when a live change cannot be read. Either could leave a completed or cancelled order showing as active until a reload.
 - A screen reader now says "1 minute since arrival" for a ticket's timer, not "1 minutes".
+- History lists unpaid cancelled orders under the Cancelled filter. They add nothing to any total and are left out of the CSV statement.
+- An order with no number reads "Order" in History and in the customer's recent orders, instead of "No number" or "New order".
 - The order board times a checked-in order from arrival as soon as the check-in reaches it, without a reload. A test order also keeps its Test badge through a live update, and is no longer offered Print label after one.
 - On the orders board, Retry after a failed bump, "Reprint label" or "Restore to ready" now contacts the server again; before, it did nothing.
 - The business name you type when setting up QKit is now saved, even if you opened Merqo or another kit first. Before, your account could keep the name "My Stall".
