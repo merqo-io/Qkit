@@ -8,7 +8,11 @@ import VendorLoading from "./[id]/loading";
 describe("vendor route skeletons", () => {
   it.each([
     ["list", VendorsLoading, AdminVendorListSkeleton],
-    ["vendor", VendorLoading, AdminVendorPageSkeleton],
+    [
+      "vendor",
+      VendorLoading,
+      () => <AdminVendorPageSkeleton panelsLayout="wide" />,
+    ],
   ])("takes the shared %s page's shape", (_, Loading, Skeleton) => {
     const shared = render(<Skeleton />).container.innerHTML;
     cleanup();

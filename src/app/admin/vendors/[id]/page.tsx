@@ -107,6 +107,10 @@ export default async function AdminVendorDetailPage({
       vendor={detail}
       actions={actions}
       panels={panels}
+      panelsLayout="wide"
+      // Activation and Booths on the left: the booth list grows with the vendor,
+      // so it balances against the other three panels.
+      firstColumnPanels={2}
       activityHref={activityHref}
       LinkComponent={Link}
     />
