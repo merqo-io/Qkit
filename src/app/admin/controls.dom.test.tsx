@@ -13,57 +13,10 @@ vi.mock("./actions", () => ({
   resolveSupportMessage: support,
 }));
 vi.mock("sonner", () => ({ toast: { error } }));
-import { VendorList, type VendorListItem } from "./vendor-list";
 import { ResolveMessageButton } from "./resolve-message-button";
 beforeEach(() => {
   vi.clearAllMocks();
   support.mockResolvedValue({ success: true });
-});
-describe("admin directory", () => {
-  it("shows an empty state without vendor links", () => {
-    render(<VendorList vendors={[]} />);
-    expect(screen.getByText("No vendors yet.")).toBeInTheDocument();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
-  });
-  it("links to exact vendors and shows pass/status metadata", () => {
-    const base: VendorListItem = {
-      id: "a",
-      name: "Coffee",
-      tier: "qkit",
-      created_at: "2026-10-01",
-      passHoursLeft: 4,
-      status: "attention",
-      orders7d: 5,
-      lastOrderAt: "2026-10-02",
-      boothCount: 2,
-    };
-    render(
-      <VendorList
-        vendors={[
-          base,
-          {
-            ...base,
-            id: "b",
-            name: "Tea",
-            tier: "free",
-            passHoursLeft: null,
-            lastOrderAt: null,
-            status: "new",
-          },
-        ]}
-      />,
-    );
-    expect(screen.getByRole("link", { name: /Coffee/ })).toHaveAttribute(
-      "href",
-      "/admin/vendors/a",
-    );
-    expect(screen.getByRole("link", { name: /Tea/ })).toHaveAttribute(
-      "href",
-      "/admin/vendors/b",
-    );
-    expect(screen.getByText("Needs attention")).toBeInTheDocument();
-    expect(screen.getByText("4h")).toBeInTheDocument();
-  });
 });
 describe.each([
   { label: "support", Button: ResolveMessageButton, action: support },

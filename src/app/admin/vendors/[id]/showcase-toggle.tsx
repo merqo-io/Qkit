@@ -33,7 +33,7 @@ export function ShowcaseToggle({
   }
 
   return (
-    <div className="space-y-1.5 rounded-xl border border-border bg-card px-4 py-3">
+    <div className="w-full space-y-1.5 rounded-xl border border-border bg-card px-4 py-3">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-medium">
           {initial ? "Shown on landing page" : "Not on landing page"}
@@ -43,6 +43,11 @@ export function ShowcaseToggle({
           onAction={change}
           triggerLabel={label}
           title={label}
+          description={
+            initial
+              ? "This vendor's profile name and picture are removed from the QKit landing page."
+              : "This vendor's profile name and picture become public on the QKit landing page. Get the vendor's permission first."
+          }
           confirmLabel={label}
           pendingLabel="Saving..."
           className="min-h-11 rounded-lg"
