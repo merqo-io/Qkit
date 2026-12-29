@@ -67,9 +67,11 @@ reduces a stored Ticket or Receipt to Clean when the plan has no `cardThemes`.
 - `order-card-no-show-dialog.tsx` — `NoShowDialog`.
 - `use-order-card-actions.ts` — `useOrderCardActions`: advance, move back,
   reprint, bump, cancel and no-show with their toasts, calling `onOwnAction`
-  after each one the server accepted; an action
+  after each one the server accepted, and after an advance it refused or never
+  answered; an action
   that never reaches the server toasts with a Retry and leaves the status as it
-  was.
+  was. A confirmed Undo of a Complete puts the ticket's status back itself, in
+  case no live update arrives.
 - `use-order-card-timing.ts` — `useOrderCardTiming`: the ticking clock, age,
   lateness and the attention band for a card.
 - `use-auto-clear-countdown.ts` — time left before a ready order is

@@ -745,11 +745,12 @@ describe("OrderCard — completing", () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "1 order couldn't be put back. Check the board.",
+        "Couldn't put the order back. Open it in History to move it back.",
       ),
     );
     expect(toast.success).not.toHaveBeenCalled();
-    expect(onOwnAction).toHaveBeenCalledTimes(1);
+    // A lost response can hide a committed Undo, so a read is still owed.
+    expect(onOwnAction).toHaveBeenCalledTimes(2);
   });
 
   it.each([false, true])(
@@ -786,7 +787,23 @@ describe("OrderCard — completing", () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it("reports nothing when the server refuses the step", async () => {
+  it("owes a read and offers Retry when the request is dropped", async () => {
+    advanceOrder.mockRejectedValue(new TypeError("Failed to fetch"));
+    const onOwnAction = vi.fn();
+    render(<OrderCard order={ready()} onOwnAction={onOwnAction} />, {
+      wrapper: TooltipProvider,
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Complete" }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Could not reach the server. Check your connection.",
+        { action: expect.objectContaining({ label: "Retry" }) },
+      ),
+    );
+    expect(onOwnAction).toHaveBeenCalledOnce();
+  });
+
+  it("offers no Undo when the server refuses the step", async () => {
     advanceOrder.mockResolvedValue({ success: false, error: "Nope" });
     const onOwnAction = vi.fn();
     render(<OrderCard order={ready()} onOwnAction={onOwnAction} />, {
@@ -794,7 +811,7 @@ describe("OrderCard — completing", () => {
     });
     await userEvent.click(screen.getByRole("button", { name: "Complete" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nope"));
-    expect(onOwnAction).not.toHaveBeenCalled();
+    expect(onOwnAction).toHaveBeenCalledOnce();
     expect(toast).not.toHaveBeenCalled();
   });
 });

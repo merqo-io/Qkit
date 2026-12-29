@@ -95,27 +95,41 @@ function useGuardedRun(restore: () => void) {
   return { pending, run };
 }
 
-// Runs outside the ticket's state: a completed ticket can leave the board before
-// the server answers, and its Undo still has to be offered.
+// Does not depend on the ticket staying mounted: a completed ticket can leave the
+// board before the server answers, and its Undo still has to be offered.
+// `setStatus` is a state setter, which does nothing once the ticket is gone.
 async function advanceTicket(
   order: BoardOrder,
   expected: OrderStatus,
+  setStatus: (status: OrderStatus) => void,
   onOwnAction: (() => void) | undefined,
-): Promise<OrderStatus | null> {
-  const res = await advanceOrder(order.id, expected);
+): Promise<void> {
+  let res: Awaited<ReturnType<typeof advanceOrder>>;
+  try {
+    res = await advanceOrder(order.id, expected);
+  } finally {
+    // A dropped response can hide a committed change, and so can a refusal
+    // that answers its retry.
+    onOwnAction?.();
+  }
   if (!res.success) {
     toast.error(res.error);
-    return null;
+    return;
   }
-  onOwnAction?.();
+  // Before the toast exists, so an Undo always has the last word.
+  setStatus(res.status);
   if (res.status === "completed")
     offerAdvanceUndo(
       [order.id],
       "ready",
       new Map([[order.id, order.payment_status]]),
-      onOwnAction,
+      {
+        onSettled: onOwnAction,
+        // With the live updates lost the prop never changes, so the resync
+        // effect cannot bring the ticket's status back.
+        onAllReverted: () => setStatus("ready"),
+      },
     );
-  return res.status;
 }
 
 /**
@@ -128,7 +142,8 @@ export function useOrderCardActions({
   onOwnAction,
 }: {
   order: BoardOrder;
-  // Called after each change the server accepted from this ticket.
+  // Called after each change the server accepted from this ticket, and after an
+  // advance that was refused or never answered, which may still have committed.
   onOwnAction?: () => void;
 }) {
   const [status, setStatus] = useState<OrderStatus>(order.status);
@@ -159,10 +174,7 @@ export function useOrderCardActions({
   function advanceStatus() {
     if (!ADVANCE[status]) return;
     const expected = status;
-    return run(async () => {
-      const next = await advanceTicket(order, expected, onOwnAction);
-      if (next) setStatus(next);
-    });
+    return run(() => advanceTicket(order, expected, setStatus, onOwnAction));
   }
 
   function moveBack() {

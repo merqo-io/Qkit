@@ -136,12 +136,29 @@ function batchDoneMessage(step: BatchStep, count: number): string {
     : `Completed ${orders}`;
 }
 
+// A completed ticket has left the board, so its way back is in History.
+function undoFailedMessage(from: BatchStep, failed: number): string {
+  const orders = `${failed} order${failed === 1 ? "" : "s"}`;
+  if (from !== "ready")
+    return `${orders} couldn't be put back. Check the board.`;
+  return failed === 1
+    ? "Couldn't put the order back. Open it in History to move it back."
+    : `${orders} couldn't be put back. Open them in History to move them back.`;
+}
+
+type UndoCallbacks = {
+  // Runs once every attempt has answered or failed.
+  onSettled?: () => void;
+  // Runs only when the server confirmed every revert.
+  onAllReverted?: () => void;
+};
+
 /** Walk a batch back the one step it was just moved. */
 async function undoAdvanced(
   ids: string[],
   from: BatchStep,
   paymentById: ReadonlyMap<string, PaymentStatus>,
-  onReverted?: () => void,
+  { onSettled, onAllReverted }: UndoCallbacks,
 ) {
   const to = BATCH_NEXT[from];
   const results = await Promise.allSettled(
@@ -153,14 +170,12 @@ async function undoAdvanced(
     (r) => r.status === "fulfilled" && r.value.success,
   ).length;
   const failed = results.length - ok;
-  if (ok > 0) {
-    onReverted?.();
-    toast.success(`Put ${ok} order${ok === 1 ? "" : "s"} back`);
-  }
-  if (failed > 0)
-    toast.error(
-      `${failed} order${failed === 1 ? "" : "s"} couldn't be put back. Check the board.`,
-    );
+  // Owed even when nothing was confirmed: a lost response can hide a committed
+  // Undo.
+  onSettled?.();
+  if (failed === 0) onAllReverted?.();
+  if (ok > 0) toast.success(`Put ${ok} order${ok === 1 ? "" : "s"} back`);
+  if (failed > 0) toast.error(undoFailedMessage(from, failed));
 }
 
 /**
@@ -171,12 +186,12 @@ export function offerAdvanceUndo(
   ids: string[],
   from: BatchStep,
   paymentById: ReadonlyMap<string, PaymentStatus>,
-  onReverted?: () => void,
+  callbacks: UndoCallbacks = {},
 ) {
   undoToast({
     message: batchDoneMessage(from, ids.length),
     duration: UNDO_MS,
-    onUndo: () => undoAdvanced(ids, from, paymentById, onReverted),
+    onUndo: () => undoAdvanced(ids, from, paymentById, callbacks),
   });
 }
 
@@ -224,7 +239,9 @@ export function useBatchSelection(onOwnAction?: () => void) {
       // change, so the same tap has to be reversible in one tap.
       if (ok > 0) {
         onOwnAction?.();
-        offerAdvanceUndo(moved, expectedStatus, paymentById, onOwnAction);
+        offerAdvanceUndo(moved, expectedStatus, paymentById, {
+          onSettled: onOwnAction,
+        });
       }
       // A rejected request never got the server's answer (dropped signal), so
       // only those are offered a retry. The expected status makes a retry of

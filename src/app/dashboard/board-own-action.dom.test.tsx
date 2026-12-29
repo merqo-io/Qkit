@@ -193,6 +193,20 @@ describe("a ticket completed on the board", () => {
     ).toBeInTheDocument();
   });
 
+  it("offers Complete again after an Undo when no live update ever arrives", async () => {
+    await openBoard({ ...READY, payment_status: "confirmed" } as BoardOrder);
+    await tap("Complete");
+    const complete = () => screen.queryByRole("button", { name: "Complete" });
+    expect(complete()).not.toBeInTheDocument();
+
+    await pressUndo();
+    expect(complete()).toBeInTheDocument();
+
+    // The owed read returns the row the card already holds.
+    await tick(15_000);
+    expect(complete()).toBeInTheDocument();
+  });
+
   it("leaves without a reload when the live update is lost", async () => {
     const walkup = { ...READY, payment_status: "not_required" } as BoardOrder;
     await openBoard(walkup);

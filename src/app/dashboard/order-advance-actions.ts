@@ -87,10 +87,12 @@ export async function advanceOrder(
 }
 
 /**
- * Step an order back one stage ("Move back" in the card menu). `revertFrom` must be the legal ADVANCE target of
- * `revertTo` — the client can't use this to jump an order to an arbitrary
- * status, only to walk back the single transition it just made.
- * Payment confirmation is independent and is never reverted by this action.
+ * Step an order back one stage: "Move back" in the card menu, the Undo toast
+ * after an advance, and "Move back to ready" on the History order detail, which
+ * calls it from a fresh page load. `revertFrom` must be the legal ADVANCE target
+ * of `revertTo`, so a client can only walk back a single transition, never jump
+ * to an arbitrary status. Payment confirmation is independent and is never
+ * reverted by this action.
  */
 export async function revertOrderAdvance(
   orderId: string,

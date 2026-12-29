@@ -105,7 +105,7 @@ export const article: HelpArticle = {
     },
     {
       type: "tip",
-      text: "Completed the wrong order? The ticket leaves the board at once, and a message with Undo stays up for a few seconds. Tap Undo to put the order back in Ready. After the message has gone, open Insights, choose Orders, open the order and tap Move back to ready. This works on the day the order was completed (the day runs to 4am), including orders that auto-clear completed. Neither changes the payment.",
+      text: "Completed the wrong order? The ticket leaves the board at once, and a message with Undo stays up for a few seconds. Tap Undo to put the order back in Ready. After the message has gone, open Insights, choose History, open the order and tap Move back to ready. This works on the day the order was completed (the day runs to 4am), including orders that auto-clear completed. Neither changes the payment.",
     },
     {
       type: "paragraph",
