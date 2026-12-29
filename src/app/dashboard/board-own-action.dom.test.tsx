@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, renderHook, screen } from "@testing-library/react";
 import { TooltipProvider } from "@merqo/ui/primitives";
 import { toast } from "sonner";
 import { renderWithAlerts as render } from "./alerts.fixtures";
+import { useBatchSelection } from "./board-batch";
 import { RealtimeOrderBoard } from "./realtime-order-board";
 import { advanceOrder, revertOrderAdvance } from "./order-advance-actions";
 import { DEFAULT_BOARD_SETTINGS, type BoardOrder } from "@/lib/types";
@@ -228,5 +229,43 @@ describe("a ticket completed on the board", () => {
     await tick(15_000);
 
     expect(card()).not.toBeInTheDocument();
+  });
+
+  it("leaves after a batch Complete whose every reply is lost", async () => {
+    vi.mocked(advanceOrder).mockRejectedValue(new Error("offline"));
+    await openBoard({ ...READY, payment_status: "not_required" } as BoardOrder);
+    await tap("Select");
+    await tap("Select all");
+    await tap("Complete 1");
+
+    db.rows = [];
+    await tick(15_000);
+
+    expect(card()).not.toBeInTheDocument();
+  });
+});
+
+describe("a batch step's read of the server", () => {
+  const done = { success: true, status: "completed" } as const;
+  const lost = new Error("offline");
+
+  it.each([
+    ["every reply is lost", [lost, lost]],
+    ["some replies are lost", [done, lost]],
+    ["every order moves", [done, done]],
+  ])("is owed exactly once when %s", async (_case, replies) => {
+    for (const reply of replies) {
+      if (reply instanceof Error)
+        vi.mocked(advanceOrder).mockRejectedValueOnce(reply);
+      else vi.mocked(advanceOrder).mockResolvedValueOnce(reply);
+    }
+    const onOwnAction = vi.fn();
+    const { result } = renderHook(() => useBatchSelection(onOwnAction));
+
+    await act(() =>
+      result.current.advanceSelected(["o1", "o2"], "ready", new Map()),
+    );
+
+    expect(onOwnAction).toHaveBeenCalledTimes(1);
   });
 });

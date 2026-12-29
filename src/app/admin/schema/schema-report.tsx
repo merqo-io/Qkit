@@ -49,7 +49,10 @@ export function SchemaReportView({ result }: { result: SchemaProbeResult }) {
         ) : (
           <ul className="space-y-2 text-sm">
             {missing.map((m) => (
-              <li key={m.migration} className="rounded-md border p-3">
+              <li
+                key={m.migration}
+                className="rounded-md border p-3 wrap-anywhere"
+              >
                 <span className="font-mono">{m.file}</span>
                 <span className="block text-muted-foreground">
                   Not found: {m.reasons.join(", ")}
@@ -71,7 +74,7 @@ export function SchemaReportView({ result }: { result: SchemaProbeResult }) {
             {grants.map((g) => (
               <li
                 key={`${g.kind}-${g.role}-${g.name}-${g.args}`}
-                className="rounded-md border p-3"
+                className="rounded-md border p-3 wrap-anywhere"
               >
                 <span className="font-mono">
                   {g.name}({g.args})
@@ -91,7 +94,7 @@ export function SchemaReportView({ result }: { result: SchemaProbeResult }) {
         <h2 className={HEADING}>Not verifiable</h2>
         <ul className="space-y-1 text-sm text-muted-foreground">
           {unverifiable.map((m) => (
-            <li key={m.migration}>
+            <li key={m.migration} className="wrap-anywhere">
               <span className="font-mono">{m.file}</span>
               {m.reasons.length > 0 ? `: ${m.reasons.join(" ")}` : ""}
             </li>
