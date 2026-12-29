@@ -7,7 +7,6 @@ import {
   CircleSlash,
   MoreHorizontal,
   Printer,
-  Undo2,
   UserCheck,
   Zap,
 } from "lucide-react";
@@ -283,7 +282,6 @@ export function TicketActions({
   remainingAutoClearMs,
   showDate,
   onAdvance,
-  onRestore,
 }: {
   order: BoardOrder;
   status: OrderStatus;
@@ -293,7 +291,6 @@ export function TicketActions({
   remainingAutoClearMs: number | null;
   showDate: boolean;
   onAdvance: () => void;
-  onRestore: () => void;
 }) {
   const returnTo = useReturnTo();
   const closed = isTerminal(status);
@@ -340,20 +337,6 @@ export function TicketActions({
             </Button>
           </div>
         )
-      )}
-
-      {closed && order.auto_completed && (
-        <div className="px-4 pt-3.5">
-          <Button
-            type="button"
-            variant="outline"
-            className={BUTTON_CLASS}
-            onClick={onRestore}
-            disabled={updating}
-          >
-            <Undo2 className="size-4" /> Restore to ready
-          </Button>
-        </div>
       )}
 
       {showDate && (

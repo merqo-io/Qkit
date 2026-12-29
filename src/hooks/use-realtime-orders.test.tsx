@@ -598,6 +598,47 @@ describe("useRealtimeOrders reads owed while the channel is healthy", () => {
     return () => act(async () => land());
   }
 
+  // No pgCallback call: the channel is up but the event never arrives.
+  it("drops an order whose own completion sent no event", async () => {
+    const { result } = await openBoard();
+    reply([]);
+    act(() => result.current.oweRead());
+    expect(mockFrom).not.toHaveBeenCalled();
+
+    await advance(15_000);
+    expect(result.current.orders).toEqual([]);
+    expect(result.current.status).toBe("connected");
+    await advance(120_000);
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads once for many actions landing together", async () => {
+    const { result } = await openBoard();
+    reply([]);
+    for (let i = 0; i < 5; i++) {
+      act(() => result.current.oweRead());
+      await advance(1_000);
+    }
+
+    // Two steps, so React can stop the poll between them.
+    await advance(15_000);
+    await advance(120_000);
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+  });
+
+  it("still owes a read after one that started before the action", async () => {
+    const { result } = await openBoard();
+    const land = holdRead([order()]);
+    await showTab();
+    act(() => result.current.oweRead());
+    await land();
+    expect(result.current.orders).toHaveLength(1);
+
+    reply([]);
+    await advance(15_000);
+    expect(result.current.orders).toEqual([]);
+  });
+
   it("reads on the next poll when a change cannot be parsed", async () => {
     const { result } = await openBoard();
     reply([]);

@@ -4,7 +4,9 @@
 
 The vendor's order ticket and what hangs off it. Rendered by the live order
 board and by the completed-orders history. Every step is one tap on one
-primary button; there is no undo window, a tap moves the card at once.
+primary button; there is no undo window, a tap moves the card at once. A
+completed ticket leaves the board, so Complete puts up a toast with Undo
+(`offerAdvanceUndo`); later, the order detail page has "Move back to ready".
 
 ## Flow
 
@@ -15,7 +17,7 @@ primary button; there is no undo window, a tap moves the card at once.
 - On a booth that waits for the customer's "I'm here" tap, a pending card has
   no button and shows "Not here yet". Start appears once they check in. There
   is no "Start anyway".
-- The "..." menu holds Move back, Reprint label (only while the label failed) or Print label (a started, paid or free order of a printing booth that has no label), Bump to front, Not
+- The "..." menu holds Move back (not on a completed ticket), Reprint label (only while the label failed) or Print label (a started, paid or free order of a printing booth that has no label), Bump to front, Not
   collected (a Ready order, or a Completed one that was auto-completed, when
   no payment is expected), a divider, then the red Cancel order. Paid orders
   have no Cancel order. Cancel asks "Cancel order?" with "Go back" and a red
@@ -23,8 +25,7 @@ primary button; there is no undo window, a tap moves the card at once.
   yet confirmed), the cancel dialog warns that cancelling does not refund them,
   and the no-show dialog (reachable then only if the claim lands while it is
   open) says the order can't be marked as not collected.
-- Ready cards with auto-clear on drain the whole primary button; "Restore to
-  ready" brings back an auto-completed order.
+- Ready cards with auto-clear on drain the whole primary button.
 - Footer: the timer bottom-left (clock icon; a triangle and "· Late" when
   late), the current stage pill bottom-right (Waiting, Not here yet,
   Preparing, Ready, Completed, Cancelled). No timer before arrival; after
@@ -66,7 +67,8 @@ reduces a stored Ticket or Receipt to Clean when the plan has no `cardThemes`.
 - `order-card-cancel-dialog.tsx` — `CancelOrderDialog`.
 - `order-card-no-show-dialog.tsx` — `NoShowDialog`.
 - `use-order-card-actions.ts` — `useOrderCardActions`: advance, move back,
-  reprint, bump, restore, cancel and no-show with their toasts; an action
+  reprint, bump, cancel and no-show with their toasts, calling `onOwnAction`
+  after each one the server accepted; an action
   that never reaches the server toasts with a Retry and leaves the status as it
   was.
 - `use-order-card-timing.ts` — `useOrderCardTiming`: the ticking clock, age,

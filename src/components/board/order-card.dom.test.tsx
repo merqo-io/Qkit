@@ -21,7 +21,6 @@ const {
   markOrderNoShow,
   bumpOrder,
   revertOrderAdvance,
-  restoreAutoCompleted,
   reprintLabel,
 } = vi.hoisted(() => ({
   advanceOrder: vi.fn(),
@@ -29,14 +28,12 @@ const {
   markOrderNoShow: vi.fn(),
   bumpOrder: vi.fn(),
   revertOrderAdvance: vi.fn(),
-  restoreAutoCompleted: vi.fn(),
   reprintLabel: vi.fn(),
 }));
 
 vi.mock("@/app/dashboard/order-advance-actions", () => ({
   advanceOrder,
   revertOrderAdvance,
-  restoreAutoCompleted,
   reprintLabel,
 }));
 const { checkInCustomer } = vi.hoisted(() => ({
@@ -50,7 +47,12 @@ vi.mock("@/app/dashboard/order-cancel-actions", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
+  toast: Object.assign(vi.fn(), {
+    error: vi.fn(),
+    success: vi.fn(),
+    info: vi.fn(),
+    dismiss: vi.fn(),
+  }),
 }));
 
 function makeOrder(overrides: Partial<BoardOrder> = {}): BoardOrder {
@@ -83,6 +85,7 @@ function makeOrder(overrides: Partial<BoardOrder> = {}): BoardOrder {
 }
 
 beforeEach(() => {
+  vi.mocked(toast).mockReset();
   vi.mocked(toast.error).mockReset();
   vi.mocked(toast.success).mockReset();
   advanceOrder.mockReset();
@@ -90,7 +93,6 @@ beforeEach(() => {
   markOrderNoShow.mockReset();
   bumpOrder.mockReset();
   revertOrderAdvance.mockReset();
-  restoreAutoCompleted.mockReset();
   checkInCustomer.mockReset();
   reprintLabel.mockReset();
   reprintLabel.mockResolvedValue({ success: true });
@@ -99,7 +101,6 @@ beforeEach(() => {
   markOrderNoShow.mockResolvedValue({ success: true });
   bumpOrder.mockResolvedValue({ success: true });
   revertOrderAdvance.mockResolvedValue({ success: true, status: "preparing" });
-  restoreAutoCompleted.mockResolvedValue({ success: true, status: "ready" });
 });
 
 // The order number's trailing digit is emphasized in its own <span> (see
@@ -688,45 +689,115 @@ describe("OrderCard — pending arrival aging", () => {
   });
 });
 
-describe("OrderCard — restore auto-completed", () => {
-  it("shows Restore to ready only for a sweep-completed order", () => {
-    render(
-      <TooltipProvider>
-        <OrderCard
-          order={makeOrder({ status: "completed", auto_completed: true })}
-        />
-      </TooltipProvider>,
+describe("OrderCard — completing", () => {
+  const completed = { success: true, status: "completed" };
+  const ready = () =>
+    makeOrder({ status: "ready", payment_status: "confirmed" });
+
+  async function complete(onOwnAction = vi.fn()) {
+    advanceOrder.mockResolvedValue(completed);
+    const view = render(
+      <OrderCard order={ready()} onOwnAction={onOwnAction} />,
+      { wrapper: TooltipProvider },
     );
-    expect(
-      screen.getByRole("button", { name: /restore to ready/i }),
-    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Complete" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledOnce());
+    return { ...view, onOwnAction };
+  }
+
+  function undo() {
+    const [message, options] = vi.mocked(toast).mock.calls[0];
+    expect(message).toBe("Completed 1 order");
+    const { action } = options as {
+      action: { label: string; onClick: () => Promise<void> };
+    };
+    expect(action.label).toBe("Undo");
+    return action.onClick();
+  }
+
+  it("offers an Undo that still works once the ticket is gone", async () => {
+    const { unmount, onOwnAction } = await complete();
+    expect(onOwnAction).toHaveBeenCalledTimes(1);
+    unmount();
+
+    await undo();
+
+    expect(revertOrderAdvance).toHaveBeenCalledWith(
+      "o1",
+      "ready",
+      "completed",
+      "confirmed",
+    );
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Put 1 order back"),
+    );
+    expect(onOwnAction).toHaveBeenCalledTimes(2);
   });
 
-  it("hides the button for a manually completed order", () => {
-    render(
-      <TooltipProvider>
-        <OrderCard
-          order={makeOrder({ status: "completed", auto_completed: false })}
-        />
-      </TooltipProvider>,
+  it.each([
+    ["refused", () => Promise.resolve({ success: false, error: "Nope" })],
+    ["rejected", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])("says so when the Undo is %s", async (_name, result) => {
+    revertOrderAdvance.mockImplementation(result);
+    const { onOwnAction } = await complete();
+
+    await undo();
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "1 order couldn't be put back. Check the board.",
+      ),
     );
-    expect(
-      screen.queryByRole("button", { name: /restore to ready/i }),
-    ).not.toBeInTheDocument();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(onOwnAction).toHaveBeenCalledTimes(1);
   });
 
-  it("calls restoreAutoCompleted and updates the badge on success", async () => {
-    render(
-      <TooltipProvider>
+  it.each([false, true])(
+    "offers no way back on the face of a completed ticket (auto %s)",
+    (auto_completed) => {
+      render(
         <OrderCard
-          order={makeOrder({ status: "completed", auto_completed: true })}
-        />
-      </TooltipProvider>,
+          order={makeOrder({ status: "completed", auto_completed })}
+        />,
+        { wrapper: TooltipProvider },
+      );
+      expect(
+        screen.queryByRole("button", { name: /restore|move back/i }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("has no Move back in a completed ticket's menu", async () => {
+    render(
+      <OrderCard
+        order={makeOrder({ status: "completed", auto_completed: true })}
+      />,
+      { wrapper: TooltipProvider },
     );
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /restore to ready/i }));
-    expect(restoreAutoCompleted).toHaveBeenCalledWith("o1");
-    await waitFor(() => expect(screen.getByText("Ready")).toBeInTheDocument());
+    await openMore(userEvent.setup());
+    expect(menuItem(/move back/i)).toBeNull();
+  });
+
+  it("offers no Undo toast for an earlier step", async () => {
+    const onOwnAction = vi.fn();
+    render(<OrderCard order={makeOrder()} onOwnAction={onOwnAction} />, {
+      wrapper: TooltipProvider,
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Mark ready" }));
+    await waitFor(() => expect(onOwnAction).toHaveBeenCalledOnce());
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("reports nothing when the server refuses the step", async () => {
+    advanceOrder.mockResolvedValue({ success: false, error: "Nope" });
+    const onOwnAction = vi.fn();
+    render(<OrderCard order={ready()} onOwnAction={onOwnAction} />, {
+      wrapper: TooltipProvider,
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Complete" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nope"));
+    expect(onOwnAction).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it("also offers cancel for a sweep-completed order (the sweep can beat a vendor's own cancel tap)", async () => {
@@ -1297,22 +1368,5 @@ describe("OrderCard: retrying after a transport failure", () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Label sent to the printer"),
     );
-  });
-
-  it("restores to ready again", async () => {
-    restoreAutoCompleted.mockRejectedValueOnce(offline());
-    const user = userEvent.setup();
-    render(
-      <OrderCard
-        order={makeOrder({ status: "completed", auto_completed: true })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    await user.click(screen.getByRole("button", { name: /restore to ready/i }));
-
-    await tapRetry();
-
-    await waitFor(() => expect(restoreAutoCompleted).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText("Ready")).toBeInTheDocument();
   });
 });

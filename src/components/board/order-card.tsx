@@ -147,7 +147,7 @@ function cardMenu({
   return {
     printLabel: printLabel ?? undefined,
     onCheckIn: checkInAllowed ? actions.checkIn : undefined,
-    onMoveBack: MOVE_BACK[status] ? actions.moveBack : undefined,
+    onMoveBack: !closed && MOVE_BACK[status] ? actions.moveBack : undefined,
     onReprint: printLabel ? actions.reprint : undefined,
     onBump: !closed && !bumped ? actions.bump : undefined,
     onNoShow: noShowAllowed(order, status, payStatus) ? openNoShow : undefined,
@@ -172,6 +172,7 @@ function OrderCardInner({
   awaitingArrival = false,
   printsLabels = false,
   theme = "clean",
+  onOwnAction,
 }: {
   order: BoardOrder;
   // board_settings.daily_order_number_reset display number (see
@@ -221,6 +222,8 @@ function OrderCardInner({
   // This order's booth prints labels, so one that has none can be sent.
   printsLabels?: boolean;
   theme?: OrderCardTheme;
+  // Lets the board re-read in case the live event for this change is lost.
+  onOwnAction?: () => void;
 }) {
   const {
     status,
@@ -232,10 +235,9 @@ function OrderCardInner({
     reprint,
     bump,
     checkIn,
-    restoreToReady,
     cancel,
     noShow,
-  } = useOrderCardActions({ order });
+  } = useOrderCardActions({ order, onOwnAction });
   const canCheckIn = useCanCheckIn(order.booth_id);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [noShowOpen, setNoShowOpen] = useState(false);
@@ -328,7 +330,6 @@ function OrderCardInner({
           remainingAutoClearMs={remainingAutoClearMs}
           showDate={showDate && priced}
           onAdvance={advanceStatus}
-          onRestore={restoreToReady}
         />
 
         <TicketFooter

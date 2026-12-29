@@ -115,9 +115,9 @@ export function SelectionBar({
   );
 }
 
-// How long the Undo on a batch toast stays up. Longer than a single ticket's
-// undo window: there are more orders to notice a mistake across.
-const BATCH_UNDO_MS = 8000;
+// How long the Undo toast stays up: long enough to notice a mistake across the
+// several orders one batch tap moves.
+const UNDO_MS = 8000;
 
 // The statuses a batch can move on from, each with where it goes and how the
 // toast says so.
@@ -141,6 +141,7 @@ async function undoAdvanced(
   ids: string[],
   from: BatchStep,
   paymentById: ReadonlyMap<string, PaymentStatus>,
+  onReverted?: () => void,
 ) {
   const to = BATCH_NEXT[from];
   const results = await Promise.allSettled(
@@ -152,11 +153,31 @@ async function undoAdvanced(
     (r) => r.status === "fulfilled" && r.value.success,
   ).length;
   const failed = results.length - ok;
-  if (ok > 0) toast.success(`Put ${ok} order${ok === 1 ? "" : "s"} back`);
+  if (ok > 0) {
+    onReverted?.();
+    toast.success(`Put ${ok} order${ok === 1 ? "" : "s"} back`);
+  }
   if (failed > 0)
     toast.error(
       `${failed} order${failed === 1 ? "" : "s"} couldn't be put back. Check the board.`,
     );
+}
+
+/**
+ * The toast that walks `ids` back the step they just made. It holds everything
+ * it needs, so Undo still works once their tickets have left the board.
+ */
+export function offerAdvanceUndo(
+  ids: string[],
+  from: BatchStep,
+  paymentById: ReadonlyMap<string, PaymentStatus>,
+  onReverted?: () => void,
+) {
+  undoToast({
+    message: batchDoneMessage(from, ids.length),
+    duration: UNDO_MS,
+    onUndo: () => undoAdvanced(ids, from, paymentById, onReverted),
+  });
 }
 
 // An order the batch control can act on: one step from done either way.
@@ -164,7 +185,7 @@ export function isBatchable(order: BoardOrder): boolean {
   return order.status === "preparing" || order.status === "ready";
 }
 
-export function useBatchSelection() {
+export function useBatchSelection(onOwnAction?: () => void) {
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const toggleSelect = useCallback((id: string) => {
@@ -201,12 +222,10 @@ export function useBatchSelection() {
       const failed = results.length - ok;
       // One tap moved many orders, and a customer watching theirs sees it
       // change, so the same tap has to be reversible in one tap.
-      if (ok > 0)
-        undoToast({
-          message: batchDoneMessage(expectedStatus, ok),
-          duration: BATCH_UNDO_MS,
-          onUndo: () => undoAdvanced(moved, expectedStatus, paymentById),
-        });
+      if (ok > 0) {
+        onOwnAction?.();
+        offerAdvanceUndo(moved, expectedStatus, paymentById, onOwnAction);
+      }
       // A rejected request never got the server's answer (dropped signal), so
       // only those are offered a retry. The expected status makes a retry of
       // an order that did land a harmless stale-state refusal.
