@@ -99,4 +99,13 @@ describe("HelpFreshnessSection", () => {
     );
     expect(screen.getByText("No votes yet.")).toBeInTheDocument();
   });
+
+  it("says so when the votes could not be read", () => {
+    render(
+      <HelpFreshnessSection now={NOW} articles={[]} feedbackUnavailable />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Help article votes are unavailable.",
+    );
+  });
 });

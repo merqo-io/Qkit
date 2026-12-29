@@ -75,7 +75,8 @@ function Header({ detail }: { detail: OrderDetailData }) {
         </h1>
         <OrderStatusBadge status={order.status as OrderStatus} />
       </div>
-      <div>
+      {/* As wide as one column below, so a value stays near its label. */}
+      <div className="lg:w-1/2 lg:pr-3">
         <Row label="Order id" value={order.id} />
         <Row label="Booth" value={booth?.name ?? "Unknown booth"} />
         <Row
@@ -305,13 +306,17 @@ export function OrderDetail({
   return (
     <div className="space-y-6">
       <Header detail={detail} />
-      <TimelineSection events={detail.events} />
-      <PaymentSection order={order} booth={booth} />
-      <PrintSection order={order} booth={booth} nowMs={nowMs} />
-      <AlertsSection detail={detail} />
-      <DiscountSection order={order} />
-      <ItemsSection order={order} />
-      <OpsSection detail={detail} />
+      {/* Columns, not a grid: they keep the reading order and leave no holes
+          beside a short section. */}
+      <div className="lg:columns-2 lg:gap-6 [&>*]:mb-6 [&>*]:break-inside-avoid">
+        <TimelineSection events={detail.events} />
+        <PaymentSection order={order} booth={booth} />
+        <PrintSection order={order} booth={booth} nowMs={nowMs} />
+        <AlertsSection detail={detail} />
+        <DiscountSection order={order} />
+        <ItemsSection order={order} />
+        <OpsSection detail={detail} />
+      </div>
     </div>
   );
 }

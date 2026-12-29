@@ -207,6 +207,15 @@ describe("OrderHistory", () => {
     expect(row.querySelector(".line-through")).toBeTruthy();
   });
 
+  it("lists an unpaid cancelled order with no number, unfiltered by the sales rule", async () => {
+    result.orders = [order({ order_number: null })];
+    await renderPage({ status: "cancelled" });
+    expect(callsOf("or")).toEqual([]);
+    const row = screen.getByRole("link", { name: /Cancelled/ });
+    expect(row.textContent).toMatch(/^Order · 2 x Kopi/);
+    expect(row.getAttribute("href")).toBe("/dashboard/completed/o1");
+  });
+
   it("groups by business day with received and pending totals, pending first", async () => {
     result.orders = [
       order({

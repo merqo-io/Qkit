@@ -27,7 +27,9 @@ Admin page `/admin/schema`: shows, for the environment it runs in, which repo mi
 
 ## Connectivity
 
-Reads `qkit.admin_schema_probe()`, created by `supabase/migrations/0145_admin_schema_probe.sql` and redefined by `0157_cron_health.sql`; its type is `admin_schema_probe` in `src/lib/db-types/functions.ts`. Linked from the overview card on `admin/page.tsx`.
+Reads `qkit.admin_schema_probe()`, created by `supabase/migrations/0145_admin_schema_probe.sql` and redefined by `0157_cron_health.sql`; its type is `admin_schema_probe` in `src/lib/db-types/functions.ts`. Linked from the Schema tab of the staff frame (`src/lib/admin-manifest.ts`).
+
+The page uses the shared staff width (`ADMIN_MAIN` from `@merqo/ui`).
 
 ## Parent
 

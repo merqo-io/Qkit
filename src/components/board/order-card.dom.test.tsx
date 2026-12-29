@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { OrderCard } from "./order-card";
+import { TicketFooter } from "./order-card-footer";
 import { CheckInBoothsProvider } from "./check-in-booths";
 import { buildOptionCodes } from "@/lib/ticket";
 import { TooltipProvider } from "@merqo/ui/primitives";
@@ -784,6 +785,42 @@ describe("OrderCard — hydration", () => {
     act(() => root.unmount());
     container.remove();
     nowSpy.mockRestore();
+  });
+});
+
+describe("OrderCard timer accessible name", () => {
+  it.each([
+    [0, "0 minutes since arrival"],
+    [1, "1 minute since arrival"],
+    [2, "2 minutes since arrival"],
+  ])("reads %i minutes as '%s'", (minutes, label) => {
+    render(
+      <OrderCard
+        order={makeOrder({
+          created_at: new Date(Date.now() - minutes * 60_000).toISOString(),
+        })}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    expect(screen.getByTitle("Time since the order arrived")).toHaveAttribute(
+      "aria-label",
+      label,
+    );
+  });
+
+  it("keeps the late suffix on a single minute", () => {
+    render(
+      <TicketFooter
+        status="preparing"
+        awaitingArrival={false}
+        ageMins={1}
+        late
+      />,
+    );
+    expect(screen.getByTitle("Time since the order arrived")).toHaveAttribute(
+      "aria-label",
+      "1 minute since arrival, late",
+    );
   });
 });
 

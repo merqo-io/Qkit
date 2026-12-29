@@ -100,7 +100,7 @@ export async function OrderHistory({
   searchParams: RawSearchParams;
 }) {
   const filters = parseHistoryFilters(searchParams);
-  const data = await loadStatement(filters);
+  const data = await loadStatement(filters, { listAbandoned: true });
   const grouped = groupByBusinessDay(data.rows);
   const lastPage = Math.max(1, Math.ceil(data.rows.length / HISTORY_PAGE_SIZE));
   const page = Math.min(filters.page, lastPage);

@@ -29,7 +29,7 @@ export function ResolveMessageButton({ id }: { id: string }) {
       type="button"
       size="sm"
       variant="outline"
-      className="rounded-lg"
+      className="min-h-11 rounded-lg"
       disabled={pending}
       onClick={onClick}
     >
