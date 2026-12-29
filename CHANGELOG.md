@@ -54,6 +54,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- History lists unpaid cancelled orders under the Cancelled filter. They add nothing to any total and are left out of the CSV statement.
+- An order with no number reads "Order" in History and in the customer's recent orders, instead of "No number" or "New order".
 - The order board times a checked-in order from arrival as soon as the check-in reaches it, without a reload. A test order also keeps its Test badge through a live update, and is no longer offered Print label after one.
 - On the orders board, Retry after a failed bump, "Reprint label" or "Restore to ready" now contacts the server again; before, it did nothing.
 - The business name you type when setting up QKit is now saved, even if you opened Merqo or another kit first. Before, your account could keep the name "My Stall".

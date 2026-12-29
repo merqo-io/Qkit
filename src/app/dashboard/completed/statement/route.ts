@@ -15,8 +15,8 @@ function isRedirect(error: unknown): boolean {
 }
 
 /**
- * Per-order CSV for the filters in the query string, the same set the list
- * shows. A fetch that gets redirected to login would save the login page as a
+ * Per-order CSV for the filters in the query string: the list's orders, minus
+ * the abandoned checkouts the Cancelled list also shows. A fetch that gets redirected to login would save the login page as a
  * CSV, so a missing session or an unfinished onboarding answers 401 instead.
  */
 export async function GET(request: Request) {

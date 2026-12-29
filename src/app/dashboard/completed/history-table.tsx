@@ -114,7 +114,7 @@ function StatementRowItem({
           <p
             className={`truncate text-sm font-medium ${cancelled ? "line-through text-muted-foreground" : ""}`}
           >
-            <span className="font-mono">#{number ?? "No number"}</span>
+            <span className="font-mono">{number ? `#${number}` : "Order"}</span>
             {" · "}
             {shortItems(row.items)}
           </p>
