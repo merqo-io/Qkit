@@ -132,6 +132,70 @@ describe("only real orders are sales", () => {
   });
 });
 
+describe("abandoned checkouts under the Cancelled filter", () => {
+  const CANCELLED = parseHistoryFilters({ range: "all", status: "cancelled" });
+  const paidThenCancelled = order("0003", { status: "cancelled" });
+  const onScreen = (filters = CANCELLED) =>
+    loadStatement(filters, { listAbandoned: true });
+
+  beforeEach(() => {
+    db.orders = [...REAL, ...NOT_SALES, paidThenCancelled];
+  });
+
+  it("lists the cancelled ones on screen and adds nothing to any total", async () => {
+    const data = await onScreen();
+    expect(ids(data.rows)).toEqual(["0003", "abandoned-cancelled"]);
+    const days = groupByBusinessDay(data.rows);
+    expect(paginateDays(days, 1, 25).total).toBe(2);
+    expect(days.map((d) => [d.receivedCents, d.pendingCents])).toEqual([
+      [0, 0],
+    ]);
+  });
+
+  it("leaves every other view as it was", async () => {
+    for (const status of ["active", "completed"]) {
+      const data = await onScreen(
+        parseHistoryFilters({ range: "all", status }),
+      );
+      expect(data.rows.map((r) => r.id)).not.toContain("abandoned-cancelled");
+    }
+    const all = await onScreen(ALL_TIME);
+    expect(ids(all.rows)).toEqual(["0001", "0002", "0003", "claimed"]);
+  });
+
+  it("keeps them out of the CSV download", async () => {
+    const response = await GET(
+      new Request("http://x/statement?range=all&status=cancelled"),
+    );
+    const lines = (await response.text()).split("\n").slice(1);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].startsWith("0003,")).toBe(true);
+  });
+
+  it("matches the Overview's count on a drill-down from it", async () => {
+    const data = await onScreen(
+      parseHistoryFilters({
+        range: "all",
+        status: "cancelled",
+        back: "overview",
+      }),
+    );
+    expect(ids(data.rows)).toEqual(["0003"]);
+  });
+
+  it("offers older orders only for rows the Cancelled list would show", async () => {
+    plan.statsRanges = ["24h"];
+    const old = (id: string) => ({
+      ...NOT_SALES.find((o) => o.id === id)!,
+      created_at: "2020-01-01T00:00:00Z",
+    });
+    db.orders = [old("abandoned-cancelled")];
+    expect((await onScreen()).olderHidden).toBe(true);
+    db.orders = [old("abandoned")];
+    expect((await onScreen()).olderHidden).toBe(false);
+  });
+});
+
 function client() {
   return fakeOrdersClient(
     db as Record<string, Record<string, unknown>[]>,

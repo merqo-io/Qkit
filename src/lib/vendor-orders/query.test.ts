@@ -268,3 +268,31 @@ describe("readStatementRows", () => {
     expect(out.error).toBe("boom");
   });
 });
+
+describe("buildStatementQuery and abandoned checkouts", () => {
+  const read = (params: Record<string, string>, includeAbandoned?: boolean) => {
+    const { client, calls } = recordingClient();
+    buildStatementQuery(client, {
+      boothIds: [A],
+      filters: parseHistoryFilters(params),
+      windowFloorIso: null,
+      now: NOW,
+      includeAbandoned,
+    });
+    return calls;
+  };
+
+  it("leaves them out unless asked, whatever the status", () => {
+    for (const status of ["cancelled", "active", "completed"]) {
+      expect(read({ status })).toContainEqual(["or", REAL_ORDER_FILTER]);
+    }
+    expect(read({})).toContainEqual(["or", REAL_ORDER_FILTER]);
+  });
+
+  it("drops the filter when asked, keeping the status and test filters", () => {
+    const calls = read({ status: "cancelled" }, true);
+    expect(calls.some((c) => c[0] === "or")).toBe(false);
+    expect(calls).toContainEqual(["eq", "status", "cancelled"]);
+    expect(calls).toContainEqual(["eq", "is_test", false]);
+  });
+});

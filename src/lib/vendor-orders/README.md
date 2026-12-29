@@ -28,7 +28,12 @@ grouping rows into the day-by-day statement and its CSV.
 - `real-orders.ts`: `REAL_ORDER_FILTER`, the PostgREST `or` group that drops
   checkouts never claimed and never numbered. Every History, CSV, Insights and
   stats read applies it beside `is_test = false`, so their totals agree. A
-  second `or` group on the same query is ANDed with it.
+  second `or` group on the same query is ANDed with it. The one exception is the
+  on-screen History list and its older-orders probe when
+  `listsAbandonedOrders(filters)` is true (the Cancelled filter, outside an
+  Overview drill-down): those checkouts are listed there and add nothing to any
+  money figure. `buildStatementQuery` skips the filter only when passed
+  `includeAbandoned`.
 - `statement.ts`: pure statement logic. `groupByBusinessDay` (days run to 04:00
   SGT; unpaid and to-check orders pinned first; received and pending totals),
   `paginateDays` (a split day keeps whole-day totals), `matchesStatementSearch` (also a bank reference such as `007-18DEC`, see `@/lib/payment-reference`; a payment-first order's four-letter `pay_code` matches too, alone or with the date)

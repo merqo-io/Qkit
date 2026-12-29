@@ -9,7 +9,10 @@ import {
   buildStatementQuery,
   readStatementRows,
 } from "@/lib/vendor-orders/query";
-import { REAL_ORDER_FILTER } from "@/lib/vendor-orders/real-orders";
+import {
+  listsAbandonedOrders,
+  REAL_ORDER_FILTER,
+} from "@/lib/vendor-orders/real-orders";
 import {
   dropPartialOldestDay,
   matchesStatementSearch,
@@ -35,15 +38,17 @@ async function hasOlderOrders(
   supabase: Awaited<ReturnType<typeof createServerClient>>,
   boothIds: string[],
   beforeIso: string,
+  includeAbandoned: boolean | undefined,
 ) {
-  const { data } = await supabase
+  const base = supabase
     .from("orders")
     .select("id")
     .in("booth_id", boothIds)
-    .eq("is_test", false)
-    .or(REAL_ORDER_FILTER)
-    .lt("created_at", beforeIso)
-    .limit(1);
+    .eq("is_test", false);
+  const listed = includeAbandoned
+    ? base.eq("status", "cancelled")
+    : base.or(REAL_ORDER_FILTER);
+  const { data } = await listed.lt("created_at", beforeIso).limit(1);
   return (data?.length ?? 0) > 0;
 }
 
@@ -51,10 +56,12 @@ async function hasOlderOrders(
  * The vendor's orders for a filter set, read through their own session so RLS
  * decides what is visible. Search runs here, after the read, because it
  * matches item names and the number the vendor sees, neither of which is a
- * column.
+ * column. `listAbandoned` is for the on-screen list; the CSV leaves it off so
+ * the download holds only orders that count.
  */
 export async function loadStatement(
   filters: HistoryFilters,
+  { listAbandoned }: { listAbandoned?: boolean } = {},
 ): Promise<StatementData> {
   const [{ vendor, entitlement }, supabase] = await Promise.all([
     requireEntitledVendor(),
@@ -80,6 +87,7 @@ export async function loadStatement(
     error: null as string | null,
   };
   const canRead = boothIds.length > 0 && !boothErr;
+  const includeAbandoned = listAbandoned && listsAbandonedOrders(filters);
   // The three reads depend only on the booth ids, so they overlap instead of queueing.
   const [read, older, numbering] = await Promise.all([
     canRead
@@ -87,7 +95,7 @@ export async function loadStatement(
           (offset) =>
             buildStatementQuery(
               supabase,
-              { boothIds, filters, windowFloorIso },
+              { boothIds, filters, windowFloorIso, includeAbandoned },
               offset,
             ) as unknown as PromiseLike<{
               data: StatementRow[] | null;
@@ -96,7 +104,7 @@ export async function loadStatement(
         )
       : Promise.resolve(noRead),
     canRead && windowFloorIso
-      ? hasOlderOrders(supabase, boothIds, windowFloorIso)
+      ? hasOlderOrders(supabase, boothIds, windowFloorIso, includeAbandoned)
       : Promise.resolve(false),
     dailyNumbers
       ? numberingStateForOwnBooths(boothIds)

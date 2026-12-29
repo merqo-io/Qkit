@@ -19,14 +19,19 @@ only redirects there, while `[orderId]` stays here.
   when the URL has `back=overview`.
 - `statement-data.ts`: `loadStatement(filters)` (booths first, then the row read, the older-orders probe and numbering state in parallel) reads the vendor's booths and
   orders through the RLS-scoped `createServerClient`, applies the plan's history
-  floor in the query (a `limit(1)` probe below it sets the "Older orders are
+  floor in the query (a `limit(1)` probe below it, matching the list's rows, sets the "Older orders are
   kept and show on Pro." note), then runs the text search. When
   `daily_order_number_reset` is on, today's rows show the board's number from
-  `numberingStateForOwnBooths`. Test orders and abandoned checkouts are never
-  listed (`REAL_ORDER_FILTER` in `src/lib/vendor-orders/real-orders.ts`).
+  `numberingStateForOwnBooths`. Test orders are never listed. Abandoned
+  checkouts (never paid, never numbered) are dropped by `REAL_ORDER_FILTER` in
+  `src/lib/vendor-orders/real-orders.ts`, except that `OrderHistory` passes
+  `listAbandoned`, which lists the cancelled ones under the Cancelled filter.
+  An Overview drill-down (`back=overview`) still leaves them out, so the list
+  matches the count tapped there. They add nothing to day totals.
 - `statement/route.ts`: `GET /dashboard/completed/statement?<filters>` returns the
   per-order CSV for the same filters the list uses (same loader, so same RLS
-  scope and plan floor). The Download statement button fetches it.
+  scope and plan floor), without the abandoned checkouts the Cancelled list
+  shows. The Download statement button fetches it.
 - `history-controls.tsx` (client): one wrapping toolbar row: `SearchField`
   (debounced, Enter searches at once), date range `Select`, booth `Select` for
   multi-booth vendors, the `DownloadButton`, and the chips as a value-mode
@@ -37,7 +42,7 @@ only redirects there, while `[orderId]` stays here.
   Chips replace status, payment and kind and return to page 1.
 - `history-table.tsx`: `HistoryList` (day sections; the first day header carries
   a tap info hint that a day runs until 4am; each row is a 56px link to
-  `/dashboard/completed/<id>` with number, short items, time, method, a
+  `/dashboard/completed/<id>` with number ("Order" when it has none), short items, time, method, a
   `StatusBadge` for payment state, and the S$ amount; cancelled rows are struck
   through) and `HistoryPagination` ("x-y of N", Previous/Next keeping filters).
 - `order-history.dom.test.tsx`: RTL tests for `OrderHistory`: controls, rows and

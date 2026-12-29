@@ -156,6 +156,23 @@ describe("OrderDetailView", () => {
     expect(screen.getByText("Customer did not collect")).toBeTruthy();
   });
 
+  it("heads a cancelled order that never got a number as Order", () => {
+    render(
+      <OrderDetailView
+        detail={detail({
+          order_number: null,
+          status: "cancelled",
+          cancel_reason: "unpaid",
+          payment_status: "pending",
+        })}
+        numberLabel={null}
+        printkitUrl={null}
+      />,
+    );
+    expect(screen.getByText("Order")).toBeTruthy();
+    expect(screen.queryByText(/Order #/)).toBeNull();
+  });
+
   it("shows the gap between steps and the total for a finished order", () => {
     const d = detail();
     d.timeline = [
