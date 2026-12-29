@@ -2,16 +2,18 @@
 
 ## Purpose
 
-Admin vendor list, pre-sorted by urgency, with drill-down into per-vendor management.
+The staff vendor list, with drill-down into one vendor.
 
 ## Contents
 
-- `page.tsx`, `AdminVendorsPage` async server component (`revalidate = 0`). Gated by `requireAdmin()`. Fetches vendors/vendor_entitlements/booths/orders via the RLS-scoped client, plus open support messages (`user_id`) from the shared `merqo.support_messages` table (filtered `kit_slug='qkit'`) via the service client (same RLS-membership-gap reason as `admin/page.tsx`'s message read), all in parallel; computes each vendor's health via `buildVendorHealth()` (`@/lib/admin/vendor-health`) and active-pass expiry via `latestActivePassByVendor()` (`@/lib/admin/stats`), builds `VendorListItem[]` sorted by `statusRank()` (most urgent first, ties broken by newest signup), and renders 4 `Stat` tiles (total vendors, "needs a look" count, on-a-live-pass count, 7d signups with delta) above the `VendorList`.
-- `[id]/` — per-vendor detail/management page, keyed by vendor id.
+- `page.tsx`: `AdminVendorsPage` (`revalidate = 0`), gated by `requireAdmin()`. Parses `?q=`, `?status=` and `?page=` with `parseAdminVendorListParams` and renders `@merqo/ui`'s `AdminVendorList` from `listVendors` (`@/lib/admin-vendors`): search by stall name or vendor ID (not email, which would put addresses in the URL), a status filter, 25 per page, the most urgent vendors first and then the newest signup. Columns are status, plan with pass hours left, 7d orders, booths, last order and joined date. Four `Stat` tiles above the list cover the whole fleet. A failed read shows the list's failed state.
+- `page.dom.test.tsx`: the gate, the columns and filters, the parsed state and the failed state.
+- `loading.tsx`: the shared `AdminVendorListSkeleton`. `loading.dom.test.tsx` checks this and `[id]/loading.tsx`.
+- `[id]/`: the page for one vendor.
 
 ## Connectivity
 
-`page.tsx` is the fleet-wide triage list; each row links to `[id]/page.tsx` for the single-vendor deep dive and action panel. Reuses `Stat` from `../stat` and `VendorList`/`VendorListItem` from `../vendor-list`. Reachable via the "Vendors" tab in `admin/admin-frame.tsx`, under the `admin/layout.tsx` shell.
+Reached from the "Vendors" tab (`admin/admin-frame.tsx`). Reuses `Stat` from `../stat`.
 
 ## Parent
 

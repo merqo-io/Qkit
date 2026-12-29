@@ -32,6 +32,19 @@ orderNumber})`: fires a job-creation request and returns a
   `requeuePrintJob(vendorId, orderId, boothId)`: asks PrintKit to requeue the
   order's failed labels. `attempt_at` stays a string so its microseconds
   survive.
+  `getPrintJobStatuses(vendorId, sourceRefs)`: what PrintKit holds for up to
+  20 orders (`queued`, `printed`, `failed` or `unknown`), 10 s timeout. A
+  PrintKit without the route answers 404.
+- `apply-status.ts` — `printStatusUpdate`: the conditional `orders` update
+  shared by the callback route and the repair, so an older attempt cannot
+  overwrite a newer one.
+- `reconcile.ts` — `reconcileQueuedPrints`: repairs a lost callback. It reads
+  the vendor's own open orders from the last 24 hours that have been `queued`
+  for over two minutes (oldest first, 20 at most), asks PrintKit once, and
+  writes `printed`/`failed`; `unknown` becomes `failed` so the reprint button
+  appears. A row is written only if it is still `queued` with the timestamp that
+  was read. Any error changes nothing. Tested through
+  `src/app/dashboard/print-reconcile-actions.test.ts`.
 - `client.test.ts` — tests, for `createPrintJob` and `registerPrintLocation`, the missing-secret degrade
   path, the missing-URL fail-closed path (both never call `fetch`), the
   bearer header/payload shape, non-2xx error-body surfacing, network-failure
@@ -55,6 +68,9 @@ PrintKit address and its secret, so a caller can tell "not set up in this
 deployment" from "PrintKit did not answer".
 
 ## Connectivity
+
+`reconcileQueuedPrints` is called from
+`src/app/dashboard/print-reconcile-actions.ts`, on the open board's poll.
 
 `createPrintJob` is called from `src/app/o/[code]/notify.ts`
 (`notifyPrintkit`, fired best-effort from paid walk-ups, vendor Start,

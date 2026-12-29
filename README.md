@@ -207,7 +207,7 @@ The public `/faq` page (`src/app/faq/`) is `@merqo/ui`'s `FaqPage` with QKit's o
 
 Dashboard destructive and clipboard actions use the shared `@merqo/ui` components: deleting a booth is a `ConfirmDialog` with a `consequence` and a `confirmPhrase` (the booth name), reversible changes offer `undoToast`, links are copied with `CopyButton`, CSV and PNG saves go through `downloadBlob` or `DownloadButton`, and the Insights History search is a `SearchField` over a day-grouped statement with a CSV download.
 
-The staff portal follows the shared `@merqo/ui` admin standard: `src/lib/admin-manifest.ts` declares its sections and staff actions, every staff write runs through `runAdminAction` (`src/lib/admin-runner.ts`) and is recorded in `qkit.admin_audit`, and `/admin/activity` reads that log.
+The staff portal follows the shared `@merqo/ui` admin standard: `src/lib/admin-manifest.ts` declares its sections and staff actions, every staff write runs through `runAdminAction` (`src/lib/admin-runner.ts`) and is recorded in `qkit.admin_audit`, and `/admin/activity` reads that log. The vendor list and vendor page are the shared `AdminVendorList` and `AdminVendorPage`, fed by `src/lib/admin-vendors.ts`, and staff pages read stall names without creating a profile.
 
 `src/proxy.ts` sets a nonce CSP on every page and `X-Robots-Tag` off production. The admin area requires TOTP MFA; see `src/app/mfa/README.md` and `docs/security/`. The MFA form is a thin adapter over `MfaForm` from `@merqo/ui`.
 

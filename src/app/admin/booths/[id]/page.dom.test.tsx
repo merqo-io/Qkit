@@ -2,11 +2,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-const { gate, fixtures, from, profile } = vi.hoisted(() => ({
+const { gate, fixtures, from, profile, names } = vi.hoisted(() => ({
   gate: vi.fn(),
   fixtures: {} as Record<string, unknown>,
   from: vi.fn(),
   profile: vi.fn(),
+  names: vi.fn(),
 }));
 vi.mock("@/lib/admin/access", () => ({ requireAdmin: gate }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -15,6 +16,9 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/merqo/vendor-profile", () => ({
   getOrCreateVendorProfile: profile,
+}));
+vi.mock("@/lib/admin/vendor-names", () => ({
+  vendorStallNames: names,
 }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -51,7 +55,8 @@ const renderPage = (id = BOOTH_ID) =>
 beforeEach(() => {
   vi.clearAllMocks();
   gate.mockResolvedValue({ user: { id: "admin" } });
-  profile.mockResolvedValue({ stall_name: "Coffee stall" });
+  profile.mockResolvedValue({ stall_name: "Created on view" });
+  names.mockResolvedValue(new Map([[VENDOR_ID, "Coffee stall"]]));
   for (const key of Object.keys(fixtures)) delete fixtures[key];
   fixtures.booths = baseBooth;
   fixtures.siblings = [
@@ -87,6 +92,13 @@ beforeEach(() => {
 });
 
 describe("admin booth inspector", () => {
+  it("reads the stall name without creating a profile", async () => {
+    render(await renderPage());
+    expect(names).toHaveBeenCalledWith(expect.anything(), [VENDOR_ID]);
+    expect(profile).not.toHaveBeenCalled();
+    expect(screen.getAllByText(/Coffee stall/).length).toBeGreaterThan(0);
+  });
+
   it("404s a non-uuid id without querying", async () => {
     await expect(renderPage("nope")).rejects.toThrow("NOT_FOUND");
     expect(from).not.toHaveBeenCalled();

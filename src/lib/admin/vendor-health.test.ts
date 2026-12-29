@@ -188,3 +188,27 @@ describe("buildVendorHealth", () => {
     expect(h.get("v1")!.status).toBe("attention");
   });
 });
+
+describe("vendor concerns", () => {
+  const now = Date.parse("2026-12-28T00:00:00Z");
+  const at = (days: number) => new Date(now - days * MS_PER_DAY).toISOString();
+  const row = (passExpiresAt: string | null, open: boolean) =>
+    buildVendorHealth(
+      {
+        vendors: [{ id: "v", paid: false, created_at: at(10), passExpiresAt }],
+        booths: [],
+        orders: [],
+        openMessageVendorIds: new Set(open ? ["v"] : []),
+      },
+      now,
+    ).get("v")!;
+
+  it("keeps each one that applies, most urgent first", () => {
+    expect(row(at(-1), true).concerns).toEqual([
+      "attention",
+      "expiring",
+      "stuck",
+    ]);
+    expect(row(at(-3), false).concerns).toEqual(["stuck"]);
+  });
+});
