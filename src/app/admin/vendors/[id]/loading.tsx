@@ -1,5 +1,5 @@
 import { AdminVendorPageSkeleton } from "@merqo/ui";
 
 export default function Loading() {
-  return <AdminVendorPageSkeleton />;
+  return <AdminVendorPageSkeleton panelsLayout="wide" />;
 }

@@ -201,6 +201,18 @@ describe("admin vendor page", () => {
     );
   });
 
+  it("puts Activation and Booths in the first panel column", async () => {
+    await renderPage();
+    const columnOf = (name: string) =>
+      screen.getByRole("region", { name }).parentElement;
+    const first = columnOf("Activation");
+    const second = columnOf("Recent orders");
+    expect(second).not.toBe(first);
+    expect(columnOf("Booths")).toBe(first);
+    expect(columnOf("Help requests")).toBe(second);
+    expect(columnOf("Plan")).toBe(second);
+  });
+
   it("lists every concern and links with the loaded ID", async () => {
     render(
       await VendorPage({
