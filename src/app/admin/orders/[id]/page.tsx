@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { BackButton } from "@merqo/ui";
+import { BackButton, ADMIN_MAIN } from "@merqo/ui";
 import { requireAdmin } from "@/lib/admin/access";
 // eslint-disable-next-line no-restricted-imports -- admin reads order side tables that RLS hides; gated by requireAdmin
 import { createServiceClient } from "@/lib/supabase/server";
@@ -24,7 +24,7 @@ export default async function AdminOrderDetailPage({
   const nowMs = Date.now();
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-5 py-6">
+    <main className={`${ADMIN_MAIN} space-y-6`}>
       <BackButton href="/admin/orders" label="All orders" />
       <OrderDetail detail={detail} nowMs={nowMs} />
     </main>

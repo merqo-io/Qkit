@@ -1,3 +1,4 @@
+import { ADMIN_MAIN } from "@merqo/ui";
 import { requireAdmin } from "@/lib/admin/access";
 // eslint-disable-next-line no-restricted-imports -- ops_events is service-role only; gated by requireAdmin
 import { createServiceClient } from "@/lib/supabase/server";
@@ -31,7 +32,7 @@ export default async function AdminEventsPage({
   );
 
   return (
-    <main className="mx-auto max-w-5xl space-y-5 px-5 py-6">
+    <main className={`${ADMIN_MAIN} space-y-5`}>
       <h1 className="text-lg font-semibold">Ops events</h1>
       <EventsFilterForm filter={filter} />
       <EventsFeed events={shapeOpsEvents(rows, vendorNames)} />

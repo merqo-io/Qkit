@@ -1,0 +1,154 @@
+import Link from "next/link";
+import {
+  adminActionLabel,
+  AuditLogTable,
+  EmptyState,
+  type AdminOverviewProps,
+  type AuditLogEntry,
+} from "@merqo/ui";
+import { Paginated } from "@/components/widgets/paginated";
+import { admin, LEGACY_ACTIONS } from "@/lib/admin-manifest";
+import type { PlatformSettingsConfig } from "@/lib/platform-settings";
+import { BannerForm } from "../banner-form";
+import { StuckOrdersSection } from "../stuck-orders-section";
+import {
+  ATTENTION_PREVIEW,
+  atLeast,
+  HelpRequestBody,
+  type HelpInbox,
+  type StuckQueue,
+} from "./attention-items";
+import { funnelRows, UNAVAILABLE } from "./overview-numbers";
+
+const ACTIVITY_SHOWN = 8;
+
+export function RecentActivity({ rows }: { rows: AuditLogEntry[] | null }) {
+  if (!rows) {
+    return (
+      <EmptyState
+        size="compact"
+        role="alert"
+        title="Recent activity could not be loaded."
+      />
+    );
+  }
+  return (
+    <AuditLogTable
+      entries={rows.slice(0, ACTIVITY_SHOWN)}
+      targetLabel="Target"
+      LinkComponent={Link}
+      formatAction={(name) => adminActionLabel(admin, LEGACY_ACTIONS, name)}
+    />
+  );
+}
+
+export function shortcutGroups({
+  funnel,
+  landingClicks,
+}: {
+  funnel: ReturnType<typeof funnelRows>;
+  landingClicks: number | null;
+}): NonNullable<AdminOverviewProps["shortcuts"]> {
+  return [
+    {
+      title: "Activation, signups in the last 30 days",
+      items: [
+        ...funnel,
+        {
+          label: "Landing CTA clicks, all time",
+          value: landingClicks ?? UNAVAILABLE,
+        },
+      ],
+    },
+  ];
+}
+
+/** The help requests past the ones the attention list shows. */
+export function MoreHelpRequests({ help }: { help: HelpInbox | null }) {
+  const rows = help?.rows.slice(ATTENTION_PREVIEW) ?? [];
+  if (rows.length === 0) return null;
+  return (
+    <section id="help-requests" className="space-y-3">
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        More help requests · {atLeast(rows.length, !!help?.capped)}
+      </h2>
+      <Paginated pageSize={6} className="grid gap-2 lg:grid-cols-2">
+        {rows.map((m) => (
+          <div key={m.id} className="rounded-xl border px-4 py-3 text-sm">
+            <Link
+              href={`/admin/vendors/${m.user_id}`}
+              className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+            >
+              {m.vendorName}
+            </Link>
+            <p className="text-muted-foreground">
+              <HelpRequestBody request={m} />
+            </p>
+          </div>
+        ))}
+      </Paginated>
+    </section>
+  );
+}
+
+export function MoreStuckOrders({ stuck }: { stuck: StuckQueue | null }) {
+  if (!stuck) return null;
+  return (
+    <StuckOrdersSection
+      id="stuck-orders"
+      title="More stuck orders"
+      stuckOrders={stuck.orders.slice(ATTENTION_PREVIEW)}
+      boothNameById={stuck.boothNameById}
+      fallbackName={stuck.fallbackName}
+    />
+  );
+}
+
+/**
+ * Recent activity, then the two panels side by side once the column they sit in
+ * is wide enough for both.
+ */
+export function MainPanels({
+  activity,
+  help,
+  banner,
+}: {
+  activity: React.ReactNode;
+  help: React.ReactNode;
+  banner: React.ReactNode;
+}) {
+  return (
+    <div className="@container space-y-6">
+      {activity}
+      <div className="grid gap-6 @2xl:grid-cols-2 @2xl:items-start">
+        {help}
+        {banner}
+      </div>
+    </div>
+  );
+}
+
+/** `null` settings means the read failed. */
+export function BannerSection({
+  settings,
+}: {
+  settings: PlatformSettingsConfig | null;
+}) {
+  return (
+    <section className="space-y-3">
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Platform banner
+      </h2>
+      {settings ? (
+        <BannerForm initial={settings} />
+      ) : (
+        // Saving a form filled with defaults would replace the live banner.
+        <EmptyState
+          size="compact"
+          role="alert"
+          title="Banner settings could not be loaded."
+        />
+      )}
+    </section>
+  );
+}

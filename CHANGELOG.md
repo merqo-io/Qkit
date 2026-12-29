@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Admin feedback: the "Show more" button under vendor notes sits inside the card with a 44px target instead of on its lower border.
+- Staff Overview: GMV, active vendors and the activation funnel's order stage now cover 30 days; they were counting only the last 14.
+
 ### Added
 
 - The admin schema check shows whether each scheduled database job is running, has failed, has stopped succeeding, is switched off or is missing, and database run history for these jobs older than 7 days is now purged, apart from each job's latest run and latest success. Apply `0157_cron_health.sql` to turn it on.
@@ -25,6 +30,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Staff portal: Overview leads with what needs attention (help requests and stuck orders), five key numbers, recent staff activity and activation counts. Overview, Orders, order detail, Events, Feedback, Schema, booth pages and Activity use the same wider layout; Vendors and the vendor page do not yet. A figure that cannot be read says so instead of showing zero.
+- Bumped @merqo/ui to 0.86.0 for the shared admin overview and wider staff pages.
 - Staff portal: tabs use the shared Merqo admin frame; saving the banner and changing a vendor's landing page listing ask for confirmation; the recent-activity list on Overview is now a link to Activity. New audit rows use `qkit.support.resolve`, `qkit.banner.set` and `qkit.vendor.showcase`.
 - The customer status page makes one server call every 5 seconds instead of two, and refreshes the wait estimate every 15 seconds. With migration 0156 applied that call and the ticket-number lookup each read the database once; without it they read as before.
 - The wait estimate no longer counts unfinished orders older than 12 hours as ahead of the customer.
