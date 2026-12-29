@@ -30,6 +30,16 @@ const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   confirmed: "Payment confirmed",
 };
 
+// Nothing is still being waited for once an unpaid order is cancelled.
+function paymentStatusLabel(
+  order: Pick<OrderDetail["order"], "status" | "payment_status">,
+): string {
+  if (order.status === "cancelled" && order.payment_status === "pending") {
+    return "Not paid";
+  }
+  return PAYMENT_STATUS_LABELS[order.payment_status];
+}
+
 const PRINT_STATUS_LABELS: Record<PrintStatus, string> = {
   not_required: "No printing",
   queued: "Queued",
@@ -265,9 +275,7 @@ export function OrderDetailView({
               ? PAYMENT_KIND_LABELS[order.payment_method_kind]
               : "None"}
           </Row>
-          <Row label="Status">
-            {PAYMENT_STATUS_LABELS[order.payment_status]}
-          </Row>
+          <Row label="Status">{paymentStatusLabel(order)}</Row>
           <PayRefRow payCode={order.pay_code} createdAt={order.created_at} />
           <Row label="Paid at">
             {order.paid_at ? `${sgtDateTime(order.paid_at)} SGT` : "Not paid"}
