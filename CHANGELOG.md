@@ -13,6 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Completing an order (customer scan, Mark picked up or auto-clear) now tells StockKit, so stock and low-stock alerts update at once. Nothing is sent unless `STOCKKIT_BASE_URL` and `STOCKKIT_SYNC_SECRET` are set.
 - The admin schema check shows whether each scheduled database job is running, has failed, has stopped succeeding, is switched off or is missing, and database run history for these jobs older than 7 days is now purged, apart from each job's latest run and latest success. Apply `0157_cron_health.sql` to turn it on.
 - Staff portal: an Activity page (`/admin/activity`) with action and date filters, paging and a per-vendor view, and a Schema tab.
 - A booth that holds prep until arrival can now have customers check in by scanning a poster at the counter instead of tapping on their phone. Print the arrival poster from the booth's QR page. If the scan does not work, staff choose "Customer is here" in the ticket's menu. Existing booths stay on the tap button. Needs migration 0159, run by hand after deploying; until then every booth behaves as tap.
@@ -106,6 +107,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The Go live card's "Place a free test order" button now works with the sample menu: when every item has a required option it picks the first choice of each, instead of failing with "Add an item without required options first."
 - The booths-page tour no longer tells a vendor to create their stall when onboarding already made one; it now points at the booth and the setup checklist.
 - "I'm here" no longer starts an order whose payment is not verified. The status page hides the button while the booth checks the payment and shows it once the payment is confirmed. At such a booth the vendor confirms the payment first and the customer then taps "I'm here".
+- Reprinting a failed label that PrintKit holds no job for now shows it as queued once the new job is accepted, not just as sent again. A failed label status write now logs the database's error code.
 
 ### Added
 

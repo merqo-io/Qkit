@@ -8,6 +8,7 @@ import { parseOrderRef } from "@/lib/schemas";
 import { recordOrderStatusEvent } from "@/lib/audit";
 import { vendorFacingOrderNumber } from "@/lib/daily-order-number";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { nudgeStockkitSales } from "@/lib/stockkit-nudge";
 
 /**
  * Self-checkout pickup kiosk action: flips a `ready` order straight to
@@ -43,7 +44,7 @@ export async function confirmCollection(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status, created_at")
+    .select("id, status, created_at, is_test")
     .eq("booth_id", boothId)
     .eq("order_number", orderNumber)
     .eq("access_token", token)
@@ -72,6 +73,7 @@ export async function confirmCollection(
     to_status: "completed",
     actor: null,
   });
+  if (!order.is_test) nudgeStockkitSales(booth.vendor_id);
 
   // The number on the customer's ticket, which is not orderNumber when the
   // vendor resets numbering daily.
