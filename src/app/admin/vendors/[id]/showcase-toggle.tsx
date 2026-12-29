@@ -43,6 +43,11 @@ export function ShowcaseToggle({
           onAction={change}
           triggerLabel={label}
           title={label}
+          description={
+            initial
+              ? "This vendor's profile name and picture are removed from the QKit landing page."
+              : "This vendor's profile name and picture become public on the QKit landing page. Get the vendor's permission first."
+          }
           confirmLabel={label}
           pendingLabel="Saving..."
           className="min-h-11 rounded-lg"

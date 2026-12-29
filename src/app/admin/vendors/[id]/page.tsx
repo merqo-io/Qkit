@@ -13,6 +13,7 @@ import { loadFailed, loadVendor, type VendorDetail } from "@/lib/admin-vendors";
 import { TIER_LABEL } from "@/lib/plan";
 import { vendorPanels } from "./panels";
 import { ShowcaseToggle } from "./showcase-toggle";
+import { VendorWithoutActivity } from "./vendor-without-activity";
 
 export const revalidate = 0;
 
@@ -81,30 +82,45 @@ export default async function AdminVendorDetailPage({
   if (vendor === undefined) notFound();
   const id = vendor?.id ?? rawId;
 
+  const detail = vendor && {
+    name: vendor.name,
+    status: vendor.status,
+    facts: keyFacts(vendor),
+    attention: attention(vendor),
+  };
+  const actions = vendor && (
+    <ShowcaseToggle vendorId={id} initial={vendor.showcased} />
+  );
+  const panels = vendor ? vendorPanels(vendor) : [];
+  const activityHref = adminActivityHref("/admin/activity", {
+    action: null,
+    from: null,
+    to: null,
+    page: 1,
+    vendor: id,
+  });
+
+  if (detail && vendor.activity === null) {
+    return (
+      <VendorWithoutActivity
+        vendor={detail}
+        actions={actions}
+        panels={panels}
+        activityHref={activityHref}
+      />
+    );
+  }
+
   return (
     <AdminVendorPage
       manifest={admin}
       legacyActions={LEGACY_ACTIONS}
       vendor={
-        vendor && {
-          name: vendor.name,
-          status: vendor.status,
-          facts: keyFacts(vendor),
-          attention: attention(vendor),
-          activity: vendor.activity,
-        }
+        detail && vendor.activity && { ...detail, activity: vendor.activity }
       }
-      actions={
-        vendor && <ShowcaseToggle vendorId={id} initial={vendor.showcased} />
-      }
-      panels={vendor ? vendorPanels(vendor) : []}
-      activityHref={adminActivityHref("/admin/activity", {
-        action: null,
-        from: null,
-        to: null,
-        page: 1,
-        vendor: id,
-      })}
+      actions={actions}
+      panels={panels}
+      activityHref={activityHref}
       LinkComponent={Link}
     />
   );

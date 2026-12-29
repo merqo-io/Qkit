@@ -229,7 +229,10 @@ export async function listVendors(
   };
 }
 
-async function readVendorActivity(vendorId: string): Promise<AuditLogEntry[]> {
+/** Null when the log cannot be read, so the page can keep everything else. */
+async function readVendorActivity(
+  vendorId: string,
+): Promise<AuditLogEntry[] | null> {
   const activity = await listActivity({
     action: null,
     from: null,
@@ -237,7 +240,7 @@ async function readVendorActivity(vendorId: string): Promise<AuditLogEntry[]> {
     page: 1,
     vendor: vendorId,
   });
-  if (!activity) throw new Error("activity read failed");
+  if (!activity) return null;
   return (
     activity.rows
       .slice(0, VENDOR_ACTIVITY_LIMIT)
@@ -323,7 +326,8 @@ async function readVendorRows(
 
 /**
  * One vendor for their admin page, reading only their rows and writing
- * nothing. Undefined for an id that is not a vendor; throws on a failed read.
+ * nothing. Undefined for an id that is not a vendor. Throws on a failed read,
+ * except the activity log's, which leaves `activity` null.
  */
 export async function loadVendor(rawId: string, now: number = Date.now()) {
   const parsed = uuidSchema.safeParse(rawId);

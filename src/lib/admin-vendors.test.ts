@@ -213,8 +213,8 @@ describe("loadVendor", () => {
       total: 15,
     });
     const vendor = await loadVendor(ID, NOW);
-    expect(vendor!.activity).toHaveLength(10);
-    expect(vendor!.activity.slice(0, 3).map((e) => e.actor)).toEqual([
+    expect(vendor!.activity!).toHaveLength(10);
+    expect(vendor!.activity!.slice(0, 3).map((e) => e.actor)).toEqual([
       "Vendor",
       "merqo (system)",
       "staff@example.test",
@@ -251,8 +251,9 @@ describe("loadVendor", () => {
     await expect(loadVendor(ID, NOW)).rejects.toThrow();
   });
 
-  it("throws when activity cannot be read", async () => {
+  it("keeps the vendor, with no activity list, when only activity cannot be read", async () => {
     activity.mockResolvedValue(null);
-    await expect(loadVendor(ID, NOW)).rejects.toThrow("activity");
+    const vendor = await loadVendor(ID, NOW);
+    expect(vendor).toMatchObject({ id: ID, activity: null });
   });
 });

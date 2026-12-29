@@ -120,6 +120,36 @@ describe("admin vendor page", () => {
     expect(screen.queryByTestId("showcase")).not.toBeInTheDocument();
   });
 
+  it("keeps the rest of the page when only activity cannot be read", async () => {
+    load.mockResolvedValue({ ...vendor, activity: null });
+    await renderPage();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Coffee stall" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 open help request")).toBeInTheDocument();
+    expect(screen.getByText("Revenue")).toBeInTheDocument();
+    expect(screen.getByTestId("showcase")).toHaveTextContent("true");
+    expect(
+      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+    ).toEqual([
+      "Actions",
+      "Needs attention",
+      "Activation",
+      "Booths",
+      "Recent orders",
+      "Help requests",
+      "Plan",
+      "Recent activity",
+    ]);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not load recent activity.",
+    );
+    expect(screen.getByRole("link", { name: "All activity" })).toHaveAttribute(
+      "href",
+      `/admin/activity?vendor=${ID}`,
+    );
+  });
+
   it("orders header, actions, attention, panels and recent activity", async () => {
     await renderPage();
     expect(

@@ -17,9 +17,19 @@ beforeEach(() => {
 
 describe("ShowcaseToggle", () => {
   it.each([
-    [false, "Show on landing page", true],
-    [true, "Hide from landing page", false],
-  ])("confirms before changing from %s", async (initial, label, show) => {
+    [
+      false,
+      "Show on landing page",
+      true,
+      "This vendor's profile name and picture become public on the QKit landing page. Get the vendor's permission first.",
+    ],
+    [
+      true,
+      "Hide from landing page",
+      false,
+      "This vendor's profile name and picture are removed from the QKit landing page.",
+    ],
+  ])("confirms before changing from %s", async (initial, label, show, text) => {
     const user = userEvent.setup();
     render(<ShowcaseToggle vendorId="vendor-a" initial={initial} />);
     await user.pointer({
@@ -27,6 +37,7 @@ describe("ShowcaseToggle", () => {
       target: screen.getByRole("button", { name: label }),
     });
     const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveAccessibleDescription(text);
     expect(setShowcase).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: label }));
     await waitFor(() =>
