@@ -1,4 +1,5 @@
 import type { SchemaProbeResult } from "@/lib/admin/schema-probe";
+import { JobHealthList } from "./job-health";
 
 const HEADING =
   "text-xs font-semibold uppercase tracking-wider text-muted-foreground";
@@ -19,7 +20,7 @@ export function SchemaReportView({ result }: { result: SchemaProbeResult }) {
     );
   }
 
-  const { migrations, grants } = result.report;
+  const { migrations, grants, cronHealth } = result.report;
   const missing = migrations.filter((m) => m.status === "missing");
   const unverifiable = migrations.filter((m) => m.status === "unverifiable");
 
@@ -33,6 +34,11 @@ export function SchemaReportView({ result }: { result: SchemaProbeResult }) {
         {unverifiable.length} migrations cannot be verified, so nothing missing
         does not mean everything is applied.
       </p>
+
+      <section className="space-y-3">
+        <h2 className={HEADING}>Scheduled jobs</h2>
+        <JobHealthList health={cronHealth} />
+      </section>
 
       <section className="space-y-3">
         <h2 className={HEADING}>Missing migrations</h2>

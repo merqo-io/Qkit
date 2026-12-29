@@ -119,7 +119,7 @@ describe("recent customer orders", () => {
     ]);
     render(<RecentOrders boothId="booth-a" />);
     expect(
-      screen.getByRole("link", { name: /New order for Ada/ }),
+      screen.getByRole("link", { name: /^Order for Ada/ }),
     ).toHaveAttribute("href", "/order/booth-a/pay?t=pay-token");
   });
   it("opens the pay step with one hard navigation", () => {
@@ -133,7 +133,7 @@ describe("recent customer orders", () => {
     ]);
     render(<RecentOrders boothId="booth-a" />);
     const notPrevented = fireEvent.click(
-      screen.getByRole("link", { name: /New order for Ada/ }),
+      screen.getByRole("link", { name: /^Order for Ada/ }),
     );
     expect(notPrevented).toBe(false);
     expect(goToPay).toHaveBeenCalledTimes(1);
@@ -150,7 +150,7 @@ describe("recent customer orders", () => {
     ]);
     render(<RecentOrders boothId="booth-a" />);
     const notPrevented = fireEvent.click(
-      screen.getByRole("link", { name: /New order for Ada/ }),
+      screen.getByRole("link", { name: /^Order for Ada/ }),
       { ctrlKey: true },
     );
     expect(notPrevented).toBe(true);

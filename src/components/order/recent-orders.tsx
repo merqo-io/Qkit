@@ -104,9 +104,7 @@ export function RecentOrders({ boothId }: Props) {
                       #{label}
                     </span>
                   ) : (
-                    <span className="font-semibold text-primary">
-                      New order
-                    </span>
+                    <span className="font-semibold text-primary">Order</span>
                   )}{" "}
                   <span className="text-muted-foreground">
                     for {o.customerName}
