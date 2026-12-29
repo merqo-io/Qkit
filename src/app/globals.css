@@ -404,6 +404,15 @@ html::-webkit-scrollbar {
   }
 }
 
+/* Sonner draws a toast's buttons 24px tall. A finger, or a phone-width window,
+   gets the full 44px; `min-height` wins over sonner's `height` whatever the
+   selector weights. */
+@media (pointer: coarse), (max-width: 600px) {
+  [data-sonner-toast] [data-button] {
+    min-height: 2.75rem;
+  }
+}
+
 /* The stage an order is on, on the customer's status page: a ring that swells
    out of the node and fades, slowly enough to read as "this is happening now"
    rather than as an alert. */

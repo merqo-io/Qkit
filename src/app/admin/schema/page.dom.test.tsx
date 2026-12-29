@@ -51,7 +51,8 @@ describe("admin schema page", () => {
     expect(screen.getByText(/migrations look unapplied/)).toBeTruthy();
     expect(screen.getByText(/cannot be verified/)).toBeTruthy();
     expect(screen.getByText("Missing migrations")).toBeTruthy();
-    expect(screen.getByText(/check_rate_limit/)).toBeTruthy();
+    const grant = screen.getByText(/check_rate_limit/);
+    expect(grant.closest("li")?.className).toContain("wrap-anywhere");
     expect(screen.getByText(/anon can execute it but should not/)).toBeTruthy();
     expect(screen.getByText(/Environment:/)).toBeTruthy();
   });
