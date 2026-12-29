@@ -30,8 +30,9 @@ grouping rows into the day-by-day statement and its CSV.
   stats read applies it beside `is_test = false`, so their totals agree. A
   second `or` group on the same query is ANDed with it. The one exception is the
   on-screen History list and its older-orders probe when
-  `listsAbandonedOrders(filters)` is true (the Cancelled filter, outside an
-  Overview drill-down): those checkouts are listed there and add nothing to any
+  `listsAbandonedOrders(filters)` is true (the Cancelled filter, unless an
+  Overview drill-down window is still pinned: `back=overview` with `since` or
+  `until`): those checkouts are listed there and add nothing to any
   money figure. `buildStatementQuery` skips the filter only when passed
   `includeAbandoned`.
 - `statement.ts`: pure statement logic. `groupByBusinessDay` (days run to 04:00

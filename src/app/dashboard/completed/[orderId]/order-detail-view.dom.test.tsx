@@ -173,6 +173,22 @@ describe("OrderDetailView", () => {
     expect(screen.queryByText(/Order #/)).toBeNull();
   });
 
+  it("reads Not paid, not waiting, for a cancelled order that was never paid", () => {
+    const view = (status: "cancelled" | "pending") => (
+      <OrderDetailView
+        detail={detail({ status, payment_status: "pending" })}
+        numberLabel="1"
+        printkitUrl={null}
+      />
+    );
+    const { unmount } = render(view("cancelled"));
+    expect(screen.getByText("Not paid")).toBeTruthy();
+    expect(screen.queryByText("Waiting for payment")).toBeNull();
+    unmount();
+    render(view("pending"));
+    expect(screen.getByText("Waiting for payment")).toBeTruthy();
+  });
+
   it("shows the gap between steps and the total for a finished order", () => {
     const d = detail();
     d.timeline = [

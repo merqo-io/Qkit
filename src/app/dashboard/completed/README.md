@@ -19,15 +19,16 @@ only redirects there, while `[orderId]` stays here.
   when the URL has `back=overview`.
 - `statement-data.ts`: `loadStatement(filters)` (booths first, then the row read, the older-orders probe and numbering state in parallel) reads the vendor's booths and
   orders through the RLS-scoped `createServerClient`, applies the plan's history
-  floor in the query (a `limit(1)` probe below it, matching the list's rows, sets the "Older orders are
+  floor in the query (a `limit(1)` probe below it, under the same sales rule as the list, sets the "Older orders are
   kept and show on Pro." note), then runs the text search. When
   `daily_order_number_reset` is on, today's rows show the board's number from
   `numberingStateForOwnBooths`. Test orders are never listed. Abandoned
   checkouts (never paid, never numbered) are dropped by `REAL_ORDER_FILTER` in
   `src/lib/vendor-orders/real-orders.ts`, except that `OrderHistory` passes
   `listAbandoned`, which lists the cancelled ones under the Cancelled filter.
-  An Overview drill-down (`back=overview`) still leaves them out, so the list
-  matches the count tapped there. They add nothing to day totals.
+  While an Overview drill-down window is pinned (`back=overview` with `since` or
+  `until`) they stay out, so the list matches the count tapped there; picking a
+  date range lists them again. They add nothing to day totals.
 - `statement/route.ts`: `GET /dashboard/completed/statement?<filters>` returns the
   per-order CSV for the same filters the list uses (same loader, so same RLS
   scope and plan floor), without the abandoned checkouts the Cancelled list

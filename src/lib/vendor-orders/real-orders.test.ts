@@ -21,7 +21,12 @@ import { GET } from "@/app/dashboard/completed/statement/route";
 import { loadStatement } from "@/app/dashboard/completed/statement-data";
 import { fetchInsightOrders } from "@/app/dashboard/insights/overview-orders";
 import { fetchOrders } from "@/app/dashboard/stats/queries";
-import { parseHistoryFilters } from "@/lib/vendor-orders/filters";
+import { ordersDrilldownHref } from "@/lib/vendor-orders/drilldown";
+import {
+  chipOverrides,
+  historySearchParams,
+  parseHistoryFilters,
+} from "@/lib/vendor-orders/filters";
 import {
   groupByBusinessDay,
   paginateDays,
@@ -172,15 +177,35 @@ describe("abandoned checkouts under the Cancelled filter", () => {
     expect(lines[0].startsWith("0003,")).toBe(true);
   });
 
+  const drillDown = () => {
+    const href = ordersDrilldownHref({
+      sinceMs: Date.parse("2026-06-11T20:00:00Z"),
+      untilMs: Date.parse("2026-06-12T20:00:00Z"),
+      status: "cancelled",
+      back: "overview",
+    });
+    const params = new URL(href, "http://x").searchParams;
+    return parseHistoryFilters(Object.fromEntries(params));
+  };
+
   it("matches the Overview's count on a drill-down from it", async () => {
-    const data = await onScreen(
-      parseHistoryFilters({
-        range: "all",
-        status: "cancelled",
-        back: "overview",
-      }),
-    );
+    const data = await onScreen(drillDown());
     expect(ids(data.rows)).toEqual(["0003"]);
+  });
+
+  it("lists them once the drill-down window is replaced by a range", async () => {
+    const widened = historySearchParams(drillDown(), {
+      range: "all",
+      fromDate: undefined,
+      toDate: undefined,
+      sinceIso: undefined,
+      untilIso: undefined,
+      ...chipOverrides("cancel"),
+    });
+    const filters = parseHistoryFilters(Object.fromEntries(widened));
+    expect(filters.back).toBe("overview");
+    const data = await onScreen(filters);
+    expect(ids(data.rows)).toEqual(["0003", "abandoned-cancelled"]);
   });
 
   it("offers older orders only for rows the Cancelled list would show", async () => {

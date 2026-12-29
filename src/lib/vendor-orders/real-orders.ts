@@ -15,11 +15,14 @@ export const REAL_ORDER_FILTER =
 
 /**
  * Whether the History list shows abandoned checkouts: only under the Cancelled
- * filter, so a vendor can find them without them counting as sales. An Overview
- * drill-down is left out because the count tapped there excludes them.
+ * filter, so a vendor can find them without them counting as sales. While the
+ * window of an Overview drill-down is pinned they stay out, because the count
+ * tapped there excludes them. `back` alone cannot tell: it outlives the window.
  */
 export function listsAbandonedOrders(
-  filters: Pick<HistoryFilters, "status" | "back">,
+  filters: Pick<HistoryFilters, "status" | "back" | "sinceIso" | "untilIso">,
 ): boolean {
-  return filters.status === "cancelled" && filters.back !== "overview";
+  const { status, back, sinceIso, untilIso } = filters;
+  const drilledDown = back === "overview" && Boolean(sinceIso || untilIso);
+  return status === "cancelled" && !drilledDown;
 }
