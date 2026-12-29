@@ -112,7 +112,7 @@ options)`, persists it on every change (`saveCart`), enforces per-item
   page. Each row shows when it was placed in Asia/Singapore time ("Today,
   2:15 pm", "Yesterday, ...", else "3 Dec, 2:15 pm", the date from `@merqo/ui` `formatShortDate`) because daily order
   numbers repeat; an entry with no valid `placedAt` shows no date. An entry with no order number yet (a payment-required order) reads
-  "New order" and links to `/order/{boothId}/pay?t=…`, which sends a numbered
+  "Order" (the saved entry cannot tell whether it is unpaid or cancelled) and links to `/order/{boothId}/pay?t=…`, which sends a numbered
   order on to its status page and says when an unpaid one has expired. That
   link opens through `goToPay` (hard navigation), like `OrderForm`'s redirect;
   it is not prefetched, and a modified click (new tab) is left to the browser.
