@@ -1,174 +1,97 @@
-import { readAllRows } from "@/lib/supabase/read-all";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { requireAdmin } from "@/lib/admin/access";
-// eslint-disable-next-line no-restricted-imports -- admin reads rows across vendors that RLS hides; gated by requireAdmin
-import { createServerClient, createServiceClient } from "@/lib/supabase/server";
-import { vendorStallNames } from "@/lib/admin/vendor-names";
-import { summarizeVendors } from "@/lib/admin/stats";
-import { resolveEntitlement, storedFromRow } from "@/lib/plan";
+import Form from "next/form";
+import Link from "next/link";
+import { Ticket } from "lucide-react";
 import {
-  buildVendorHealth,
-  passHoursLeft,
-  statusRank,
-  type VendorLite,
-} from "@/lib/admin/vendor-health";
-import { pctChange } from "@/lib/stats";
-import { MS_PER_DAY } from "@/lib/utils";
-import type { MerqoSupportMessagesSchema } from "@/lib/merqo/support";
+  AdminVendorList,
+  parseAdminVendorListParams,
+  type AdminSearchParams,
+  type DataTableColumn,
+} from "@merqo/ui";
+import { requireAdmin } from "@/lib/admin/access";
+import {
+  listVendors,
+  loadFailed,
+  VENDOR_STATUSES,
+  type AdminVendorListRow,
+  type VendorFleet,
+} from "@/lib/admin-vendors";
+import { TIER_LABEL } from "@/lib/plan";
 import { Stat } from "../stat";
-import { VendorList, type VendorListItem } from "../vendor-list";
-import { PageHeader } from "@merqo/ui";
 
 export const revalidate = 0;
 
-export default async function AdminVendorsPage() {
+export const metadata = { title: "Vendors" };
+
+const NUMBER = { align: "end", className: "tabular-nums" } as const;
+
+const COLUMNS: DataTableColumn<AdminVendorListRow>[] = [
+  {
+    header: "Plan",
+    cell: (v) => (
+      <span className="whitespace-nowrap">
+        {TIER_LABEL[v.tier]}
+        {v.passHoursLeft !== null && (
+          <span className="ml-1.5 inline-flex items-center gap-0.5 text-success">
+            <Ticket aria-hidden="true" className="size-3" />
+            <span className="sr-only">Event pass, </span>
+            {v.passHoursLeft}h
+          </span>
+        )}
+      </span>
+    ),
+  },
+  { header: "7d orders", cell: (v) => v.orders7d, ...NUMBER },
+  { header: "Booths", cell: (v) => v.boothCount, ...NUMBER },
+  {
+    header: "Last order",
+    cell: (v) => v.lastOrderAt?.slice(0, 10) ?? "-",
+    className: "whitespace-nowrap tabular-nums",
+  },
+  {
+    header: "Joined",
+    cell: (v) => v.createdAt.slice(0, 10),
+    className: "whitespace-nowrap tabular-nums",
+  },
+];
+
+function FleetStats({ fleet }: { fleet: VendorFleet }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <Stat label="Vendors" value={fleet.total} delay={0} />
+      <Stat label="Needs a look" value={fleet.atRisk} delay={60} />
+      <Stat label="On a live pass" value={fleet.onPass} delay={120} />
+      <Stat
+        label="Signups · 7d"
+        value={fleet.new7d}
+        delta={fleet.signupsChange}
+        delay={180}
+      />
+    </div>
+  );
+}
+
+export default async function AdminVendorsPage({
+  searchParams,
+}: {
+  searchParams: Promise<AdminSearchParams>;
+}) {
   await requireAdmin();
-  const supabase = await createServerClient();
-  // merqo.support_messages' SELECT policy gates on merqo.merqo_team
-  // membership, not qkit.admins — the RLS-scoped client would silently return
-  // zero rows for a qkit admin who isn't also a merqo_team member, so this one
-  // query needs the service client instead (mirrors admin/page.tsx).
-  const merqoClient =
-    (await createServiceClient()) as unknown as SupabaseClient<MerqoSupportMessagesSchema>;
-
-  // eslint-disable-next-line react-hooks/purity -- the wall clock is read once per request on purpose
-  const now = Date.now();
-  const cutoff7d = new Date(now - 7 * MS_PER_DAY).toISOString();
-  const cutoff14d = new Date(now - 14 * MS_PER_DAY).toISOString();
-
-  const [
-    { data: vendorRows },
-    { data: entitlementRows },
-    { data: boothRows },
-    { data: orderRows },
-    { data: messageRows },
-  ] = await Promise.all([
-    readAllRows((from, to) =>
-      supabase
-        .from("vendors")
-        .select("id, created_at")
-        .order("created_at", { ascending: false })
-        .order("id")
-        .range(from, to),
-    ).then((data) => ({ data })),
-    readAllRows((from, to) =>
-      supabase
-        .from("vendor_entitlements")
-        .select(
-          "vendor_id, tier, founder, stats_window, event_pass_starts_at, event_pass_ends_at, valid_until",
-        )
-        .order("vendor_id")
-        .range(from, to),
-    ).then((data) => ({ data })),
-    readAllRows((from, to) =>
-      supabase
-        .from("booths")
-        .select("id, vendor_id, created_at")
-        .order("id")
-        .range(from, to),
-    ).then((data) => ({ data })),
-    readAllRows((from, to) =>
-      supabase
-        .from("orders")
-        .select("booth_id, status, created_at")
-        .order("id")
-        .range(from, to),
-    ).then((data) => ({ data })),
-    readAllRows((from, to) =>
-      merqoClient
-        .schema("merqo")
-        .from("support_messages")
-        .select("user_id")
-        .eq("kit_slug", "qkit")
-        .eq("status", "open")
-        .order("id")
-        .range(from, to),
-    ).then((data) => ({ data })),
-  ]);
-
-  const rows = vendorRows ?? [];
-  const stallNames = await vendorStallNames(
-    merqoClient,
-    rows.map((v) => v.id),
-  );
-  const entitlementByVendor = new Map(
-    (entitlementRows ?? []).map((r) => [
-      r.vendor_id,
-      resolveEntitlement(storedFromRow(r), now),
-    ]),
-  );
-  const passByVendor = new Map<string, string>();
-  for (const [vendorId, ent] of entitlementByVendor) {
-    if (ent.eventPass?.running)
-      passByVendor.set(vendorId, ent.eventPass.endsAt);
-  }
-  const openMsgVendors = new Set((messageRows ?? []).map((m) => m.user_id));
-
-  const vendorLites: VendorLite[] = rows.map((v) => ({
-    id: v.id,
-    paid: (entitlementByVendor.get(v.id)?.tier ?? "free") !== "free",
-    created_at: v.created_at,
-    passExpiresAt: passByVendor.get(v.id) ?? null,
-  }));
-  const health = buildVendorHealth(
-    {
-      vendors: vendorLites,
-      booths: boothRows ?? [],
-      orders: orderRows ?? [],
-      openMessageVendorIds: openMsgVendors,
-    },
-    now,
-  );
-
-  const items: VendorListItem[] = rows
-    .map((v) => {
-      const h = health.get(v.id)!;
-      const expiry = passByVendor.get(v.id);
-      return {
-        id: v.id,
-        name: stallNames.get(v.id) ?? "Unknown vendor",
-        tier: entitlementByVendor.get(v.id)?.tier ?? "free",
-        created_at: v.created_at,
-        passHoursLeft: passHoursLeft(expiry, now),
-        status: h.status,
-        orders7d: h.orders7d,
-        lastOrderAt: h.lastOrderAt,
-        boothCount: h.boothCount,
-      };
-    })
-    // Most-urgent first; ties keep the newest signup on top.
-    .sort(
-      (a, b) =>
-        statusRank(a.status) - statusRank(b.status) ||
-        b.created_at.localeCompare(a.created_at),
-    );
-
-  const vstat = summarizeVendors(vendorLites, now);
-  const signupsPrior7d = vendorLites.filter(
-    (v) => v.created_at >= cutoff14d && v.created_at < cutoff7d,
-  ).length;
-  const onPass = vendorLites.filter((v) => v.passExpiresAt).length;
-  const atRisk = items.filter((i) =>
-    ["attention", "expiring", "stuck"].includes(i.status),
-  ).length;
+  const state = parseAdminVendorListParams(await searchParams, {
+    statuses: VENDOR_STATUSES,
+  });
+  const result = await listVendors(state).catch(loadFailed);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-5 py-7">
-      <PageHeader eyebrow="Internal" title="Vendors" className="mb-8" />
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Vendors" value={vstat.total} delay={0} />
-        <Stat label="Needs a look" value={atRisk} delay={60} />
-        <Stat label="On a live pass" value={onPass} delay={120} />
-        <Stat
-          label="Signups · 7d"
-          value={vstat.new7d}
-          delta={pctChange(vstat.new7d, signupsPrior7d)}
-          delay={180}
-        />
-      </div>
-
-      <VendorList vendors={items} />
-    </div>
+    <AdminVendorList
+      state={state}
+      result={result}
+      statuses={VENDOR_STATUSES}
+      columns={COLUMNS}
+      description="Search by stall name or vendor ID. The most urgent vendors come first."
+      LinkComponent={Link}
+      FormComponent={Form}
+    >
+      {result && <FleetStats fleet={result.fleet} />}
+    </AdminVendorList>
   );
 }

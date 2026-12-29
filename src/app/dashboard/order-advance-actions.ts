@@ -87,10 +87,12 @@ export async function advanceOrder(
 }
 
 /**
- * Step an order back one stage ("Move back" in the card menu). `revertFrom` must be the legal ADVANCE target of
- * `revertTo` — the client can't use this to jump an order to an arbitrary
- * status, only to walk back the single transition it just made.
- * Payment confirmation is independent and is never reverted by this action.
+ * Step an order back one stage: "Move back" in the card menu, the Undo toast
+ * after an advance, and "Move back to ready" on the History order detail, which
+ * calls it from a fresh page load. `revertFrom` must be the legal ADVANCE target
+ * of `revertTo`, so a client can only walk back a single transition, never jump
+ * to an arbitrary status. Payment confirmation is independent and is never
+ * reverted by this action.
  */
 export async function revertOrderAdvance(
   orderId: string,
@@ -156,66 +158,6 @@ export async function revertOrderAdvance(
   }
 
   return ok({ status: revertTo });
-}
-
-/**
- * Restore an order the auto-clear sweep completed prematurely back to
- * 'ready'. Deliberately narrower than revertOrderAdvance — this is a fresh
- * page load with no client-held prior state (the completed-orders history
- * page, not the live board's short undo window) — and only ever applies to
- * a sweep-driven completion (auto_completed=true), never a vendor's own
- * manual "Mark Picked Up" tap. Restamps ready_at to now — without this, the
- * restored order still carries its original (pre-sweep) ready_at and the
- * very next sweepReadyOrders poll would immediately re-complete it, making
- * the restore a no-op in practice.
- */
-export async function restoreAutoCompleted(
-  orderId: string,
-): Promise<StatusResult> {
-  if (!uuidSchema.safeParse(orderId).success) return fail("Invalid order");
-
-  const { supabase, order, userId } = await loadOwnOrder(orderId);
-  if (!supabase || !order) return fail("Order not found");
-  if (order.status !== "completed" || !order.auto_completed)
-    return fail("This order can't be restored");
-
-  const { data: rows, error } = await supabase
-    .from("orders")
-    .update({
-      status: "ready",
-      ready_at: new Date().toISOString(),
-      completed_at: null,
-      auto_completed: false,
-    })
-    .eq("id", orderId)
-    .eq("status", "completed")
-    .select("id");
-  if (error) {
-    console.error("restoreAutoCompleted failed", error.message);
-    return failWithIncident(
-      "restoreAutoCompleted",
-      orderId,
-      "Failed to restore order",
-    );
-  }
-  if (!rows || rows.length === 0) return fail("Order changed. Please refresh.");
-
-  if (userId) {
-    await recordOrderStatusEvent({
-      order_id: orderId,
-      from_status: "completed",
-      to_status: "ready",
-      actor: userId,
-    });
-    await recordAudit({
-      admin_id: userId,
-      action: "restore_completed_order",
-      target_id: orderId,
-      detail: { from: "completed", to: "ready" },
-    });
-  }
-
-  return ok({ status: "ready" });
 }
 
 type PrintProblem = Exclude<

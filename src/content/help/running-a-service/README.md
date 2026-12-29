@@ -12,7 +12,7 @@ The "Running a service" user-guide article: work the live board, log walk-up ord
 
 - Keep `uiLabels` and `covers` in step with the text; the drift test in `../help-content.test.ts` checks them.
 - Bump `reviewed` whenever the article is re-checked.
-- Name the ticket buttons exactly as the board does (`ADVANCE` in `src/lib/orders.ts`). A single ticket has no Undo; Move back is the recovery path.
+- Name the ticket buttons exactly as the board does (`ADVANCE` in `src/lib/orders.ts`). Complete offers Undo in a toast and the order detail page has "Move back to ready"; earlier steps use Move back in the ticket menu.
 
 ## Parent
 

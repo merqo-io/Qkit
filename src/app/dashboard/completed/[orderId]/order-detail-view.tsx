@@ -11,7 +11,9 @@ import {
   type OrderDetail,
 } from "@/lib/vendor-orders/order-detail";
 import { buildPaymentReference } from "@/lib/payment-reference";
+import { businessDayKey } from "@/lib/insights/day-summary";
 import type { PaymentStatus, PrintStatus } from "@/lib/types";
+import { MoveBackButton } from "./move-back-button";
 
 const STEP_LABELS: Record<string, string> = {
   placed: "Order placed",
@@ -104,6 +106,19 @@ function Section({
       <h2 className="mb-2 text-base font-semibold">{title}</h2>
       {children}
     </Ticket>
+  );
+}
+
+// Today's only: an older completion is history, not a slip to correct. The day
+// is the business day, so a late service keeps its orders past midnight.
+function completedToday(
+  order: Pick<OrderDetail["order"], "status" | "completed_at">,
+): boolean {
+  return (
+    order.status === "completed" &&
+    order.completed_at !== null &&
+    businessDayKey(order.completed_at) ===
+      businessDayKey(new Date().toISOString())
   );
 }
 
@@ -202,6 +217,13 @@ export function OrderDetailView({
         </h1>
         <OrderStatusBadge status={order.status} />
       </div>
+
+      {completedToday(order) && (
+        <MoveBackButton
+          orderId={order.id}
+          paymentStatus={order.payment_status}
+        />
+      )}
 
       <Section title="Summary">
         <dl className="divide-y">

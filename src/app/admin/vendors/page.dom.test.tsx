@@ -1,131 +1,106 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import type { VendorListItem } from "../vendor-list";
-const { gate, fixtures, from, filters, names, list } = vi.hoisted(() => ({
-  gate: vi.fn(),
-  fixtures: {} as Record<string, unknown>,
-  from: vi.fn(),
-  filters: vi.fn(),
-  names: vi.fn(),
-  list: vi.fn(),
-}));
+import type { AnchorHTMLAttributes } from "react";
+
+const { gate, list } = vi.hoisted(() => ({ gate: vi.fn(), list: vi.fn() }));
 vi.mock("@/lib/admin/access", () => ({ requireAdmin: gate }));
-vi.mock("@/lib/supabase/server", () => ({
-  createServerClient: async () => ({ from }),
-  createServiceClient: async () => ({ schema: () => ({ from }) }),
+vi.mock("@/lib/admin-vendors", () => ({
+  listVendors: list,
+  loadFailed: () => null,
+  VENDOR_STATUSES: [
+    "attention",
+    "expiring",
+    "stuck",
+    "quiet",
+    "new",
+    "healthy",
+  ],
 }));
-vi.mock("@/lib/admin/vendor-names", () => ({ vendorStallNames: names }));
-vi.mock("../vendor-list", () => ({
-  VendorList: (props: { vendors: VendorListItem[] }) => {
-    list(props);
-    return null;
-  },
+vi.mock("next/link", () => ({
+  default: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} />,
 }));
+vi.mock("next/form", () => ({
+  default: ({ action, ...props }: { action: string }) => (
+    <form action={action} {...props} />
+  ),
+}));
+
 import VendorsPage from "./page";
+
+const render_ = async (params: Record<string, string> = {}) =>
+  render(await VendorsPage({ searchParams: Promise.resolve(params) }));
+
+const row = {
+  id: "a",
+  name: "Coffee",
+  href: "/admin/vendors/a",
+  status: "attention",
+  tier: "qkit",
+  createdAt: "2026-10-01T00:00:00Z",
+  passHoursLeft: 4,
+  orders7d: 5,
+  lastOrderAt: "2026-10-02T00:00:00Z",
+  boothCount: 2,
+};
+const fleet = {
+  total: 41,
+  atRisk: 3,
+  onPass: 1,
+  new7d: 2,
+  signupsChange: null,
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   gate.mockResolvedValue({ id: "admin" });
-  names.mockResolvedValue(new Map([["a", "Coffee"]]));
-  for (const key of Object.keys(fixtures)) delete fixtures[key];
-  from.mockImplementation((table: string) => {
-    const result = { data: fixtures[table] ?? null };
-    const chain = {
-      select: () => chain,
-      order: () => chain,
-      range: async (from: number, to: number) => ({
-        data: ((fixtures[table] ?? []) as unknown[]).slice(from, to + 1),
-        error: null,
-      }),
-      eq: (column: string, value: string) => {
-        filters(table, column, value);
-        return chain;
-      },
-      then: <T,>(resolve: (value: typeof result) => T) =>
-        Promise.resolve(result).then(resolve),
-    };
-    return chain;
-  });
+  list.mockResolvedValue({ rows: [row], total: 41, fleet });
 });
-const ago = (days: number) =>
-  new Date(Date.now() - days * 86400000).toISOString();
-describe("admin vendor directory", () => {
-  it("requires admin authority before queries", async () => {
+
+describe("admin vendor list", () => {
+  it("requires admin authority before reading", async () => {
     gate.mockRejectedValue(new Error("Denied"));
-    await expect(VendorsPage()).rejects.toThrow("Denied");
-    expect(from).not.toHaveBeenCalled();
+    await expect(render_()).rejects.toThrow("Denied");
+    expect(list).not.toHaveBeenCalled();
   });
-  it("handles an empty directory and scopes open support to qkit", async () => {
-    render(await VendorsPage());
+
+  it("shows each vendor's plan, pass, counts and dates with the fleet figures", async () => {
+    await render_();
+    expect(screen.getByRole("link", { name: "Coffee" })).toHaveAttribute(
+      "href",
+      "/admin/vendors/a",
+    );
+    for (const text of ["Pro", "2026-10-02", "2026-10-01", "Needs a look"]) {
+      expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByText("4h")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Expiring" })).toHaveAttribute(
+      "href",
+      "/admin/vendors?status=expiring",
+    );
+    expect(screen.getByRole("link", { name: /next/i })).toHaveAttribute(
+      "href",
+      "/admin/vendors?page=2",
+    );
+  });
+
+  it("passes the validated search, status and page to the read", async () => {
+    await render_({ q: " kopi ", status: "expiring", page: "2" });
+    expect(list).toHaveBeenCalledWith({
+      q: "kopi",
+      status: "expiring",
+      page: 2,
+      filters: {},
+    });
+  });
+
+  it("shows a failed state, never an empty list, when the read fails", async () => {
+    list.mockRejectedValue(new Error("down"));
+    await render_();
+    expect(screen.queryByText("No vendors yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("Needs a look")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Vendors" }),
-    ).toBeInTheDocument();
-    expect(list).toHaveBeenCalledWith({ vendors: [] });
-    expect(filters).toHaveBeenCalledWith(
-      "support_messages",
-      "kit_slug",
-      "qkit",
-    );
-    expect(filters).toHaveBeenCalledWith("support_messages", "status", "open");
-  });
-  it("prioritizes open support and retains pass, order and name data", async () => {
-    fixtures.vendors = [
-      { id: "a", created_at: ago(1) },
-      { id: "b", created_at: ago(10) },
-      { id: "c", created_at: ago(20) },
-    ];
-    fixtures.booths = [{ id: "booth", vendor_id: "a", created_at: ago(1) }];
-    fixtures.orders = [
-      { booth_id: "booth", status: "completed", created_at: ago(0) },
-    ];
-    fixtures.vendor_entitlements = [
-      {
-        vendor_id: "a",
-        tier: "qkit",
-        founder: false,
-        stats_window: "90d",
-        event_pass_starts_at: null,
-        event_pass_ends_at: null,
-        valid_until: null,
-      },
-      {
-        vendor_id: "b",
-        tier: "free",
-        founder: false,
-        stats_window: "24h",
-        event_pass_starts_at: ago(1),
-        event_pass_ends_at: ago(-1),
-        valid_until: null,
-      },
-    ];
-    fixtures.support_messages = [{ user_id: "c" }];
-    render(await VendorsPage());
-    const items = list.mock.calls[0][0].vendors as VendorListItem[];
-    expect(items[0]).toEqual(
-      expect.objectContaining({
-        id: "c",
-        status: "attention",
-        name: "Unknown vendor",
-      }),
-    );
-    expect(items.find((v) => v.id === "a")).toEqual(
-      expect.objectContaining({
-        name: "Coffee",
-        tier: "qkit",
-        orders7d: 1,
-        boothCount: 1,
-      }),
-    );
-    expect(items.find((v) => v.id === "b")?.passHoursLeft).toBe(24);
-  });
-  it("sorts equally urgent vendors by newest signup", async () => {
-    fixtures.vendors = [
-      { id: "old", created_at: ago(2) },
-      { id: "new", created_at: ago(1) },
-    ];
-    render(await VendorsPage());
-    expect(
-      (list.mock.calls[0][0].vendors as VendorListItem[]).map((v) => v.id),
-    ).toEqual(["new", "old"]);
+      screen.getByRole("link", { name: /try again|retry/i }),
+    ).toBeVisible();
   });
 });

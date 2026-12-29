@@ -65,8 +65,8 @@ async function paykitRefusal(
 /**
  * Cancel a live order. Rejects an order that's already completed/cancelled --
  * except an auto-completed one (sweepReadyOrders beat the vendor to it, not a
- * deliberate "Mark Picked Up" tap): that's still cancellable, same philosophy
- * as restoreAutoCompleted treating the sweep's own completion as reversible.
+ * deliberate "Mark Picked Up" tap): that's still cancellable, because the
+ * sweep's completion is not the vendor's own word that the order was collected.
  * Clears auto_completed/completed_at on that path so a cancelled order never
  * carries stale "this was completed" bookkeeping.
  * An order awaiting payment is checked with paykit first, in case a claim or

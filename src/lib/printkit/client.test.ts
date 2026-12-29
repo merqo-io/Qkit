@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   createPrintJob,
   getPrinterStatus,
+  getPrintJobStatuses,
   printkitConfigured,
   registerPrintLocation,
   requeuePrintJob,
@@ -521,5 +522,87 @@ describe("requeuePrintJob", () => {
     expect(
       await requeuePrintJob("vendor-1", "order-1", "booth-1"),
     ).toMatchObject({ ok: false, status: 200 });
+  });
+});
+
+describe("getPrintJobStatuses", () => {
+  beforeEach(() => {
+    process.env = {
+      ...originalEnv,
+      PRINTKIT_KIT_SECRET: "s",
+      NEXT_PUBLIC_PRINTKIT_URL: "https://printkit.test",
+    };
+  });
+  afterEach(() => {
+    global.fetch = originalFetch;
+    process.env = { ...originalEnv };
+    vi.useRealTimers();
+  });
+
+  const reply = (body: unknown) =>
+    vi
+      .fn()
+      .mockResolvedValue({ ok: true, status: 200, json: async () => body });
+  const answer = {
+    source_ref: "order-1",
+    status: "printed",
+    attempt_at: "2026-10-08T01:00:00.123456Z",
+    failure_reason: null,
+  };
+
+  it("posts the batch and keeps the attempt time as sent", async () => {
+    const fetchMock = reply({ orders: [answer] });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await getPrintJobStatuses("vendor-1", ["order-1"]);
+
+    expect(result).toEqual({ ok: true, data: { orders: [answer] } });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe("https://printkit.test/api/v1/print-jobs/status");
+    expect(init.method).toBe("POST");
+    expect(init.headers.Authorization).toBe("Bearer qkit:s");
+    expect(JSON.parse(init.body)).toEqual({
+      vendor_id: "vendor-1",
+      source_refs: ["order-1"],
+    });
+  });
+
+  it("rejects an attempt time that is not to the microsecond", async () => {
+    global.fetch = reply({
+      orders: [{ ...answer, attempt_at: "2026-10-08T01:00:00Z" }],
+    }) as unknown as typeof fetch;
+
+    const result = await getPrintJobStatuses("vendor-1", ["order-1"]);
+
+    expect(result.ok).toBe(false);
+  });
+
+  it("gives up after 10 seconds without throwing", async () => {
+    vi.useFakeTimers();
+    global.fetch = vi.fn(
+      (_url: unknown, init: RequestInit) =>
+        new Promise((_, reject) => {
+          init.signal?.addEventListener("abort", () =>
+            reject(new Error("aborted")),
+          );
+        }),
+    ) as unknown as typeof fetch;
+    let settled = false;
+    const pending = getPrintJobStatuses("vendor-1", ["order-1"]).then(
+      (result) => {
+        settled = true;
+        return result;
+      },
+    );
+
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(await pending).toEqual({
+      ok: false,
+      status: null,
+      error: "aborted",
+    });
   });
 });

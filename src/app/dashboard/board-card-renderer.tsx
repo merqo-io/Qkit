@@ -19,7 +19,7 @@ export interface CardRenderContext {
   boothName: Map<string, string>;
   boothColor: Map<string, string>;
   boardSettings: BoardSettings;
-  onUndoWindowChange: (orderId: string, active: boolean) => void;
+  onOwnAction: () => void;
   selectMode: boolean;
   selectedIds: ReadonlySet<string>;
   onToggleSelect: (id: string) => void;
@@ -70,6 +70,7 @@ export function renderBoardCard(ctx: CardRenderContext, order: BoardOrder) {
       onToggleSelect={ctx.onToggleSelect}
       theme={ctx.cardTheme}
       printsLabels={ctx.printsLabels.has(order.booth_id)}
+      onOwnAction={ctx.onOwnAction}
       awaitingArrival={
         order.status === "pending" && ctx.waitsForArrival.has(order.booth_id)
       }

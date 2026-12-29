@@ -18,3 +18,5 @@ The page uses the shared staff width (`ADMIN_MAIN` from `@merqo/ui`); on a wide 
 ## Parent
 
 [booths](../README.md)
+
+The stall name is read with `vendorStallNames` (`@/lib/admin/vendor-names`), so opening the page writes nothing.

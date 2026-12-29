@@ -4,6 +4,7 @@ import { uuidSchema } from "@/lib/schemas";
 import { createServiceClient } from "@/lib/supabase/server";
 import { printkitCallbackBearerOk } from "@/lib/qkit-printkit-auth";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { printStatusUpdate } from "@/lib/printkit/apply-status";
 
 // printkit names the order `source_ref`, the word its own API uses for a
 // calling kit's reference. `order_id` is the name its earlier releases
@@ -78,24 +79,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data, error } = await supabase
-    .from("orders")
-    .update({
-      print_status: parsed.data.status,
-      print_status_updated_at: parsed.data.attempt_at,
-    })
-    .eq("id", parsed.data.order_id)
-    // The validated canonical UTC grammar excludes filter punctuation.
-    .or(
-      [
-        "print_status.in.(not_required,queued)",
-        "print_status_updated_at.is.null",
-        "print_status_updated_at.lt." + parsed.data.attempt_at,
-        "and(print_status_updated_at.eq." +
-          parsed.data.attempt_at +
-          ",print_status.neq.printed)",
-      ].join(","),
-    )
+  const { data, error } = await printStatusUpdate(supabase, {
+    orderId: parsed.data.order_id,
+    status: parsed.data.status,
+    attemptAt: parsed.data.attempt_at,
+  })
     .select("id")
     .maybeSingle();
 

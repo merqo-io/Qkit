@@ -66,12 +66,12 @@ entries, items, add, increment, decrement }` (`add` takes an optional quantity):
   (`vendor-orders`, schema `qkit`, table `orders`, filtered to
   `booth_id=in.(...)`), validates every payload through
   `parseRealtimeOrderEvent` from `@/lib/realtime-orders` before applying it via
-  `applyRealtimeOrderEvent`. While the channel is not connected, or after a read has failed or not settled for 60 seconds, and the page is visible, it refetches every 15 seconds, one read at a time, until the channel is up and a read has landed. A change whose payload does not parse is not applied; it leaves a read owed to the same poll, which only a read started after that change settles. A new `initialOrders` (from `router.refresh()`) adds or updates orders but never restores one that was deleted or refetched away. On every `SUBSCRIBED`, including initial connection, it refetches
+  `applyRealtimeOrderEvent`. While the channel is not connected, or after a read has failed or not settled for 60 seconds, and the page is visible, it refetches every 15 seconds, one read at a time, until the channel is up and a read has landed. A change whose payload does not parse is not applied; it leaves a read owed to the same poll, which only a read started after that change settles. The returned `oweRead` owes a read the same way; the board calls it after each change made on this device, so a ticket still updates if its live event is lost. A new `initialOrders` (from `router.refresh()`) adds or updates orders but never restores one that was deleted or refetched away. On every `SUBSCRIBED`, including initial connection, it refetches
   the active-order set with the same columns as the dashboard server query
   (`BOARD_ORDER_COLUMNS` from `@/lib/orders`) and merges by `id`, keeping
   whichever of {local, snapshot} has the newer `updated_at`. Keyset-paged snapshots
   remove missing stale active orders, preserve realtime changes made during the
-  read, and keep terminal history for undo and passed-over indicators.
+  read, and keep terminal history for passed-over indicators.
   Surfaces `CHANNEL_ERROR`/`TIMED_OUT`/`CLOSED` as `"disconnected"` rather than
   failing silently. `onChange` gets the booth id of every insert or update, and
   `null` for a delete or after a resync.

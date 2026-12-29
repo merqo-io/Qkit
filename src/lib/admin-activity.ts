@@ -53,6 +53,11 @@ const ORDER_ACTIONS = new Set([
 // vendor also has staff rows under that id, which are not the vendor's history.
 const VENDOR_WRITTEN = [...ORDER_ACTIONS, "merqo_vendor_provision"].join(",");
 
+/** Whether the vendor, or merqo acting as them, writes this action. */
+export function isVendorWritten(action: string): boolean {
+  return ORDER_ACTIONS.has(action) || action === "merqo_vendor_provision";
+}
+
 // Order and payment states, so free text in `from` or `to` is never shown.
 const STATES = new Set([
   "pending",
@@ -139,7 +144,8 @@ async function vendorNames(service: Service, ids: string[]) {
     .select("id")
     .in("id", [...new Set(ids)]);
   if (error) throw new Error(error.message);
-  // Only real vendors reach the lookup, which creates a missing profile.
+  // An id that is no vendor gets no name, so nothing links to a vendor page
+  // that does not exist.
   return vendorStallNames(
     service as unknown as SupabaseClient<MerqoSupportMessagesSchema>,
     data.map((vendor) => vendor.id),

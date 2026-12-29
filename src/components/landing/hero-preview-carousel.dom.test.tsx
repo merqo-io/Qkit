@@ -12,7 +12,6 @@ import { LANDING_BOARDS } from "./landing-boards";
 vi.mock("@/app/dashboard/order-advance-actions", () => ({
   advanceOrder: vi.fn(),
   revertOrderAdvance: vi.fn(),
-  restoreAutoCompleted: vi.fn(),
 }));
 vi.mock("@/app/dashboard/order-cancel-actions", () => ({
   cancelOrder: vi.fn(),
