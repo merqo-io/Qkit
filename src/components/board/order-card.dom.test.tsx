@@ -767,15 +767,13 @@ describe("OrderCard — completing", () => {
     },
   );
 
-  it("has no Move back in a completed ticket's menu", async () => {
-    render(
-      <OrderCard
-        order={makeOrder({ status: "completed", auto_completed: true })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    await openMore(userEvent.setup());
-    expect(menuItem(/move back/i)).toBeNull();
+  it("offers no actions on a completed ticket", () => {
+    render(<OrderCard order={makeOrder({ status: "completed" })} />, {
+      wrapper: TooltipProvider,
+    });
+    expect(
+      screen.queryByRole("button", { name: /more actions|move back/i }),
+    ).toBeNull();
   });
 
   it("offers no Undo toast for an earlier step", async () => {
@@ -798,19 +796,6 @@ describe("OrderCard — completing", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nope"));
     expect(onOwnAction).not.toHaveBeenCalled();
     expect(toast).not.toHaveBeenCalled();
-  });
-
-  it("also offers cancel for a sweep-completed order (the sweep can beat a vendor's own cancel tap)", async () => {
-    const user = userEvent.setup();
-    render(
-      <TooltipProvider>
-        <OrderCard
-          order={makeOrder({ status: "completed", auto_completed: true })}
-        />
-      </TooltipProvider>,
-    );
-    await openMore(user);
-    expect(menuItem(/cancel order/i)).toBeInTheDocument();
   });
 });
 
@@ -997,18 +982,6 @@ describe("OrderCard menu and cancel dialog", () => {
     expect(menuItem(/not collected/i)).toBeInTheDocument();
     expect(screen.getByRole("separator")).toBeInTheDocument();
     expect(menuItem(/cancel order/i)).toBeInTheDocument();
-  });
-
-  it("offers Not collected on an auto-completed Completed card", async () => {
-    const user = userEvent.setup();
-    render(
-      <OrderCard
-        order={makeOrder({ status: "completed", auto_completed: true })}
-      />,
-      { wrapper: TooltipProvider },
-    );
-    await openMore(user);
-    expect(menuItem(/not collected/i)).toBeInTheDocument();
   });
 
   it("has no Cancel order for a paid order", async () => {

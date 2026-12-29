@@ -73,16 +73,17 @@ describe("Move back to ready", () => {
     },
   );
 
-  it("starts the day at Singapore midnight", () => {
-    const { unmount } = render(
-      view({ completed_at: "2026-07-10T16:00:00.000Z" }),
-    );
-    expect(button()).toBeInTheDocument();
-    unmount();
-
-    render(view({ completed_at: "2026-07-10T15:59:59.999Z" }));
-    expect(button()).not.toBeInTheDocument();
-  });
+  it.each([
+    ["00:30", "2026-07-10T16:30:00.000Z", true],
+    ["04:01", "2026-07-10T20:01:00.000Z", false],
+  ])(
+    "for an order completed at 23:59, viewed at %s SGT, is shown: %s",
+    (_time, now, shown) => {
+      vi.setSystemTime(new Date(now));
+      render(view({ completed_at: "2026-07-10T15:59:00.000Z" }));
+      expect(button() !== null).toBe(shown);
+    },
+  );
 
   it.each(["pending", "preparing", "ready", "cancelled"] as const)(
     "is absent for a %s order",

@@ -158,66 +158,6 @@ export async function revertOrderAdvance(
   return ok({ status: revertTo });
 }
 
-/**
- * Restore an order the auto-clear sweep completed prematurely back to
- * 'ready'. Deliberately narrower than revertOrderAdvance — this is a fresh
- * page load with no client-held prior state (the completed-orders history
- * page, not the live board's short undo window) — and only ever applies to
- * a sweep-driven completion (auto_completed=true), never a vendor's own
- * manual "Mark Picked Up" tap. Restamps ready_at to now — without this, the
- * restored order still carries its original (pre-sweep) ready_at and the
- * very next sweepReadyOrders poll would immediately re-complete it, making
- * the restore a no-op in practice.
- */
-export async function restoreAutoCompleted(
-  orderId: string,
-): Promise<StatusResult> {
-  if (!uuidSchema.safeParse(orderId).success) return fail("Invalid order");
-
-  const { supabase, order, userId } = await loadOwnOrder(orderId);
-  if (!supabase || !order) return fail("Order not found");
-  if (order.status !== "completed" || !order.auto_completed)
-    return fail("This order can't be restored");
-
-  const { data: rows, error } = await supabase
-    .from("orders")
-    .update({
-      status: "ready",
-      ready_at: new Date().toISOString(),
-      completed_at: null,
-      auto_completed: false,
-    })
-    .eq("id", orderId)
-    .eq("status", "completed")
-    .select("id");
-  if (error) {
-    console.error("restoreAutoCompleted failed", error.message);
-    return failWithIncident(
-      "restoreAutoCompleted",
-      orderId,
-      "Failed to restore order",
-    );
-  }
-  if (!rows || rows.length === 0) return fail("Order changed. Please refresh.");
-
-  if (userId) {
-    await recordOrderStatusEvent({
-      order_id: orderId,
-      from_status: "completed",
-      to_status: "ready",
-      actor: userId,
-    });
-    await recordAudit({
-      admin_id: userId,
-      action: "restore_completed_order",
-      target_id: orderId,
-      detail: { from: "completed", to: "ready" },
-    });
-  }
-
-  return ok({ status: "ready" });
-}
-
 type PrintProblem = Exclude<
   Extract<PrintOutcome, { reason: string }>["reason"],
   "already_queued"

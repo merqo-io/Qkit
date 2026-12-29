@@ -63,24 +63,13 @@ function ticketTapHandler(
 // order can only be refunded off-platform, and the server action rejects the
 // cancel too.
 function cancelAllowed(order: BoardOrder, closed: boolean, payStatus: string) {
-  return (
-    payStatus !== "confirmed" &&
-    order.status !== "cancelled" &&
-    (!closed || order.auto_completed)
-  );
+  return payStatus !== "confirmed" && order.status !== "cancelled" && !closed;
 }
 
 // The server refuses a no-show once payment is in play, so the menu does not
 // offer it then.
-function noShowAllowed(
-  order: BoardOrder,
-  status: OrderStatus,
-  payStatus: string,
-) {
-  return (
-    payStatus === "not_required" &&
-    (status === "ready" || (status === "completed" && order.auto_completed))
-  );
+function noShowAllowed(status: OrderStatus, payStatus: string) {
+  return payStatus === "not_required" && status === "ready";
 }
 
 // printkit sends a label once per order, so sending only works when the first
@@ -150,7 +139,7 @@ function cardMenu({
     onMoveBack: !closed && MOVE_BACK[status] ? actions.moveBack : undefined,
     onReprint: printLabel ? actions.reprint : undefined,
     onBump: !closed && !bumped ? actions.bump : undefined,
-    onNoShow: noShowAllowed(order, status, payStatus) ? openNoShow : undefined,
+    onNoShow: noShowAllowed(status, payStatus) ? openNoShow : undefined,
     onCancel: cancelAllowed(order, closed, payStatus) ? openCancel : undefined,
   };
 }

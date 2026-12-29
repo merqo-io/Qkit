@@ -11,7 +11,7 @@ import {
   type OrderDetail,
 } from "@/lib/vendor-orders/order-detail";
 import { buildPaymentReference } from "@/lib/payment-reference";
-import { sgtStartOfDayIso } from "@/lib/tz";
+import { businessDayKey } from "@/lib/insights/day-summary";
 import type { PaymentStatus, PrintStatus } from "@/lib/types";
 import { MoveBackButton } from "./move-back-button";
 
@@ -109,14 +109,16 @@ function Section({
   );
 }
 
-// Today's only: an older completion is history, not a slip to correct.
+// Today's only: an older completion is history, not a slip to correct. The day
+// is the business day, so a late service keeps its orders past midnight.
 function completedToday(
   order: Pick<OrderDetail["order"], "status" | "completed_at">,
 ): boolean {
   return (
     order.status === "completed" &&
     order.completed_at !== null &&
-    Date.parse(order.completed_at) >= Date.parse(sgtStartOfDayIso())
+    businessDayKey(order.completed_at) ===
+      businessDayKey(new Date().toISOString())
   );
 }
 

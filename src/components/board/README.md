@@ -18,8 +18,7 @@ completed ticket leaves the board, so Complete puts up a toast with Undo
   no button and shows "Not here yet". Start appears once they check in. There
   is no "Start anyway".
 - The "..." menu holds Move back (not on a completed ticket), Reprint label (only while the label failed) or Print label (a started, paid or free order of a printing booth that has no label), Bump to front, Not
-  collected (a Ready order, or a Completed one that was auto-completed, when
-  no payment is expected), a divider, then the red Cancel order. Paid orders
+  collected (a Ready order, when no payment is expected), a divider, then the red Cancel order. Paid orders
   have no Cancel order. Cancel asks "Cancel order?" with "Go back" and a red
   "Yes, cancel". When the payment is claimed (the customer says they paid, not
   yet confirmed), the cancel dialog warns that cancelling does not refund them,

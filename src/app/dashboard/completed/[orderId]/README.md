@@ -5,7 +5,8 @@
 Detail page for one of the vendor's own orders, of any status, linked
 from the History tab. Lets a vendor troubleshoot: what was ordered, what qkit
 recorded for payment and printing, and every status change with its SGT time. Its one action is "Move back to ready", for an
-order completed today (by the vendor or by auto-clear).
+order completed today (by the vendor or by auto-clear), where the day runs to
+04:00 SGT.
 
 ## Contents
 
