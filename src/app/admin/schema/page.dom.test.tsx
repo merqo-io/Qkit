@@ -84,4 +84,63 @@ describe("admin schema page", () => {
       ),
     ).toBeTruthy();
   });
+
+  const job = (name: string, over: object = {}) => ({
+    name,
+    schedule: "*/5 * * * *",
+    active: true,
+    last_run_status: "succeeded",
+    last_run_at: new Date().toISOString(),
+    last_success_at: new Date().toISOString(),
+    heartbeat_at: null,
+    ...over,
+  });
+
+  it("labels healthy scheduled jobs", async () => {
+    rpc.mockResolvedValue({
+      data: {
+        ...PROBE,
+        cron_health: [
+          job("qkit-sweep-stale-orders"),
+          job("qkit-payment-check", {
+            heartbeat_at: new Date().toISOString(),
+          }),
+        ],
+      },
+      error: null,
+    });
+    render(await AdminSchemaPage());
+    expect(screen.getByText("Scheduled jobs")).toBeTruthy();
+    expect(screen.getAllByText("OK")).toHaveLength(2);
+    expect(screen.getByText(/Last completed check: .* SGT/)).toBeTruthy();
+    expect(screen.getAllByText("Missing")).toHaveLength(3);
+  });
+
+  it("labels a failed job", async () => {
+    rpc.mockResolvedValue({
+      data: {
+        ...PROBE,
+        cron_health: [
+          job("qkit-sweep-stale-orders", {
+            last_run_status: "failed",
+            last_run_at: "2026-03-10T04:00:00.123456+00:00",
+          }),
+        ],
+      },
+      error: null,
+    });
+    render(await AdminSchemaPage());
+    expect(screen.getByText("Last run failed")).toBeTruthy();
+    expect(screen.getByText(/12:00:00 SGT \(failed\)/)).toBeTruthy();
+  });
+
+  it.each([
+    [{}, /Apply migration 0157/],
+    [{ cron_health: null }, /history could not be read/],
+  ])("says job health is not available for %o", async (extra, message) => {
+    rpc.mockResolvedValue({ data: { ...PROBE, ...extra }, error: null });
+    render(await AdminSchemaPage());
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.getByText("Missing migrations")).toBeTruthy();
+  });
 });
