@@ -171,8 +171,8 @@ function refusalReason(result: {
 
 /**
  * Requeue a failed label and mirror PrintKit's answer on the order. Null when
- * no requeue was asked for or there is nothing to requeue against, so the
- * caller creates the job instead.
+ * no requeue was asked for or PrintKit cannot requeue, and "no_job" when it
+ * says it holds none for this order; the caller creates the job in both cases.
  */
 async function requeueFailedLabel(
   service: ServiceClient,
@@ -183,12 +183,13 @@ async function requeueFailedLabel(
     print_status_updated_at: string | null;
   },
   asked: boolean | undefined,
-): Promise<PrintOutcome | null> {
+): Promise<PrintOutcome | "no_job" | null> {
   if (!asked || order.print_status !== "failed") return null;
   const result = await requeuePrintJob(booth.vendorId, order.id, booth.boothId);
   if (!result.ok) {
-    // PrintKit holds no job for this order, or has no requeue route at all.
-    if (result.status === 404) return null;
+    // Without the code, the 404 may be a PrintKit with no requeue route.
+    if (result.status === 404)
+      return result.code === "order_not_found" ? "no_job" : null;
     console.error("notifyPrintkit: requeuePrintJob failed", result.status);
     if (result.status === 410) return failed("expired");
     const reason = refusalReason(result);
@@ -196,22 +197,39 @@ async function requeueFailedLabel(
     return failed(reason === "refused_again" ? "error" : reason);
   }
 
+  await replaceFailedStatus(
+    service,
+    order,
+    result.data.status,
+    result.data.attempt_at,
+  );
+  return { status: result.data.status };
+}
+
+/** Matching the failure as it was read lets a callback that landed meanwhile win. */
+async function replaceFailedStatus(
+  service: ServiceClient,
+  order: { id: string; print_status_updated_at: string | null },
+  status: "queued" | "printed",
+  updatedAt: string,
+) {
   const update = service
     .from("orders")
-    .update({
-      print_status: result.data.status,
-      print_status_updated_at: result.data.attempt_at,
-    })
+    .update({ print_status: status, print_status_updated_at: updatedAt })
     .eq("id", order.id)
     .eq("print_status", "failed");
-  // Matching the value read lets a callback that landed meanwhile win.
-  const { error: updateError } = await (order.print_status_updated_at
+  const { error } = await (order.print_status_updated_at
     ? update.eq("print_status_updated_at", order.print_status_updated_at)
     : update.is("print_status_updated_at", null));
-  if (updateError) {
-    console.error("notifyPrintkit: print_status update failed");
-  }
-  return { status: result.data.status };
+  if (error) logStatusUpdateFailure(error);
+}
+
+function logStatusUpdateFailure(error: { code?: string }) {
+  // Only a code-shaped value: nothing free-form reaches the log.
+  const code = /^[A-Z0-9]{1,10}$/.test(error.code ?? "")
+    ? error.code
+    : "unknown";
+  console.error("notifyPrintkit: print_status update failed", code);
 }
 
 const QUEUE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -256,6 +274,50 @@ async function openOrdersAheadPlusOne(
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Mirror an accepted job on the order. `isNew` is true when PrintKit said it
+ * held no job for a failed label and then accepted this one.
+ */
+async function recordCreatedJob(
+  service: ServiceClient,
+  order: {
+    id: string;
+    print_status: string;
+    print_status_updated_at: string | null;
+  },
+  isNew: boolean,
+): Promise<PrintOutcome> {
+  // "failed" is either PrintKit's own verdict, which creating the job again
+  // does not requeue, or our note that the job never reached it. The two look
+  // alike, so unless the job is known to be new the order is not called queued:
+  // its callback reports a label that does print.
+  if (order.print_status === "failed") {
+    if (!isNew) return { status: "retried" };
+    await replaceFailedStatus(
+      service,
+      order,
+      "queued",
+      new Date().toISOString(),
+    );
+    return { status: "queued" };
+  }
+
+  // Conditioned on the order still being in its pre-print state so a
+  // genuine terminal status from the print-status callback route (which
+  // may land inside the tiny race window before this write runs) can
+  // never be overwritten back to 'queued'.
+  const { error } = await service
+    .from("orders")
+    .update({
+      print_status: "queued",
+      print_status_updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id)
+    .eq("print_status", "not_required");
+  if (error) logStatusUpdateFailure(error);
+  return { status: "queued" };
 }
 
 /**
@@ -345,7 +407,7 @@ async function sendToPrintkit(
       order,
       options?.requeue,
     );
-    if (requeued) return requeued;
+    if (requeued && requeued !== "no_job") return requeued;
 
     const labels = orderLabels(order.items);
     if (labels === null) {
@@ -395,28 +457,7 @@ async function sendToPrintkit(
       return failed(refusalReason(result));
     }
 
-    // "failed" is either PrintKit's own verdict, which creating the job again
-    // does not requeue, or our note that the job never reached it. The two look
-    // alike, so the order is not called queued: its callback reports a label
-    // that does print.
-    if (order.print_status === "failed") return { status: "retried" };
-
-    // Conditioned on the order still being in its pre-print state so a
-    // genuine terminal status from the print-status callback route (which
-    // may land inside the tiny race window before this write runs) can
-    // never be overwritten back to 'queued'.
-    const { error: updateError } = await service
-      .from("orders")
-      .update({
-        print_status: "queued",
-        print_status_updated_at: new Date().toISOString(),
-      })
-      .eq("id", order.id)
-      .eq("print_status", "not_required");
-    if (updateError) {
-      console.error("notifyPrintkit: print_status update failed");
-    }
-    return { status: "queued" };
+    return recordCreatedJob(service, order, requeued === "no_job" && result.ok);
   } catch (err) {
     console.error("notifyPrintkit failed", errorName(err));
     return failed("error");
