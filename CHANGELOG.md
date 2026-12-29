@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Staff vendor page: when only recent activity cannot be read, that section now offers "Try again", and the rest of the page keeps the same layout as when it loads.
+- Order board: a batch step whose every reply is lost now still re-reads the board, so orders the server did move no longer stay listed as before.
+- Toast buttons such as Undo and Retry are 44px tall on phones and touch screens.
+- Staff portal: long migration names on the Schema page wrap instead of scrolling the page sideways on a phone.
 - Admin feedback: the "Show more" button under vendor notes sits inside the card with a 44px target instead of on its lower border.
 - Staff Overview: GMV, active vendors and the activation funnel's order stage now cover 30 days; they were counting only the last 14.
 

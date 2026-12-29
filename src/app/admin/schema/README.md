@@ -7,7 +7,7 @@ Admin page `/admin/schema`: shows, for the environment it runs in, which repo mi
 ## Contents
 
 - `page.tsx`, `AdminSchemaPage` async server component (`revalidate = 0`). Gated by `requireAdmin()` (404 for non-admins). Calls `qkit.admin_schema_probe()` (migration 0145, service-role only) through `createServiceClient()` and renders the environment label from `VERCEL_ENV`.
-- `schema-report.tsx`, `SchemaReportView`: summary line, scheduled jobs, missing migrations (newest first), grant findings, the not-verifiable list, and the "Schema probe not installed" state shown until 0145 is applied.
+- `schema-report.tsx`, `SchemaReportView`: summary line, scheduled jobs, missing migrations (newest first), grant findings, the not-verifiable list (long file, function and marker names wrap inside their row), and the "Schema probe not installed" state shown until 0145 is applied.
 - `job-health.tsx`, `JobHealthList`: one row per expected job with a text state badge, its schedule and last run and success in Singapore time. Without migration 0157 (or with an unreadable job history) it says job health is not available.
 - `page.dom.test.tsx`: 404 for non-admin, rendered report, not-installed state, healthy, failed and unavailable job health.
 

@@ -237,8 +237,10 @@ export function useBatchSelection(onOwnAction?: () => void) {
       const failed = results.length - ok;
       // One tap moved many orders, and a customer watching theirs sees it
       // change, so the same tap has to be reversible in one tap.
+      // Owed even when nothing was confirmed: a lost response can hide a
+      // committed step.
+      onOwnAction?.();
       if (ok > 0) {
-        onOwnAction?.();
         offerAdvanceUndo(moved, expectedStatus, paymentById, {
           onSettled: onOwnAction,
         });
