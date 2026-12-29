@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { usePolling } from "@merqo/ui";
 import type { BoardSettings } from "@/lib/types";
 import {
@@ -12,29 +12,6 @@ import {
 import { reconcilePrintStatuses } from "./print-reconcile-actions";
 import type { BoothView } from "./board-booths";
 import { walkupAutoOpenBoothId } from "./board-derive";
-
-/**
- * Order ids currently inside an OrderCard undo window (see order-card.tsx) —
- * kept on the active board even once their status is terminal, so the undo
- * affordance a vendor just tapped doesn't get yanked out from under them by
- * the realtime echo of the very write it's offering to undo.
- */
-export function useUndoWindowIds() {
-  const [undoWindowIds, setUndoWindowIds] = useState<Set<string>>(new Set());
-  const handleUndoWindowChange = useCallback(
-    (orderId: string, active: boolean) => {
-      setUndoWindowIds((prev) => {
-        if (active === prev.has(orderId)) return prev;
-        const next = new Set(prev);
-        if (active) next.add(orderId);
-        else next.delete(orderId);
-        return next;
-      });
-    },
-    [],
-  );
-  return { undoWindowIds, handleUndoWindowChange };
-}
 
 /**
  * Event-mode setup (migration 0080): a walkup_default booth means staff

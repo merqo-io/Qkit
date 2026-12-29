@@ -9,18 +9,13 @@ import type { BoothView } from "./board-booths";
 
 /**
  * The orders on the board, oldest or newest first. A QR order still waiting on
- * its payment stays off, and a terminal one stays on only while its undo
- * window is open.
+ * its payment stays off, and so does a completed or cancelled one.
  */
-export function activeOrders(
-  orders: BoardOrder[],
-  undoWindowIds: ReadonlySet<string>,
-  sortOrder: AgeSortOrder,
-) {
+export function activeOrders(orders: BoardOrder[], sortOrder: AgeSortOrder) {
   return sortActiveOrders(
     orders.filter(
       (o) =>
-        (!isTerminal(o.status) || undoWindowIds.has(o.id)) &&
+        !isTerminal(o.status) &&
         !(o.payment_status === "pending" && o.source === "qr"),
     ),
     sortOrder,
@@ -43,17 +38,10 @@ export function groupVisibleOrders(
   const batchableIds = [...preparingIds, ...readyIds];
   // Arrival alone does not accept an order into preparation.
   const incoming = visible.filter(
-    (o) =>
-      o.status === "pending" ||
-      o.status === "confirmed" ||
-      o.status === "cancelled",
+    (o) => o.status === "pending" || o.status === "confirmed",
   );
   const preparing = visible.filter((o) => o.status === "preparing");
-  // A picked-up order stays in Ready for its undo window. With the Ready
-  // column off the board appends this list to Preparing, so Undo stays reachable.
-  const ready = visible.filter(
-    (o) => o.status === "ready" || o.status === "completed",
-  );
+  const ready = visible.filter((o) => o.status === "ready");
   // Incoming orders one tap can start together: nothing to check on them
   // first. An order whose payment is unconfirmed needs a look at its proof,
   // and a booth that waits for the customer's arrival is waiting on purpose.

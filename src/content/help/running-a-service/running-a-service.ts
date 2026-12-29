@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Running a service",
   summary:
     "Work the live board, log walk-up orders, restart the count, use a second screen and show the TV screen.",
-  reviewed: "2026-12-27",
+  reviewed: "2026-12-29",
   uiLabels: [
     "Live orders",
     "Incoming",
@@ -18,6 +18,7 @@ export const article: HelpArticle = {
     "Complete",
     "Move back",
     "Undo",
+    "Move back to ready",
     "Check payment",
     "Hold prep until arrival",
     "Tap on their phone",
@@ -56,6 +57,7 @@ export const article: HelpArticle = {
     "src/app/dashboard/walkup-order-dialog.tsx",
     "src/app/dashboard/walkup-pay-step.tsx",
     "src/app/dashboard/board-batch.tsx",
+    "src/app/dashboard/completed/[orderId]/move-back-button.tsx",
     "src/app/dashboard/start-service-button.tsx",
     "src/app/dashboard/customer-screen-dialog.tsx",
     "src/app/dashboard/board-sound-chip.tsx",
@@ -99,7 +101,11 @@ export const article: HelpArticle = {
     },
     {
       type: "tip",
-      text: "Tapped too early? Open the three-dot menu on the ticket and choose Move back to put the order back one step. Once you tap Complete the ticket leaves the board, so check the number first.",
+      text: "Tapped too early? Open the three-dot menu on the ticket and choose Move back to put the order back one step.",
+    },
+    {
+      type: "tip",
+      text: "Completed the wrong order? The ticket leaves the board at once, and a message with Undo stays up for a few seconds. Tap Undo to put the order back in Ready. After the message has gone, open Insights, choose History, open the order and tap Move back to ready. This works on the day the order was completed (the day runs to 4am), including orders that auto-clear completed. Neither changes the payment.",
     },
     {
       type: "paragraph",

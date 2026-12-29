@@ -4,7 +4,6 @@ import { ADVANCE, MOVE_BACK } from "@/lib/orders";
 import {
   advanceOrder,
   revertOrderAdvance,
-  restoreAutoCompleted,
   reprintLabel,
 } from "@/app/dashboard/order-advance-actions";
 import {
@@ -13,6 +12,7 @@ import {
   markOrderNoShow,
 } from "@/app/dashboard/order-cancel-actions";
 import { checkInCustomer } from "@/app/dashboard/arrival-actions";
+import { offerAdvanceUndo } from "@/app/dashboard/board-batch";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import type { BoardOrder, OrderStatus } from "@/lib/types";
 
@@ -95,12 +95,57 @@ function useGuardedRun(restore: () => void) {
   return { pending, run };
 }
 
+// Does not depend on the ticket staying mounted: a completed ticket can leave the
+// board before the server answers, and its Undo still has to be offered.
+// `setStatus` is a state setter, which does nothing once the ticket is gone.
+async function advanceTicket(
+  order: BoardOrder,
+  expected: OrderStatus,
+  setStatus: (status: OrderStatus) => void,
+  onOwnAction: (() => void) | undefined,
+): Promise<void> {
+  let res: Awaited<ReturnType<typeof advanceOrder>>;
+  try {
+    res = await advanceOrder(order.id, expected);
+  } finally {
+    // A dropped response can hide a committed change, and so can a refusal
+    // that answers its retry.
+    onOwnAction?.();
+  }
+  if (!res.success) {
+    toast.error(res.error);
+    return;
+  }
+  // Before the toast exists, so an Undo always has the last word.
+  setStatus(res.status);
+  if (res.status === "completed")
+    offerAdvanceUndo(
+      [order.id],
+      "ready",
+      new Map([[order.id, order.payment_status]]),
+      {
+        onSettled: onOwnAction,
+        // With the live updates lost the prop never changes, so the resync
+        // effect cannot bring the ticket's status back.
+        onAllReverted: () => setStatus("ready"),
+      },
+    );
+}
+
 /**
  * The ticket's local state and every mutation it can make. All mutations go
  * through validated server actions (the order-*-actions.ts files); the DB
  * enforces ownership (RLS) and column integrity (a freeze trigger).
  */
-export function useOrderCardActions({ order }: { order: BoardOrder }) {
+export function useOrderCardActions({
+  order,
+  onOwnAction,
+}: {
+  order: BoardOrder;
+  // Called after each change the server accepted from this ticket, and after an
+  // advance that was refused or never answered, which may still have committed.
+  onOwnAction?: () => void;
+}) {
   const [status, setStatus] = useState<OrderStatus>(order.status);
   // Resync to the (realtime-updated) prop when it actually changes value, so a
   // remote status change (another device advancing/cancelling) reflects on the
@@ -123,16 +168,13 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
     setStatus(order.status),
   );
 
-  // A tap moves the card at once. Nothing is held back for an undo: "Move back"
-  // in the menu is the recovery path, so the vendor never waits on a timer.
+  // A tap moves the card at once: nothing is held back for an undo, so the
+  // vendor never waits on a timer. A completed ticket leaves the board, which is
+  // why its way back is a toast and not the menu.
   function advanceStatus() {
     if (!ADVANCE[status]) return;
     const expected = status;
-    return run(async () => {
-      const res = await advanceOrder(order.id, expected);
-      if (!res.success) toast.error(res.error);
-      else setStatus(res.status);
-    });
+    return run(() => advanceTicket(order, expected, setStatus, onOwnAction));
   }
 
   function moveBack() {
@@ -146,8 +188,12 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
         revertFrom,
         order.payment_status,
       );
-      if (!res.success) toast.error(res.error);
-      else setStatus(res.status);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      setStatus(res.status);
+      onOwnAction?.();
     });
   }
 
@@ -155,10 +201,11 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
     return runToasting(
       run,
       () => reprintLabel(order.id),
-      (res) =>
-        res.notice
-          ? toast.info(res.notice)
-          : toast.success("Label sent to the printer"),
+      (res) => {
+        onOwnAction?.();
+        if (res.notice) toast.info(res.notice);
+        else toast.success("Label sent to the printer");
+      },
     );
   }
 
@@ -166,7 +213,10 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
     return runToasting(
       run,
       () => checkInCustomer(order.id),
-      (res) => setStatus(res.status),
+      (res) => {
+        setStatus(res.status);
+        onOwnAction?.();
+      },
     );
   }
 
@@ -174,20 +224,18 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
     return runToasting(
       run,
       () => bumpOrder(order.id),
-      () => setBumpedLocally(true),
-    );
-  }
-
-  function restoreToReady() {
-    return runToasting(
-      run,
-      () => restoreAutoCompleted(order.id),
-      (res) => setStatus(res.status),
+      () => {
+        setBumpedLocally(true);
+        onOwnAction?.();
+      },
     );
   }
 
   const cancel = () =>
-    cancelOrderOrThrow(run, order.id, () => setStatus("cancelled"));
+    cancelOrderOrThrow(run, order.id, () => {
+      setStatus("cancelled");
+      onOwnAction?.();
+    });
 
   // A server refusal (e.g. a payment in progress) is toasted with its own
   // message and the dialog closes; only a transport failure rethrows so the
@@ -205,6 +253,7 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
         return;
       }
       setStatus("cancelled");
+      onOwnAction?.();
       toast.success("Marked as not collected");
     });
     if (transportFailed) throw new Error("");
@@ -220,7 +269,6 @@ export function useOrderCardActions({ order }: { order: BoardOrder }) {
     reprint,
     bump,
     checkIn,
-    restoreToReady,
     cancel,
     noShow,
   };

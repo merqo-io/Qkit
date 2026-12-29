@@ -9,7 +9,6 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   advanceOrder,
   revertOrderAdvance,
-  restoreAutoCompleted,
   reprintLabel,
 } from "./order-advance-actions";
 import {
@@ -928,72 +927,6 @@ describe("bumpOrder", () => {
   });
 });
 
-describe("restoreAutoCompleted", () => {
-  it("restores an auto-cleared order back to ready", async () => {
-    maybeSingle.mockResolvedValue({
-      data: {
-        id: ID,
-        status: "completed",
-        payment_status: "not_required",
-        auto_completed: true,
-      },
-    });
-    const res = await restoreAutoCompleted(ID);
-    expect(res).toEqual({ success: true, status: "ready" });
-    expect(update).toHaveBeenCalledWith({
-      status: "ready",
-      ready_at: expect.any(String),
-      completed_at: null,
-      auto_completed: false,
-    });
-  });
-
-  it("rejects an order the vendor completed manually", async () => {
-    maybeSingle.mockResolvedValue({
-      data: {
-        id: ID,
-        status: "completed",
-        payment_status: "not_required",
-        auto_completed: false,
-      },
-    });
-    const res = await restoreAutoCompleted(ID);
-    expect(res.success).toBe(false);
-    expect(update).not.toHaveBeenCalled();
-  });
-
-  it("rejects an order that isn't completed at all", async () => {
-    maybeSingle.mockResolvedValue({
-      data: {
-        id: ID,
-        status: "ready",
-        payment_status: "not_required",
-        auto_completed: false,
-      },
-    });
-    const res = await restoreAutoCompleted(ID);
-    expect(res.success).toBe(false);
-    expect(update).not.toHaveBeenCalled();
-  });
-
-  it("reports a refresh when the order changed concurrently (0 rows)", async () => {
-    maybeSingle.mockResolvedValue({
-      data: {
-        id: ID,
-        status: "completed",
-        payment_status: "not_required",
-        auto_completed: true,
-      },
-    });
-    updateSelect.mockResolvedValue({ data: [], error: null });
-    const res = await restoreAutoCompleted(ID);
-    expect(res).toEqual({
-      success: false,
-      error: "Order changed. Please refresh.",
-    });
-  });
-});
-
 describe("sweepReadyOrders", () => {
   it("sweeps ready orders older than the vendor's configured minutes", async () => {
     sweepSelect.mockResolvedValue({ data: [{ id: ID }], error: null });
@@ -1214,11 +1147,6 @@ describe("action_error incidents", () => {
       "revertOrderAdvance",
       () => (order({ status: "ready" }), dbError()),
       () => revertOrderAdvance(ID, "preparing", "ready", "pending"),
-    ],
-    [
-      "restoreAutoCompleted",
-      () => (order({ status: "completed", auto_completed: true }), dbError()),
-      () => restoreAutoCompleted(ID),
     ],
     ["bumpOrder", () => (order({}), dbError()), () => bumpOrder(ID)],
     ["cancelOrder", () => (order({}), dbError()), () => cancelOrder(ID)],

@@ -91,6 +91,20 @@ function useFallbackPoll(resync: () => Promise<void>, active: boolean) {
   }, [active]);
 }
 
+// A read is owed when a read failed or stalled, or a change never reached the
+// list, so it may hold closed orders that a healthy channel will never mention
+// again. `missedChanges` keeps a read already in flight from settling the debt:
+// it started too early to hold the change. The fallback poll coalesces a burst.
+function useOwedRead() {
+  const [readOwed, setReadOwed] = useState(false);
+  const missedChanges = useRef(0);
+  const oweRead = useCallback(() => {
+    missedChanges.current++;
+    setReadOwed(true);
+  }, []);
+  return { readOwed, setReadOwed, missedChanges, oweRead };
+}
+
 // router.refresh() hands over a new server read without remounting the board.
 // It only adds or updates: a refetch owns removals, and an order deleted while
 // the server was reading must not come back.
@@ -120,7 +134,7 @@ function useRefreshedOrders(
 }
 
 // Absence removes stale active rows, unless realtime changed that id during the
-// read. Terminal history stays for undo and passed-over indicators.
+// read. Terminal history stays for the passed-over indicators.
 function mergeSnapshot(
   prev: BoardOrder[],
   data: BoardOrder[],
@@ -203,15 +217,14 @@ export function useRealtimeOrders(
   status: RealtimeStatus;
   online: boolean;
   synced: boolean;
+  // For a change this device made, in case its live event never arrives.
+  oweRead: () => void;
 } {
   const [orders, setOrders] = useState<BoardOrder[]>(initialOrders);
   const [status, setStatus] = useState<RealtimeStatus>("connecting");
   // True once one full read of the active orders is in `orders`.
   const [synced, setSynced] = useState(false);
-  // A read failed or stalled, or a change could not be parsed, so the list may
-  // hold closed orders that a healthy channel will never mention again.
-  const [readOwed, setReadOwed] = useState(false);
-  const unreadableChanges = useRef(0);
+  const { readOwed, setReadOwed, missedChanges, oweRead } = useOwedRead();
   const supabase = createClient();
   const filterString = useMemo(() => boothIds.join(","), [boothIds]);
   const eventVersion = useRef(0);
@@ -234,7 +247,7 @@ export function useRealtimeOrders(
     if (boothIds.length === 0) return;
     const snapshotVersion = eventVersion.current;
     const requestVersion = ++resyncVersion.current;
-    const unreadableBefore = unreadableChanges.current;
+    const missedBefore = missedChanges.current;
     const superseded = () => requestVersion !== resyncVersion.current;
     const stall = setTimeout(() => {
       if (!superseded()) setReadOwed(true);
@@ -255,7 +268,7 @@ export function useRealtimeOrders(
     );
     setSynced(true);
     // A change that arrived mid-read may be missing from this snapshot.
-    if (unreadableChanges.current === unreadableBefore) setReadOwed(false);
+    if (missedChanges.current === missedBefore) setReadOwed(false);
     onChangeRef.current?.(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the supabase client is stable; only the booth filter matters
   }, [filterString]);
@@ -285,8 +298,7 @@ export function useRealtimeOrders(
           // The change is real even so. Left to the poll: reading per event
           // would let a burst keep superseding reads before any lands.
           if (!event) {
-            unreadableChanges.current++;
-            setReadOwed(true);
+            oweRead();
             return;
           }
           const id = event.type === "DELETE" ? event.id : event.order.id;
@@ -330,5 +342,5 @@ export function useRealtimeOrders(
   );
   const online = useOnlineResync(resync);
 
-  return { orders, status, online, synced };
+  return { orders, status, online, synced, oweRead };
 }

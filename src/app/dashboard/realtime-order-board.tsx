@@ -38,11 +38,7 @@ import {
   NoBoothsState,
 } from "./board-empty-states";
 import { useBoothActive } from "./use-booth-active";
-import {
-  useOrderSweeps,
-  useUndoWindowIds,
-  useWalkupAutoOpen,
-} from "./use-board-lifecycle";
+import { useOrderSweeps, useWalkupAutoOpen } from "./use-board-lifecycle";
 import { useBoardNumbering } from "./use-board-numbering";
 import { useNewOrderAlerts } from "./use-new-order-alerts";
 import { BoardSoundChip } from "./board-sound-chip";
@@ -113,8 +109,6 @@ export function RealtimeOrderBoard({
   const [boothDialogOpen, setBoothDialogOpen] = useState(false);
   const { boothIsActive, setBoothActive, activeBoothCount } =
     useBoothActive(booths);
-  const { undoWindowIds, handleUndoWindowChange } = useUndoWindowIds();
-  const batch = useBatchSelection();
   useWalkupAutoOpen(booths, filter, boothIsActive, openWalkup);
   useOrderSweeps(boardSettings);
   const alerts = useNewOrderAlerts({
@@ -131,7 +125,9 @@ export function RealtimeOrderBoard({
     orders,
     status: liveStatus,
     online,
+    oweRead,
   } = useRealtimeOrders(boothIds, initialOrders, refreshCups);
+  const batch = useBatchSelection(oweRead);
   const numbering = useBoardNumbering({
     orders,
     boardSettings,
@@ -143,7 +139,7 @@ export function RealtimeOrderBoard({
   // After useBoardNumbering, whose effect must number a new order first.
   useEffect(() => alerts.observeOrders(orders), [orders, alerts]);
 
-  const active = activeOrders(orders, undoWindowIds, sortOrder);
+  const active = activeOrders(orders, sortOrder);
   const activeCountFor = (id: string) =>
     active.filter((o) => o.booth_id === id).length;
   const { visibleBooths, multiBooth, effectiveFilter, selectedBooth } =
@@ -176,7 +172,7 @@ export function RealtimeOrderBoard({
     boothName,
     boothColor,
     boardSettings,
-    onUndoWindowChange: handleUndoWindowChange,
+    onOwnAction: oweRead,
     selectMode: batch.selectMode,
     selectedIds: batch.selectedIds,
     onToggleSelect: batch.toggleSelect,

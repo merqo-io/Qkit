@@ -28,9 +28,9 @@ describe("groupVisibleOrders", () => {
   const groups = groupVisibleOrders(visible, [], new Set());
 
   it("splits orders into Incoming, Preparing and Ready", () => {
-    expect(groups.incoming.map((x) => x.id)).toEqual(["p", "c", "x"]);
+    expect(groups.incoming.map((x) => x.id)).toEqual(["p", "c"]);
     expect(groups.preparing.map((x) => x.id)).toEqual(["m"]);
-    expect(groups.ready.map((x) => x.id)).toEqual(["r", "d"]);
+    expect(groups.ready.map((x) => x.id)).toEqual(["r"]);
   });
 
   it("keeps the batch id groups per column", () => {

@@ -65,6 +65,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Completing an order by mistake can be undone: Complete now shows a message with Undo, and the order detail page has "Move back to ready" for orders completed today (the day runs to 4am), including ones auto-clear completed. A completed or changed ticket also updates on the board when its live update is lost.
 - The CI database job takes the type generator's `postgres-meta` image from `ghcr.io`, so the public ECR data limit no longer fails it.
 - The order board now retries, every 15 seconds while it is on screen, when a refresh of its orders fails or hangs, or when a live change cannot be read. Either could leave a completed or cancelled order showing as active until a reload.
 - A screen reader now says "1 minute since arrival" for a ticket's timer, not "1 minutes".
