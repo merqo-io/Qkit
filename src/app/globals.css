@@ -405,11 +405,13 @@ html::-webkit-scrollbar {
 }
 
 /* Sonner draws a toast's buttons 24px tall. A finger, or a phone-width window,
-   gets the full 44px; `min-height` wins over sonner's `height` whatever the
+   gets 44px each way; `min-height` wins over sonner's `height` whatever the
    selector weights. */
 @media (pointer: coarse), (max-width: 600px) {
   [data-sonner-toast] [data-button] {
     min-height: 2.75rem;
+    min-width: 2.75rem;
+    justify-content: center;
   }
 }
 
