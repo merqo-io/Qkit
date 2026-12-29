@@ -2300,3 +2300,29 @@ describe("RealtimeOrderBoard booth dialog default on the All tab", () => {
     ).toBeChecked();
   });
 });
+
+describe("RealtimeOrderBoard arrival timing", () => {
+  it("times a card from arrival as soon as the check-in update arrives", () => {
+    const minutesAgo = (minutes: number) =>
+      new Date(PINNED_NOW.getTime() - minutes * 60_000).toISOString();
+    const waiting = order({ status: "pending", created_at: minutesAgo(40) });
+    render(
+      <RealtimeOrderBoard
+        booths={BOOTHS}
+        initialOrders={[waiting]}
+        boardSettings={DEFAULT_BOARD_SETTINGS}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    act(() =>
+      realtime.emit?.({
+        eventType: "UPDATE",
+        new: { ...waiting, status: "preparing", arrived_at: minutesAgo(2) },
+        old: {},
+      }),
+    );
+    expect(
+      screen.getByLabelText(/^2 minutes since arrival/),
+    ).toBeInTheDocument();
+  });
+});

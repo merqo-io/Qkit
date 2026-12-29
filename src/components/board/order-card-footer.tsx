@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { cn } from "@merqo/ui/primitives";
 import { AlertTriangle, Banknote, Bell, Clock, Printer } from "lucide-react";
-import { isNil } from "@/lib/utils";
+import { count, isNil } from "@/lib/utils";
 
 import {
   ageLabel,
@@ -123,7 +123,7 @@ export function TicketFooter({
             late && "font-medium text-card-amber-text",
           )}
           title="Time since the order arrived"
-          aria-label={`${ageMins} minutes since arrival${late ? ", late" : ""}`}
+          aria-label={`${count(ageMins, "minute")} since arrival${late ? ", late" : ""}`}
         >
           {late ? (
             <AlertTriangle className="size-3.5" aria-hidden="true" />
