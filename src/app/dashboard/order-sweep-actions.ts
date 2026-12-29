@@ -14,6 +14,7 @@ import {
 } from "@/lib/paykit/background-lookups";
 import { nextTurns, passTurn } from "@/lib/paykit/late-turns";
 import { rateLimit } from "@/lib/rate-limit";
+import { nudgeStockkitSales } from "@/lib/stockkit-nudge";
 
 type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
 
@@ -122,6 +123,7 @@ export async function sweepReadyOrders(): Promise<void> {
       actor: user.id,
     });
   }
+  if (swept?.length) nudgeStockkitSales(user.id);
 }
 
 // Read past the per-run lookups, so orders that stay unknown and are not due

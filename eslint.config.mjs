@@ -143,7 +143,6 @@ const eslintConfig = [
     // Over the complexity limit; each is split with its page or component later.
     files: [
       "src/app/admin/feedback/page.tsx",
-      "src/app/admin/page.tsx",
       "src/app/admin/vendors/[[]id]/page.tsx",
       "src/app/dashboard/booths/printing-section.tsx",
       "src/app/dashboard/plan/page.tsx",

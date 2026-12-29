@@ -13,10 +13,12 @@ export function HelpFreshnessSection({
   now,
   articles = ALL_HELP_ARTICLES,
   feedback = null,
+  feedbackUnavailable = false,
 }: {
   now: Date;
   articles?: readonly HelpArticle[];
   feedback?: HelpFeedbackSummary | null;
+  feedbackUnavailable?: boolean;
 }) {
   const stale = staleHelpArticles(articles, now);
 
@@ -52,6 +54,11 @@ export function HelpFreshnessSection({
       )}
       {feedback && (
         <HelpFeedbackBlock feedback={feedback} articles={articles} />
+      )}
+      {feedbackUnavailable && (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          Help article votes are unavailable.
+        </p>
       )}
     </section>
   );
