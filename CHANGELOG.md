@@ -8,8 +8,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Staff vendor page: when only recent activity cannot be read, that section now offers "Try again", and the rest of the page keeps the same layout as when it loads.
 - Admin feedback: the "Show more" button under vendor notes sits inside the card with a 44px target instead of on its lower border.
 - Staff Overview: GMV, active vendors and the activation funnel's order stage now cover 30 days; they were counting only the last 14.
+
+### Changed
+
+- Move the shared `@merqo/ui` package from 0.86.0 to 0.87.0.
 
 ### Added
 
