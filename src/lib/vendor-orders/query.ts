@@ -13,6 +13,8 @@ type HistoryQueryArgs = {
   filters: HistoryFilters;
   windowFloorIso: string | null;
   now?: Date;
+  /** Set by the on-screen list only, see `listsAbandonedOrders`. */
+  includeAbandoned?: boolean;
 };
 
 // The plan's history floor is applied in the query, so a hand-edited URL
@@ -22,7 +24,7 @@ function filteredOrders<C extends string>(
   columns: C,
   args: HistoryQueryArgs,
 ) {
-  const { boothIds, filters, windowFloorIso, now } = args;
+  const { boothIds, filters, windowFloorIso, now, includeAbandoned } = args;
   const window = historyWindow(filters, now);
   const scopedBooths =
     filters.boothId && boothIds.includes(filters.boothId)
@@ -33,8 +35,8 @@ function filteredOrders<C extends string>(
     .from("orders")
     .select(columns)
     .in("booth_id", scopedBooths)
-    .eq("is_test", false)
-    .or(REAL_ORDER_FILTER);
+    .eq("is_test", false);
+  if (!includeAbandoned) query = query.or(REAL_ORDER_FILTER);
 
   const floor = [window.fromIso, windowFloorIso]
     .filter((v): v is string => v !== null)

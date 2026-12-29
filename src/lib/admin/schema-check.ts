@@ -1,5 +1,10 @@
 import { z } from "zod";
 import {
+  cronHealthSchema,
+  summarizeCronHealth,
+  type CronHealthSummary,
+} from "@/lib/admin/schema-cron-health";
+import {
   AUTHENTICATED_ONLY_RPCS,
   MIGRATION_EXPECTATIONS,
   PUBLIC_RPCS,
@@ -23,6 +28,8 @@ export const schemaProbeSchema = z.object({
   constraints: z.array(z.string()),
   triggers: z.array(z.string()),
   cron_jobs: z.array(z.string()).nullable(),
+  // Absent until migration 0157 is applied.
+  cron_health: cronHealthSchema.nullable().optional(),
 });
 
 export type SchemaProbe = z.infer<typeof schemaProbeSchema>;
@@ -46,6 +53,7 @@ export type GrantFinding = {
 export type SchemaReport = {
   migrations: MigrationCheck[];
   grants: GrantFinding[];
+  cronHealth: CronHealthSummary;
 };
 
 export function parseSchemaProbe(raw: unknown): SchemaProbe {
@@ -213,6 +221,13 @@ export function checkGrants(probe: SchemaProbe): GrantFinding[] {
   return findings;
 }
 
-export function buildSchemaReport(probe: SchemaProbe): SchemaReport {
-  return { migrations: checkMigrations(probe), grants: checkGrants(probe) };
+export function buildSchemaReport(
+  probe: SchemaProbe,
+  nowMs: number = Date.now(),
+): SchemaReport {
+  return {
+    migrations: checkMigrations(probe),
+    grants: checkGrants(probe),
+    cronHealth: summarizeCronHealth(probe.cron_health, nowMs),
+  };
 }
