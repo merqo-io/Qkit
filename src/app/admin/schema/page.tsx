@@ -1,4 +1,4 @@
-import { PageHeader } from "@merqo/ui";
+import { PageHeader, ADMIN_MAIN } from "@merqo/ui";
 import { requireAdmin } from "@/lib/admin/access";
 // eslint-disable-next-line no-restricted-imports -- the probe is service-role only; gated by requireAdmin
 import { createServiceClient } from "@/lib/supabase/server";
@@ -17,7 +17,7 @@ export default async function AdminSchemaPage() {
   const environment = environmentLabel(process.env.VERCEL_ENV);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-5 py-7">
+    <div className={`${ADMIN_MAIN} space-y-8`}>
       <PageHeader eyebrow="Internal" title="Schema check" className="mb-8" />
       <p className="text-sm text-muted-foreground">
         Environment: {environment}

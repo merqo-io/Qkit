@@ -199,6 +199,19 @@ jobs:
       # Generated types are committed so hand-written types can be checked
       # against the real schema at typecheck time. Output is committed raw
       # (prettier/eslint ignore it) so this diff is byte-exact.
+      # `gen types` asks for postgres-meta on public.ecr.aws whatever
+      # SUPABASE_INTERNAL_IMAGE_REGISTRY says, and that registry's anonymous data
+      # limit fails the job. Docker skips the pull when the name exists locally,
+      # and the version file makes the CLI ask for exactly the tag pulled here.
+      - name: Pull postgres-meta from ghcr.io
+        env:
+          PGMETA_TAG: v0.96.1
+        run: |
+          image="supabase/postgres-meta:$PGMETA_TAG"
+          docker pull -q "ghcr.io/$image" || { echo "::error::could not pull ghcr.io/$image"; exit 1; }
+          docker tag "ghcr.io/$image" "public.ecr.aws/$image"
+          mkdir -p supabase/.temp
+          echo "$PGMETA_TAG" > supabase/.temp/pgmeta-version
       - name: Generate DB types
         run: supabase gen types typescript --local --schema qkit > src/lib/db-types/generated.ts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -17,6 +17,8 @@ Read-only admin order inspector for troubleshooting without the Supabase SQL edi
 
 Logic lives in `@/lib/admin/order-inspector` and `order-inspector-queries`. Linked from the "Orders" tab in `admin-frame.tsx`, the stuck orders list on `/admin` and the ops events feed.
 
+Both pages use the shared staff width (`ADMIN_MAIN` from `@merqo/ui`); on a wide screen the order detail's sections flow into two columns.
+
 ## Parent
 
 [admin](../README.md)

@@ -6,9 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Admin feedback: the "Show more" button under vendor notes sits inside the card with a 44px target instead of on its lower border.
+- Staff Overview: GMV, active vendors and the activation funnel's order stage now cover 30 days; they were counting only the last 14.
+
 ### Added
 
 - An open board repairs a ticket stuck on "Label not printed yet" when PrintKit's callback was lost: it asks PrintKit what happened to labels queued for more than two minutes and marks them printed or failed, so the reprint button returns. A PrintKit without the status route changes nothing.
+- Completing an order (customer scan, Mark picked up or auto-clear) now tells StockKit, so stock and low-stock alerts update at once. Nothing is sent unless `STOCKKIT_BASE_URL` and `STOCKKIT_SYNC_SECRET` are set.
 - The admin schema check shows whether each scheduled database job is running, has failed, has stopped succeeding, is switched off or is missing, and database run history for these jobs older than 7 days is now purged, apart from each job's latest run and latest success. Apply `0157_cron_health.sql` to turn it on.
 - Staff portal: an Activity page (`/admin/activity`) with action and date filters, paging and a per-vendor view, and a Schema tab.
 - A booth that holds prep until arrival can now have customers check in by scanning a poster at the counter instead of tapping on their phone. Print the arrival poster from the booth's QR page. If the scan does not work, staff choose "Customer is here" in the ticket's menu. Existing booths stay on the tap button. Needs migration 0159, run by hand after deploying; until then every booth behaves as tap.
@@ -26,6 +32,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Staff portal: Overview leads with what needs attention (help requests and stuck orders), five key numbers, recent staff activity and activation counts. Overview, Orders, order detail, Events, Feedback, Schema, booth pages and Activity use the same wider layout; Vendors and the vendor page do not yet. A figure that cannot be read says so instead of showing zero.
+- Bumped @merqo/ui to 0.86.0 for the shared admin overview and wider staff pages.
 - Staff portal: tabs use the shared Merqo admin frame; saving the banner and changing a vendor's landing page listing ask for confirmation; the recent-activity list on Overview is now a link to Activity. New audit rows use `qkit.support.resolve`, `qkit.banner.set` and `qkit.vendor.showcase`.
 - The customer status page makes one server call every 5 seconds instead of two, and refreshes the wait estimate every 15 seconds. With migration 0156 applied that call and the ticket-number lookup each read the database once; without it they read as before.
 - The wait estimate no longer counts unfinished orders older than 12 hours as ahead of the customer.
@@ -55,6 +63,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The CI database job takes the type generator's `postgres-meta` image from `ghcr.io`, so the public ECR data limit no longer fails it.
+- The order board now retries, every 15 seconds while it is on screen, when a refresh of its orders fails or hangs, or when a live change cannot be read. Either could leave a completed or cancelled order showing as active until a reload.
+- A screen reader now says "1 minute since arrival" for a ticket's timer, not "1 minutes".
 - History lists unpaid cancelled orders under the Cancelled filter. They add nothing to any total and are left out of the CSV statement.
 - An order with no number reads "Order" in History and in the customer's recent orders, instead of "No number" or "New order".
 - The order board times a checked-in order from arrival as soon as the check-in reaches it, without a reload. A test order also keeps its Test badge through a live update, and is no longer offered Print label after one.
@@ -95,6 +106,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The Go live card's "Place a free test order" button now works with the sample menu: when every item has a required option it picks the first choice of each, instead of failing with "Add an item without required options first."
 - The booths-page tour no longer tells a vendor to create their stall when onboarding already made one; it now points at the booth and the setup checklist.
 - "I'm here" no longer starts an order whose payment is not verified. The status page hides the button while the booth checks the payment and shows it once the payment is confirmed. At such a booth the vendor confirms the payment first and the customer then taps "I'm here".
+- Reprinting a failed label that PrintKit holds no job for now shows it as queued once the new job is accepted, not just as sent again. A failed label status write now logs the database's error code.
 
 ### Added
 

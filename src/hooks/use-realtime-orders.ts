@@ -25,7 +25,8 @@ export type RealtimeStatus = "connecting" | "connected" | "disconnected";
 let channelSeq = 0;
 
 const FALLBACK_POLL_MS = 15_000;
-// A read that hangs must not stop the polling for good.
+// A read that hangs must not stop the polling for good, or leave a healthy
+// channel with no poll to replace it.
 const FALLBACK_STALL_MS = 60_000;
 
 function subscribeOnline(notify: () => void) {
@@ -153,6 +154,33 @@ function mergeSnapshot(
   return [...byId.values()];
 }
 
+// Every non-terminal order of these booths, or null once a newer read has
+// started. Throws when a page cannot be loaded.
+async function readActiveOrders(
+  supabase: ReturnType<typeof createClient>,
+  boothIds: string[],
+  superseded: () => boolean,
+): Promise<BoardOrder[] | null> {
+  const data: BoardOrder[] = [];
+  let afterId: string | null = null;
+  // Keyset paging cannot skip the next row when an earlier order completes.
+  while (true) {
+    let query = supabase
+      .from("orders")
+      .select(BOARD_ORDER_COLUMNS)
+      .in("booth_id", boothIds)
+      .not("status", "in", "(completed,cancelled)")
+      .order("id");
+    if (afterId !== null) query = query.gt("id", afterId);
+    const { data: page, error } = await query.limit(1000);
+    if (superseded()) return null;
+    if (error || !page) throw new Error("Could not load active orders");
+    if (page.length === 0) return data;
+    data.push(...page);
+    afterId = page[page.length - 1].id;
+  }
+}
+
 export function useRealtimeOrders(
   boothIds: string[],
   initialOrders: BoardOrder[],
@@ -180,6 +208,10 @@ export function useRealtimeOrders(
   const [status, setStatus] = useState<RealtimeStatus>("connecting");
   // True once one full read of the active orders is in `orders`.
   const [synced, setSynced] = useState(false);
+  // A read failed or stalled, or a change could not be parsed, so the list may
+  // hold closed orders that a healthy channel will never mention again.
+  const [readOwed, setReadOwed] = useState(false);
+  const unreadableChanges = useRef(0);
   const supabase = createClient();
   const filterString = useMemo(() => boothIds.join(","), [boothIds]);
   const eventVersion = useRef(0);
@@ -202,34 +234,28 @@ export function useRealtimeOrders(
     if (boothIds.length === 0) return;
     const snapshotVersion = eventVersion.current;
     const requestVersion = ++resyncVersion.current;
-    const data: BoardOrder[] = [];
+    const unreadableBefore = unreadableChanges.current;
+    const superseded = () => requestVersion !== resyncVersion.current;
+    const stall = setTimeout(() => {
+      if (!superseded()) setReadOwed(true);
+    }, FALLBACK_STALL_MS);
+    let data: BoardOrder[] | null;
     try {
-      let afterId: string | null = null;
-      // Keyset paging cannot skip the next row when an earlier order completes.
-      while (true) {
-        let query = supabase
-          .from("orders")
-          .select(BOARD_ORDER_COLUMNS)
-          .in("booth_id", boothIds)
-          .not("status", "in", "(completed,cancelled)")
-          .order("id");
-        if (afterId !== null) query = query.gt("id", afterId);
-        const { data: page, error } = await query.limit(1000);
-        if (requestVersion !== resyncVersion.current) return;
-        if (error || !page) throw new Error("Could not load active orders");
-        if (page.length === 0) break;
-        data.push(...page);
-        afterId = page[page.length - 1].id;
-      }
+      data = await readActiveOrders(supabase, boothIds, superseded);
     } catch (error) {
       console.error("useRealtimeOrders resync failed", error);
+      if (!superseded()) setReadOwed(true);
       return;
+    } finally {
+      clearTimeout(stall);
     }
-    if (requestVersion !== resyncVersion.current) return;
+    if (!data || superseded()) return;
     setOrders((prev) =>
       mergeSnapshot(prev, data, changedAt.current, snapshotVersion),
     );
     setSynced(true);
+    // A change that arrived mid-read may be missing from this snapshot.
+    if (unreadableChanges.current === unreadableBefore) setReadOwed(false);
     onChangeRef.current?.(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the supabase client is stable; only the booth filter matters
   }, [filterString]);
@@ -256,7 +282,13 @@ export function useRealtimeOrders(
           if (!active) return;
           // Realtime payloads are untrusted — validate before use.
           const event = parseRealtimeOrderEvent(payload);
-          if (!event) return;
+          // The change is real even so. Left to the poll: reading per event
+          // would let a burst keep superseding reads before any lands.
+          if (!event) {
+            unreadableChanges.current++;
+            setReadOwed(true);
+            return;
+          }
           const id = event.type === "DELETE" ? event.id : event.order.id;
           changedAt.current.set(id, ++eventVersion.current);
           setOrders((prev) => applyRealtimeOrderEvent(prev, event));
@@ -293,7 +325,7 @@ export function useRealtimeOrders(
   useRefreshedOrders(initialOrders, setOrders, changedAt);
   useFallbackPoll(
     resync,
-    (status !== "connected" || (retryUntilSynced && !synced)) &&
+    (status !== "connected" || readOwed || (retryUntilSynced && !synced)) &&
       boothIds.length > 0,
   );
   const online = useOnlineResync(resync);
