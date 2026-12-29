@@ -34,6 +34,7 @@ surfaces a loyalty "earn a stamp" link once the order completes.
   `advanceOrder` (`src/app/dashboard/order-advance-actions.ts`) uses, then logs a
   `recordOrderStatusEvent` with `actor: null` (no authenticated user at an
   unattended kiosk, unlike every other caller of that function).
+  A non-test order also nudges StockKit (`src/lib/stockkit-nudge.ts`).
 - `collect-actions.test.ts` — unit tests for the ready/not-ready/already-
   completed/invalid-ref/rate-limited/switch-off branches, plus the update-race
   ("Order changed") and update-error paths.
