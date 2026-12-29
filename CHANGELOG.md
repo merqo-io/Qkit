@@ -13,6 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- An open board repairs a ticket stuck on "Label not printed yet" when PrintKit's callback was lost: it asks PrintKit what happened to labels queued for more than two minutes and marks them printed or failed, so the reprint button returns. A PrintKit without the status route changes nothing.
 - Completing an order (customer scan, Mark picked up or auto-clear) now tells StockKit, so stock and low-stock alerts update at once. Nothing is sent unless `STOCKKIT_BASE_URL` and `STOCKKIT_SYNC_SECRET` are set.
 - The admin schema check shows whether each scheduled database job is running, has failed, has stopped succeeding, is switched off or is missing, and database run history for these jobs older than 7 days is now purged, apart from each job's latest run and latest success. Apply `0157_cron_health.sql` to turn it on.
 - Staff portal: an Activity page (`/admin/activity`) with action and date filters, paging and a per-vendor view, and a Schema tab.

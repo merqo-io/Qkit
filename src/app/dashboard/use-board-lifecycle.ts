@@ -9,6 +9,7 @@ import {
   sweepExpiredPendingOrders,
   reconcilePayments,
 } from "./order-sweep-actions";
+import { reconcilePrintStatuses } from "./print-reconcile-actions";
 import type { BoothView } from "./board-booths";
 import { walkupAutoOpenBoothId } from "./board-derive";
 
@@ -76,6 +77,9 @@ export function useWalkupAutoOpen(
  *
  * Payment reconcile: asks paykit about orders still awaiting payment, so a
  * lost callback repairs itself while a board is open.
+ *
+ * Print reconcile: the same repair for a label whose PrintKit callback was
+ * lost and so still reads as queued.
  */
 export function useOrderSweeps(boardSettings: BoardSettings): void {
   usePolling(
@@ -100,6 +104,13 @@ export function useOrderSweeps(boardSettings: BoardSettings): void {
   usePolling(
     useCallback(async () => {
       await reconcilePayments();
+    }, []),
+    { intervalMs: 30_000, enabled: true },
+  );
+
+  usePolling(
+    useCallback(async () => {
+      await reconcilePrintStatuses();
     }, []),
     { intervalMs: 30_000, enabled: true },
   );

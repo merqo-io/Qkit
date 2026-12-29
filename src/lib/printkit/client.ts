@@ -1,10 +1,9 @@
 // Thin server-only HTTP client for printkit's /api/v1/* — mirrors
 // src/lib/paykit/client.ts's shared-request shape (same never-throw,
 // discriminated-result pattern, same KIT_SLUG-not-an-env-var reasoning).
-// Four endpoints: job creation, requeueing an order's failed labels, location
-// registration, and a location's printer status. A print job's own status flows the OTHER direction
-// (printkit calls qkit's /api/printkit/print-status — see
-// src/lib/qkit-printkit-auth.ts and that route), so nothing here polls a job.
+// Five endpoints: job creation, requeue, batch status, location registration
+// and printer status. A job's status normally arrives on qkit's
+// /api/printkit/print-status; the batch read only repairs lost callbacks.
 
 import { z } from "zod";
 
@@ -23,6 +22,17 @@ const requeueResponseSchema = z.object({
   // Kept as the string: it identifies the attempt to the microsecond, which a
   // Date would drop.
   attempt_at: z.string().datetime({ precision: 6 }),
+});
+const jobStatusesResponseSchema = z.object({
+  orders: z.array(
+    z.object({
+      source_ref: z.string(),
+      status: z.enum(["queued", "printed", "failed", "unknown"]),
+      // A string for the same reason as the requeue answer's.
+      attempt_at: z.string().datetime({ precision: 6 }).nullable(),
+      failure_reason: z.string().nullable(),
+    }),
+  ),
 });
 const errorBodySchema = z.object({
   error: z.string().optional(),
@@ -204,6 +214,25 @@ export async function requeuePrintJob(
       location_ref: boothId,
     }),
   });
+}
+
+/**
+ * What printkit holds for up to 20 orders' labels, in one call. A printkit
+ * that predates the route answers 404.
+ */
+export async function getPrintJobStatuses(
+  vendorId: string,
+  sourceRefs: string[],
+): Promise<PrintkitResult<z.infer<typeof jobStatusesResponseSchema>>> {
+  return printkitRequest(
+    "/api/v1/print-jobs/status",
+    jobStatusesResponseSchema,
+    {
+      method: "POST",
+      body: JSON.stringify({ vendor_id: vendorId, source_refs: sourceRefs }),
+    },
+    10_000,
+  );
 }
 
 /**
