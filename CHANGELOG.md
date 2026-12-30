@@ -19,6 +19,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Move the shared `@merqo/ui` package from 0.86.0 to 0.87.0.
+- Order page: the Telegram row has a Connect button like the browser row's Turn on, opening in a new tab; the gap above "How alerts work" is smaller; the receipt form can be closed with an X; and "Order something else" is a button matching "Reorder these items".
 
 ### Added
 

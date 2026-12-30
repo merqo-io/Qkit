@@ -33,13 +33,15 @@ beforeEach(() => {
 });
 
 describe("TelegramRow", () => {
-  it("shows the connect link while not connected", () => {
+  it("shows a connect link that opens in a new tab while not connected", () => {
     render(<TelegramRow {...PROPS} initialConnected={false} />);
-    expect(screen.getByRole("link")).toHaveTextContent("Connect on Telegram");
-    expect(screen.getByRole("link")).toHaveAttribute(
-      "href",
-      "/order/b1/12/telegram?t=tok",
-    );
+    const link = screen.getByRole("link", {
+      name: "Connect on Telegram (opens in a new tab)",
+    });
+    expect(link).toHaveTextContent("Connect");
+    expect(link).toHaveAttribute("href", "/order/b1/12/telegram?t=tok");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noreferrer");
     expect(screen.queryByText("Connected on Telegram")).not.toBeInTheDocument();
   });
 
