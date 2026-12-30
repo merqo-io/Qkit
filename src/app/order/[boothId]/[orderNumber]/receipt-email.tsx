@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@merqo/ui/primitives";
-import { Mail } from "lucide-react";
+import { Mail, X } from "lucide-react";
 
 import { receiptEmailSchema } from "@/lib/schemas";
 import { emailReceipt } from "./email-actions";
@@ -31,10 +31,22 @@ export function ReceiptEmail({
   const [email, setEmail] = useState("");
   const [phase, setPhase] = useState<Phase>("closed");
   const [error, setError] = useState<string | null>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
+  // "closed" is also the first render, where taking focus would scroll the page
+  // down to this control.
+  const dismissed = useRef(false);
 
   useEffect(() => {
     if (phase === "form") inputRef.current?.focus();
+    if (phase === "closed" && dismissed.current) openRef.current?.focus();
   }, [phase]);
+
+  function close() {
+    dismissed.current = true;
+    setEmail("");
+    setError(null);
+    setPhase("closed");
+  }
 
   function reopen() {
     setEmail("");
@@ -80,6 +92,7 @@ export function ReceiptEmail({
     <section className="px-6 pb-5">
       {phase === "closed" && (
         <Button
+          ref={openRef}
           type="button"
           variant="outline"
           onClick={() => setPhase("form")}
@@ -92,12 +105,26 @@ export function ReceiptEmail({
 
       {showForm && (
         <form onSubmit={onSubmit} noValidate className="space-y-2 text-left">
-          <label
-            htmlFor={`${uid}-email`}
-            className="block text-base font-medium"
-          >
-            {RECEIPT_COPY.label}
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor={`${uid}-email`}
+              className="block text-base font-medium"
+            >
+              {RECEIPT_COPY.label}
+            </label>
+            {/* Negative margins keep the 44px target from stretching the label row. */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={RECEIPT_COPY.close}
+              disabled={phase === "busy"}
+              onClick={close}
+              className="-my-2 -mr-3 size-11 text-muted-foreground"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
           <div className="flex gap-2">
             <input
               ref={inputRef}

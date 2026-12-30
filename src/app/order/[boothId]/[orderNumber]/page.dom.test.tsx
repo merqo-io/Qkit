@@ -326,6 +326,15 @@ describe("OrderStatusPage — paying in person", () => {
   });
 });
 
+describe("OrderStatusPage — bottom actions", () => {
+  it("links back to the booth menu to order something else", async () => {
+    await renderPage("preparing");
+    expect(
+      screen.getByRole("link", { name: /order (something else|again)/i }),
+    ).toHaveAttribute("href", `/order/${BOOTH_ID}`);
+  });
+});
+
 describe("OrderStatusPage — reopened older order", () => {
   // A repeat customer's browser restores an earlier visit's status URL, which
   // otherwise renders as a live order: a big number the stall is not calling,

@@ -47,6 +47,25 @@ describe("ReceiptEmail", () => {
     expect(screen.getByText(RECEIPT_COPY.consent)).toBeInTheDocument();
   });
 
+  it("does not take focus on first load", () => {
+    render(<ReceiptEmail boothId="b1" orderNumber="7" token="tok" />);
+    expect(document.body).toHaveFocus();
+  });
+
+  it("closes the form, clears it and returns focus", async () => {
+    const user = await setup();
+    await user.type(screen.getByLabelText("Email"), "nope");
+    await user.click(screen.getByRole("button", { name: RECEIPT_COPY.submit }));
+    await user.click(screen.getByRole("button", { name: RECEIPT_COPY.close }));
+    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+    const open = screen.getByRole("button", { name: RECEIPT_COPY.open });
+    expect(open).toHaveFocus();
+    await user.click(open);
+    expect(screen.getByLabelText("Email")).toHaveValue("");
+    expect(receiptMock).not.toHaveBeenCalled();
+  });
+
   it("blocks an invalid address without calling the server", async () => {
     const user = await setup();
     await user.type(screen.getByLabelText("Email"), "nope");
@@ -123,6 +142,9 @@ describe("ReceiptEmail", () => {
     await user.click(screen.getByRole("button", { name: RECEIPT_COPY.submit }));
     expect(
       screen.getByRole("button", { name: RECEIPT_COPY.busy }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: RECEIPT_COPY.close }),
     ).toBeDisabled();
     resolve({ ok: true });
     await waitFor(() =>

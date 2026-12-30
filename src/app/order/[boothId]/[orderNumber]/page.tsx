@@ -1,5 +1,5 @@
 import { SocialLinksRow, Timestamp, formatMoney } from "@merqo/ui";
-import { cn } from "@merqo/ui/primitives";
+import { Button, cn } from "@merqo/ui/primitives";
 import { notFound, redirect } from "next/navigation";
 import { requestOrigin } from "@/lib/request-origin";
 import Link from "next/link";
@@ -41,6 +41,9 @@ import { showPoweredByMerqo } from "@/lib/powered-by";
 // showPay is false for most orders (queue-only booths, or once payment is a
 // moot point), so PayPanel shouldn't ship in every order-status page's JS.
 const PayPanel = dynamic(() => import("./pay-panel").then((m) => m.PayPanel));
+
+// The two actions under the ticket read as a pair, so they share one box.
+const BOTTOM_ACTION_CLASS = "h-11 w-full max-w-xs rounded-xl px-5 text-base";
 
 const PAST_STAMP: Record<"completed" | "cancelled" | "stale", string> = {
   completed: "Collected",
@@ -589,15 +592,14 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
             }))}
             customerName={order.customer_name}
             label={past ? "Order this again" : "Reorder these items"}
-            className="h-11 rounded-xl px-5 text-base"
+            className={BOTTOM_ACTION_CLASS}
           />
         )}
-        <Link
-          href={`/order/${boothId}`}
-          className="inline-flex min-h-11 items-center text-base font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
-        >
-          {items.length > 0 ? "Order something else" : "Order again"}
-        </Link>
+        <Button asChild variant="outline" className={BOTTOM_ACTION_CLASS}>
+          <Link href={`/order/${boothId}`}>
+            {items.length > 0 ? "Order something else" : "Order again"}
+          </Link>
+        </Button>
       </div>
       {poweredBy && <PoweredByMerqo />}
     </div>

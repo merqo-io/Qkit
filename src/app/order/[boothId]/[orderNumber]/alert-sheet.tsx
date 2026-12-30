@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import {
   Button,
+  cn,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -14,6 +15,7 @@ import { Bell, BellRing, Check } from "lucide-react";
 import Link from "next/link";
 
 import { isNotifySupported } from "@/lib/order-alerts";
+import { ALERT_PILL_CLASS } from "./alert-pill-class";
 import { ALERT_COPY } from "./order-status-copy";
 
 interface Props {
@@ -68,7 +70,7 @@ function BrowserRowAction({
       variant="outline"
       onClick={onEnable}
       disabled={requesting}
-      className="min-h-11 rounded-full text-base border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
+      className={ALERT_PILL_CLASS}
     >
       {requesting ? ALERT_COPY.pillBusy : ALERT_COPY.browserTurnOn}
     </Button>
@@ -106,7 +108,7 @@ export function AlertSheet({
         <Button
           type="button"
           variant="outline"
-          className="mx-auto min-h-11 rounded-full text-base border-primary/40 bg-primary/[0.04] px-4 text-primary hover:bg-primary/10"
+          className={cn("mx-auto", ALERT_PILL_CLASS)}
         >
           {browserOn || telegramConnected ? (
             <Check className="size-4" aria-hidden="true" />
@@ -129,7 +131,7 @@ export function AlertSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-2.5 px-4 pb-2">
+        <div className="space-y-2.5 px-4">
           <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-3">
             <BellRing
               className="size-5 shrink-0 text-primary"
@@ -152,7 +154,7 @@ export function AlertSheet({
           {telegramRow}
         </div>
 
-        <div className="space-y-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-base text-muted-foreground">
+        <div className="space-y-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-base text-muted-foreground">
           <p className="flex items-center justify-center">
             <button
               type="button"
