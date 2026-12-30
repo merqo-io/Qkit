@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Profile: a Telegram alerts card to connect, check and disconnect the new-order alerts. It is the same connection every merqo kit uses.
+
 ### Fixed
 
 - Staff vendor page: on wide screens the panels now fill two columns, with Recent activity full width below, instead of leaving a long blank space on the left.
@@ -19,6 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Move the shared `@merqo/ui` package from 0.86.0 to 0.87.0.
+- Move the shared `@merqo/ui` package to 0.89.0.
 - Order page: the Telegram row has a Connect button like the browser row's Turn on, opening in a new tab; the gap above "How alerts work" is smaller; the receipt form can be closed with an X; and "Order something else" is a button matching "Reorder these items".
 
 ### Added

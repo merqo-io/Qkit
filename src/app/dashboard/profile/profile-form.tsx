@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Store, IdCard, KeyRound, UserRound, Share2 } from "lucide-react";
@@ -39,6 +39,7 @@ interface Props {
   vendorId: string;
   avatarUrl: string | null;
   socialLinks: SocialLinks;
+  alerts?: ReactNode;
 }
 
 function FieldError({ id, message }: { id?: string; message: string | null }) {
@@ -57,6 +58,7 @@ export function ProfileForm({
   vendorId,
   avatarUrl,
   socialLinks,
+  alerts,
 }: Props) {
   const router = useRouter();
   const supabase = createClient();
@@ -403,6 +405,8 @@ export function ProfileForm({
               </Button>
             </div>
           </Section>
+
+          {alerts}
         </>
       }
     />

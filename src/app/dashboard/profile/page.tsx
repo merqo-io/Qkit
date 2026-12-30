@@ -1,7 +1,10 @@
+import { Suspense } from "react";
 import { requireEntitledVendor } from "@/lib/supabase/get-entitlement";
 import { BackButton, PageContainer } from "@merqo/ui";
 import { ProfileForm } from "./profile-form";
 import { PageHeader } from "@merqo/ui";
+import { Skeleton } from "@merqo/ui/primitives";
+import { TelegramAlerts } from "./telegram-alerts";
 
 export const revalidate = 0;
 
@@ -39,6 +42,12 @@ export default async function ProfilePage() {
         vendorId={user.id}
         avatarUrl={avatarUrl}
         socialLinks={vendor.social_links}
+        alerts={
+          // Streamed so a slow merqo never holds up the rest of the page.
+          <Suspense fallback={<Skeleton className="h-32 w-full rounded-lg" />}>
+            <TelegramAlerts vendorId={user.id} />
+          </Suspense>
+        }
       />
     </PageContainer>
   );

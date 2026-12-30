@@ -28,6 +28,7 @@ export const article: HelpArticle = {
     "src/app/dashboard/order-action-helpers.ts",
     "src/app/dashboard/order-advance-actions.ts",
     "src/app/dashboard/customer-screen-dialog.tsx",
+    "src/app/dashboard/profile/telegram-card.tsx",
     "src/app/o/[code]/notify.ts",
     "src/app/order/[boothId]/[orderNumber]/order-status-poller.tsx",
     "src/app/order/[boothId]/[orderNumber]/telegram-connect.tsx",
@@ -107,7 +108,7 @@ export const article: HelpArticle = {
       items: [
         "New-order sound in Settings picks the chime that plays when an order lands while the board tab is open.",
         "Desktop notifications, in the same Notifications card, shows a popup for a new order when the board tab is in the background. It is allowed per browser, so you may need to allow it on each device you use.",
-        "Telegram: each new order can also send you a message through merqo's bot. You connect Telegram once on your merqo profile page, outside QKit. If you have not connected it, no message is sent. Vendors who used QKit's old bot need to connect again there.",
+        "Telegram: each new order can also send you a message through merqo's bot. Connect it in the Telegram alerts card on your Profile page; it is one connection shared by all your merqo kits. If you have not connected it, no message is sent. Vendors who used QKit's old bot need to connect again there.",
       ],
     },
     {
