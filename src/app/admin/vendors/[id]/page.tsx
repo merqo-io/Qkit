@@ -13,7 +13,6 @@ import { loadFailed, loadVendor, type VendorDetail } from "@/lib/admin-vendors";
 import { TIER_LABEL } from "@/lib/plan";
 import { vendorPanels } from "./panels";
 import { ShowcaseToggle } from "./showcase-toggle";
-import { VendorWithoutActivity } from "./vendor-without-activity";
 
 export const revalidate = 0;
 
@@ -87,6 +86,7 @@ export default async function AdminVendorDetailPage({
     status: vendor.status,
     facts: keyFacts(vendor),
     attention: attention(vendor),
+    activity: vendor.activity,
   };
   const actions = vendor && (
     <ShowcaseToggle vendorId={id} initial={vendor.showcased} />
@@ -100,26 +100,17 @@ export default async function AdminVendorDetailPage({
     vendor: id,
   });
 
-  if (detail && vendor.activity === null) {
-    return (
-      <VendorWithoutActivity
-        vendor={detail}
-        actions={actions}
-        panels={panels}
-        activityHref={activityHref}
-      />
-    );
-  }
-
   return (
     <AdminVendorPage
       manifest={admin}
       legacyActions={LEGACY_ACTIONS}
-      vendor={
-        detail && vendor.activity && { ...detail, activity: vendor.activity }
-      }
+      vendor={detail}
       actions={actions}
       panels={panels}
+      panelsLayout="wide"
+      // Activation and Booths on the left: the booth list grows with the vendor,
+      // so it balances against the other three panels.
+      firstColumnPanels={2}
       activityHref={activityHref}
       LinkComponent={Link}
     />

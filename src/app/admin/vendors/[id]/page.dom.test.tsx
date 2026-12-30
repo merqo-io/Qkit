@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { AnchorHTMLAttributes } from "react";
 
 const { gate, load, resolve } = vi.hoisted(() => ({
@@ -116,6 +116,12 @@ describe("admin vendor page", () => {
   it("shows a failed state, not empty panels, when a read fails", async () => {
     load.mockRejectedValue(new Error("down"));
     await renderPage();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not load this vendor.",
+    );
+    expect(
+      screen.queryByRole("heading", { name: "Recent activity" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("No booths yet.")).not.toBeInTheDocument();
     expect(screen.queryByTestId("showcase")).not.toBeInTheDocument();
   });
@@ -141,13 +147,29 @@ describe("admin vendor page", () => {
       "Plan",
       "Recent activity",
     ]);
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    const recent = within(
+      screen.getByRole("region", { name: "Recent activity" }),
+    );
+    expect(recent.getByRole("alert")).toHaveTextContent(
       "Could not load recent activity.",
     );
-    expect(screen.getByRole("link", { name: "All activity" })).toHaveAttribute(
+    expect(recent.getByRole("link", { name: "Try again" })).toHaveAttribute(
+      "href",
+      "?",
+    );
+    expect(recent.getByRole("link", { name: "All activity" })).toHaveAttribute(
       "href",
       `/admin/activity?vendor=${ID}`,
     );
+    expect(
+      screen.queryByText("No activity recorded yet."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says nothing was recorded for an empty activity list", async () => {
+    await renderPage();
+    expect(screen.getByText("No activity recorded yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("orders header, actions, attention, panels and recent activity", async () => {
@@ -177,6 +199,18 @@ describe("admin vendor page", () => {
       "href",
       `/admin/activity?vendor=${ID}`,
     );
+  });
+
+  it("puts Activation and Booths in the first panel column", async () => {
+    await renderPage();
+    const columnOf = (name: string) =>
+      screen.getByRole("region", { name }).parentElement;
+    const first = columnOf("Activation");
+    const second = columnOf("Recent orders");
+    expect(second).not.toBe(first);
+    expect(columnOf("Booths")).toBe(first);
+    expect(columnOf("Help requests")).toBe(second);
+    expect(columnOf("Plan")).toBe(second);
   });
 
   it("lists every concern and links with the loaded ID", async () => {
