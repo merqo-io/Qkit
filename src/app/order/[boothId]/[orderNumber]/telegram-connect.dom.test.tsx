@@ -30,7 +30,9 @@ describe("TelegramConnect", () => {
 
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("href", "/order/b1/12/telegram?t=tok");
-    expect(link).toHaveTextContent("Connect on Telegram");
+    expect(link).toHaveAccessibleName(
+      "Connect on Telegram (opens in a new tab)",
+    );
     expect(
       screen.getByText(
         /we'll message you on telegram when your order is ready/i,

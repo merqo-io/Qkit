@@ -122,7 +122,8 @@ export const ALERT_COPY = {
   browserTurnOn: "Turn on",
   telegramTitle: "Telegram",
   telegramHint: "Via the Merqo bot",
-  telegramConnect: "Connect on Telegram →",
+  telegramConnect: "Connect",
+  telegramConnectLabel: "Connect on Telegram (opens in a new tab)",
   telegramConnected: "Connected on Telegram",
   telegramConnectedHint: "We'll message you when it's ready.",
   browserBlocked: "Notifications are blocked in this browser's settings.",
@@ -135,6 +136,7 @@ export const ALERT_COPY = {
 export const RECEIPT_COPY = {
   open: "Email me a receipt",
   label: "Email",
+  close: "Close",
   placeholder: "you@example.com",
   submit: "Send receipt",
   busy: "Sending…",

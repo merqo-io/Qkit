@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@merqo/ui/primitives";
 import { Check, Send } from "lucide-react";
+import { ALERT_PILL_CLASS } from "./alert-pill-class";
 import { ALERT_COPY } from "./order-status-copy";
 import { readTelegramConnected } from "./telegram-status-actions";
 
@@ -89,26 +91,28 @@ export function TelegramRow({
               : ALERT_COPY.telegramHint}
           </p>
         </div>
-        {connected && (
+        {connected ? (
           <span className="inline-flex min-h-11 items-center gap-1.5 text-base font-medium text-primary">
             <Check className="size-4" aria-hidden="true" />
             {ALERT_COPY.telegramConnected}
           </span>
+        ) : (
+          <Button asChild variant="outline" className={ALERT_PILL_CLASS}>
+            <a
+              target="_blank"
+              rel="noreferrer"
+              aria-label={ALERT_COPY.telegramConnectLabel}
+              href={`/order/${encodeURIComponent(boothId)}/${encodeURIComponent(orderNumber)}/telegram?t=${encodeURIComponent(token)}`}
+            >
+              {ALERT_COPY.telegramConnect}
+            </a>
+          </Button>
         )}
       </div>
       {!connected && (
-        <div className="text-left">
-          <a
-            rel="noreferrer"
-            href={`/order/${encodeURIComponent(boothId)}/${encodeURIComponent(orderNumber)}/telegram?t=${encodeURIComponent(token)}`}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {ALERT_COPY.telegramConnect}
-          </a>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {TELEGRAM_DISCLOSURE}
-          </p>
-        </div>
+        <p className="text-left text-xs text-muted-foreground">
+          {TELEGRAM_DISCLOSURE}
+        </p>
       )}
     </div>
   );
