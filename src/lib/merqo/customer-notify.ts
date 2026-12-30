@@ -42,7 +42,7 @@ type MerqoFetchResult = { res: Response } | { res: null; error: unknown };
  *  every caller below builds its own success/failure handling on top, since
  *  they disagree on whether a failure should log (notifyCustomer/notifyVendor)
  *  or fail silently to null (mintCustomerConnectToken). */
-async function merqoFetch(
+export async function merqoFetch(
   path: string,
   body: Record<string, unknown>,
 ): Promise<MerqoFetchResult> {
