@@ -14,12 +14,13 @@ messages, and the kit-to-merqo notify calls.
   one must not also grant the tenant-provisioning write. `listAllAuthUsers`
   reads every auth page and fails the lookup on any page error;
   `findAuthUserByEmail` resolves shared-auth accounts for cross-kit admin flows.
+- `vendor-telegram.ts`: `getTelegramLinkStatus(vendorId)` (`linked` / `unlinked` / `unknown` on any failure), `mintTelegramDeepLink(vendorId)` (null on failure) and `unlinkTelegram(vendorId)`, which deletes the `merqo.vendor_telegram` row every kit shares with the service client. Tests in `vendor-telegram.test.ts`.
 - `customer-notify.test.ts` — tests (incl. `getCustomerConnectStatus` true/false/non-2xx/timeout/bad body and the `button` pass-through) the request body/header shape for
   all three calls and the fail-closed/never-throw behavior on non-2xx,
   timeout, and network-error cases, plus `notifyCustomer`'s parsed
   `{ sent, delivered }` result (`delivered` null when merqo omits it).
 - `customer-notify.ts` — `merqoAuthHeaders()` (the kit bearer header, empty when
-  the secret is unset, also used by the plan page catalog fetch); `mintCustomerConnectToken(vendorId, kitSlug,
+  the secret is unset, also used by the plan page catalog fetch); `merqoFetch(path, body)` (the bearer POST, also used by `vendor-telegram.ts`); `mintCustomerConnectToken(vendorId, kitSlug,
 notifyRef)`/`notifyCustomer(vendorId, notifyRef, message, button?)` (optional Telegram inline `{text, url}` button)/`getCustomerConnectStatus(vendorId, notifyRef)` (`POST /api/merqo/customer-connect-status`, `boolean | null`, null on any failure)/
   `notifyVendor(vendorId, message)`: server-only HTTP client for merqo's
   `POST /api/merqo/customer-connect-token`/`POST /api/merqo/notify-customer`/

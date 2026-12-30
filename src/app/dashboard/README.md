@@ -97,7 +97,8 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
   window, new-order sound, desktop notifications, daily order-number reset,
   a backup prep-time estimate, and (2026-08-16) a customer-notify opt-out
   toggle, all persisted to `vendors.board_settings`. Vendor Telegram
-  connections are managed through merqo's profile page.
+  connections are managed from the Telegram alerts card on the Profile page
+  (`profile/`), the same connection merqo's own profile page shows.
 - `stats/` — sales analytics: revenue/orders/AOV, trends, margin, busy-hours,
   top items, service speed, and reviews, gated by tier (Free sees today and yesterday, Pro and Event Pass see full history), plus a
   permanent ungated snapshot for a paid event window.

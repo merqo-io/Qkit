@@ -18,11 +18,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Move the shared `@merqo/ui` package from 0.86.0 to 0.87.0.
+- Move the shared `@merqo/ui` package from 0.86.0 to 0.89.0.
 - Order page: the Telegram row has a Connect button like the browser row's Turn on, opening in a new tab; the gap above "How alerts work" is smaller; the receipt form can be closed with an X; and "Order something else" is a button matching "Reorder these items".
 
 ### Added
 
+- Profile: a Telegram alerts card to connect, check and disconnect the alerts for new orders and for payments on cancelled orders. It is the same connection every merqo kit uses.
 - An open board repairs a ticket stuck on "Label not printed yet" when PrintKit's callback was lost: it asks PrintKit what happened to labels queued for more than two minutes and marks them printed or failed, so the reprint button returns. A PrintKit without the status route changes nothing.
 - Completing an order (customer scan, Mark picked up or auto-clear) now tells StockKit, so stock and low-stock alerts update at once. Nothing is sent unless `STOCKKIT_BASE_URL` and `STOCKKIT_SYNC_SECRET` are set.
 - The admin schema check shows whether each scheduled database job is running, has failed, has stopped succeeding, is switched off or is missing, and database run history for these jobs older than 7 days is now purged, apart from each job's latest run and latest success. Apply `0157_cron_health.sql` to turn it on.
