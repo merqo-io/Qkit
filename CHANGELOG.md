@@ -71,6 +71,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Pin parse5 to 8.1.1 (via jsdom) to close GHSA-wp8c-jm64-5g84, a high-severity parse5 denial of service.
 - Close GHSA-mc5p-3gj7-h877, a high-severity es-toolkit vulnerability (Dependabot #95), by pinning 1.53.1, then remove the unused recharts dependency and es-toolkit with it.
 - Limit the CI workflow token to read-only repository contents (CodeQL `actions/missing-workflow-permissions`).
+- Raise the minimatch floor to 11.0.25 for GHSA-p9q2-3w37-w9wr, a denial of service from slow pattern compilation (Dependabot #96). Only development tooling uses this version.
 
 ### Fixed
 
