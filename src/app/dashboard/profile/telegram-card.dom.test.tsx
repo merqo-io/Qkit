@@ -57,7 +57,11 @@ describe("TelegramCard", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     expect(disconnectTelegram).not.toHaveBeenCalled();
-    expect(screen.getByText(/New-order alerts stop/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /New-order alerts and warnings about payments on cancelled orders stop/,
+      ),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());

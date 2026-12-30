@@ -41,8 +41,8 @@ export function TelegramCard({
   return (
     <VendorTelegramSection
       {...connectionProps()}
-      description="Get a Telegram message when a new order comes in."
-      disconnectConsequence="New-order alerts stop. The connection is shared by all your merqo kits, so their Telegram messages stop too. You can connect again later."
+      description="Get a Telegram message when a new order comes in, or when a payment arrives for a cancelled order."
+      disconnectConsequence="New-order alerts and warnings about payments on cancelled orders stop. The connection is shared by all your merqo kits, so their Telegram messages stop too. You can connect again later."
       onCheckConnection={() => startCheck(() => router.refresh())}
       checking={checking}
       onError={(error) =>
