@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Menu item tooltip and help article: an item switched off with Available is described as sold out, which is how customers see it, instead of hidden.
 - Staff vendor page: on wide screens the panels now fill two columns, with Recent activity full width below, instead of leaving a long blank space on the left.
 - Staff vendor page: when only recent activity cannot be read, that section now offers "Try again", and the rest of the page keeps the same layout as when it loads.
 - Order board: a batch step whose every reply is lost now still re-reads the board, so orders the server did move no longer stay listed as before.

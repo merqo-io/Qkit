@@ -342,6 +342,18 @@ describe("MenuEditor availability toggle", () => {
     await user.click(screen.getByRole("switch", { name: "Available" }));
     expect(screen.getByRole("switch", { name: "Available" })).not.toBeChecked();
   });
+
+  it("tooltip says a switched-off item is sold out, not hidden", async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    const toggle = screen.getByRole("switch", { name: "Available" });
+    expect(toggle).toHaveAttribute("title", "Available, tap to mark sold out");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute(
+      "title",
+      "Sold out, tap to make available again",
+    );
+  });
 });
 
 function HostWithLimit({

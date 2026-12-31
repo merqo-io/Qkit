@@ -52,8 +52,8 @@ function AvailabilityToggle({
       aria-label="Available"
       title={
         available
-          ? "Available, tap to hide from the menu"
-          : "Hidden, tap to make available again"
+          ? "Available, tap to mark sold out"
+          : "Sold out, tap to make available again"
       }
       onClick={onToggle}
       className="rounded-lg text-muted-foreground hover:text-foreground pointer-coarse:size-11 data-[unavailable=true]:border-dashed data-[unavailable=true]:text-muted-foreground/60"
