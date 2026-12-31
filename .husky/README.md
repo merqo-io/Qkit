@@ -2,11 +2,13 @@
 
 ## Purpose
 
-The git-hook layer (husky v9 — no native binary, so nothing for Windows
-Smart App Control to block, unlike lefthook's unsigned `lefthook.exe`).
-`pnpm install`'s `prepare` script runs `husky`, which points
-`core.hooksPath` at `.husky/_` (husky-internal shims that `cd` up and exec
-the real hook file below).
+The former husky hook layer. `lefthook.yml` replaces it and `pnpm install` no
+longer installs husky. A clone whose `core.hooksPath` still points here runs
+these hooks only where husky's generated `_` folder exists: a new worktree or
+checkout has none, so no hook runs there. On such a clone `pnpm install` fails
+with a message outside CI and Vercel; run `git config --unset core.hooksPath`,
+then `pnpm exec lefthook install`. `lefthook.yml` also calls the three nudge
+scripts in `lib/`.
 
 ## Contents
 
