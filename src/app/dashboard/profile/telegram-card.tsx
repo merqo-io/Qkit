@@ -40,6 +40,8 @@ export function TelegramCard({
         setTestResult(
           result.success ? TEST_RESULTS[result.result] : result.error,
         );
+        // The card still says Connected; re-read so it stops claiming that.
+        if (result.success && result.result === "not_linked") router.refresh();
       } catch {
         setTestResult(TEST_RESULTS.failed);
       }
@@ -47,6 +49,7 @@ export function TelegramCard({
   }
 
   async function connect() {
+    setTestResult(null);
     const result = await connectTelegram();
     if (!result.success) throw new Refused(result.error);
     return { deepLink: result.deepLink, qrSvgMarkup: result.qrSvgMarkup };
@@ -92,7 +95,7 @@ export function TelegramCard({
         </Button>
       }
     >
-      {linkStatus === "linked" && (
+      {(linkStatus === "linked" || testResult !== null) && (
         <p role="status" className="text-sm empty:sr-only">
           {testResult}
         </p>

@@ -128,7 +128,13 @@ describe("TelegramCard send test", () => {
       { success: true, result: "failed" },
       "Could not confirm the test message was sent. Check Telegram before trying again.",
     ],
-    [{ success: false, error: "Too many tries." }, "Too many tries."],
+    [
+      {
+        success: false,
+        error: "Too many test messages. Try again in an hour.",
+      },
+      "Too many test messages. Try again in an hour.",
+    ],
   ])("reports %o", async (answer, text) => {
     sendTestTelegram.mockResolvedValue(answer);
     render(<TelegramCard linkStatus="linked" />);
@@ -143,6 +149,32 @@ describe("TelegramCard send test", () => {
     expect(
       await screen.findByText(/Could not confirm the test message/),
     ).toBeInTheDocument();
+  });
+
+  it("re-reads the status on not_linked and keeps the message", async () => {
+    sendTestTelegram.mockResolvedValue({
+      success: true,
+      result: "not_linked",
+    });
+    const { rerender } = render(<TelegramCard linkStatus="linked" />);
+    await tap(sendButton());
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+
+    rerender(<TelegramCard linkStatus="unlinked" />);
+
+    expect(
+      screen.getByText(
+        "Telegram is not connected, so no test message was sent.",
+      ),
+    ).toHaveAttribute("role", "status");
+  });
+
+  it("leaves the status alone after a sent message", async () => {
+    sendTestTelegram.mockResolvedValue({ success: true, result: "sent" });
+    render(<TelegramCard linkStatus="linked" />);
+    await tap(sendButton());
+    await screen.findByText("Test message sent. Check Telegram.");
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("forgets the result on disconnect", async () => {

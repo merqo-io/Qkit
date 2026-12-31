@@ -49,7 +49,7 @@ export async function sendTestTelegram(): Promise<
   if (!userId) return fail("Not signed in");
   // Fails closed: each allowed call puts a message on the vendor's phone.
   if (!(await rateLimitStrict(`telegram-test:${userId}`, 5, 3600))) {
-    return fail("Too many tries. Wait a minute and try again.");
+    return fail("Too many test messages. Try again in an hour.");
   }
   return ok({ result: await sendTelegramTest(userId) });
 }
