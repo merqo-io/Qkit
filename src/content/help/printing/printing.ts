@@ -6,11 +6,12 @@ export const article: HelpArticle = {
   title: "Printing",
   summary:
     "Turn on per-item labels and see what the board shows when a label fails.",
-  reviewed: "2026-12-26",
+  reviewed: "2026-12-31",
   uiLabels: [
     "Print via PrintKit",
     "Printer connected",
     "Printer offline",
+    "Printer not checked",
     "Turn on anyway",
     "Open PrintKit",
     "Label did not print",
@@ -20,6 +21,7 @@ export const article: HelpArticle = {
   covers: [
     "src/app/dashboard/booths/printing-section.tsx",
     "src/app/dashboard/booths/printer-status.tsx",
+    "src/app/dashboard/board-printer-chip.tsx",
     "src/app/o/[code]/notify.ts",
     "src/app/api/printkit/print-status/route.ts",
     "src/lib/printkit/client.ts",
@@ -48,6 +50,7 @@ export const article: HelpArticle = {
       type: "bullets",
       items: [
         "Printing is set per booth. Turn it on for each booth that has a printer.",
+        "The order board header shows the printer status too; tap it for details. A 4G printer reads Printer not checked, so check it at the booth.",
         "If you turn it on while the printer is offline, QKit asks first. Turn on anyway keeps the setting and you can sort the printer out later.",
         "If printing is on but no printer is set up yet, the section says so. Orders will not print until you connect one.",
         "The link, the status line and the no-printer warning appear only once the booth is saved with printing on. While printing is off, a saved booth can show a link named Open PrintKit that reaches PrintKit's home page.",

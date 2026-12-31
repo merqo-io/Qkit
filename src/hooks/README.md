@@ -89,7 +89,16 @@ refreshCups }`: keeps the board's per-booth "N/cap items" count current by
   keeps the newer of {local, snapshot} per id, error statuses flip to
   `"disconnected"`, `online`/`offline` and tab-visible events refetch or flip `online`, a failed or hung refetch on a connected channel is retried until one lands (not while hidden), an unreadable change is left to the poll, and `onChange` reports the booth per change. `useCupsToday`
   is covered through the board's DOM tests.
-- `use-printer-status.ts` — `usePrinterStatus(boothId)` returns a small view
+- `use-booth-printers.ts` — `useBoothPrinters(boothIds)` returns each booth's
+  printer view in the order asked, for the board header. It polls every 60
+  seconds and on window focus (PrintKit's rate limit is shared with real print
+  calls), keeps one read per booth in flight with a 15 second timeout, keeps
+  answers by booth id, reads a newly added booth at once, and lets a failed read
+  replace a good answer only once that answer is 150 seconds old.
+- `use-booth-printers.dom.test.tsx` — the cadence, the kept answers, the timeout
+  and the overlap guard.
+- `use-printer-status.ts` — `readPrinterStatus(boothId, signal?)` fetches and
+  parses one booth's status for both printer hooks. `usePrinterStatus(boothId)` returns a small view
   of this booth's printer as PrintKit reports it: `loading`, `unreachable`, `unconfigured` (QKit has no PrintKit address or
   secret),
   `none` (no printer set up), or `printer` with its name and whether it is
@@ -123,7 +132,8 @@ refreshCups }`: keeps the board's per-booth "N/cap items" count current by
   components that submit server actions from a button (menu editing, order
   status transitions, checkout) to derive their disabled/loading state.
 - `use-printer-status.ts` calls QKit's own `/api/printkit/printer-status` route;
-  consumed by `dashboard/booths/printing-section.tsx`.
+  consumed by `dashboard/booths/printing-section.tsx` and, through
+  `use-booth-printers.ts`, `dashboard/board-printer-chip.tsx`.
 
 ## Parent
 
