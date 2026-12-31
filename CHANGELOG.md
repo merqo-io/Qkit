@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Menu item tooltip and help article: an item switched off with Available is described as sold out, which is how customers see it, instead of hidden.
 - Staff vendor page: on wide screens the panels now fill two columns, with Recent activity full width below, instead of leaving a long blank space on the left.
 - Staff vendor page: when only recent activity cannot be read, that section now offers "Try again", and the rest of the page keeps the same layout as when it loads.
 - Order board: a batch step whose every reply is lost now still re-reads the board, so orders the server did move no longer stay listed as before.
@@ -18,11 +19,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Move the shared `@merqo/ui` package to 0.92.0. The Telegram alerts card shows Connected at the top right, keeps its buttons in a footer below a divider, shows Disconnect as a red outline button, and fills the width with the buttons on a phone.
 - Move the shared `@merqo/ui` package from 0.86.0 to 0.91.0. The Profile page's Telegram alerts card now looks like the other profile cards, with its status and buttons at the bottom, and connecting opens in a pop-up that offers a new code when one expires.
 - Order page: the Telegram row has a Connect button like the browser row's Turn on, opening in a new tab; the gap above "How alerts work" is smaller; the receipt form can be closed with an X; and "Order something else" is a button matching "Reorder these items".
 
 ### Added
 
+- The Profile page's Telegram alerts card has a "Send test" button once connected, so you can check that alerts reach your phone. It can be used five times an hour.
 - Order board: the header shows whether the printer is connected for booths that print labels, with a link to PrintKit.
 - Order board: the screen now stays awake while the board is open, on browsers that support it, so a sleeping phone or tablet no longer hides new orders.
 - Profile: a Telegram alerts card to connect, check and disconnect the alerts for new orders and for payments on cancelled orders. It is the same connection every merqo kit uses.

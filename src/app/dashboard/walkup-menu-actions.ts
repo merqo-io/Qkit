@@ -9,9 +9,9 @@ import { expectsPayment, paymentKindOf } from "@/lib/payment-marker";
 /**
  * The menu + live stock for one of the caller's own booths, for the walk-up
  * order sheet. Mirrors o/[code]/page.tsx's read shape (unfiltered menu items:
- * an "unavailable" item is rejected server-side by place_walkup_order, not
- * hidden client-side, same as the customer flow) but scoped by RLS to the
- * vendor's own booth instead of a public short_code lookup. Also surfaces
+ * an "unavailable" item is shown as sold out, not hidden, and rejected
+ * server-side by place_walkup_order, same as the customer flow) but scoped by
+ * RLS to the vendor's own booth instead of a public short_code lookup. Also surfaces
  * whether the booth expects payment, so the dialog can offer a "collected at
  * counter" toggle instead of always leaving a walk-up order pending payment.
  */

@@ -14,6 +14,7 @@ vi.mock("@/lib/supabase/server", () => ({
 import {
   getTelegramLinkStatus,
   mintTelegramDeepLink,
+  sendTelegramTest,
   unlinkTelegram,
 } from "./vendor-telegram";
 
@@ -86,5 +87,40 @@ describe("unlinkTelegram", () => {
   it("reports a failed delete", async () => {
     eq.mockResolvedValue({ error: { message: "denied" } });
     expect(await unlinkTelegram("v1")).toBe(false);
+  });
+});
+
+describe("sendTelegramTest", () => {
+  it("posts the fixed message for the vendor", async () => {
+    reply({ ok: true, sent: true });
+    expect(await sendTelegramTest("v1")).toBe("sent");
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toContain("/api/merqo/notify-vendor");
+    expect(JSON.parse(init.body)).toEqual({
+      vendor_id: "v1",
+      message: "QKit test message. New order alerts will arrive in this chat.",
+    });
+  });
+
+  it("says when the vendor is not connected", async () => {
+    reply({ ok: true, sent: false, reason: "not_linked" });
+    expect(await sendTelegramTest("v1")).toBe("not_linked");
+  });
+
+  it.each([
+    [
+      "a refused send",
+      () => reply({ ok: true, sent: false, reason: "rejected" }),
+    ],
+    [
+      "a failed lookup",
+      () => reply({ ok: true, sent: false, reason: "lookup_failed" }),
+    ],
+    ["a non-2xx answer", () => reply({ ok: true, sent: true }, 500)],
+    ["a bad body", () => reply({ ok: true })],
+    ["a timeout", () => fetchMock.mockRejectedValue(new Error("timeout"))],
+  ])("is failed on %s", async (_, arrange) => {
+    arrange();
+    expect(await sendTelegramTest("v1")).toBe("failed");
   });
 });
