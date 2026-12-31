@@ -5,6 +5,7 @@ import { usePolling } from "@merqo/ui";
 
 type PrinterSummary = {
   displayName: string;
+  connector?: string;
   state: "online" | "offline" | "not_set_up";
   hardwareVerified: boolean;
 };
@@ -26,6 +27,7 @@ type StatusBody = {
   manage_url?: string | null;
   printer?: {
     display_name: string;
+    connector: string;
     state: "online" | "offline" | "not_set_up";
     hardware_verified: boolean;
   } | null;
@@ -48,6 +50,42 @@ function httpUrlOrNull(value: unknown): string | null {
  * `manageUrl` is the printkit page for this booth's printer, as printkit
  * names it, or null when printkit named none.
  */
+export async function readPrinterStatus(
+  boothId: string,
+  signal?: AbortSignal,
+): Promise<PrinterStatusView> {
+  try {
+    const response = await fetch(
+      `/api/printkit/printer-status?booth=${encodeURIComponent(boothId)}`,
+      { cache: "no-store", signal },
+    );
+    if (!response.ok) throw new Error(String(response.status));
+
+    const body = (await response.json()) as StatusBody;
+
+    if (!body.reachable) {
+      if (body.configured === false) return { kind: "unconfigured" };
+      if (body.entitled === false) return { kind: "not_entitled" };
+      return { kind: "unreachable" };
+    }
+    const manageUrl = httpUrlOrNull(body.manage_url);
+    return body.printer
+      ? {
+          kind: "printer",
+          printer: {
+            displayName: body.printer.display_name,
+            connector: body.printer.connector,
+            state: body.printer.state,
+            hardwareVerified: body.printer.hardware_verified,
+          },
+          manageUrl,
+        }
+      : { kind: "none", manageUrl };
+  } catch {
+    return { kind: "unreachable" };
+  }
+}
+
 export function usePrinterStatus(boothId?: string | null): PrinterStatusView {
   // Each answer is stored with the booth it was asked for, so one that lands
   // after the booth changed is ignored and the new booth starts at loading.
@@ -67,41 +105,8 @@ export function usePrinterStatus(boothId?: string | null): PrinterStatusView {
   }, [boothId]);
 
   const read = async (boothId: string) => {
-    const setView = (view: PrinterStatusView) => {
-      if (currentBooth.current === boothId) setAnswer({ boothId, view });
-    };
-    try {
-      const response = await fetch(
-        `/api/printkit/printer-status?booth=${encodeURIComponent(boothId)}`,
-        { cache: "no-store" },
-      );
-      if (!response.ok) throw new Error(String(response.status));
-
-      const body = (await response.json()) as StatusBody;
-
-      if (!body.reachable) {
-        if (body.configured === false) setView({ kind: "unconfigured" });
-        else if (body.entitled === false) setView({ kind: "not_entitled" });
-        else setView({ kind: "unreachable" });
-        return;
-      }
-      const manageUrl = httpUrlOrNull(body.manage_url);
-      setView(
-        body.printer
-          ? {
-              kind: "printer",
-              printer: {
-                displayName: body.printer.display_name,
-                state: body.printer.state,
-                hardwareVerified: body.printer.hardware_verified,
-              },
-              manageUrl,
-            }
-          : { kind: "none", manageUrl },
-      );
-    } catch {
-      setView({ kind: "unreachable" });
-    }
+    const view = await readPrinterStatus(boothId);
+    if (currentBooth.current === boothId) setAnswer({ boothId, view });
   };
 
   const tick = () => {
