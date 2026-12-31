@@ -3,12 +3,6 @@
 # AGENTS.md is not printed here: CLAUDE.md imports it (@AGENTS.md), so it is already in context.
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
 
-if [ -f docs/CONSTITUTION.md ]; then
-  echo ""
-  echo "=== Project invariants (docs/CONSTITUTION.md) ==="
-  cat docs/CONSTITUTION.md
-fi
-
 cat <<'EOF'
 
 ## Always-on invariants (survive compaction)

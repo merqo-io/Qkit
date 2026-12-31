@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/protect-files.sh\"",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && bash ./.claude/hooks/protect-files.sh",
             "timeout": 10
           }
         ]
@@ -16,7 +16,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/block-no-verify.sh\"",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && bash ./.claude/hooks/block-no-verify.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && bash ./.claude/hooks/block-env-access.sh",
             "timeout": 10
           }
         ]
@@ -27,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/user-prompt-guard.cjs\"",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && node ./.claude/hooks/user-prompt-guard.cjs",
             "timeout": 10
           }
         ]
@@ -39,12 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/post-edit-typecheck.sh\"",
-            "timeout": 60
-          },
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/post-edit-comment-check.sh\"",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && bash ./.claude/hooks/post-edit-comment-check.sh",
             "timeout": 30
           }
         ]
@@ -54,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/skill-usage-log.sh\"",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && bash ./.claude/hooks/skill-usage-log.sh",
             "timeout": 10
           }
         ]
@@ -65,19 +65,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/stop-checks.sh\"",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && bash ./.claude/hooks/stop-checks.sh",
             "timeout": 1200
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/subagent-stop.sh\"",
-            "timeout": 120
           }
         ]
       }
@@ -88,7 +77,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/session-context.sh\"",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && bash ./.claude/hooks/session-context.sh",
             "timeout": 10
           }
         ]
@@ -116,7 +105,9 @@
       "Edit(docs/CONSTITUTION.md)",
       "Edit(.claude/harness.json)",
       "Edit(.claude/settings.json)",
-      "Edit(.claude/settings.local.json)"
+      "Edit(.claude/settings.local.json)",
+      "Bash(curl *)",
+      "Bash(wget *)"
     ],
     "deny": [
       "Bash(rm -rf:*)",
@@ -162,13 +153,33 @@
       "Read(./**/coverage/**)",
       "Read(./**/.turbo/**)",
       "Read(*.tsbuildinfo)",
-      "Read(./**/*.tsbuildinfo)"
+      "Read(./**/*.tsbuildinfo)",
+      "Edit(**/.env)",
+      "Edit(**/.env.local)",
+      "Edit(**/.env.*.local)",
+      "Edit(**/.env.development)",
+      "Edit(**/.env.production)",
+      "Edit(**/.env.staging)",
+      "Edit(**/.env.test)",
+      "Write(.env)",
+      "Write(**/.env)",
+      "Write(**/.env.local)",
+      "Write(**/.env.*.local)",
+      "Write(**/.env.development)",
+      "Write(**/.env.production)",
+      "Write(**/.env.staging)",
+      "Write(**/.env.test)",
+      "Bash(sh)",
+      "Bash(bash)",
+      "Bash(sh -s *)",
+      "Bash(bash -s *)",
+      "Bash(eval *)"
     ]
   },
   "skillOverrides": {
-    "templatecentral:add": "off",
-    "templatecentral:scaffold": "off",
-    "templatecentral:migrate": "off"
+    "protostar:add": "off",
+    "protostar:scaffold": "off",
+    "protostar:migrate": "off"
   },
   "skillListingBudgetFraction": 0.02
 }

@@ -80,3 +80,7 @@ supabase/.temp
 
 # Local Codex CLI working dir (not part of the project)
 .codex/
+# Added by Protostar: files the harness gates write
+diff-cover.txt
+sbom.json
+/dist/

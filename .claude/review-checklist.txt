@@ -1,0 +1,24 @@
+# One check per line: id|check. Read by the code-reviewer agent. Only what a linter or hook cannot see.
+logic|An input the request allows (empty, null, zero, duplicate, very large) gives wrong data or a crash, or the code handles only the happy path.
+errors|A caught error is swallowed, logged and ignored, or replaced by a default, so callers cannot tell the work failed.
+injection|User input reaches a query, shell command, file path, template or HTML without escaping or parameters.
+authz|A route or action runs without checking who is asking and what they may touch.
+deserialise|Untrusted data goes into an unsafe parser or loader.
+test-empty|A test asserts nothing, only that no error was thrown, or only that a mock was called.
+test-mirror|A test repeats the implementation's own logic, so it cannot fail when the logic is wrong.
+test-removed|A test was weakened to make the build pass: an assertion deleted, a matcher loosened, a skip or `.only` added, a threshold lowered, or a mock put in place of the unit under test. Name which one.
+reuse|New code repeats a helper or behaviour the project already has in another file.
+naming|A name says something the code does not do, such as a getter that writes or a predicate that returns a string.
+comment-wrong|A comment or doc says something the code no longer does.
+perf|The diff adds an N+1 query (a query or fetch inside a loop) or a loop or fetch with no bound on its size.
+scope|The diff changes behaviour, config or files the request did not ask for.
+cached-failure|A cached promise, singleton client or memoised connection is not cleared when it rejects, so a failed first attempt is served forever instead of retried.
+check-denylist|A new or changed check, guard or validator lists what is bad instead of what is allowed, so an input nobody listed gets through.
+check-bypass|A new or changed check has no written list of what it must stop and the inputs that would get past it, each with a test.
+check-wrapper|A wrapper that runs tools passes on commands or flags it was not given a closed list for.
+check-open|A check passes when it cannot run, cannot parse its input or gets no output.
+check-fix-test|A fix has no test that fails when the fix is reverted, or no clean control input that passes.
+check-overblock|A check blocks a legitimate action; treat it as a defect as serious as a bypass.
+root-cause|A guard, retry, clamp, catch or default is added to hide a bug instead of fixing its cause; fix where the bad value or state first arises.
+blast-radius|A changed shared symbol, schema, API contract or config key has a consumer the change did not update or check; search every use, and run `scripts/check-contract.sh` for an API contract.
+boundary-parse|An external value (a `JSON.parse` result, request body, query, env var or file read) is used without a schema parse at the boundary; parse it into a typed shape once there.
