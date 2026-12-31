@@ -10,6 +10,7 @@ import {
 } from "@merqo/ui/primitives";
 
 import { BoothToggle, type BoothView } from "./board-booths";
+import { BoardPrinterChip } from "./board-printer-chip";
 import { CustomerScreenButton } from "./customer-screen-dialog";
 
 const HEADER_BUTTON = "rounded-full max-sm:h-11 max-sm:min-w-11";
@@ -134,6 +135,12 @@ export function BoardHeader({
             booths={booths}
             defaultBoothId={selectedBooth?.id}
             boothIsActive={boothIsActive}
+          />
+          <BoardPrinterChip
+            booths={booths}
+            selectedBooth={selectedBooth}
+            boothIsActive={boothIsActive}
+            className={HEADER_BUTTON}
           />
           <Button
             variant="default"

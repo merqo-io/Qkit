@@ -8,6 +8,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./booths/actions", () => ({ startNewService: vi.fn() }));
 
+import type { BoothView } from "./board-booths";
 import { BoardHeader } from "./board-header";
 
 describe("BoardHeader board settings", () => {
@@ -52,5 +53,39 @@ describe("BoardHeader board settings", () => {
     expect(screen.getByRole("button", { name: "New order" })).toHaveClass(
       "max-sm:h-11",
     );
+  });
+});
+
+describe("BoardHeader printer chip", () => {
+  it("sits right after the customer screen button for a printing booth", () => {
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
+    const booth = {
+      id: "a",
+      name: "Stall",
+      is_active: true,
+      prints_labels: true,
+    } as BoothView;
+    render(
+      <BoardHeader
+        booths={[booth]}
+        selectedBooth={undefined}
+        activeBoothCount={1}
+        boothIsActive={() => true}
+        onToggleBooth={vi.fn()}
+        onOpenBoothDialog={vi.fn()}
+        onNewOrder={vi.fn()}
+        idle={false}
+        visibleCount={0}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    const names = screen
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names.indexOf("Checking printer")).toBe(1);
+    expect(
+      screen.getByRole("button", { name: "Checking printer" }),
+    ).toHaveClass("max-sm:h-11", "rounded-full");
+    vi.unstubAllGlobals();
   });
 });
