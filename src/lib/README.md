@@ -38,6 +38,7 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
   plus the public pages (`/`, `/about`, `/legal`, `/offers`, `/order-history`),
   `/onboarding`, `/o` and `/order`, so the nonce CSP still covers every route;
   `e2e/csp.spec.ts` guards this. The proxy matcher regex is also now escaped correctly (`\\.`), so paths like `/foosvg` are no longer skipped.
+- `with-logging.ts`: `withLogging(handler)` wraps a route handler and logs method, path, status, duration and request id, never query strings, headers or bodies. `with-logging.test.ts` covers it.
 - `carousel.ts` — `nearestIndex(scrollLeft, boardWidth, count)`: clamped
   nearest-board-index calculation for a horizontally-scrolling carousel.
 - `carousel.test.ts` — tests clamping and the non-positive-width edge case.

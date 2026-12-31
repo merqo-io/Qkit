@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Health check at `/api/health` so uptime monitors and the CI smoke check can tell the app is up.
+
 ### Fixed
 
 - Menu item tooltip and help article: an item switched off with Available is described as sold out, which is how customers see it, instead of hidden.
