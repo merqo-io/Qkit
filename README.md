@@ -129,7 +129,7 @@ pickup and fulfillment undo never confirm or reverse payment. Completed unpaid
 orders retain an explicit payment-confirmation action. Payment actions inspect PayKit's returned
 state before updating that mirror; a successful HTTP response alone does not
 prove the requested transition occurred. merqo owns shared vendor profiles, legal
-acceptance and Telegram connections; PrintKit owns printer integration.
+acceptance and Telegram connections (the Profile page can send a test message); PrintKit owns printer integration.
 
 Booth, menu and payment images upload when the vendor saves. Profile avatars
 upload on selection. Cleanup removes replaced or unreferenced uploads while

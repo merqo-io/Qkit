@@ -3,10 +3,12 @@
 import { qrSvg } from "@merqo/ui";
 import {
   mintTelegramDeepLink,
+  sendTelegramTest,
+  type TelegramTestResult,
   unlinkTelegram,
 } from "@/lib/merqo/vendor-telegram";
 import { createServerClient } from "@/lib/supabase/server";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, rateLimitStrict } from "@/lib/rate-limit";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 
 // The vendor id comes only from the session: unlinking bypasses RLS.
@@ -38,4 +40,16 @@ export async function disconnectTelegram(): Promise<ActionResult> {
     return fail("Could not disconnect Telegram. Try again.");
   }
   return ok();
+}
+
+export async function sendTestTelegram(): Promise<
+  ActionResult<{ result: TelegramTestResult }>
+> {
+  const userId = await sessionUserId();
+  if (!userId) return fail("Not signed in");
+  // Fails closed: each allowed call puts a message on the vendor's phone.
+  if (!(await rateLimitStrict(`telegram-test:${userId}`, 5, 3600))) {
+    return fail("Too many tries. Wait a minute and try again.");
+  }
+  return ok({ result: await sendTelegramTest(userId) });
 }

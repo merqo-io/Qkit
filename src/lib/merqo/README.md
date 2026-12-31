@@ -14,7 +14,7 @@ messages, and the kit-to-merqo notify calls.
   one must not also grant the tenant-provisioning write. `listAllAuthUsers`
   reads every auth page and fails the lookup on any page error;
   `findAuthUserByEmail` resolves shared-auth accounts for cross-kit admin flows.
-- `vendor-telegram.ts`: `getTelegramLinkStatus(vendorId)` (`linked` / `unlinked` / `unknown` on any failure), `mintTelegramDeepLink(vendorId)` (null on failure) and `unlinkTelegram(vendorId)`, which deletes the `merqo.vendor_telegram` row every kit shares with the service client. Tests in `vendor-telegram.test.ts`.
+- `vendor-telegram.ts`: `getTelegramLinkStatus(vendorId)` (`linked` / `unlinked` / `unknown` on any failure), `mintTelegramDeepLink(vendorId)` (null on failure), `sendTelegramTest(vendorId)` (a fixed message through `POST /api/merqo/notify-vendor`: `sent`, `not_linked` or `failed`) and `unlinkTelegram(vendorId)`, which deletes the `merqo.vendor_telegram` row every kit shares with the service client. Tests in `vendor-telegram.test.ts`.
 - `customer-notify.test.ts` — tests (incl. `getCustomerConnectStatus` true/false/non-2xx/timeout/bad body and the `button` pass-through) the request body/header shape for
   all three calls and the fail-closed/never-throw behavior on non-2xx,
   timeout, and network-error cases, plus `notifyCustomer`'s parsed

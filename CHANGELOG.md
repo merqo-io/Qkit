@@ -23,6 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The Profile page's Telegram alerts card has a "Send test" button once connected, so you can check that alerts reach your phone. It can be used five times an hour.
 - Order board: the header shows whether the printer is connected for booths that print labels, with a link to PrintKit.
 - Order board: the screen now stays awake while the board is open, on browsers that support it, so a sleeping phone or tablet no longer hides new orders.
 - Profile: a Telegram alerts card to connect, check and disconnect the alerts for new orders and for payments on cancelled orders. It is the same connection every merqo kit uses.

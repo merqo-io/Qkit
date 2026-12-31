@@ -5,8 +5,16 @@ import { createServiceClient } from "@/lib/supabase/server";
 
 const statusSchema = z.object({ ok: z.literal(true), linked: z.boolean() });
 const tokenSchema = z.object({ deep_link: z.url() });
+const sendSchema = z.object({
+  sent: z.boolean(),
+  reason: z.string().optional(),
+});
+
+const TEST_MESSAGE =
+  "QKit test message. New order alerts will arrive in this chat.";
 
 export type TelegramLinkStatus = "linked" | "unlinked" | "unknown";
+export type TelegramTestResult = "sent" | "not_linked" | "failed";
 
 /** Null on any failure: merqo is optional to the page that asks. */
 async function askMerqo(
@@ -48,6 +56,21 @@ export async function mintTelegramDeepLink(
     }),
   );
   return parsed.success ? parsed.data.deep_link : null;
+}
+
+/** merqo also answers `sent: false` to a linked vendor, so only its "not_linked" means disconnected. */
+export async function sendTelegramTest(
+  vendorId: string,
+): Promise<TelegramTestResult> {
+  const parsed = sendSchema.safeParse(
+    await askMerqo("/api/merqo/notify-vendor", {
+      vendor_id: vendorId,
+      message: TEST_MESSAGE,
+    }),
+  );
+  if (!parsed.success) return "failed";
+  if (parsed.data.sent) return "sent";
+  return parsed.data.reason === "not_linked" ? "not_linked" : "failed";
 }
 
 type MerqoTelegramSchema = {

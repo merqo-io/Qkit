@@ -4,12 +4,18 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 
-const { connectTelegram, disconnectTelegram, refresh } = vi.hoisted(() => ({
-  connectTelegram: vi.fn(),
-  disconnectTelegram: vi.fn(),
-  refresh: vi.fn(),
+const { connectTelegram, disconnectTelegram, sendTestTelegram, refresh } =
+  vi.hoisted(() => ({
+    sendTestTelegram: vi.fn(),
+    connectTelegram: vi.fn(),
+    disconnectTelegram: vi.fn(),
+    refresh: vi.fn(),
+  }));
+vi.mock("./telegram-actions", () => ({
+  connectTelegram,
+  disconnectTelegram,
+  sendTestTelegram,
 }));
-vi.mock("./telegram-actions", () => ({ connectTelegram, disconnectTelegram }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
@@ -79,5 +85,80 @@ describe("TelegramCard", () => {
     ).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Check again" }));
     expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe("TelegramCard send test", () => {
+  const sendButton = () => screen.getByRole("button", { name: "Send test" });
+  const tap = (target: Element) =>
+    userEvent.pointer({ keys: "[TouchA]", target });
+
+  it.each(["unlinked", "unknown"] as const)(
+    "has no test button when %s",
+    (linkStatus) => {
+      render(<TelegramCard linkStatus={linkStatus} />);
+      expect(
+        screen.queryByRole("button", { name: "Send test" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("shows pending, then that the message was sent", async () => {
+    let finish!: (value: unknown) => void;
+    sendTestTelegram.mockReturnValue(new Promise((done) => (finish = done)));
+    render(<TelegramCard linkStatus="linked" />);
+
+    await tap(sendButton());
+
+    expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
+    finish({ success: true, result: "sent" });
+    expect(
+      await screen.findByText("Test message sent. Check Telegram."),
+    ).toHaveAttribute("role", "status");
+    expect(sendButton()).toBeEnabled();
+    expect(sendTestTelegram).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it.each([
+    [
+      { success: true, result: "not_linked" },
+      "Telegram is not connected, so no test message was sent.",
+    ],
+    [
+      { success: true, result: "failed" },
+      "Could not confirm the test message was sent. Check Telegram before trying again.",
+    ],
+    [{ success: false, error: "Too many tries." }, "Too many tries."],
+  ])("reports %o", async (answer, text) => {
+    sendTestTelegram.mockResolvedValue(answer);
+    render(<TelegramCard linkStatus="linked" />);
+    await tap(sendButton());
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it("does not claim a send when the request is lost", async () => {
+    sendTestTelegram.mockRejectedValue(new Error("offline"));
+    render(<TelegramCard linkStatus="linked" />);
+    await tap(sendButton());
+    expect(
+      await screen.findByText(/Could not confirm the test message/),
+    ).toBeInTheDocument();
+  });
+
+  it("forgets the result on disconnect", async () => {
+    sendTestTelegram.mockResolvedValue({ success: true, result: "sent" });
+    disconnectTelegram.mockResolvedValue({ success: true });
+    render(<TelegramCard linkStatus="linked" />);
+    await tap(sendButton());
+    await screen.findByText("Test message sent. Check Telegram.");
+
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Test message sent. Check Telegram."),
+      ).not.toBeInTheDocument(),
+    );
   });
 });
