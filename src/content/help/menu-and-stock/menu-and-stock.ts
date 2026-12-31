@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Menu and stock",
   summary:
     "Set up items, the daily item limit, basket holds and the per-order item limit.",
-  reviewed: "2026-12-24",
+  reviewed: "2026-12-31",
   uiLabels: [
     "Add item",
     "Add section",
@@ -50,7 +50,7 @@ export const article: HelpArticle = {
   body: [
     {
       type: "paragraph",
-      text: "Your menu is what customers see when they scan your QR. This guide covers adding items, hiding or limiting them, and the three limits that stop a booth taking more than it can serve.",
+      text: "Your menu is what customers see when they scan your QR. This guide covers adding items, marking them sold out or limiting them, and the three limits that stop a booth taking more than it can serve.",
     },
 
     { type: "heading", level: 2, text: "Add and edit items" },
@@ -93,15 +93,15 @@ export const article: HelpArticle = {
       ],
     },
 
-    { type: "heading", level: 2, text: "Hide an item or mark it sold out" },
+    { type: "heading", level: 2, text: "Mark an item sold out" },
     {
       type: "paragraph",
-      text: "There are two ways to stop an item being ordered, and they suit different jobs.",
+      text: "There are three ways to stop an item being ordered, and they suit different jobs.",
     },
     {
       type: "bullets",
       items: [
-        "Hide it by turning off the Available switch on the item. Customers do not see it until you turn it back on. Use this when you have run out for the day.",
+        "Turn off the Available switch on the item, then tap Save menu. Customers still see it, greyed out as Sold out, and cannot order it until you turn it back on. Use this when you have run out for the day. To take an item off the menu completely, open its three-dot menu, tap Remove, then Save menu.",
         "Mid-service, tap New order on the board, then Manage stock, and tap an item to mark it sold out or back in stock. This is also where you find what is sold out now.",
         "Give it a Sold-out limit. Once that many are sold in the current service, customers see Sold out on the item and cannot add it. The count starts again at midnight and when you tap Start new service. Leave the limit blank for unlimited.",
       ],
@@ -112,7 +112,7 @@ export const article: HelpArticle = {
     },
     {
       type: "tip",
-      text: "Remember to tap Save menu after any change. Nothing reaches customers until you do.",
+      text: "Remember to tap Save menu after any change on the menu page. Those changes do not reach customers until you do.",
     },
 
     { type: "heading", level: 2, text: "Set a daily item limit" },
