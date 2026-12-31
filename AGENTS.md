@@ -94,7 +94,7 @@ E2E and mutation testing procedure: `docs/TESTING.md`.
 - No `src/features/` and no barrel `index.ts`: barrels mix Server and Client
   Components and a Server Component gets a client reference instead of the value
   (the `SOCIAL_LINK_FIELDS` crash).
-- A clone whose `core.hooksPath` still points at `.husky/_` runs the old husky hooks:
+- A clone whose `core.hooksPath` is still set by husky runs the old husky hooks:
   `git config --unset core.hooksPath`, then `pnpm exec lefthook install`.
   Windows Smart App Control can block the unsigned `lefthook.exe`.
 - Hooks stay shell-string form, not exec-form: a bare `bash` can resolve to the WSL launcher.
