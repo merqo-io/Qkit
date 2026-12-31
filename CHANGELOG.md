@@ -23,6 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Order board: the screen now stays awake while the board is open, on browsers that support it, so a sleeping phone or tablet no longer hides new orders.
 - Profile: a Telegram alerts card to connect, check and disconnect the alerts for new orders and for payments on cancelled orders. It is the same connection every merqo kit uses.
 - An open board repairs a ticket stuck on "Label not printed yet" when PrintKit's callback was lost: it asks PrintKit what happened to labels queued for more than two minutes and marks them printed or failed, so the reprint button returns. A PrintKit without the status route changes nothing.
 - Completing an order (customer scan, Mark picked up or auto-clear) now tells StockKit, so stock and low-stock alerts update at once. Nothing is sent unless `STOCKKIT_BASE_URL` and `STOCKKIT_SYNC_SECRET` are set.
