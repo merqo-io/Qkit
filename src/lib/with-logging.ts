@@ -10,7 +10,6 @@ export function withLogging<A extends unknown[]>(
   return async (request, ...context) => {
     const start = Date.now();
     const requestId = crypto.randomUUID();
-    // stdout, because the lint rules keep console.warn and console.error for problems.
     const log = (status: number) =>
       process.stdout.write(
         `${JSON.stringify({
