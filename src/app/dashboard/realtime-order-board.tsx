@@ -40,6 +40,7 @@ import {
 import { useBoothActive } from "./use-booth-active";
 import { useOrderSweeps, useWalkupAutoOpen } from "./use-board-lifecycle";
 import { useBoardNumbering } from "./use-board-numbering";
+import { useScreenWakeLock } from "./use-screen-wake-lock";
 import { useNewOrderAlerts } from "./use-new-order-alerts";
 import { BoardSoundChip } from "./board-sound-chip";
 
@@ -111,6 +112,7 @@ export function RealtimeOrderBoard({
     useBoothActive(booths);
   useWalkupAutoOpen(booths, filter, boothIsActive, openWalkup);
   useOrderSweeps(boardSettings);
+  useScreenWakeLock();
   const alerts = useNewOrderAlerts({
     boothName,
     boardSettings,
