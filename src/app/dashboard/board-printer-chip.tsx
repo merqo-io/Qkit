@@ -138,7 +138,9 @@ export function BoardPrinterChip({
   // A booth the vendor is looking at counts even while paused.
   const only = booths.length === 1 ? booths[0] : undefined;
   const lookedAt = selectedBooth ?? only;
-  const candidates = lookedAt ? [lookedAt] : booths.filter(boothIsActive);
+  const candidates = lookedAt
+    ? [lookedAt]
+    : booths.filter((b) => boothIsActive(b) && !b.over_limit);
   const scope = candidates.filter((b) => b.prints_labels);
   const views = useBoothPrinters(scope.map((b) => b.id));
   if (scope.length === 0) return null;

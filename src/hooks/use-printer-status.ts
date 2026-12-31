@@ -41,15 +41,6 @@ function httpUrlOrNull(value: unknown): string | null {
     : null;
 }
 
-/**
- * Reads a booth's printer from printkit, which owns that fact for every kind
- * of printer -- a cloud printer, a 4G printer and a Bluetooth bridge all
- * report the same way. The call goes through qkit's own route handler so the
- * printkit secret never reaches the browser.
- *
- * `manageUrl` is the printkit page for this booth's printer, as printkit
- * names it, or null when printkit named none.
- */
 export async function readPrinterStatus(
   boothId: string,
   signal?: AbortSignal,
@@ -86,6 +77,15 @@ export async function readPrinterStatus(
   }
 }
 
+/**
+ * Reads a booth's printer from printkit, which owns that fact for every kind
+ * of printer -- a cloud printer, a 4G printer and a Bluetooth bridge all
+ * report the same way. The call goes through qkit's own route handler so the
+ * printkit secret never reaches the browser.
+ *
+ * `manageUrl` is the printkit page for this booth's printer, as printkit
+ * names it, or null when printkit named none.
+ */
 export function usePrinterStatus(boothId?: string | null): PrinterStatusView {
   // Each answer is stored with the booth it was asked for, so one that lands
   // after the booth changed is ignored and the new booth starts at loading.

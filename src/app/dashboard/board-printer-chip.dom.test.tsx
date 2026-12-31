@@ -108,6 +108,13 @@ describe("BoardPrinterChip", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("skips a plan-paused booth on All", async () => {
+    bodies = { a: printer("online"), b: printer("offline") };
+    renderChip([booth("a"), booth("b", { over_limit: true })]);
+    expect(await chip("Printer connected")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["a sole paused booth", false],
     ["a selected paused booth", true],
