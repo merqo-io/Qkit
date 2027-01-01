@@ -34,7 +34,7 @@ export default defineConfig({
     ],
     coverage: {
       provider: "v8",
-      reporter: ["text", "lcov", "json-summary"],
+      reporter: ["text", "lcov", "json-summary", "cobertura"],
       include: ["src/**/*.ts", "src/**/*.tsx", "public/**/*.js"],
       exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts"],
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
