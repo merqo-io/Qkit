@@ -149,7 +149,7 @@ Full text: `docs/meta/ai-harness-reference.md`. Manifest: `.claude/harness.json`
   is read through `CLAUDE.md`, not printed.
 - Permissions: deny rules cover secrets, build artefacts and irreversible ops; they
   are a guardrail, not a sandbox.
-- Git hooks (lefthook, `lefthook.yml`): pre-commit format/lint/tsc/gitleaks and the
+- Git hooks (lefthook, `lefthook.yml`): pre-commit format/lint/gitleaks and the
   README, help-article and comment nudges; commit-msg Conventional Commits;
   pre-push the harness check, the merge gates, `pnpm check` and the related tests.
 - CI: `ci.yml` runs the `.claude/ci-gates.sh` gates; findings that predate a gate

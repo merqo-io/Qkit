@@ -55,7 +55,7 @@ wrapper-bypassable. CI security: `.github/workflows/security.yml`
 (gitleaks v3 + CodeQL + the fail-closed deps gate `.claude/deps-gate.sh`) and `.github/dependabot.yml` (security-only).
 Git hooks (husky): `pre-commit` runs format/lint (`prettier`+`eslint --fix`
 on staged `.ts/.tsx/.js/.mjs/.cjs`), format-docs (`prettier --write` on staged
-`.json/.md/.css`), `tsc --noEmit`, a frozen-lockfile install check, a gitleaks
+`.json/.md/.css`), a frozen-lockfile install check, a gitleaks
 secret-scan on staged files (if gitleaks is installed), and the README-coupling
 nudge (`.husky/lib/readme-coupling.sh`); `commit-msg` enforces Conventional
 Commits (`.husky/lib/commit-msg-check.sh`); `pre-push` runs

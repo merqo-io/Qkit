@@ -18,8 +18,6 @@ pre-commit:
         - .claude/.harness-base/**
       run: bash scripts/seeded-files.sh run pnpm exec prettier --write -- {staged_files}
       stage_fixed: true
-    typecheck:
-      run: pnpm exec tsc --noEmit
     # The three nudges warn and never fail the commit.
     readme-coupling:
       run: bash .husky/lib/readme-coupling.sh
