@@ -107,9 +107,7 @@ export function MenuEditor({
 
   function handleDragStart(event: DragStartEvent) {
     const data = event.active.data.current as
-      | { type: "section" }
-      | { type: "item"; groupId: string }
-      | undefined;
+      { type: "section" } | { type: "item"; groupId: string } | undefined;
     if (data?.type === "section") {
       const category = categories.find((c) => c.id === event.active.id);
       setActiveDrag({ kind: "section", label: category?.label || "Section" });
@@ -124,9 +122,7 @@ export function MenuEditor({
     const { active, over } = event;
     if (!over) return;
     const activeData = active.data.current as
-      | { type: "section" }
-      | { type: "item"; groupId: string }
-      | undefined;
+      { type: "section" } | { type: "item"; groupId: string } | undefined;
     if (activeData?.type === "section") {
       if (active.id === over.id) return;
       const reordered = reorderCategories(

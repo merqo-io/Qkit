@@ -16,7 +16,7 @@ QKit's own `/api/printkit/print-status` route, not covered by this module).
 orderNumber})`: fires a job-creation request and returns a
   `PrintkitResult<{id}>` (`{ok:true,data}` | `{ok:false,status,error,code?}`),
   never throwing. `registerPrintLocation({vendorId, sourceRef, label,
-  active})`: registers/updates a booth as a printkit "print location" —
+active})`: registers/updates a booth as a printkit "print location" —
   `active` mirrors the booth's own `print_enabled`, and PrintKit uses a
   vendor's active-location count to decide auto-delivery (exactly one active
   location auto-delivers; 2+ stays queued for manual assignment), so a booth

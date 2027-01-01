@@ -121,8 +121,9 @@ E2E and mutation testing procedure: `docs/TESTING.md`.
 
 templateCentral has **no Supabase support** (auth=better-auth, db=Drizzle/Kysely/Mongoose,
 no realtime). Use only the stack-agnostic ones here:
-| Skill | When to use |
-|-------|-------------|
+
+| Skill                       | When to use                                                          |
+| --------------------------- | -------------------------------------------------------------------- |
 | `templatecentral:standards` | naming/validation/drift-check (expect Supabase-vs-tc drift findings) |
 
 Do **not** run `templatecentral:add (auth)` or `(database)` — they install

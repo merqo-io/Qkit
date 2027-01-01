@@ -783,8 +783,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { boothFormSchema, type BoothFormInput } from "@/lib/schemas";
 
 type SaveBoothResult =
-  | { success: true; boothId: string }
-  | { success: false; error: string };
+  { success: true; boothId: string } | { success: false; error: string };
 
 export async function saveBooth(
   input: BoothFormInput,

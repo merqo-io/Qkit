@@ -120,15 +120,13 @@ export default async function AdminFeedbackPage() {
   const csat = summarizeReviews(
     all
       .filter((f) => f.source === "customer")
-      .map(
-        (f): ReviewRow => ({
-          rating: f.rating,
-          message: null,
-          order_number: null,
-          booth_id: null,
-          created_at: f.created_at,
-        }),
-      ),
+      .map((f): ReviewRow => ({
+        rating: f.rating,
+        message: null,
+        order_number: null,
+        booth_id: null,
+        created_at: f.created_at,
+      })),
   );
 
   // Per-vendor CSAT — segmented health, worst-rated first, so problem vendors

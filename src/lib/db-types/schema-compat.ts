@@ -106,10 +106,9 @@ type ShapeProblems<H, G, Nulls extends boolean, Scope extends string> =
 // match so adding a table to the schema forces a hand type for it.
 type TableProblems<H, G> =
   | {
-      [K in Exclude<
-        keyof G,
-        keyof H
-      >]: `table ${K & string}: missing in hand types`;
+      [
+        K in Exclude<keyof G, keyof H>
+      ]: `table ${K & string}: missing in hand types`;
     }[Exclude<keyof G, keyof H>]
   | {
       [K in Exclude<keyof H, keyof G>]: `table ${K & string}: not in schema`;
@@ -175,10 +174,9 @@ type ReturnsProblems<H, G, Scope extends string> = [G] extends [
 
 type FunctionProblems<H, G> =
   | {
-      [K in Exclude<
-        keyof G,
-        keyof H
-      >]: `function ${K & string}: missing in hand types`;
+      [
+        K in Exclude<keyof G, keyof H>
+      ]: `function ${K & string}: missing in hand types`;
     }[Exclude<keyof G, keyof H>]
   | {
       [K in Exclude<keyof H, keyof G>]: `function ${K & string}: not in schema`;
@@ -219,10 +217,9 @@ type EnumProblems<H, G> = {
 // stay empty on both sides so adding one forces a deliberate comparison.
 type KeySetProblems<Label extends string, H, G> =
   | {
-      [K in Exclude<
-        keyof G,
-        keyof H
-      >]: `${Label} ${K & string}: missing in hand types`;
+      [
+        K in Exclude<keyof G, keyof H>
+      ]: `${Label} ${K & string}: missing in hand types`;
     }[Exclude<keyof G, keyof H>]
   | {
       [K in Exclude<keyof H, keyof G>]: `${Label} ${K & string}: not in schema`;

@@ -54,8 +54,7 @@ export function moveItemToGroup(
 }
 
 export type ItemDropTarget =
-  | { type: "item"; groupId: string }
-  | { type: "section-drop"; groupId: string };
+  { type: "item"; groupId: string } | { type: "section-drop"; groupId: string };
 
 /**
  * Routes one item drag-end to reorder-within-group, cross-group reassign

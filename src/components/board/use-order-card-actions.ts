@@ -17,8 +17,7 @@ import { useAsyncAction } from "@/hooks/use-async-action";
 import type { BoardOrder, OrderStatus } from "@/lib/types";
 
 type ActionResult<T> =
-  | ({ success: true } & T)
-  | { success: false; error: string };
+  ({ success: true } & T) | { success: false; error: string };
 
 // Takes a function, not a promise, so that Retry reaches the server again: a
 // promise already rejected only rejects again.

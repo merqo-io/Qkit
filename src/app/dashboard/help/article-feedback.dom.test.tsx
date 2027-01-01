@@ -77,9 +77,8 @@ describe("ArticleFeedback", () => {
   });
 
   it("shows an inline error when saving fails", async () => {
-    const submit = vi.fn(
-      (): Promise<HelpFeedbackResult> =>
-        Promise.resolve({ ok: false, error: "failed" }),
+    const submit = vi.fn((): Promise<HelpFeedbackResult> =>
+      Promise.resolve({ ok: false, error: "failed" }),
     );
     render(
       <ArticleFeedback slug="payments" initialVote={null} submit={submit} />,

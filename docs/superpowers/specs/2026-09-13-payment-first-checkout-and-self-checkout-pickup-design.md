@@ -280,7 +280,7 @@ NULL` (column becomes nullable), and force `status = 'pending'`
   `qkit.assign_order_number(p_order_id uuid) returns text`), mirroring
   `place_order`'s own atomic `UPDATE booths SET order_seq = order_seq + 1
 ... RETURNING` pattern, then `UPDATE orders SET order_number = ... WHERE
-  id = p_order_id AND order_number IS NULL RETURNING order_number` — the
+id = p_order_id AND order_number IS NULL RETURNING order_number` — the
   `IS NULL` guard makes it idempotent against a retried/concurrent call
   (returns the already-assigned number instead of incrementing twice).
   **Must copy `place_order`'s own zero-pad formatting exactly**
