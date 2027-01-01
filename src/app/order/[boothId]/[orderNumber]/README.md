@@ -290,13 +290,13 @@ payment)` moves the mirror forward only (`claimed` never overwrites
   round-tripping PayKit every 5s; rate-limited per token, 30/60s — a holder
   of a valid token can't be brute-forced but could script polling past the
   page's own 5s cadence to amplify DB load), `loadPreClaimContext(boothId,
-  token, origin)` (the pay step for a payment-required order that has no
+token, origin)` (the pay step for a payment-required order that has no
   `order_number` yet; rate-limited per `boothId:token`, 20/60s, because it
   makes a real outbound `createCheckout` call to PayKit on every invocation,
   so callers reach `../pay` with `goToPay`, a hard navigation, to keep it to
   one call per customer tap).
   It asks PayKit for a checkout with `returnUrl` (`<origin>/order/<booth>/
-  pay?t=<token>`), the booth name as `title` and `expiresAt` from
+pay?t=<token>`), the booth name as `title` and `expiresAt` from
   `paymentDeadline(order.created_at)` (so every reload sends the same
   time), and answers `pay` (with
   PayKit's `pay_url`), `placed` (the order already has a number, or PayKit

@@ -63,14 +63,12 @@ supported. That's why `pre-commit`/`commit-msg`/`pre-push` are all now thin
 since `exec bash ...` just hands off to a real bash) and the actual
 `set -euo pipefail` logic lives in `lib/`, which is only ever invoked via
 `bash`, never sourced by the POSIX dispatcher directly. `commit-msg` passes
-husky's message-file path straight through as `$1`, a plain argv element;
-this is why the Windows-path-with-space argv-rejoin wrapper
-`.lefthook/commit-msg/commit-msg.sh` used to need (lefthook's `{1}` template
-substitution mis-quoted when the checkout path itself contains a space,
-as this repo's does — "Merqo Business") is gone, not ported. `.claude/verify-harness.sh`
+husky's message-file path straight through as `$1`, a plain argv element.
+Lefthook has its own copy of that check, `.lefthook/commit-msg.sh`, which
+`lefthook.yml` runs with the `{1}` template. `.claude/verify-harness.sh`
 checks the manifest-listed enforcement paths against committed HEAD blobs.
-It does not verify uncommitted edits or every file in this folder, and it is
-currently invoked by pre-push rather than a CI job.
+It does not verify uncommitted edits or every file in this folder. Here
+`pre-push.sh` runs it; `lefthook.yml` and the CI workflow run it too.
 
 ## Parent
 

@@ -15,12 +15,7 @@ export type Json =
 export type CancelReason = "vendor" | "no_show" | "expired" | "unpaid";
 
 export type OrderStatus =
-  | "pending"
-  | "confirmed"
-  | "preparing"
-  | "ready"
-  | "completed"
-  | "cancelled";
+  "pending" | "confirmed" | "preparing" | "ready" | "completed" | "cancelled";
 
 // "qr" = customer-placed via their own device; "walkup" = staff-entered from
 // the dashboard on behalf of a counter customer. Defaults to "qr" at the DB
@@ -127,17 +122,10 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
 };
 
 export type PaymentStatus =
-  | "not_required"
-  | "pending"
-  | "claimed"
-  | "confirmed";
+  "not_required" | "pending" | "claimed" | "confirmed";
 
 export type PrintStatus =
-  | "not_required"
-  | "queued"
-  | "sent"
-  | "printed"
-  | "failed";
+  "not_required" | "queued" | "sent" | "printed" | "failed";
 
 // The kind stored in booths.payment (JSONB, a `{kind}` marker) and mirrored
 // on orders.payment_method_kind. The payment details live in paykit.

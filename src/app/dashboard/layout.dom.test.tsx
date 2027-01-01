@@ -12,12 +12,10 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
 }));
 const readBooths = vi.hoisted(() =>
-  vi.fn(
-    async (): Promise<unknown> => ({
-      data: [{ id: "b1", name: "Kopi Corner" }],
-      error: null,
-    }),
-  ),
+  vi.fn(async (): Promise<unknown> => ({
+    data: [{ id: "b1", name: "Kopi Corner" }],
+    error: null,
+  })),
 );
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: vi.fn(async () => ({

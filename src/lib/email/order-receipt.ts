@@ -13,10 +13,7 @@ export function escapeHtml(value: string): string {
 }
 
 export type ReceiptPayment =
-  | "not_required"
-  | "pending"
-  | "claimed"
-  | "confirmed";
+  "not_required" | "pending" | "claimed" | "confirmed";
 
 export type ReceiptLine = {
   name: string;

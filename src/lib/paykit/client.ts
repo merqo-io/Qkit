@@ -13,8 +13,7 @@ import { z } from "zod";
 const KIT_SLUG = "qkit";
 
 export type PaykitResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; status: number | null; error: string };
+  { ok: true; data: T } | { ok: false; status: number | null; error: string };
 
 export type VendorConfigFull = {
   hasConfig: boolean;

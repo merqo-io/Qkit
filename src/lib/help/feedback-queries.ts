@@ -5,8 +5,7 @@ import type { HelpVote } from "./feedback";
 type Client = SupabaseClient<Database, "qkit">;
 
 export type MyHelpVote =
-  | { available: true; vote: HelpVote | null }
-  | { available: false };
+  { available: true; vote: HelpVote | null } | { available: false };
 
 /**
  * The signed-in vendor's own vote on one article. RLS limits the read to their

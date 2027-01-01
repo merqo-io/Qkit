@@ -4,10 +4,7 @@ import { recordOpsEvent, type ServiceClient } from "@/lib/ops-events";
 import { rateLimit } from "@/lib/rate-limit";
 
 export type NotifyChannel =
-  | "telegram_vendor"
-  | "telegram_customer"
-  | "push"
-  | "print";
+  "telegram_vendor" | "telegram_customer" | "push" | "print";
 
 /** What the failed message was about. Ids only: the row carries no personal data. */
 export type NotifyFailure = {

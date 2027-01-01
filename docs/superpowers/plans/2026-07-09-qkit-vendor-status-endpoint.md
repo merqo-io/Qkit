@@ -81,8 +81,7 @@ Expected: FAIL — `Cannot find module './merqo-vendor-status'`
 import type { Plan } from "@/lib/types";
 
 export type VendorStatus =
-  | { active: true; plan: Plan }
-  | { active: false; plan: null };
+  { active: true; plan: Plan } | { active: false; plan: null };
 
 /**
  * qkit.vendors has no email column (id references auth.users(id) directly),

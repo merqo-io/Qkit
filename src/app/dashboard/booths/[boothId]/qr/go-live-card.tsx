@@ -17,12 +17,7 @@ import { TurnOnPaymentButton } from "./turn-on-payment-button";
  * `checking` is the placeholder shown while paykit is still being asked.
  */
 export type PaymentStep =
-  | "ready"
-  | "notNeeded"
-  | "off"
-  | "missing"
-  | "unknown"
-  | "checking";
+  "ready" | "notNeeded" | "off" | "missing" | "unknown" | "checking";
 
 interface Props {
   boothId: string;

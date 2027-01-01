@@ -104,7 +104,7 @@ New `fireNewOrderNotification(boothName, orderNumber)` alongside the existing
 `board_settings` for the signed-in vendor) + `settings-form.tsx` (client,
 React Hook Form + Zod resolver, mirrors the shape of `profile-form.tsx`):
 
-- Two number inputs: "Turn amber after **_ min" / "Turn red after _** min".
+- Two number inputs: "Turn amber after **\_ min" / "Turn red after _** min".
 - Radio group: sound preset (chime / bell / off), each with a "Preview" button
   that plays it immediately via the shared engine.
 - Toggle: "Desktop notifications for new orders" — clicking on requests
