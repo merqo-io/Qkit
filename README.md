@@ -115,6 +115,7 @@ function.
 | `/order/[boothId]/pickup`                      | Pickup kiosk       | Collection scanner                                                                                                       |
 | `/admin`                                       | QKit administrator | Vendor and platform administration                                                                                       |
 | `/api/merqo/*`, `/api/printkit/*`, `/api/v1/*` | Integrations       | Independently authenticated endpoints                                                                                    |
+| `/api/health`                                  | Public             | Uptime probe: 200 with `status` and `timestamp` only, no sign-in or database                                             |
 
 The public landing page `/` ends with the "Try it" story and a closing section. The story's two-device shell is the shared `DeviceStory` from `@merqo/ui`; QKit keeps the screens, reducer and copy (see `src/components/landing/journey/README.md`).
 
