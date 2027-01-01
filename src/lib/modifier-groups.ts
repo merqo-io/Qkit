@@ -3,8 +3,7 @@ import type { OptionGroup } from "@/lib/types";
 type WithGroups = { option_groups?: OptionGroup[] };
 
 export type GroupResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: string };
+  { ok: true; value: T } | { ok: false; error: string };
 
 const labelKey = (label: string) => label.trim().toLowerCase();
 

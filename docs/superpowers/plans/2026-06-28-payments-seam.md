@@ -79,10 +79,7 @@ Add above the `Database` interface (near `OrderStatus`):
 
 ```ts
 export type PaymentStatus =
-  | "not_required"
-  | "pending"
-  | "claimed"
-  | "confirmed";
+  "not_required" | "pending" | "claimed" | "confirmed";
 
 export type PaymentKind = "pointer" | "paynow" | "stripe";
 

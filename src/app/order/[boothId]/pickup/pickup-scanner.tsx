@@ -14,8 +14,7 @@ interface Props {
 const CLEAR_MS = 15_000;
 
 type Result =
-  | { ok: true; displayNumber: string }
-  | { ok: false; message: string };
+  { ok: true; displayNumber: string } | { ok: false; message: string };
 
 interface ParsedScan {
   boothId: string;

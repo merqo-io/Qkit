@@ -1,10 +1,5 @@
 export type ChecklistKey =
-  | "booth"
-  | "menu"
-  | "payment"
-  | "live"
-  | "test-order"
-  | "tv";
+  "booth" | "menu" | "payment" | "live" | "test-order" | "tv";
 
 export interface ChecklistBooth {
   id: string;

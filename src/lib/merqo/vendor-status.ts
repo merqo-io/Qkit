@@ -1,8 +1,7 @@
 import type { Tier } from "@/lib/plan";
 
 export type VendorStatus =
-  | { active: true; plan: Tier }
-  | { active: false; plan: null };
+  { active: true; plan: Tier } | { active: false; plan: null };
 
 /**
  * qkit.vendors has no email column (id references auth.users(id) directly),
