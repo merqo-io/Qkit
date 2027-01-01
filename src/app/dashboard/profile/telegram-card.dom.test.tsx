@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 
@@ -111,7 +111,9 @@ describe("TelegramCard send test", () => {
     await tap(sendButton());
 
     expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
-    finish({ success: true, result: "sent" });
+    await act(async () => {
+      finish({ success: true, result: "sent" });
+    });
     expect(
       await screen.findByText("Test message sent. Check Telegram."),
     ).toHaveAttribute("role", "status");
