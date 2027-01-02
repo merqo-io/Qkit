@@ -4,27 +4,18 @@ import { headers } from "next/headers";
 // eslint-disable-next-line no-restricted-imports -- anonymous customer flow; the order token or booth id is the credential
 import { createServiceClient } from "@/lib/supabase/server";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
-import { boardSettingsSchema, parseOrderRef } from "@/lib/schemas";
-import { ordersAheadOf, STALE_ORDER_VIEW_HOURS } from "@/lib/orders";
+import { parseOrderRef } from "@/lib/schemas";
 import { isMissingFunction } from "@/lib/supabase/is-missing-function";
-import { estimateWaitSeconds, type StatsOrder } from "@/lib/stats";
-import { readKeysetRows } from "@/lib/supabase/read-keyset";
+import {
+  activeOrdersSince,
+  readEstimateInputs,
+  toEstimate,
+  type EstimateInputs,
+  type WaitEstimate,
+} from "@/lib/wait-estimate";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import type { Database, OrderStatus, PaymentStatus } from "@/lib/types";
 import { ARRIVAL_AFTER_PAYMENT } from "./order-status-copy";
-
-// Active (non-terminal) statuses that occupy a spot in the live queue.
-const ACTIVE_STATUSES: OrderStatus[] = [
-  "pending",
-  "confirmed",
-  "preparing",
-  "ready",
-];
-
-// How many of the booth's most recent completed orders feed the rolling
-// wait-time average — see docs/superpowers/specs/2026-07-18-live-wait-time-
-// estimate-design.md for why a recent window, not the full history.
-const RECENT_ORDER_LIMIT = 20;
 
 /**
  * Customer-triggered arrival confirmation: flips a booth-gated order from
@@ -114,15 +105,6 @@ function unmovedArrivalResult(
   return fail("Could not start your order. Try again.");
 }
 
-export type WaitEstimate = {
-  // null whenever there isn't enough recent history to trust a time-based
-  // estimate — see estimateWaitSeconds's own minimum-sample-size guard. The
-  // page falls back to `ordersAhead` (a queue-position label) instead of
-  // showing nothing — see queuePositionLabel in @/lib/orders.
-  seconds: number | null;
-  ordersAhead: number;
-};
-
 export type OrderPoll = {
   status: OrderStatus;
   // undefined when no estimate was asked for, null when one could not be read.
@@ -131,19 +113,6 @@ export type OrderPoll = {
 
 type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>;
 type OrderRef = { boothId: string; orderNumber: string; token: string };
-type QueueRow = {
-  id: string;
-  status: OrderStatus;
-  created_at: string;
-  priority_bumped_at: string | null;
-};
-type RecentRow = Pick<StatsOrder, "status" | "created_at" | "ready_at">;
-type EstimateInputs = {
-  target: QueueRow;
-  active: QueueRow[];
-  recent: RecentRow[];
-  board_settings: unknown;
-};
 type StatusRow = { status: OrderStatus } & Partial<EstimateInputs>;
 
 /**
@@ -174,10 +143,7 @@ export async function pollOrder(
   const allowed = await rateLimit(`order-poll:${token}`, 90, 60);
   if (!allowed) return null;
 
-  // An order nobody finished days ago is not "ahead of you".
-  const activeSince = new Date(
-    Date.now() - STALE_ORDER_VIEW_HOURS * 60 * 60_000,
-  ).toISOString();
+  const activeSince = activeOrdersSince();
   const ref = { boothId, orderNumber, token };
 
   const args = {
@@ -243,96 +209,4 @@ async function pollTables(
     poll.wait = inputs && toEstimate({ target, ...inputs });
   }
   return poll;
-}
-
-async function readEstimateInputs(
-  supabase: ServiceClient,
-  boothId: string,
-  activeSince: string,
-): Promise<Omit<EstimateInputs, "target"> | null> {
-  const activeQuery = supabase
-    .from("orders")
-    .select("id, status, created_at, priority_bumped_at")
-    .eq("booth_id", boothId)
-    .in("status", ACTIVE_STATUSES)
-    .or("payment_status.neq.pending,source.neq.qr")
-    .gte("created_at", activeSince)
-    .order("id");
-  let active;
-  try {
-    active = await readKeysetRows((afterId) => {
-      if (afterId !== null) activeQuery.gt("id", afterId);
-      return activeQuery.limit(1000);
-    });
-  } catch {
-    console.error(
-      "pollOrder: active read failed",
-      "Could not load complete query results",
-    );
-    return null;
-  }
-
-  const { data: recent, error: recentError } = await supabase
-    .from("orders")
-    .select("status, created_at, ready_at")
-    .eq("booth_id", boothId)
-    .eq("status", "completed")
-    .order("created_at", { ascending: false })
-    .limit(RECENT_ORDER_LIMIT);
-  if (recentError) {
-    console.error("pollOrder: recent read failed", recentError.message);
-    return null;
-  }
-
-  // Decorative: a failed read of the vendor's settings only means no fallback
-  // prep time and the estimate defaulting to shown, never a lost estimate.
-  let boardSettings: unknown = null;
-  const { data: booth } = await supabase
-    .from("booths")
-    .select("vendor_id")
-    .eq("id", boothId)
-    .maybeSingle();
-  if (booth?.vendor_id) {
-    const { data: vendor } = await supabase
-      .from("vendors")
-      .select("board_settings")
-      .eq("id", booth.vendor_id)
-      .maybeSingle();
-    boardSettings = vendor?.board_settings;
-  }
-
-  return {
-    active: active ?? [],
-    recent: recent ?? [],
-    board_settings: boardSettings,
-  };
-}
-
-/** Recent typical prep time times the orders ranked ahead of this one. */
-function toEstimate(inputs: EstimateInputs): WaitEstimate {
-  // The vendor's default_prep_minutes applies only when `recent` is too small
-  // for estimateWaitSeconds to trust.
-  let fallbackAvgSeconds: number | null = null;
-  let showWaitEstimate = true;
-  const settings = boardSettingsSchema.safeParse(inputs.board_settings);
-  if (settings.success) {
-    if (settings.data.default_prep_minutes !== null)
-      fallbackAvgSeconds = settings.data.default_prep_minutes * 60;
-    showWaitEstimate = settings.data.show_wait_estimate;
-  }
-
-  const ordersAhead = ordersAheadOf(inputs.active, inputs.target);
-  // show_wait_estimate off means never a minute guess, even with plenty of
-  // real data — the queue-position label (ordersAhead) is the only thing this
-  // vendor wants shown. The estimate reads timings only, so totals and items
-  // are never fetched.
-  const seconds = showWaitEstimate
-    ? estimateWaitSeconds(
-        inputs.recent.map((r) => ({ ...r, total_cents: 0, items: [] })),
-        ordersAhead,
-        undefined,
-        fallbackAvgSeconds,
-      )
-    : null;
-  return { seconds, ordersAhead };
 }

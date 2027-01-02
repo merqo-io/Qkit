@@ -19,10 +19,9 @@ import {
 } from "@merqo/ui/primitives";
 
 import type { CardTheme } from "@/lib/card-theme";
+import type { CheckPaymentTarget } from "./check-payment-dialog";
 import { parseOrderItems } from "@/lib/schemas";
-import { ADVANCE, isTerminal, needsPaymentReview } from "@/lib/orders";
-import { paykitConfirmUrl } from "@/lib/paykit/review-url";
-import { useReturnTo } from "@/lib/paykit/use-return-to";
+import { ADVANCE, awaitsPaymentCheck, isTerminal } from "@/lib/orders";
 import { ticketOptions, type OptionCodes } from "@/lib/ticket";
 import type { BoardOrder, OrderStatus, PaymentStatus } from "@/lib/types";
 
@@ -282,6 +281,8 @@ export function TicketActions({
   remainingAutoClearMs,
   showDate,
   onAdvance,
+  onCheckPayment,
+  number,
 }: {
   order: BoardOrder;
   status: OrderStatus;
@@ -291,13 +292,12 @@ export function TicketActions({
   remainingAutoClearMs: number | null;
   showDate: boolean;
   onAdvance: () => void;
+  onCheckPayment?: (target: CheckPaymentTarget) => void;
+  number: string | null;
 }) {
-  const returnTo = useReturnTo();
   const closed = isTerminal(status);
   const advance = ADVANCE[status];
-  const checkPayment =
-    !closed &&
-    (payStatus === "claimed" || needsPaymentReview(status, payStatus));
+  const checkPayment = awaitsPaymentCheck(status, payStatus);
   const waitingOnCustomer = awaitingArrival && status === "pending";
   const draining = remainingAutoClearMs !== null;
 
@@ -305,15 +305,19 @@ export function TicketActions({
     <div className="mt-auto">
       {checkPayment ? (
         <div className="px-4 pt-3.5">
-          <Button asChild className={BUTTON_CLASS}>
-            <a
-              href={paykitConfirmUrl(order.id, returnTo)}
-              target="_blank"
-              rel="noreferrer"
-              onClick={(event) => event.stopPropagation()}
-            >
-              Check payment
-            </a>
+          <Button
+            type="button"
+            className={BUTTON_CLASS}
+            data-check-payment={order.id}
+            onClick={() =>
+              onCheckPayment?.({
+                orderId: order.id,
+                number,
+                customerName: order.customer_name,
+              })
+            }
+          >
+            Check payment
           </Button>
         </div>
       ) : (

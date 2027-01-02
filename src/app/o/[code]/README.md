@@ -123,6 +123,12 @@ the current (non-legacy) customer ordering entry point.
   service-role call and its `42501` fallback, known keys only reaching the RPC,
   a replayed order (no alert, no event) and the wrong-code limits shared with
   `checkDiscountCode`.
+- A line under the booth name says "Ready in about 5-10 min" before ordering
+  (`loadMenuWaitLabel` in `@/lib/wait-estimate`). It is absent while the booth
+  is closed or sold out, and whenever there is no time estimate to give.
+- A "Popular" section comes first on a menu with enough items and recent
+  orders (`loadPopularSales`, then `pickPopularIds`). Only the item ids reach
+  the browser.
 - `page.tsx` — `generateMetadata` titles the tab with the booth name ("Order" for unknown codes or RPC errors), sharing a React-cached `get_booth_for_order` call with `OrderEntryPage` (route entry, `revalidate=0`): renders the
   "Powered by merqo" line under the form when `showPoweredByMerqoForBooth`
   says the vendor is on Free (hidden on any failure); resolves the

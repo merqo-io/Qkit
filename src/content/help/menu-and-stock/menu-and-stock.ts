@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Menu and stock",
   summary:
     "Set up items, the daily item limit, basket holds and the per-order item limit.",
-  reviewed: "2026-12-31",
+  reviewed: "2027-01-02",
   uiLabels: [
     "Add item",
     "Add section",
@@ -43,6 +43,7 @@ export const article: HelpArticle = {
     "src/app/dashboard/booths/actions.ts",
     "src/components/order/menu-item-card.tsx",
     "src/lib/availability.ts",
+    "src/lib/popular-items.ts",
     "src/lib/plan.ts",
     "src/app/dashboard/discounts/discount-codes-manager.tsx",
     "src/lib/discount.ts",
@@ -67,6 +68,7 @@ export const article: HelpArticle = {
       type: "bullets",
       items: [
         "Group items under headings with Add section, and drag items between sections to reorder them.",
+        "Once your menu has at least 8 items and 10 orders in the last 30 days, customers see your three best sellers first, under Popular. You have nothing to set up, and a section you name Popular yourself takes its place.",
         "The three-dot menu on an item has Duplicate and Remove. Removing shows an Undo for a moment.",
         "Cost is private. It only feeds your profit stats and customers never see it.",
         "Items can have option choices such as size or toppings, set from the item's Customization area.",

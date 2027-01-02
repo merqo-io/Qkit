@@ -2,18 +2,12 @@
 
 import { Money, SearchField } from "@merqo/ui";
 import { Minus } from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button, cn } from "@merqo/ui/primitives";
 
 import { cartKey } from "@/lib/cart";
 import type { useCart } from "@/hooks/use-cart";
+import { useActiveSection } from "@/lib/use-active-section";
 import { remainingFor, type Remaining } from "@/lib/stock";
 import { groupByCategory, type MenuSection } from "@/lib/menu-sections";
 import { itemHasChoices } from "@/lib/utils";
@@ -237,46 +231,6 @@ function SectionRail({
   );
 }
 
-/** Tracks which section heading sits at the top of the menu as the nearest
- * scroller moves. Scroll events do not bubble, so the capture listener works
- * for whichever element (dialog or pane) scrolls at the current breakpoint. */
-function useActiveSection(
-  ids: string[],
-  headingId: (id: string) => string,
-  barRef: RefObject<HTMLDivElement | null>,
-  enabled: boolean,
-) {
-  const [activeId, setActiveId] = useState("");
-  const key = ids.join("|");
-  useEffect(() => {
-    if (!enabled) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const barBottom = barRef.current?.getBoundingClientRect().bottom ?? 0;
-      let current = ids[0] ?? "";
-      for (const id of ids) {
-        const top = document
-          .getElementById(headingId(id))
-          ?.getBoundingClientRect().top;
-        if (top !== undefined && top <= barBottom + 16) current = id;
-      }
-      setActiveId(current);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    document.addEventListener("scroll", onScroll, true);
-    return () => {
-      document.removeEventListener("scroll", onScroll, true);
-      if (frame) cancelAnimationFrame(frame);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- ids is covered by its joined key
-  }, [key, enabled]);
-  return [activeId || ids[0] || "", setActiveId] as const;
-}
-
 interface Props {
   boothCount: number;
   loading: boolean;
@@ -384,7 +338,7 @@ function MenuBody({
     sections.map((s) => s.id),
     headingId,
     barRef,
-    showNav,
+    { enabled: showNav },
   );
   const jumpTo = (id: string) => {
     setActiveId(id);

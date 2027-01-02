@@ -1,14 +1,10 @@
+// The board's fulfillment path for one QR order, against local Supabase and the
+// coffee-cart seed, with the customer's page and the TV screen following along.
+
 import { test, expect, type Page } from "@playwright/test";
 import { BOOTH, placeClaimedOrder } from "./customer-flow";
-import { E2E_BASE_URL, PAYKIT_MOCK_URL } from "./paykit-mock";
+import { E2E_BASE_URL } from "./paykit-mock";
 import { signInSeedVendor } from "./vendor-auth";
-
-// The board's whole fulfillment path for one QR order, against the real
-// local Supabase: the claimed payment shows read-only with a link to paykit,
-// paykit's confirmation (the mock's confirm call and its callback) starts the
-// order, and the vendor marks it ready and hands it over, while the
-// customer's status page and the booth's TV screen follow along. Requires the
-// coffee-cart seed.
 
 // Other specs leave their own orders on the seeded booth's board, so every
 // lookup is scoped to this order's ticket, never to the board as a whole.
@@ -16,9 +12,9 @@ function ticket(board: Page, number: string) {
   const menu = board.getByRole("button", {
     name: `More actions for order #${number}`,
   });
-  const action = board
-    .getByRole("button", { name: /^(Start|Mark ready|Complete)$/ })
-    .or(board.getByRole("link", { name: "Check payment" }));
+  const action = board.getByRole("button", {
+    name: /^(Start|Mark ready|Complete|Check payment)$/,
+  });
   // The innermost element holding both the ticket's menu and its next-step
   // button is the ticket itself.
   return {
@@ -58,26 +54,24 @@ test("vendor starts, readies and hands over a customer's order", async ({
     timeout: 30_000,
   });
 
-  // A claimed payment is read-only on the board; the vendor reviews it in paykit.
   await expect(card.getByText("Says paid")).toBeVisible();
   await expect(card.getByRole("button", { name: "Start" })).toHaveCount(0);
-  const review = card.getByRole("link", { name: "Check payment" });
-  const reviewUrl = new URL((await review.getAttribute("href")) ?? "");
-  expect(reviewUrl.pathname).toBe("/dashboard/confirm");
-  const orderRef = reviewUrl.searchParams.get("order_ref") ?? "";
-  expect(orderRef).not.toBe("");
-
-  // Confirming in paykit calls qkit back, which starts the order.
-  const lookup = await customerContext.request.get(
-    `${PAYKIT_MOCK_URL}/api/v1/checkout?order_ref=${encodeURIComponent(orderRef)}`,
+  await card.getByRole("button", { name: "Check payment" }).click();
+  const popup = board.getByRole("dialog");
+  const fallback = popup.getByRole("link", { name: "Open in PayKit" });
+  const fallbackUrl = new URL((await fallback.getAttribute("href")) ?? "");
+  expect(fallbackUrl.pathname).toBe("/dashboard/confirm");
+  await expect(popup.getByRole("button", { name: "Not received" })).toBeVisible(
+    {
+      timeout: 30_000,
+    },
   );
-  const { transaction_id } = (await lookup.json()) as {
-    transaction_id: string;
-  };
-  const confirm = await customerContext.request.post(
-    `${PAYKIT_MOCK_URL}/api/v1/checkout/${transaction_id}/confirm`,
-  );
-  expect(confirm.ok()).toBe(true);
+  await popup.getByRole("button", { name: "Yes, start order" }).click();
+  const back = popup.getByRole("button", { name: "Back to board" });
+  await expect(async () => {
+    if (await back.isVisible()) await back.click();
+    await expect(popup).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
 
   const markReady = card.getByRole("button", { name: "Mark ready" });
   await expect(async () => {

@@ -21,6 +21,7 @@ import {
   STALE_ORDER_VIEW_HOURS,
   splitTrailingDigit,
   needsPaymentReview,
+  awaitsPaymentCheck,
 } from "./orders";
 import type { Order, OrderStatus } from "./types";
 
@@ -497,6 +498,20 @@ describe("splitTrailingDigit", () => {
 
   it("returns both fields empty for null (no order_number yet)", () => {
     expect(splitTrailingDigit(null)).toEqual({ lead: "", last: "" });
+  });
+});
+
+describe("awaitsPaymentCheck", () => {
+  it.each([
+    ["pending", "claimed", true],
+    ["preparing", "claimed", true],
+    ["pending", "pending", true],
+    ["preparing", "pending", false],
+    ["pending", "confirmed", false],
+    ["completed", "claimed", false],
+    ["cancelled", "claimed", false],
+  ] as const)("%s order, %s payment", (status, payment, expected) => {
+    expect(awaitsPaymentCheck(status, payment)).toBe(expected);
   });
 });
 

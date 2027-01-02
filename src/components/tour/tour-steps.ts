@@ -28,7 +28,7 @@ const DESKTOP: TourStep[] = [
     element: sel("order-board"),
     title: "Your live order board",
     description:
-      "Orders land here the moment a customer taps Order, no refresh needed. Tap Start to accept one, Mark ready when it's done, and Complete once they collect it. If a customer says they paid, tap Check payment to confirm it in PayKit." +
+      "Orders land here the moment a customer taps Order, no refresh needed. Tap Start to accept one, Mark ready when it's done, and Complete once they collect it. If a customer says they paid, tap Check payment to see their screenshot and accept it." +
       `<div class="tour-example"><div class="tour-example-label">Example order</div><div class="tour-example-row" style="margin-top:0.35rem"><strong>No. 118 &middot; Oat Flat White &times;2</strong>${examplePreparingBadge}</div></div>`,
   },
   {

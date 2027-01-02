@@ -38,12 +38,14 @@ import { OrderMenu } from "./order-menu";
 import { useOrderSubmission } from "./use-order-submission";
 import { logEvent } from "@/app/actions/events";
 import { groupByCategory } from "@/lib/menu-sections";
+import { withPopularSection } from "@/lib/popular-items";
 import type { MenuItem, MenuCategory, SelectedOption } from "@/lib/types";
 
 interface Props {
   code: string;
   boothId: string;
   menuItems: MenuItem[];
+  popularIds?: string[];
   menuCategories?: MenuCategory[];
   closed?: boolean;
   // Live remaining per capped item (id → count). Absent id = unlimited.
@@ -75,6 +77,7 @@ export function OrderForm({
   code,
   boothId,
   menuItems,
+  popularIds = [],
   menuCategories = [],
   closed = false,
   remaining = {},
@@ -319,7 +322,11 @@ export function OrderForm({
   );
   const hasItems = cartItems.length > 0;
   const cartPriced = orderHasPricing(cartItems);
-  const sections = groupByCategory(menuItems, menuCategories);
+  const sections = withPopularSection(
+    groupByCategory(menuItems, menuCategories),
+    menuItems,
+    popularIds,
+  );
   function renderItemCard(item: MenuItem) {
     const hasOptions = itemHasChoices(item);
     // Configured items use the sheet and cart-summary controls.

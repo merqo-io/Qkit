@@ -184,6 +184,7 @@ describe("Overview", () => {
   it("starts on Money with the to-check callout and linked rows", () => {
     render(<Overview model={MODEL} />);
     expect(screen.getByText("2 customers say they paid")).toBeInTheDocument();
+    expect(screen.getByText(/tap Check payment on the board/)).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Check these orders" }),
     ).toHaveAttribute("href", MODEL.claimed?.href);

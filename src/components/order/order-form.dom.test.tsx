@@ -1390,3 +1390,15 @@ describe("OrderForm stock notice", () => {
     ).toBeEnabled();
   });
 });
+
+describe("an item shown under Popular and in its own section", () => {
+  it("shares one basket quantity", () => {
+    const menu = { menuItems: [KOPI, TEH], popularIds: ["kopi"] };
+    render(<OrderForm code="c" boothId="b" {...menu} />);
+    const both = (name: string) => screen.getAllByRole("button", { name });
+    fireEvent.click(both("Add")[0]);
+    expect(both("Add one Kopi")).toHaveLength(2);
+    fireEvent.click(both("Add one Kopi")[1]);
+    expect(screen.getAllByText("2", { selector: "span" })).toHaveLength(2);
+  });
+});

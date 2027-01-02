@@ -159,6 +159,17 @@ Distinct from, but sharing the same underlying-bot concept as, the
 still-draft customer-facing
 `2026-07-18-vendor-notification-channels-design.md` (not built here).
 
+**Check payment on the board:** the vendor judges a claimed payment in a pop-up
+and PayKit still decides what happens. QKit reads
+`GET /api/v1/checkout/{id}/evidence` (screenshot address, amount signal and
+`accept_warning`) and sends `POST /api/v1/checkout/{id}/vendor-decision`
+(`confirm` or `decline`), then applies the resulting status with
+`reconcileOrder` without waiting for the callback. PayKit's kit API knows no
+vendor session, so `src/app/dashboard/payment-check-actions.ts` proves ownership through
+the RLS session and checks the payment's vendor and amount before either call.
+QKit stores nothing new; the audit log gets `confirm_order_payment` or
+`decline_order_payment`.
+
 ## Test orders (`orders.is_test`, migration 0152)
 
 `orders.is_test boolean not null default false` marks the free order a vendor places from the Go live card. Only `qkit.place_walkup_order(..., p_is_test)` sets it (caller must own the booth); the order is created `not_required` whatever the booth's payment marker says. Stock (`booth_remaining_stock`, `orders_stock_sync`), the daily item limit (`booth_cups_today`, `enforce_daily_cup_cap`) and billed cups (`vendor_cups_between`) skip it. The app also excludes it from the merqo vendor-activity and metrics feeds, stats and insights, printing and the Telegram new-order and ready alerts. The board shows a Test badge.

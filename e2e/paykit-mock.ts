@@ -231,6 +231,37 @@ function handleConfirm(store: MockStore, id: string, send: Send) {
   if (changed) fireCallback(tx);
 }
 
+// `POST /api/v1/checkout/{id}/vendor-decision`. A decline returns the payment
+// to pending; either way the calling kit is called back, as paykit does.
+function handleDecision(
+  store: MockStore,
+  id: string,
+  chunks: Buffer[],
+  send: Send,
+) {
+  const tx = store.getById(id);
+  const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as {
+    vendor_id?: string;
+    decision?: "confirm" | "decline";
+  };
+  if (!tx || tx.vendorId !== body.vendor_id) {
+    send(404, { error: "Not found" });
+    return;
+  }
+  if (body.decision === "confirm") {
+    handleConfirm(store, id, send);
+    return;
+  }
+  if (tx.status === "confirmed") {
+    send(409, { error: "Payment already confirmed" });
+    return;
+  }
+  tx.status = "pending";
+  tx.claimedAt = null;
+  send(200, statusBody(tx));
+  fireCallback(tx);
+}
+
 function handleStatus(store: MockStore, id: string, send: Send) {
   const tx = store.getById(id);
   if (!tx) {
@@ -250,6 +281,7 @@ function handleEvidence(store: MockStore, id: string, send: Send) {
   send(200, {
     proof_url: null,
     signals: { duplicate_of: null, amount_match: null },
+    accept_warning: null,
   });
 }
 
@@ -300,10 +332,22 @@ function handleApi(
     else return false;
     return true;
   }
+  return handleCheckoutItem(store, { method, url, chunks }, send);
+}
+
+/** The routes under one transaction id. */
+function handleCheckoutItem(
+  store: MockStore,
+  { method, url, chunks }: { method: string; url: URL; chunks: Buffer[] },
+  send: Send,
+): boolean {
   const confirmMatch = /^\/api\/v1\/checkout\/([^/]+)\/confirm$/.exec(
     url.pathname,
   );
   const evidenceMatch = /^\/api\/v1\/checkout\/([^/]+)\/evidence$/.exec(
+    url.pathname,
+  );
+  const decisionMatch = /^\/api\/v1\/checkout\/([^/]+)\/vendor-decision$/.exec(
     url.pathname,
   );
   const statusMatch = /^\/api\/v1\/checkout\/([^/]+)$/.exec(url.pathname);
@@ -311,6 +355,8 @@ function handleApi(
     handleEvidence(store, evidenceMatch[1], send);
   } else if (method === "POST" && confirmMatch) {
     handleConfirm(store, confirmMatch[1], send);
+  } else if (method === "POST" && decisionMatch) {
+    handleDecision(store, decisionMatch[1], chunks, send);
   } else if (method === "GET" && statusMatch) {
     handleStatus(store, statusMatch[1], send);
   } else {
