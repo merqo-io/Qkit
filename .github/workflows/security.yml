@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0 # full history so gitleaks can scan past commits
+          persist-credentials: false
       # The gitleaks-action needs a paid license on organization-owned repos, so run the release binary.
       - name: Install gitleaks
         env:
@@ -59,14 +60,17 @@ jobs:
     if: github.event_name != 'schedule'
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@a15d269cd4658e1107c09f1fabf4cbd7bd1f308a # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24.22.1
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Fail-closed audit of PRODUCTION deps; .claude/dep-audit-allow.txt holds expiring exceptions.
-      - run: bash .claude/deps-gate.sh
+      # Fails closed on an advisory of any severity in production or dev dependencies;
+      # .claude/dep-audit-allow.txt holds the expiring exceptions.
+      - run: bash .claude/ci-gates.sh deps
 
   codeql:
     name: CodeQL (javascript-typescript)
@@ -83,6 +87,8 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
       - uses: github/codeql-action/init@02c5e83432fe5497fd85b873b6c9f16a8578e1d9 # v3
         with:
           languages: javascript-typescript

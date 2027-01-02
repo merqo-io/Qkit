@@ -29,7 +29,8 @@ const eslintConfig = [
       "playwright-report/**",
       "scripts/demo/out/**",
       ".worktrees/**",
-      ".claude/worktrees/**",
+      ".claude/**",
+      "scripts/{check-route-logging,check-comments,duplicate-tests-ts}.mjs",
     ],
   },
   {

@@ -1,31 +1,25 @@
 # Future Directions
 
-Design seams built into this project for AI collaboration patterns that are not
-yet activated. These are integration points, not features — nothing here runs
-unless you build it.
+Design seams built into this project for AI collaboration patterns that are not yet activated. These are integration points, not features — nothing here runs unless you build it.
 
 ## Meta-Harness
 
-CI that validates this project's own harness: a job that builds the project and
-asserts the output passes tests and lint.
+CI that validates this project's own harness: a job that scaffolds the project and asserts the output passes tests and lint. Most near-term post-harness direction.
 
-**Seam:** `<!-- [[post-harness]] -->` in `AGENTS.md`.
+**Seam:** `<!-- [[post-harness]] -->` in `AGENTS.md` — reserved for meta-harness CI configuration.
 
 ## Trace-Driven Evolution
 
-Capture agent decision traces across sessions, aggregate patterns, and use them
-to improve conventions over time. Off by default.
+Capture agent decision traces across sessions, aggregate patterns, and use them to improve conventions over time. Off by default.
 
-**Seam:** add a disabled trace hook placeholder in `.claude/settings.json`.
+**Seam:** None yet — no trace hook exists in the seeded `.claude/settings.json` (it is comment-free JSON with no disabled/placeholder entries). This is a roadmap item: a future revision could add a dedicated hook (e.g. a `Stop` or `SessionEnd` trace-writer) once a concrete consumer for the captured traces is designed. Until then, treat this as unactivated design intent, not an existing seam.
 
 ## Environment Engineering
 
-A reproducible environment so every agent session starts from the same known
-state (devcontainers or Nix flakes with agent-specific overlays).
+A fully specified, reproducible environment ensuring every agent session starts from the same known state. Think devcontainers or Nix flakes with agent-specific overlays.
 
 **Seam:** `devcontainer.json` if present.
 
 ---
 
-_Seams from [templateCentral v4.0](https://github.com/cljiahao/templatecentral),
-adapted for the qkit (Next 16 + Supabase) stack. None activated._
+_Seams from [Protostar](https://github.com/cljiahao/protostar). None activated._

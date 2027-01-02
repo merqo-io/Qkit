@@ -1,0 +1,118 @@
+# Git-hook layer. Install once with pnpm exec lefthook install; the prepare script runs it automatically.
+min_version: 2.2.2
+# Older lefthook dies on a push with fatal: bad revision main when no local main exists; min_version stops it with one clear line.
+pre-commit:
+  # Sequential: the lockfile step's pnpm install rewrites node_modules and would race eslint/prettier.
+  parallel: false
+  commands:
+    format-lint:
+      glob: "*.{ts,tsx,js,mjs,cjs,jsonc}"
+      # eslint --fix first, prettier last, so a removed disable comment leaves no prettier failure. Seeded harness files matching the manifest hash stay out; project files are always linted. A .jsonc file such as knip.jsonc has no eslint config, so --no-warn-ignored skips it there and only prettier formats it.
+      exclude:
+        - .claude/.harness-base/**
+      run: bash scripts/gate-baselined.sh lint -- bash scripts/seeded-files.sh run pnpm exec eslint --fix --max-warnings=0 --no-warn-ignored -- {staged_files} && bash scripts/seeded-files.sh run pnpm exec prettier --write -- {staged_files}
+      stage_fixed: true
+    format-docs:
+      glob: "*.{json,md,css}"
+      exclude:
+        - .claude/.harness-base/**
+      run: bash scripts/seeded-files.sh run pnpm exec prettier --write -- {staged_files}
+      stage_fixed: true
+    # The three nudges warn and never fail the commit.
+    readme-coupling:
+      run: bash .husky/lib/readme-coupling.sh
+    help-coupling:
+      run: bash .husky/lib/help-coupling.sh
+    comment-hygiene:
+      run: bash .husky/lib/comment-hygiene.sh
+    lockfile:
+      glob: "package.json"
+      run: pnpm install --frozen-lockfile
+    secret-scan:
+      # Scans staged changes; a missing scanner warns with the install command, never a silent skip. The CI secret scan is the hard gate.
+      run: if command -v gitleaks >/dev/null 2>&1; then gitleaks git --pre-commit --staged --redact --no-banner -v; else echo "WARNING secret-scan - gitleaks is not installed, so this commit was NOT scanned for secrets. Install it with brew install gitleaks or from https://github.com/gitleaks/gitleaks/releases"; fi
+      fail_text: Secret found (file, line and rule above, value hidden). Remove it and read it from the environment instead; if it was ever committed or pushed, treat it as exposed and replace it where it was issued.
+    docs-check:
+      # Fails on a broken link or path in staged docs; CI and pre-push run the full check.
+      glob: "*.md"
+      run: bash scripts/check-docs.sh {staged_files}
+    env-example:
+      # Fails when the variables the code reads and .env.example disagree; reads source files and .env.example only.
+      glob: "{src/**,app/**,lib/**,.env.example,next.config.*,vite.config.*,backend/src/**,backend/app/**,backend/lib/**,backend/.env.example,backend/next.config.*,backend/vite.config.*,frontend/src/**,frontend/app/**,frontend/lib/**,frontend/.env.example,frontend/next.config.*,frontend/vite.config.*}"
+      run: bash scripts/check-env-example.sh
+
+commit-msg:
+  commands:
+    conventional:
+      run: bash .lefthook/commit-msg.sh {1}
+pre-push:
+  # Piped: the jobs run one after another and the first failure stops the push, so a push that fails a cheap gate never waits for the tests. Lefthook sorts commands by name, so every command holds a priority and verify holds the highest; it has the full test run, and the cheap gates before it take under 25 s together. The coverage check reads the report the tests write, so it runs inside verify.
+  piped: true
+  jobs:
+    # The harness base check, first. A script job, not a command, because lefthook skips every pre-push command when the push has no added or changed file, so a push that only deletes a file would reach no command at all; a script job always runs, and lefthook runs jobs in file order before commands. The file is .lefthook/pre-push/harness-base, a one-line wrapper that runs scripts/check-harness-base.sh, which compares HEAD with the merge base with the remote default branch, read from that commit, so a commit that replaces verify-harness.sh cannot judge itself, and fails when the base cannot be read. A listed script that is missing fails the push.
+    - name: harness-base
+      script: harness-base
+      runner: bash
+  commands:
+    harness-integrity:
+      priority: 1
+      run: bash .claude/verify-harness.sh
+    docs-check:
+      priority: 2
+      run: bash scripts/check-docs.sh
+    deps:
+      priority: 3
+      # Fails on a known advisory of any severity in production or dev dependencies, or a stale or expired entry in .claude/dep-audit-allow.txt; the same gate runs in CI. Needs network access to the package registry and pipx for Python.
+      run: bash .claude/ci-gates.sh deps
+      fail_text: Upgrade the dependency named above. Do not allowlist it; a human adds an entry to .claude/dep-audit-allow.txt only when no fix exists. A registry or network failure also stops the push; retry online.
+    test-budget:
+      priority: 4
+      run: bash scripts/gate-baselined.sh test-budget -- bash scripts/test-budget.sh
+    gate-ratchet:
+      priority: 5
+      # Fails when a coverage threshold, an exclude or another gate setting is weaker than on the base branch; the same check runs in CI.
+      run: bash scripts/gate-ratchet.sh auto
+    workarounds:
+      priority: 6
+      # Fails on a lint, type, coverage or test suppression this change adds, and on a deleted test whose source remains, judged against the git config key protostar.base when set, else origin/HEAD, origin/main or origin/master.
+      run: bash scripts/check-workarounds.sh
+    duplicate-tests:
+      priority: 7
+      # Fails when a test holds no assertion: every test must assert something about its result.
+      run: bash scripts/gate-baselined.sh duplicate-tests -- bash scripts/check-duplicate-tests.sh
+    exclude-reasons:
+      priority: 8
+      # Fails when a coverage, Sonar or mutation exclude has no reason: line above it, or hides a whole source scope.
+      run: bash scripts/gate-baselined.sh exclude-reasons -- bash scripts/check-exclude-reasons.sh
+    dead-code:
+      priority: 9
+      # Fails on an unused file, export or dependency found by knip; a baseline forgives what an adopted project already had.
+      run: bash scripts/gate-baselined.sh deadcode -- bash scripts/check-dead-code.sh
+    changelog:
+      priority: 10
+      # Fails when app code changed with no changelog.d/ fragment and no CHANGELOG.md edit, as the CI changelog gate does; a skip-changelog label in LABELS is read the same way. A first push has no base to compare with and is skipped.
+      run: bash scripts/check-shared-gates.sh changelog
+    duplication:
+      priority: 11
+      # Fails when duplicated production source is over the threshold in .jscpd.json, with the jscpd version the project or the CI file pins.
+      run: bash scripts/check-shared-gates.sh duplication
+    comment-shape:
+      priority: 12
+      # Fails on a comment this branch adds that is long, a parenthetical aside, inside a function body, or a bare disable. Needs the project's own typescript in node_modules for TS files.
+      run: bash scripts/check-comments.sh
+    change-size:
+      priority: 14
+      # Fails when the branch changes more lines or files than the change-size budget, so reviews stay small.
+      run: bash scripts/check-change-size.sh
+    red-on-base:
+      priority: 15
+      # Fails when the push adds a fixed changelog fragment and no added or changed test file fails against the merge base. Nothing runs when no fixed fragment is added. The base is read from origin; a base that cannot be read fails the push.
+      run: bash scripts/check-red-on-base.sh ts
+      fail_text: A fix needs a test that fails without it. Add or change a test that fails on the base and passes with your fix, or rename the changelog fragment if this is not a bug fix.
+    verify:
+      priority: 100
+      # Runs the static checks, which is pnpm run check, and the tests at the same time, then the diff-cover check on the report the tests wrote. The tests are the ones that import a changed file: test:ci with its 80% line floor, limited by vitest to the changed files; the full test:ci runs when a changed file is a config, lockfile, setup file or anything else outside the related-run allow-list. A failing part stops the other at once. The coverage check fails on changed source lines under the CI diff-cover floor, on a file moved into measured source that the report does not cover, on a missing or older report, a missing or wrong-version diff-cover or an unreadable base; a first push is skipped. The full suite runs in CI.
+      run: bash scripts/run-verify.sh ts {1} && bash scripts/check-shared-gates.sh coverage
+      # The pre-push stdin, one line per ref, goes to run-verify.sh, which sorts each line into update, new branch or delete and fails closed on anything else; a push that only deletes refs sends no content and skips the checks.
+      use_stdin: true
+      fail_text: A static check, a test or a coverage gate above failed; fix its cause. If the output says the script check or test:ci is missing, package.json lacks the seeded script; copy it from the stack template package.json (migrate adopt-install.md step 7), never define it as a no-op. A type error about a page or module that no longer exists, right after a branch switch, comes from stale generated types, so delete them (.next/types, dist) and rebuild, then push again.

@@ -31,7 +31,7 @@ Empty-list messages (no vendors, no menu items, no help requests and similar)
 render the shared `EmptyState` from `@merqo/ui` at `size="compact"` instead of
 hand-written dashed boxes.
 
-QKit uses Supabase, **not** templateCentral's better-auth/Drizzle data layer.
+QKit uses Supabase, **not** Protostar's better-auth/Drizzle data layer.
 Database authorization is enforced through RLS and SQL privileges. Service-role
 operations must remain server-only and explicitly constrain their target.
 
@@ -147,7 +147,7 @@ pnpm test:coverage  # v8 coverage across production source, including untested f
 pnpm build          # production build
 pnpm test:e2e       # Playwright; local Supabase required for order flows
 pnpm test:mutation  # advisory mutation analysis of src/lib
-bash .claude/deps-gate.sh
+bash .claude/ci-gates.sh deps
 ```
 
 Coverage measures executed code, not security assurance. Mocked tests do not
@@ -163,9 +163,10 @@ Underscore-prefixed intentionally unused values and tooling directives remain
 supported. Comments explain a durable constraint or reason; change history
 belongs in commits and [CHANGELOG.md](CHANGELOG.md).
 
-Husky runs staged formatting/lint, type checks, a conditional lockfile check,
-and gitleaks when installed. README and comment-hygiene reminders are advisory.
-Pre-push runs the harness integrity check and project checks/tests. Never bypass
+Lefthook (`lefthook.yml`) runs staged formatting/lint, type checks, a conditional
+lockfile check and gitleaks when installed. README, help-article and
+comment-hygiene reminders are advisory. Pre-push runs the harness check, the merge
+gates, the project checks and the tests related to the change. Never bypass
 hooks to make a failing change pass. CI also runs build, security and database
 checks; inspect `.github/workflows/` for the actual job conditions.
 The two e2e jobs run on `ubuntu-24.04` because Playwright must support the runner image.
@@ -176,10 +177,10 @@ The two e2e jobs run on `ubuntu-24.04` because Playwright must support the runne
 - [supabase](supabase/README.md): migrations, seeds and pgTAP checks.
 - [test](test/README.md) and [e2e](e2e/README.md): test layers and prerequisites.
 - [docs](docs/README.md): operations, design history and audit findings.
-- [scripts](scripts/README.md): opt-in demo recording/composition tools and the staging migration loader. `.gitattributes` keeps `*.sh` on LF line endings.
+- [scripts](scripts/README.md): harness merge gates, opt-in demo recording/composition tools and the staging migration loader. `.gitattributes` keeps `*.sh` on LF line endings.
 - [public](public/README.md): static assets (seed images and the service worker).
 - [AGENTS.md](AGENTS.md) and [constitution](docs/CONSTITUTION.md): project rules.
-- [.claude](.claude/README.md) and [.husky](.husky/README.md): agent and Git hooks.
+- [.claude](.claude/README.md) and [.lefthook](.lefthook/README.md): agent and Git hooks.
 - [October audit](docs/meta/2026-10-07-project-audit.md): findings, verification,
   remaining risks and the tracked-file inventory.
 

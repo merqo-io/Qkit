@@ -43,8 +43,8 @@ amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`pay
   `{ok:false,status,error}`) and never throws; the shared `paykitRequest`
   helper reads `PAYKIT_KIT_SECRET` at request time (not import time; see the blank `.env.example` configuration template) and
   bearer-authenticates as `Authorization: Bearer qkit:<secret>`, validating
-  every response body against a local Zod schema mirroring PayKit's own
-  `src/lib/api-schemas.ts` wire contract. Every `vendorId`/`transactionId`
+  every response body against a local Zod schema mirroring the wire contract
+  in PayKit's own API schemas module. Every `vendorId`/`transactionId`
   interpolated into a request path is `encodeURIComponent`'d, so a value
   containing `/`, `?`, or `#` can't add extra path segments or query params
   to the request PayKit actually receives.
