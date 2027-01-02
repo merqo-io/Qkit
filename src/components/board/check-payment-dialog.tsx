@@ -102,11 +102,6 @@ function Evidence({
           Amount found in the screenshot
         </p>
       )}
-      {review.warning && (
-        <p role="alert" className="font-semibold text-destructive">
-          {review.warning}
-        </p>
-      )}
     </>
   );
 }
@@ -287,7 +282,7 @@ function PaymentPopup({
           if (!open && !saving) onClose();
         }}
       >
-        <DialogContent className="flex max-h-[92dvh] flex-col gap-3 p-4 font-sans sm:max-w-md sm:p-6">
+        <DialogContent className="flex max-h-[92dvh] flex-col gap-3 p-4 font-sans sm:max-w-md sm:p-6 [&>button]:top-2 [&>button]:right-2 [&>button]:grid [&>button]:size-11 [&>button]:place-items-center">
           <DialogHeader className="text-left">
             <DialogTitle>Check payment</DialogTitle>
             <DialogDescription className="break-words">
@@ -317,6 +312,11 @@ function PaymentPopup({
           </div>
 
           <div className="grid gap-2">
+            {state.kind === "review" && state.review.warning && (
+              <p role="alert" className="font-semibold text-destructive">
+                {state.review.warning}
+              </p>
+            )}
             {notice && (
               <p role="alert" className="text-sm font-semibold">
                 {notice}
