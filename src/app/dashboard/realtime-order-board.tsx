@@ -26,7 +26,7 @@ import { readLastBoardBooth } from "./last-board-booth";
 import { BoothStatusDialog } from "./board-booth-dialog";
 import { BoardFilterBar } from "./board-filter-bar";
 import { BoardColumns, BoardSelectionBar } from "./board-columns";
-import { renderBoardCard } from "./board-card-renderer";
+import { checkTarget, renderBoardCard } from "./board-card-renderer";
 import { BoardCheckPayment } from "./board-check-payment";
 import type { CheckPaymentTarget } from "@/components/board/check-payment-dialog";
 import {
@@ -281,6 +281,9 @@ export function RealtimeOrderBoard({
       <BoardCheckPayment
         target={checking}
         orders={orders}
+        visible={visible}
+        toTarget={(o) => checkTarget(o, numbering)}
+        onSelect={setChecking}
         waitsForArrival={groups.waitsForArrival}
         boardRef={boardRef}
         onClose={() => setChecking(null)}

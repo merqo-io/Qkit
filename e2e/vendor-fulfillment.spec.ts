@@ -62,7 +62,7 @@ test("vendor starts, readies and hands over a customer's order", async ({
   await expect(card.getByText("Says paid")).toBeVisible();
   await expect(card.getByRole("button", { name: "Start" })).toHaveCount(0);
   await card.getByRole("button", { name: "Check payment" }).click();
-  const popup = board.getByRole("dialog", { name: "Check payment" });
+  const popup = board.getByRole("dialog");
   const fallback = popup.getByRole("link", { name: "Open in PayKit" });
   const fallbackUrl = new URL((await fallback.getAttribute("href")) ?? "");
   expect(fallbackUrl.pathname).toBe("/dashboard/confirm");
@@ -71,8 +71,14 @@ test("vendor starts, readies and hands over a customer's order", async ({
       timeout: 30_000,
     },
   );
-  await popup.getByRole("button", { name: "Accept and start order" }).click();
-  await expect(popup).toHaveCount(0, { timeout: 30_000 });
+  await popup.getByRole("button", { name: "Yes, start order" }).click();
+  // With other specs' payments still waiting, the pop-up offers the next one
+  // instead of closing.
+  const back = popup.getByRole("button", { name: "Back to board" });
+  await expect(async () => {
+    if (await back.isVisible()) await back.click();
+    await expect(popup).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
 
   const markReady = card.getByRole("button", { name: "Mark ready" });
   await expect(async () => {

@@ -61,6 +61,17 @@ export function needsPaymentReview(
   );
 }
 
+/** A live order whose ticket offers Check payment. Pure. */
+export function awaitsPaymentCheck(
+  status: OrderStatus,
+  paymentStatus: PaymentStatus,
+): boolean {
+  return (
+    !isTerminal(status) &&
+    (paymentStatus === "claimed" || needsPaymentReview(status, paymentStatus))
+  );
+}
+
 // Active-board ordering. Lower rank = higher on the board. Only the statuses
 // that appear on the active board are ranked meaningfully; terminal/legacy
 // statuses fall to the end so a stray order never sorts above live work.

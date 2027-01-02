@@ -35,7 +35,7 @@ function loads(check: object) {
   loadPaymentCheck.mockResolvedValue({ success: true, check });
 }
 
-function open(willStart = true) {
+function open(willStart = true, extra: { waiting?: number } = {}) {
   const onClose = vi.fn();
   const onDecided = vi.fn();
   render(
@@ -46,6 +46,7 @@ function open(willStart = true) {
       willStart={willStart}
       onClose={onClose}
       onDecided={onDecided}
+      {...extra}
     />,
   );
   return { onClose, onDecided };
@@ -53,8 +54,16 @@ function open(willStart = true) {
 
 const button = (name: string) => screen.getByRole("button", { name });
 
+// Taps are ignored for a moment after the buttons change; this moves past it.
+let skipped = 0;
+const later = () => {
+  skipped += 1000;
+};
+const realNow = performance.now.bind(performance);
+
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.spyOn(performance, "now").mockImplementation(() => realNow() + skipped);
   loads(review);
   decidePayment.mockResolvedValue({ success: true, started: true });
 });
@@ -72,13 +81,13 @@ describe("CheckPaymentDialog", () => {
     );
     await user.click(button("Enlarge screenshot"));
     expect(button("Shrink screenshot")).toBeInTheDocument();
-    await user.click(button("Accept and start order"));
+    await user.click(button("Yes, start order"));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(decidePayment).toHaveBeenCalledWith("o1", "confirm", "claimed");
     expect(onDecided).toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalledWith(
-      "Payment accepted. Order started.",
-    );
+    expect(toast.success).toHaveBeenCalledWith("Payment accepted", {
+      description: "Order #024 started.",
+    });
   });
 
   it("does not claim a start the order did not get", async () => {
@@ -86,10 +95,10 @@ describe("CheckPaymentDialog", () => {
     decidePayment.mockResolvedValue({ success: true, started: false });
     open();
     await user.click(
-      await screen.findByRole("button", { name: "Accept and start order" }),
+      await screen.findByRole("button", { name: "Yes, start order" }),
     );
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Payment accepted."),
+      expect(toast.success).toHaveBeenCalledWith("Payment accepted", undefined),
     );
   });
 
@@ -102,7 +111,7 @@ describe("CheckPaymentDialog", () => {
     });
     const { onClose, onDecided } = open();
     await user.click(
-      await screen.findByRole("button", { name: "Accept and start order" }),
+      await screen.findByRole("button", { name: "Yes, start order" }),
     );
     expect(await screen.findByText("Refund the customer.")).toBeInTheDocument();
     expect(onDecided).toHaveBeenCalled();
@@ -133,34 +142,86 @@ describe("CheckPaymentDialog", () => {
       answers[1]({ success: true, check: { ...review, warning: "Newer." } });
     });
     await act(async () => {
-      answers[0]({ success: true, check: { ...review, warning: "Older." } });
+      answers[0]({ success: true, check: { state: "accepted" } });
     });
     expect(screen.getByText("Newer.")).toBeInTheDocument();
-    expect(screen.queryByText("Older.")).toBeNull();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it("says Accept payment when accepting will not start the order", async () => {
+  it("names the yes button for a payment that will not start the order", async () => {
     open(false);
     expect(
-      await screen.findByRole("button", { name: "Accept payment" }),
+      await screen.findByRole("button", { name: "Yes, accept payment" }),
     ).toBeInTheDocument();
   });
 
-  it("needs a second tap when PayKit warns", async () => {
+  it("asks a second question, with focus on it, when PayKit warns", async () => {
     const user = userEvent.setup();
     loads({ ...review, amountMatch: false, warning: "Check your bank." });
     open();
     expect(await screen.findByText("Check your bank.")).toBeInTheDocument();
-    await user.click(button("Accept anyway"));
+    expect(screen.getByText("Check your bank app first")).toBeInTheDocument();
+    await user.click(button("It arrived"));
     expect(decidePayment).not.toHaveBeenCalled();
-    expect(screen.getByText("Accepting can't be undone")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "Can you see this in your bank app?",
+      }),
+    ).toHaveFocus();
+    expect(screen.getByText(/Once you accept/)).toBeInTheDocument();
+    expect(screen.queryByRole("img")).toBeNull();
+    later();
     await user.click(button("Go back"));
-    await user.click(button("Accept anyway"));
-    await user.click(button("Yes, accept payment"));
+    expect(
+      screen.getByRole("heading", { name: "Did this payment arrive?" }),
+    ).toHaveFocus();
+    later();
+    await user.click(button("It arrived"));
+    later();
+    await user.click(button("Yes, start order"));
+    await waitFor(() => expect(decidePayment).toHaveBeenCalledTimes(1));
+    expect(decidePayment).toHaveBeenCalledWith("o1", "confirm", "claimed");
+  });
+
+  it("does not let a double tap on It arrived accept", async () => {
+    const user = userEvent.setup();
+    loads({ ...review, warning: "Check your bank." });
+    open();
+    await user.click(await screen.findByRole("button", { name: "It arrived" }));
+    await user.click(button("Yes, start order"));
+    expect(decidePayment).not.toHaveBeenCalled();
+    later();
+    await user.click(button("Yes, start order"));
     await waitFor(() => expect(decidePayment).toHaveBeenCalledTimes(1));
   });
 
-  it("declines and says the customer can try again", async () => {
+  it.each([
+    [true, "Order #024 started"],
+    [false, "Payment accepted"],
+  ])(
+    "shows what happened when more are waiting (started: %s)",
+    async (started, headline) => {
+      const user = userEvent.setup();
+      decidePayment.mockResolvedValue({ success: true, started });
+      const { onClose } = open(true, { waiting: 2 });
+      await user.click(
+        await screen.findByRole("button", { name: "Yes, start order" }),
+      );
+      expect(
+        await screen.findByRole("heading", { name: headline }),
+      ).toHaveFocus();
+      expect(screen.getByText(/from Mei Ling/)).toHaveTextContent(
+        "S$11.50 from Mei Ling",
+      );
+      expect(button("Check next payment (2 left)")).toBeInTheDocument();
+      expect(toast.success).not.toHaveBeenCalled();
+      later();
+      await user.click(button("Back to board"));
+      expect(onClose).toHaveBeenCalledWith(true);
+    },
+  );
+
+  it("declines and says what the customer can do", async () => {
     const user = userEvent.setup();
     const { onClose } = open();
     await user.click(
@@ -168,9 +229,9 @@ describe("CheckPaymentDialog", () => {
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(decidePayment).toHaveBeenCalledWith("o1", "decline", "claimed");
-    expect(toast.success).toHaveBeenCalledWith(
-      "Marked as not received. The customer can try again.",
-    );
+    expect(toast.success).toHaveBeenCalledWith("Marked as not received", {
+      description: "Mei Ling can pay or send a screenshot again.",
+    });
   });
 
   it("offers no decline on an unpaid payment with no screenshot", async () => {
@@ -208,7 +269,7 @@ describe("CheckPaymentDialog", () => {
     ).toHaveAttribute("target", "_blank");
     await user.click(button("Try again"));
     expect(
-      await screen.findByRole("button", { name: "Accept and start order" }),
+      await screen.findByRole("button", { name: "Yes, start order" }),
     ).toBeInTheDocument();
   });
 
@@ -230,7 +291,7 @@ describe("CheckPaymentDialog", () => {
     });
     const { onClose, onDecided } = open();
     await user.click(
-      await screen.findByRole("button", { name: "Accept and start order" }),
+      await screen.findByRole("button", { name: "Yes, start order" }),
     );
     expect(
       await screen.findByText("The payment changed. Check it again."),
@@ -250,9 +311,9 @@ describe("CheckPaymentDialog", () => {
     );
     const { onClose } = open();
     await user.click(
-      await screen.findByRole("button", { name: "Accept and start order" }),
+      await screen.findByRole("button", { name: "Yes, start order" }),
     );
-    expect(button("Accept and start order")).toBeDisabled();
+    expect(button("Yes, start order")).toBeDisabled();
     expect(button("Not received")).toBeDisabled();
     drop(new TypeError("Failed to fetch"));
     expect(
@@ -260,7 +321,7 @@ describe("CheckPaymentDialog", () => {
         "No connection. Check your internet and try again.",
       ),
     ).toBeInTheDocument();
-    expect(button("Accept and start order")).toBeEnabled();
+    expect(button("Yes, start order")).toBeEnabled();
     expect(onClose).not.toHaveBeenCalled();
   });
 });

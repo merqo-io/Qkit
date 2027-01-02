@@ -21,7 +21,7 @@ import {
 import type { CardTheme } from "@/lib/card-theme";
 import type { CheckPaymentTarget } from "./check-payment-dialog";
 import { parseOrderItems } from "@/lib/schemas";
-import { ADVANCE, isTerminal, needsPaymentReview } from "@/lib/orders";
+import { ADVANCE, awaitsPaymentCheck, isTerminal } from "@/lib/orders";
 import { ticketOptions, type OptionCodes } from "@/lib/ticket";
 import type { BoardOrder, OrderStatus, PaymentStatus } from "@/lib/types";
 
@@ -297,9 +297,7 @@ export function TicketActions({
 }) {
   const closed = isTerminal(status);
   const advance = ADVANCE[status];
-  const checkPayment =
-    !closed &&
-    (payStatus === "claimed" || needsPaymentReview(status, payStatus));
+  const checkPayment = awaitsPaymentCheck(status, payStatus);
   const waitingOnCustomer = awaitingArrival && status === "pending";
   const draining = remainingAutoClearMs !== null;
 

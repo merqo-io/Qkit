@@ -63,13 +63,20 @@ reduces a stored Ticket or Receipt to Clean when the plan has no `cardThemes`.
   34px order number with its accented last digit, name and the menu.
 - `order-card-footer.tsx` — `ticketAge`, `TicketFooter`, `StagePill` and
   `AttentionBand`.
-- `check-payment-dialog.tsx` — `CheckPaymentDialog`: the customer's
-  screenshot (tap to enlarge), amount, PayKit's warning, then Accept (two taps
-  when there is a warning) and, for a claimed payment, Not received. Reads and
-  decides through `payment-check-actions.ts`, and always links to PayKit's
-  confirm screen (`return_to` set to this board) as the fallback. The board
-  renders one outside the columns (`dashboard/board-check-payment.tsx`).
+- `check-payment-dialog.tsx` — `CheckPaymentDialog`: "Did this payment
+  arrive?" with the amount, the customer's screenshot, then Not received (claimed
+  payments only) and Yes. With a PayKit warning it shows the warning first and
+  "It arrived" leads to a second question about the bank app. After accepting
+  with more waiting it offers the next payment. It links to PayKit's confirm
+  screen (`return_to` set to this board) as the fallback. The board renders one
+  outside the columns (`dashboard/board-check-payment.tsx`).
   `check-payment-dialog.dom.test.tsx` tests its states.
+- `use-payment-check.ts` — `usePaymentCheck`: loads and decides through
+  `payment-check-actions.ts`, and ignores a second tap just after the buttons
+  change.
+- `check-payment-decisions.tsx` — `Decisions`, the answer buttons;
+  `check-payment-evidence.tsx` — `Evidence`, the screenshot and amount match;
+  `check-payment-types.ts` — the shared state type and button classes.
 - `order-card-cancel-dialog.tsx` — `CancelOrderDialog`.
 - `order-card-no-show-dialog.tsx` — `NoShowDialog`.
 - `use-order-card-actions.ts` — `useOrderCardActions`: advance, move back,

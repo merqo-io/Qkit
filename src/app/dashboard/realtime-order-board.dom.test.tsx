@@ -2349,6 +2349,20 @@ describe("RealtimeOrderBoard arrival timing", () => {
 });
 
 describe("RealtimeOrderBoard Check payment pop-up", () => {
+  // Taps are ignored for a moment after the buttons change.
+  let skipped = 0;
+  const later = () => {
+    skipped += 1000;
+  };
+  beforeEach(() => {
+    const realNow = performance.now.bind(performance);
+    vi.spyOn(performance, "now").mockImplementation(() => realNow() + skipped);
+    vi.mocked(decidePayment).mockResolvedValue({
+      success: false,
+      error: "Could not reach PayKit. Try again.",
+    });
+  });
+
   const claimed = order({
     id: "o1",
     order_number: "0001",
@@ -2368,7 +2382,7 @@ describe("RealtimeOrderBoard Check payment pop-up", () => {
     );
     await user.click(screen.getByRole("button", { name: "Check payment" }));
     await user.click(
-      await screen.findByRole("button", { name: "Accept and start order" }),
+      await screen.findByRole("button", { name: "Yes, start order" }),
     );
     await screen.findByText("Could not reach PayKit. Try again.");
     return user;
@@ -2384,7 +2398,7 @@ describe("RealtimeOrderBoard Check payment pop-up", () => {
     );
   }
 
-  const popup = () => screen.queryByRole("dialog", { name: "Check payment" });
+  const popup = () => screen.queryByRole("dialog");
   const board = () => screen.getByRole("region", { name: "Order board" });
 
   it("stays open, with its message, while the order moves column and leaves", async () => {
@@ -2392,7 +2406,7 @@ describe("RealtimeOrderBoard Check payment pop-up", () => {
     await push({ status: "preparing" });
     expect(popup()).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Accept payment" }),
+      screen.getByRole("button", { name: "Yes, accept payment" }),
     ).toBeInTheDocument();
     await push({ status: "cancelled" });
     expect(popup()).toBeInTheDocument();
@@ -2432,15 +2446,118 @@ describe("RealtimeOrderBoard Check payment pop-up", () => {
       screen.getAllByRole("button", { name: "Check payment" });
     await user.click(buttons()[0]);
     const accept = () =>
-      screen.findByRole("button", { name: "Accept and start order" });
+      screen.findByRole("button", { name: "Yes, start order" });
     await user.click(await accept());
     await screen.findByText("Try later.");
     await user.click(await accept());
+    await screen.findByRole("button", { name: "Back to board" });
+    later();
+    await user.click(screen.getByRole("button", { name: "Back to board" }));
     await waitFor(() => expect(board()).toHaveFocus());
 
     await user.click(buttons()[1]);
     await accept();
     expect(screen.queryByText("Try later.")).toBeNull();
+  });
+
+  it("walks through the waiting payments, longest waiting first", async () => {
+    const user = userEvent.setup();
+    vi.mocked(decidePayment).mockResolvedValue({
+      success: true,
+      started: true,
+    });
+    const waiting = (id: string, number: string, minute: string) =>
+      order({
+        ...claimed,
+        id,
+        order_number: number,
+        customer_name: `Customer ${number}`,
+        created_at: `2026-10-11T03:${minute}:00Z`,
+      });
+    render(
+      <RealtimeOrderBoard
+        booths={BOOTHS}
+        initialOrders={[
+          waiting("o1", "0001", "30"),
+          waiting("o3", "0003", "20"),
+          waiting("o2", "0002", "10"),
+        ]}
+        boardSettings={DEFAULT_BOARD_SETTINGS}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    const opener = document.querySelector('[data-check-payment="o1"]');
+    await user.click(opener as HTMLElement);
+    const accept = async () => {
+      later();
+      await user.click(
+        await screen.findByRole("button", { name: "Yes, start order" }),
+      );
+    };
+    await accept();
+    later();
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Check next payment (2 left)",
+      }),
+    );
+    // The same tap again must not decide the payment that just opened.
+    const yes = await screen.findByRole("button", { name: "Yes, start order" });
+    expect(screen.getByRole("dialog")).toHaveTextContent("Customer 0002");
+    await user.click(yes);
+    expect(decidePayment).toHaveBeenCalledTimes(1);
+
+    await accept();
+    later();
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Check next payment (1 left)",
+      }),
+    );
+    await screen.findByRole("button", { name: "Yes, start order" });
+    expect(screen.getByRole("dialog")).toHaveTextContent("Customer 0003");
+    // Nothing left after this one, so it closes by itself.
+    await accept();
+    await waitFor(() => expect(popup()).toBeNull());
+    await waitFor(() => expect(board()).toHaveFocus());
+  });
+
+  it("offers only Back to board when the waiting list empties", async () => {
+    const user = userEvent.setup();
+    vi.mocked(decidePayment).mockResolvedValue({
+      success: true,
+      started: true,
+    });
+    const other = order({ ...claimed, id: "o2", order_number: "0002" });
+    render(
+      <RealtimeOrderBoard
+        booths={BOOTHS}
+        initialOrders={[claimed, other]}
+        boardSettings={DEFAULT_BOARD_SETTINGS}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    const opener = document.querySelector('[data-check-payment="o1"]');
+    await user.click(opener as HTMLElement);
+    await user.click(
+      await screen.findByRole("button", { name: "Yes, start order" }),
+    );
+    await screen.findByRole("button", { name: "Check next payment (1 left)" });
+    await act(async () =>
+      realtime.emit?.({
+        eventType: "UPDATE",
+        new: {
+          ...other,
+          status: "cancelled",
+          updated_at: "2026-10-11T04:05:00Z",
+        },
+        old: {},
+      }),
+    );
+    expect(screen.queryByRole("button", { name: /Check next/ })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Back to board" }),
+    ).toBeInTheDocument();
   });
 
   it("puts focus on the board when that button is gone", async () => {

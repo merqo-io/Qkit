@@ -80,10 +80,11 @@ export const article: HelpArticle = {
     {
       type: "bullets",
       items: [
-        "Says paid: tap Check payment on the ticket. Look at the screenshot (tap it to enlarge), check that the money landed, then accept the payment or tap Not received.",
-        "Accept and start order moves a new order to Preparing. The button says Accept payment when accepting does not start the order: it has already started, or the booth is waiting for the customer to arrive.",
-        "If PayKit has a warning about the payment, the button says Accept anyway and asks once more. Accepting can't be undone.",
+        "Says paid: tap Check payment on the ticket. The pop-up asks Did this payment arrive? Look at the screenshot (tap it to enlarge), check that the money landed, then tap Yes, start order or Not received.",
+        "Yes, start order moves a new order to Preparing. The button says Yes, accept payment when accepting does not start the order: it has already started, or the booth is waiting for the customer to arrive.",
+        "If PayKit has a warning about the payment, it shows in a red box headed Check your bank app first. Tap It arrived, look in your bank app, then confirm. A screenshot can be reused or edited, and accepting can't be undone.",
         "Not received sends the order back to unpaid and the customer can pay again.",
+        "When other payments are waiting, the pop-up offers Check next payment after you accept, longest waiting first. Back to board closes it.",
         "The pop-up also has an Open in PayKit link, for when it cannot load.",
         "If an update from PayKit does not reach QKit, an open board checks with PayKit and catches up within a few minutes. This covers orders placed in the last 6 hours.",
         "If PayKit already shows an order as paid, it cannot be cancelled. If the customer's claim had not reached your board yet, Cancel stops once and shows it, so you can check the payment first.",

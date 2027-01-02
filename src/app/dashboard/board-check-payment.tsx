@@ -1,11 +1,13 @@
 "use client";
 
-import { useRef, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import {
   CheckPaymentDialog,
   type CheckPaymentTarget,
 } from "@/components/board/check-payment-dialog";
+import { awaitsPaymentCheck } from "@/lib/orders";
 import type { BoardOrder } from "@/lib/types";
+import { isNil } from "@/lib/utils";
 
 // The ticket's button may have gone, or sit in a phone section that is hidden,
 // so the board itself takes the focus then.
@@ -26,6 +28,9 @@ function returnFocus(orderId: string | null, board: HTMLElement | null) {
 export function BoardCheckPayment({
   target,
   orders,
+  visible,
+  toTarget,
+  onSelect,
   waitsForArrival,
   boardRef,
   onClose,
@@ -33,23 +38,47 @@ export function BoardCheckPayment({
 }: {
   target: CheckPaymentTarget | null;
   orders: BoardOrder[];
+  /** What the board shows under its booth filter: where "next" comes from. */
+  visible: BoardOrder[];
+  toTarget: (order: BoardOrder) => CheckPaymentTarget;
+  onSelect: (target: CheckPaymentTarget) => void;
   waitsForArrival: ReadonlySet<string>;
   boardRef: RefObject<HTMLElement | null>;
   onClose: () => void;
   onDecided: () => void;
 }) {
   const settled = useRef(false);
+  // Accepted in this run of the pop-up: the board may not have re-read them yet.
+  const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   if (!target) return null;
   const order = orders.find((o) => o.id === target.orderId);
+  // Longest waiting first.
+  const queue = visible
+    .filter(
+      (o) =>
+        o.id !== target.orderId &&
+        !done.has(o.id) &&
+        !isNil(o.order_number) &&
+        awaitsPaymentCheck(o.status, o.payment_status),
+    )
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
   return (
     <CheckPaymentDialog
-      key={target.orderId}
       {...target}
+      waiting={queue.length}
+      followsOn={done.size > 0}
+      onNext={() => {
+        const [next] = queue;
+        if (!next) return;
+        setDone(new Set(done).add(target.orderId));
+        onSelect(toTarget(next));
+      }}
       willStart={
         order?.status === "pending" && !waitsForArrival.has(order.booth_id)
       }
-      onClose={(done) => {
-        settled.current = done;
+      onClose={(wasSettled) => {
+        settled.current = wasSettled;
+        setDone(new Set());
         onClose();
       }}
       onCloseFocus={() =>
