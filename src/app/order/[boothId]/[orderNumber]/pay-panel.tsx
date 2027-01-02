@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { toast } from "sonner";
 import type { PaymentStatus } from "@/lib/types";
 import { usePolling } from "@merqo/ui";
@@ -12,6 +13,12 @@ import { unclaimPayment, getPaymentStatus } from "./payment-actions";
 import { useReconnect } from "./use-reconnect";
 
 const POLL_MS = 5000;
+
+// The tick on the "Paid" tag. It lives in this client module because Turbopack
+// emits about 12 KB of duplicate code when the module stops importing the icon.
+export function PaidTick() {
+  return <Check className="size-3.5" aria-hidden="true" />;
+}
 
 export function PayPanel({
   boothId,

@@ -1,12 +1,12 @@
 import { SocialLinksRow, Timestamp, formatMoney } from "@merqo/ui";
 import { Button, cn } from "@merqo/ui/primitives";
-import { Check } from "lucide-react";
 import Link from "next/link";
 import QRCode from "react-qr-code";
 
 import { ReorderButton } from "@/components/order/reorder-button";
 import type { parseOrderItems, resolveSocialLinks } from "@/lib/schemas";
 import { formatOptions } from "@/lib/utils";
+import { PaidTick } from "./pay-panel";
 import { PlacedAgo } from "./placed-ago";
 
 const ORDER_BUTTON_CLASS = "h-11 w-full rounded-xl px-5 text-base";
@@ -155,7 +155,7 @@ function PayTagPill({ tag }: { tag: PayTag }) {
         PAY_TAG[tag].className,
       )}
     >
-      {tag === "paid" && <Check className="size-3.5" aria-hidden="true" />}
+      {tag === "paid" && <PaidTick />}
       {PAY_TAG[tag].label}
     </span>
   );
