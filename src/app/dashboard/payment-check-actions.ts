@@ -89,6 +89,7 @@ export async function loadPaymentCheck(
     const now = await reconcileOrder(orderId, userId);
     if (now === "claimed" || now === "unpaid") return fail(CHANGED);
     const mirror = await loadOwnOrder(orderId);
+    if (mirror.order?.status === "cancelled") return fail(CANCELLED);
     return ok({
       check: {
         state: "accepted" as const,

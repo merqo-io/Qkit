@@ -168,11 +168,11 @@ describe("loadPaymentCheck", () => {
     });
   });
 
-  it("does not call a cancelled order's confirmed payment accepted", async () => {
-    m.loadOwnOrder.mockResolvedValue({
-      order: { ...order, status: "cancelled" },
-      userId: "v1",
-    });
+  it.each([
+    ["before the check", { status: "cancelled" }],
+    ["while it was applied", order],
+  ])("does not accept an order cancelled %s", async (_name, before) => {
+    reads({ status: "cancelled" }, { ...order, ...before });
     m.lookup.mockResolvedValue({
       ok: true,
       data: { ...held, status: "confirmed" },
@@ -181,7 +181,6 @@ describe("loadPaymentCheck", () => {
       success: false,
       error: expect.stringContaining("Refund the customer"),
     });
-    expect(m.reconcile).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -275,6 +274,13 @@ describe("decidePayment", () => {
       expect(m.reconcile).not.toHaveBeenCalled();
     },
   );
+
+  it("decides on a payment the customer never claimed", async () => {
+    const unclaimed = { ...held, status: "pending", claimedAt: null };
+    m.lookup.mockResolvedValue({ ok: true, data: unclaimed });
+    await decidePayment(ORDER_ID, "confirm", "pending", null);
+    expect(m.decision).toHaveBeenCalledWith("tx-secret", "v1", "confirm");
+  });
 
   it("asks for a reload on 409", async () => {
     m.decision.mockResolvedValue({ ok: false, status: 409, error: "nope" });
