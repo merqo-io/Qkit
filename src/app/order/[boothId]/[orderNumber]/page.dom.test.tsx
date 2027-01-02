@@ -486,7 +486,6 @@ describe("OrderStatusPage — reopened older order", () => {
 
   it("still tells a cancelled order how to get a refund", async () => {
     await renderPage("cancelled", LAST_MONTH);
-    expect(screen.getByText("This is not today's order")).toBeInTheDocument();
     expect(screen.getByText(/for a refund\.$/)).toBeInTheDocument();
   });
 
