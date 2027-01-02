@@ -1390,3 +1390,27 @@ describe("OrderForm stock notice", () => {
     ).toBeEnabled();
   });
 });
+
+describe("an item shown under Popular and in its own section", () => {
+  it("shares one basket quantity", () => {
+    render(
+      <OrderForm
+        code="c"
+        boothId="b"
+        menuItems={[KOPI, TEH]}
+        popularIds={["kopi"]}
+      />,
+    );
+    const cards = () =>
+      screen
+        .getAllByRole("heading", { name: "Kopi" })
+        .map((heading) => heading.closest("div.rounded-xl") as HTMLElement);
+    expect(cards()).toHaveLength(2);
+    fireEvent.click(within(cards()[0]).getByRole("button", { name: "Add" }));
+    fireEvent.click(
+      within(cards()[1]).getByRole("button", { name: "Add one Kopi" }),
+    );
+    for (const card of cards())
+      expect(within(card).getByText("2")).toBeInTheDocument();
+  });
+});

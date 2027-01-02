@@ -714,4 +714,8 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
   failed read or when the vendor turned estimates off).
 - `deadline.ts`: `withDeadline`, a fallback for a read a page can do without
   when it fails or runs past 2.5s.
+- `popular-items.ts`: pure `pickPopularIds` (three best sellers, with the menu
+  and order thresholds) and `withPopularSection`.
+- `popular-sales.ts` (server): units sold per item over the newest 200 real,
+  uncancelled orders of the last 30 days.
 - `arrival-method.ts` (server): reads `booths.arrival_confirm_method` in its own query and recognizes the column being missing (migration 0159), so no page or save depends on it. A missing column reads as `tap`; any other failed read returns null, which no caller may treat as `tap`.

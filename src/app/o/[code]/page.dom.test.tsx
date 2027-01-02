@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-const { rpc, form, expired, recent, poweredBy, capsApply, waitLabel } =
+const { rpc, form, expired, recent, poweredBy, capsApply, waitLabel, sales } =
   vi.hoisted(() => ({
     waitLabel: vi.fn(),
+    sales: vi.fn(),
     capsApply: vi.fn(),
     poweredBy: vi.fn(),
     rpc: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/booth-caps", () => ({ boothCapsApply: capsApply }));
 vi.mock("@/lib/wait-estimate", () => ({ loadMenuWaitLabel: waitLabel }));
+vi.mock("@/lib/popular-sales", () => ({ loadPopularSales: sales }));
 vi.mock("@/lib/powered-by", () => ({
   showPoweredByMerqoForBooth: poweredBy,
 }));
@@ -61,6 +63,7 @@ beforeEach(() => {
   poweredBy.mockResolvedValue(false);
   capsApply.mockResolvedValue(true);
   waitLabel.mockResolvedValue(null);
+  sales.mockResolvedValue(null);
   rpc
     .mockReset()
     .mockResolvedValueOnce({ data: booth, error: null })
@@ -414,5 +417,48 @@ describe("wait line", () => {
     render(await entry());
     expect(screen.getByText("Sold out")).toBeInTheDocument();
     expect(screen.queryByText("5-10 min")).not.toBeInTheDocument();
+  });
+});
+
+describe("popular items", () => {
+  const menu = Array.from({ length: 8 }, (_, i) => ({
+    id: `i${i}`,
+    name: `Item ${i}`,
+    description: "",
+    available: true,
+  }));
+  const show = async () => {
+    rpc
+      .mockReset()
+      .mockResolvedValueOnce({
+        data: { ...booth, menu_items: menu },
+        error: null,
+      })
+      .mockResolvedValue({ data: null, error: null });
+    render(await entry());
+  };
+
+  it("hands the order form only the best sellers' ids", async () => {
+    sales.mockResolvedValue({
+      orders: 10,
+      quantities: new Map([
+        ["i5", 9],
+        ["i2", 4],
+        ["i7", 2],
+        ["i1", 1],
+      ]),
+    });
+    await show();
+    expect(sales).toHaveBeenCalledWith("a");
+    expect(form).toHaveBeenCalledWith(
+      expect.objectContaining({ popularIds: ["i5", "i2", "i7"] }),
+    );
+  });
+
+  it("shows the menu without them when the read failed", async () => {
+    await show();
+    expect(form).toHaveBeenCalledWith(
+      expect.objectContaining({ popularIds: [] }),
+    );
   });
 });
