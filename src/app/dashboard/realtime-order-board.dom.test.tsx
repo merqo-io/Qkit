@@ -2480,6 +2480,13 @@ describe("RealtimeOrderBoard Check payment pop-up", () => {
           waiting("o1", "0001", "30"),
           waiting("o3", "0003", "20"),
           waiting("o2", "0002", "10"),
+          order({
+            id: "o4",
+            order_number: "0004",
+            status: "pending",
+            payment_status: "pending",
+            source: "walkup",
+          }),
         ]}
         boardSettings={DEFAULT_BOARD_SETTINGS}
       />,

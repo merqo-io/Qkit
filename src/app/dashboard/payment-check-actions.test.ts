@@ -43,7 +43,16 @@ const held = {
   vendorId: "v1",
   amountCents: 1150,
   status: "claimed",
+  claimedAt: "2026-10-11T03:00:00Z",
 };
+const SEEN = held.claimedAt;
+
+// The order as first read, then as re-read once the decision has been applied.
+function reads(after: object, before: object = order) {
+  m.loadOwnOrder
+    .mockResolvedValueOnce({ order: before, userId: "v1" })
+    .mockResolvedValueOnce({ order: { ...order, ...after }, userId: "v1" });
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -60,7 +69,10 @@ beforeEach(() => {
       acceptWarning: null,
     },
   });
-  m.decision.mockResolvedValue({ ok: true, data: {} });
+  m.decision.mockImplementation(async (_tx, _vendor, choice) => ({
+    ok: true,
+    data: { status: choice === "confirm" ? "confirmed" : "pending" },
+  }));
   m.reconcile.mockResolvedValue("confirmed");
 });
 
@@ -93,7 +105,7 @@ describe.each(refused)("refusal: %s", (_name, own, answer) => {
   });
 
   it("sends no decision", async () => {
-    const res = await decidePayment(ORDER_ID, "confirm", "claimed");
+    const res = await decidePayment(ORDER_ID, "confirm", "claimed", SEEN);
     expect(res.success).toBe(false);
     expect(m.decision).not.toHaveBeenCalled();
     expect(m.recordAudit).not.toHaveBeenCalled();
@@ -108,6 +120,7 @@ describe("loadPaymentCheck", () => {
       check: {
         state: "review",
         status: "claimed",
+        claimedAt: SEEN,
         amountCents: 1150,
         proofUrl: "https://x.example/p.png",
         amountMatch: true,
@@ -122,17 +135,37 @@ describe("loadPaymentCheck", () => {
     expect(m.loadOwnOrder).not.toHaveBeenCalled();
   });
 
-  it("applies an already confirmed payment and reports it", async () => {
+  it.each([
+    ["the order shows it", "confirmed", "confirmed", {}],
+    ["the order is behind", "unknown", "claimed", { lagging: true }],
+  ])(
+    "applies an already confirmed payment when %s",
+    async (_name, answer, payment_status, extra) => {
+      reads({ payment_status });
+      m.reconcile.mockResolvedValue(answer);
+      m.lookup.mockResolvedValue({
+        ok: true,
+        data: { ...held, status: "confirmed" },
+      });
+      expect(await loadPaymentCheck(ORDER_ID)).toEqual({
+        success: true,
+        check: { state: "accepted", amountCents: 1150, ...extra },
+      });
+      expect(m.reconcile).toHaveBeenCalledWith(ORDER_ID, "v1");
+      expect(m.evidence).not.toHaveBeenCalled();
+    },
+  );
+
+  it("asks for a reload when PayKit no longer says confirmed", async () => {
+    m.reconcile.mockResolvedValue("claimed");
     m.lookup.mockResolvedValue({
       ok: true,
       data: { ...held, status: "confirmed" },
     });
-    expect(await loadPaymentCheck(ORDER_ID)).toEqual({
-      success: true,
-      check: { state: "accepted" },
+    expect(await loadPaymentCheck(ORDER_ID)).toMatchObject({
+      success: false,
+      error: "The payment changed. Check it again.",
     });
-    expect(m.reconcile).toHaveBeenCalledWith(ORDER_ID, "v1");
-    expect(m.evidence).not.toHaveBeenCalled();
   });
 
   it("does not call a cancelled order's confirmed payment accepted", async () => {
@@ -165,61 +198,87 @@ describe("loadPaymentCheck", () => {
 
 describe("decidePayment", () => {
   it.each([
-    ["confirm", "confirm_order_payment"],
-    ["decline", "decline_order_payment"],
-  ] as const)("sends %s, applies it and records it", async (choice, action) => {
-    expect(await decidePayment(ORDER_ID, choice, "claimed")).toEqual({
-      success: true,
-      started: false,
-    });
-    expect(m.decision).toHaveBeenCalledWith("tx-secret", "v1", choice);
-    expect(m.reconcile).toHaveBeenCalledWith(ORDER_ID, "v1");
-    expect(m.recordAudit).toHaveBeenCalledWith(
-      expect.objectContaining({ action, target_id: ORDER_ID }),
-    );
-  });
-
-  it("says the order started only when it moved to preparing", async () => {
-    m.loadOwnOrder
-      .mockResolvedValueOnce({ order, userId: "v1" })
-      .mockResolvedValueOnce({
-        order: { ...order, status: "preparing" },
-        userId: "v1",
+    ["confirm", "confirm_order_payment", "confirmed"],
+    ["decline", "decline_order_payment", "pending"],
+  ] as const)(
+    "sends %s, applies it and records it",
+    async (choice, action, payment_status) => {
+      reads({ payment_status });
+      expect(await decidePayment(ORDER_ID, choice, "claimed", SEEN)).toEqual({
+        success: true,
+        started: false,
       });
-    expect(await decidePayment(ORDER_ID, "confirm", "claimed")).toEqual({
-      success: true,
-      started: true,
-    });
-  });
+      expect(m.decision).toHaveBeenCalledWith("tx-secret", "v1", choice);
+      expect(m.reconcile).toHaveBeenCalledWith(ORDER_ID, "v1");
+      expect(m.recordAudit).toHaveBeenCalledWith(
+        expect.objectContaining({ action, target_id: ORDER_ID }),
+      );
+    },
+  );
 
-  it("asks for a refund when the order is cancelled mid-decision", async () => {
-    m.loadOwnOrder
-      .mockResolvedValueOnce({ order, userId: "v1" })
-      .mockResolvedValueOnce({
-        order: { ...order, status: "cancelled" },
-        userId: "v1",
+  it.each([
+    [
+      "the order moved to preparing",
+      "confirm",
+      { status: "preparing", payment_status: "confirmed" },
+      { started: true },
+    ],
+    [
+      "a confirm has not reached the order",
+      "confirm",
+      { payment_status: "claimed" },
+      { started: false, lagging: true },
+    ],
+    [
+      "a decline has not reached the order",
+      "decline",
+      { payment_status: "claimed" },
+      { started: false, lagging: true },
+    ],
+    [
+      "a declined order was cancelled",
+      "decline",
+      { status: "cancelled" },
+      { started: false, cancelled: true },
+    ],
+    [
+      "an accepted order was cancelled mid-decision",
+      "confirm",
+      { status: "cancelled" },
+      {
+        started: false,
+        refund: expect.stringMatching(/was accepted.*cancelled.*Refund/),
+      },
+    ],
+  ] as const)(
+    "answers from the order when %s",
+    async (_name, choice, after, answer) => {
+      reads(after);
+      expect(await decidePayment(ORDER_ID, choice, "claimed", SEEN)).toEqual({
+        success: true,
+        ...answer,
       });
-    const res = await decidePayment(ORDER_ID, "confirm", "claimed");
-    expect(res).toEqual({
-      success: true,
-      started: false,
-      refund: expect.stringMatching(/was accepted.*cancelled.*Refund/),
-    });
-    expect(m.recordAudit).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "confirm_order_payment" }),
-    );
-  });
+      expect(m.recordAudit).toHaveBeenCalled();
+    },
+  );
 
-  it("counts the decision even when it cannot be applied yet", async () => {
-    m.reconcile.mockResolvedValue("unknown");
-    expect((await decidePayment(ORDER_ID, "confirm", "claimed")).success).toBe(
-      true,
-    );
-  });
+  it.each([
+    ["confirm", "claimed"],
+    ["decline", "confirmed"],
+  ] as const)(
+    "asks for a reload when a %s leaves PayKit at %s",
+    async (choice, status) => {
+      m.decision.mockResolvedValue({ ok: true, data: { status } });
+      expect(
+        await decidePayment(ORDER_ID, choice, "claimed", SEEN),
+      ).toMatchObject({ success: false, changed: true });
+      expect(m.reconcile).not.toHaveBeenCalled();
+    },
+  );
 
   it("asks for a reload on 409", async () => {
     m.decision.mockResolvedValue({ ok: false, status: 409, error: "nope" });
-    expect(await decidePayment(ORDER_ID, "decline", "claimed")).toEqual({
+    expect(await decidePayment(ORDER_ID, "decline", "claimed", SEEN)).toEqual({
       success: false,
       error: "The payment changed. Check it again.",
       changed: true,
@@ -234,7 +293,7 @@ describe("decidePayment", () => {
     [null, "Could not reach PayKit. Try again."],
   ])("words a %s refusal itself", async (status, error) => {
     m.decision.mockResolvedValue({ ok: false, status, error: "raw" });
-    expect(await decidePayment(ORDER_ID, "confirm", "claimed")).toEqual({
+    expect(await decidePayment(ORDER_ID, "confirm", "claimed", SEEN)).toEqual({
       success: false,
       error,
     });
@@ -245,7 +304,7 @@ describe("decidePayment", () => {
       order: { ...order, status: "cancelled" },
       userId: "v1",
     });
-    const res = await decidePayment(ORDER_ID, "confirm", "claimed");
+    const res = await decidePayment(ORDER_ID, "confirm", "claimed", SEEN);
     expect(res).toMatchObject({
       success: false,
       error: expect.stringContaining("cancelled"),
@@ -253,20 +312,24 @@ describe("decidePayment", () => {
     expect(m.decision).not.toHaveBeenCalled();
   });
 
-  it("does not decide on a claim the customer has since undone", async () => {
-    m.lookup.mockResolvedValue({
-      ok: true,
-      data: { ...held, status: "pending" },
-    });
-    expect(await decidePayment(ORDER_ID, "confirm", "claimed")).toMatchObject({
-      success: false,
-      changed: true,
-    });
+  it.each([
+    ["since undone", { status: "pending" }],
+    ["made again", { claimedAt: "2026-10-11T03:05:00Z" }],
+  ])("does not decide on a claim the customer has %s", async (_name, now) => {
+    m.lookup.mockResolvedValue({ ok: true, data: { ...held, ...now } });
+    expect(
+      await decidePayment(ORDER_ID, "confirm", "claimed", SEEN),
+    ).toMatchObject({ success: false, changed: true });
     expect(m.decision).not.toHaveBeenCalled();
   });
 
   it("rejects a decision outside the two", async () => {
-    const res = await decidePayment(ORDER_ID, "refund" as "confirm", "claimed");
+    const res = await decidePayment(
+      ORDER_ID,
+      "refund" as "confirm",
+      "claimed",
+      SEEN,
+    );
     expect(res.success).toBe(false);
     expect(m.lookup).not.toHaveBeenCalled();
   });

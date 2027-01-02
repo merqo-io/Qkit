@@ -142,6 +142,9 @@ function Header({
           {customerName && ` from ${customerName}`}
         </p>
       )}
+      {state.kind === "accepted" && state.note && (
+        <p className="text-center text-sm">{state.note}</p>
+      )}
     </DialogHeader>
   );
 }

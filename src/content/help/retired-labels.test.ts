@@ -15,6 +15,8 @@ const RETIRED = [
   /do not take discount codes/,
   /from History/,
   /phone number is optional/i,
+  /then confirm in PayKit/,
+  /decline payments in PayKit/,
 ];
 
 function sources(dir: string, out: string[] = []): string[] {

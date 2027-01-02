@@ -29,7 +29,8 @@ by PayKit, and a payment PayKit confirms by itself.
     order the vendor undid to pending never starts. The confirm and the
     start are one guarded update (`pending`, not yet confirmed), so a failed
     write returns 503 and the retry still starts the order. A confirmation reaches `payment_status` through this callback or the shared reconcile;
-    the vendor confirms and declines in PayKit.
+    the vendor confirms and declines in the board's Check payment pop-up or in
+    PayKit.
   - `pending`: a `claimed` mirror goes back to `pending`.
   - A cancelled order, and an order that never took payment, are left alone
     and logged. When PayKit holds `claimed` or `confirmed` money for a

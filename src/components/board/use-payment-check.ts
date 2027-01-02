@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { toast } from "sonner";
 
 import {
@@ -13,6 +13,8 @@ const OFFLINE = "No connection. Check your internet and try again.";
 // A second tap this soon after the buttons changed is the same finger, not a
 // new decision.
 const GUARD_MS = 600;
+const LAGGING = "The board will update shortly.";
+const ALREADY = "This payment was already accepted.";
 
 type Options = {
   orderId: string;
@@ -25,6 +27,17 @@ type Options = {
   onSaving: (saving: boolean) => void;
   onSettled: () => void;
 };
+
+function toastDeclined(
+  customerName: string,
+  result: { cancelled?: true; lagging?: true },
+) {
+  let description = `${customerName || "The customer"} can pay or send a screenshot again.`;
+  if (result.lagging) description = LAGGING;
+  if (result.cancelled)
+    description = "This order was cancelled, so there is nothing to pay.";
+  toast.success("Marked as not received", { description });
+}
 
 // The button that was tapped is gone after a change of step, so the new
 // question takes the focus, which is also what reads it out.
@@ -53,21 +66,17 @@ function useStepGuard(followsOn: boolean) {
   };
 }
 
-/** One order's payment: what PayKit holds and what the vendor does about it. */
-export function usePaymentCheck(options: Options) {
-  const { orderId, followsOn } = options;
-  const [state, setState] = useState<CheckState>({ kind: "loading" });
-  const [asking, setAsking] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const inFlight = useRef(false);
-  const guard = useStepGuard(followsOn);
-  const latest = useRef({ ...options, holdTaps: guard.holdTaps });
-  useEffect(() => {
-    latest.current = { ...options, holdTaps: guard.holdTaps };
-  });
+type Latest = Options & { holdTaps: () => void; changeStep: () => void };
 
+function useLoadedCheck(
+  {
+    orderId,
+    followsOn,
+    attempt,
+  }: { orderId: string; followsOn: boolean; attempt: number },
+  latest: RefObject<Latest>,
+  setState: (state: CheckState) => void,
+) {
   useEffect(() => {
     let stale = false;
     loadPaymentCheck(orderId).then(
@@ -78,8 +87,21 @@ export function usePaymentCheck(options: Options) {
           if (followsOn) latest.current.holdTaps();
           setState({ kind: "review", review: res.check });
         } else {
-          toast.success("This payment was already accepted.");
           latest.current.onDecided?.();
+          const { amountCents, lagging } = res.check;
+          const note = lagging ? `${ALREADY} ${LAGGING}` : ALREADY;
+          if (followsOn && latest.current.waiting > 0) {
+            latest.current.onSettled();
+            latest.current.changeStep();
+            setState({
+              kind: "accepted",
+              started: false,
+              cents: amountCents,
+              note,
+            });
+            return;
+          }
+          toast.success(note);
           latest.current.onClose(true);
         }
       },
@@ -90,7 +112,26 @@ export function usePaymentCheck(options: Options) {
     return () => {
       stale = true;
     };
-  }, [orderId, attempt, followsOn]);
+  }, [orderId, attempt, followsOn, latest, setState]);
+}
+
+/** One order's payment: what PayKit holds and what the vendor does about it. */
+export function usePaymentCheck(options: Options) {
+  const { orderId, followsOn } = options;
+  const [state, setState] = useState<CheckState>({ kind: "loading" });
+  const [asking, setAsking] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const inFlight = useRef(false);
+  const guard = useStepGuard(followsOn);
+  const { holdTaps, changeStep } = guard;
+  const latest = useRef({ ...options, holdTaps, changeStep });
+  useEffect(() => {
+    latest.current = { ...options, holdTaps, changeStep };
+  });
+
+  useLoadedCheck({ orderId, followsOn, attempt }, latest, setState);
 
   function reload() {
     setAsking(false);
@@ -98,25 +139,18 @@ export function usePaymentCheck(options: Options) {
     setAttempt((n) => n + 1);
   }
 
-  function declined() {
-    toast.success("Marked as not received", {
-      description: `${options.customerName || "The customer"} can pay or send a screenshot again.`,
-    });
-    latest.current.onClose(true);
-  }
-
-  function accepted(started: boolean, cents: number) {
+  function accepted(started: boolean, cents: number, lagging?: true) {
+    const note = lagging ? LAGGING : undefined;
     latest.current.onSettled();
     if (latest.current.waiting > 0) {
       guard.changeStep();
-      setState({ kind: "accepted", started, cents });
+      setState({ kind: "accepted", started, cents, note });
       return;
     }
+    const description = started ? `Order #${options.number} started.` : note;
     toast.success(
       "Payment accepted",
-      started
-        ? { description: `Order #${options.number} started.` }
-        : undefined,
+      description ? { description } : undefined,
     );
     latest.current.onClose(true);
   }
@@ -128,13 +162,21 @@ export function usePaymentCheck(options: Options) {
     setSaving(true);
     setNotice(null);
     try {
-      const res = await decidePayment(orderId, decision, review.status);
+      const res = await decidePayment(
+        orderId,
+        decision,
+        review.status,
+        review.claimedAt,
+      );
       if (res.success) {
         options.onDecided?.();
         if (res.refund) setState({ kind: "refund", message: res.refund });
         else if (decision === "confirm")
-          accepted(res.started, review.amountCents);
-        else declined();
+          accepted(res.started, review.amountCents, res.lagging);
+        else {
+          toastDeclined(options.customerName, res);
+          latest.current.onClose(true);
+        }
         return;
       }
       setNotice(res.error);

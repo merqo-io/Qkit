@@ -14,10 +14,11 @@ import { matchesOrder, reconcileOrder } from "@/lib/paykit/reconcile";
 import { failWithIncident, loadOwnOrder } from "./order-action-helpers";
 
 export type PaymentCheckView =
-  | { state: "accepted" }
+  | { state: "accepted"; amountCents: number; lagging?: true }
   | {
       state: "review";
       status: "pending" | "claimed";
+      claimedAt: string | null;
       amountCents: number;
       proofUrl: string | null;
       amountMatch: boolean | null;
@@ -25,7 +26,13 @@ export type PaymentCheckView =
     };
 
 export type PaymentDecisionResult =
-  | { success: true; started: boolean; refund?: string }
+  | {
+      success: true;
+      started: boolean;
+      refund?: string;
+      lagging?: true;
+      cancelled?: true;
+    }
   | { success: false; error: string; changed?: true };
 
 const UNREACHABLE = "Could not reach PayKit. Try again.";
@@ -40,6 +47,7 @@ const ACCEPTED_BUT_CANCELLED =
 const decisionSchema = z.object({
   decision: z.enum(["confirm", "decline"]),
   seenStatus: z.enum(["pending", "claimed"]),
+  seenClaimedAt: z.string().nullable(),
 });
 
 // Check payment pop-up. The kit API knows no vendor session, so `ownPayment` is
@@ -78,8 +86,18 @@ export async function loadPaymentCheck(
 
   if (held.status === "confirmed") {
     if (order.status === "cancelled") return fail(CANCELLED);
-    await reconcileOrder(orderId, userId);
-    return ok({ check: { state: "accepted" as const } });
+    const now = await reconcileOrder(orderId, userId);
+    if (now === "claimed" || now === "unpaid") return fail(CHANGED);
+    const mirror = await loadOwnOrder(orderId);
+    return ok({
+      check: {
+        state: "accepted" as const,
+        amountCents: held.amountCents,
+        ...(mirror.order?.payment_status !== "confirmed" && {
+          lagging: true as const,
+        }),
+      },
+    });
   }
 
   const evidence = await getCheckoutEvidence(held.transactionId);
@@ -89,6 +107,7 @@ export async function loadPaymentCheck(
     check: {
       state: "review" as const,
       status: held.status,
+      claimedAt: held.claimedAt,
       amountCents: held.amountCents,
       proofUrl: evidence.data.proofUrl,
       amountMatch: evidence.data.amountMatch,
@@ -106,14 +125,19 @@ function refusal(status: number | null): PaymentDecisionResult {
   return fail(UNREACHABLE);
 }
 
-// `seenStatus` is what the pop-up showed, so a claim made or undone since is
-// looked at again instead of being decided blindly.
+// `seenStatus` and `seenClaimedAt` are what the pop-up showed, so a claim made,
+// undone or made again since is looked at again instead of being decided blindly.
 export async function decidePayment(
   orderId: string,
   decision: "confirm" | "decline",
   seenStatus: "pending" | "claimed",
+  seenClaimedAt: string | null,
 ): Promise<PaymentDecisionResult> {
-  const input = decisionSchema.safeParse({ decision, seenStatus });
+  const input = decisionSchema.safeParse({
+    decision,
+    seenStatus,
+    seenClaimedAt,
+  });
   if (!input.success) return fail("Invalid decision");
 
   const own = await ownPayment(orderId);
@@ -122,7 +146,11 @@ export async function decidePayment(
 
   if (input.data.decision === "confirm" && order.status === "cancelled")
     return fail(CANCELLED);
-  if (held.status !== "confirmed" && held.status !== input.data.seenStatus)
+  if (
+    held.status !== "confirmed" &&
+    (held.status !== input.data.seenStatus ||
+      held.claimedAt !== input.data.seenClaimedAt)
+  )
     return { success: false, error: CHANGED, changed: true };
 
   const result = await sendVendorDecision(
@@ -131,6 +159,10 @@ export async function decidePayment(
     input.data.decision,
   );
   if (!result.ok) return refusal(result.status);
+  const accepted = input.data.decision === "confirm";
+  const wanted = accepted ? "confirmed" : "pending";
+  if (result.data.status !== wanted)
+    return { success: false, error: CHANGED, changed: true };
 
   await reconcileOrder(orderId, userId);
   const after = await loadOwnOrder(orderId);
@@ -144,14 +176,23 @@ export async function decidePayment(
     detail: { from: order.payment_status },
   });
 
-  const accepted = input.data.decision === "confirm";
-  if (accepted && after.order?.status === "cancelled")
-    return ok({ started: false, refund: ACCEPTED_BUT_CANCELLED });
+  return ok(outcome(accepted, order.status, after.order));
+}
 
-  return ok({
-    started:
-      accepted &&
-      order.status === "pending" &&
-      after.order?.status === "preparing",
-  });
+// What to tell the vendor, read off the order itself: reconcileOrder answers
+// with what PayKit holds even when applying it failed.
+function outcome(
+  accepted: boolean,
+  before: string,
+  after: { status: string; payment_status: string } | null,
+) {
+  if (after?.status === "cancelled")
+    return accepted
+      ? { started: false, refund: ACCEPTED_BUT_CANCELLED }
+      : { started: false, cancelled: true as const };
+  if (after?.payment_status !== (accepted ? "confirmed" : "pending"))
+    return { started: false, lagging: true as const };
+  return {
+    started: accepted && before === "pending" && after.status === "preparing",
+  };
 }

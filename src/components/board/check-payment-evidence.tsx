@@ -7,7 +7,8 @@ import { Button } from "@merqo/ui/primitives";
 
 import { BUTTON_CLASS, type Review } from "./check-payment-types";
 
-// Unoptimized: a signed, short-lived address must not be cached or proxied.
+// Unoptimized: the signed address must not be proxied. The box has a fixed
+// height so the buttons never move when the picture arrives.
 function Screenshot({
   url,
   compact,
@@ -20,11 +21,15 @@ function Screenshot({
   const [large, setLarge] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const height = compact ? "max-h-[24dvh]" : "max-h-[32dvh]";
+  const height = compact ? "h-[170px]" : "h-[216px]";
+
+  const zoom = large ? "cursor-zoom-out" : `cursor-zoom-in ${height}`;
 
   if (failed)
     return (
-      <div className="grid gap-2 rounded-lg border border-border p-3">
+      <div
+        className={`grid content-center gap-2 rounded-lg border border-border p-3 ${height}`}
+      >
         <p className="text-sm">
           The screenshot did not load. The link may have expired.
         </p>
@@ -45,7 +50,7 @@ function Screenshot({
       onClick={() => setLarge((value) => !value)}
       aria-expanded={large}
       aria-label={large ? "Shrink screenshot" : "Enlarge screenshot"}
-      className={`relative block w-full rounded-lg border border-border bg-muted ${large ? "cursor-zoom-out" : "cursor-zoom-in"}`}
+      className={`relative block w-full rounded-lg border border-border bg-muted ${zoom}`}
     >
       <Image
         src={url}
@@ -57,9 +62,7 @@ function Screenshot({
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
         className={
-          large
-            ? "h-auto w-full rounded-lg"
-            : `mx-auto h-auto w-auto max-w-full object-contain ${height}`
+          large ? "h-auto w-full rounded-lg" : "h-full w-full object-contain"
         }
       />
       {!large && (

@@ -25,6 +25,7 @@ import { CheckPaymentDialog } from "./check-payment-dialog";
 const review = {
   state: "review",
   status: "claimed",
+  claimedAt: "2026-10-11T03:00:00Z",
   amountCents: 1150,
   proofUrl: "https://x.example/p.png",
   amountMatch: true,
@@ -35,7 +36,10 @@ function loads(check: object) {
   loadPaymentCheck.mockResolvedValue({ success: true, check });
 }
 
-function open(willStart = true, extra: { waiting?: number } = {}) {
+function open(
+  willStart = true,
+  extra: { waiting?: number; followsOn?: boolean } = {},
+) {
   const onClose = vi.fn();
   const onDecided = vi.fn();
   render(
@@ -83,23 +87,16 @@ describe("CheckPaymentDialog", () => {
     expect(button("Shrink screenshot")).toBeInTheDocument();
     await user.click(button("Yes, start order"));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(decidePayment).toHaveBeenCalledWith("o1", "confirm", "claimed");
+    expect(decidePayment).toHaveBeenCalledWith(
+      "o1",
+      "confirm",
+      "claimed",
+      review.claimedAt,
+    );
     expect(onDecided).toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith("Payment accepted", {
       description: "Order #024 started.",
     });
-  });
-
-  it("does not claim a start the order did not get", async () => {
-    const user = userEvent.setup();
-    decidePayment.mockResolvedValue({ success: true, started: false });
-    open();
-    await user.click(
-      await screen.findByRole("button", { name: "Yes, start order" }),
-    );
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Payment accepted", undefined),
-    );
   });
 
   it("stays open with the refund message, with nothing left to retry", async () => {
@@ -142,7 +139,10 @@ describe("CheckPaymentDialog", () => {
       answers[1]({ success: true, check: { ...review, warning: "Newer." } });
     });
     await act(async () => {
-      answers[0]({ success: true, check: { state: "accepted" } });
+      answers[0]({
+        success: true,
+        check: { state: "accepted", amountCents: 1 },
+      });
     });
     expect(screen.getByText("Newer.")).toBeInTheDocument();
     expect(toast.success).not.toHaveBeenCalled();
@@ -180,7 +180,12 @@ describe("CheckPaymentDialog", () => {
     later();
     await user.click(button("Yes, start order"));
     await waitFor(() => expect(decidePayment).toHaveBeenCalledTimes(1));
-    expect(decidePayment).toHaveBeenCalledWith("o1", "confirm", "claimed");
+    expect(decidePayment).toHaveBeenCalledWith(
+      "o1",
+      "confirm",
+      "claimed",
+      review.claimedAt,
+    );
   });
 
   it("does not let a double tap on It arrived accept", async () => {
@@ -228,11 +233,79 @@ describe("CheckPaymentDialog", () => {
       await screen.findByRole("button", { name: "Not received" }),
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(decidePayment).toHaveBeenCalledWith("o1", "decline", "claimed");
+    expect(decidePayment).toHaveBeenCalledWith(
+      "o1",
+      "decline",
+      "claimed",
+      review.claimedAt,
+    );
     expect(toast.success).toHaveBeenCalledWith("Marked as not received", {
       description: "Mei Ling can pay or send a screenshot again.",
     });
   });
+
+  it.each([
+    ["Yes, start order", {}, "Payment accepted", undefined],
+    [
+      "Yes, start order",
+      { lagging: true },
+      "Payment accepted",
+      "The board will update shortly.",
+    ],
+    [
+      "Not received",
+      { lagging: true },
+      "Marked as not received",
+      "The board will update shortly.",
+    ],
+    [
+      "Not received",
+      { cancelled: true },
+      "Marked as not received",
+      "This order was cancelled, so there is nothing to pay.",
+    ],
+  ])("words %s on an order that is %o", async (tap, extra, title, text) => {
+    const user = userEvent.setup();
+    decidePayment.mockResolvedValue({
+      success: true,
+      started: false,
+      ...extra,
+    });
+    open();
+    await user.click(await screen.findByRole("button", { name: tap }));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        title,
+        text && { description: text },
+      ),
+    );
+  });
+
+  it("keeps the queue when the next payment was already accepted", async () => {
+    loads({ state: "accepted", amountCents: 1150 });
+    const { onClose, onDecided } = open(true, { waiting: 1, followsOn: true });
+    expect(
+      await screen.findByText("This payment was already accepted."),
+    ).toBeInTheDocument();
+    expect(button("Check next payment (1 left)")).toBeInTheDocument();
+    expect(onDecided).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [null, "h-[216px]"],
+    ["Check your bank.", "h-[170px]"],
+  ])(
+    "holds the screenshot's height before it loads (warning %s)",
+    async (warning, height) => {
+      loads({ ...review, warning });
+      open();
+      expect(
+        await screen.findByRole("button", { name: "Enlarge screenshot" }),
+      ).toHaveClass(height);
+    },
+  );
 
   it("offers no decline on an unpaid payment with no screenshot", async () => {
     loads({ ...review, status: "pending", proofUrl: null, amountMatch: null });
@@ -245,7 +318,7 @@ describe("CheckPaymentDialog", () => {
   });
 
   it("closes with a toast when the payment is already accepted", async () => {
-    loads({ state: "accepted" });
+    loads({ state: "accepted", amountCents: 1150 });
     const { onClose, onDecided } = open();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onDecided).toHaveBeenCalled();

@@ -7,7 +7,12 @@ export type CheckState =
   | { kind: "error"; message: string }
   | { kind: "refund"; message: string }
   | { kind: "review"; review: Review }
-  | { kind: "accepted"; started: boolean; cents: number };
+  | {
+      kind: "accepted";
+      started: boolean;
+      cents: number;
+      note?: string;
+    };
 
 export const BUTTON_CLASS =
   "h-auto min-h-12 w-full rounded-lg py-2 text-base font-medium whitespace-normal";

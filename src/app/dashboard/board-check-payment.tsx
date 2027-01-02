@@ -5,7 +5,6 @@ import {
   CheckPaymentDialog,
   type CheckPaymentTarget,
 } from "@/components/board/check-payment-dialog";
-import { awaitsPaymentCheck } from "@/lib/orders";
 import type { BoardOrder } from "@/lib/types";
 import { isNil } from "@/lib/utils";
 
@@ -56,7 +55,7 @@ export function BoardCheckPayment({
         o.id !== target.orderId &&
         !done.has(o.id) &&
         !isNil(o.order_number) &&
-        awaitsPaymentCheck(o.status, o.payment_status),
+        o.payment_status === "claimed",
     )
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
   return (

@@ -35,7 +35,7 @@ export const article: HelpArticle = {
   body: [
     {
       type: "paragraph",
-      text: "QKit does not process payments itself. Your payment details and the customer's payment page belong to PayKit, a sibling merqo app. This guide covers what you set up in QKit, what customers see, and what the board shows. You confirm and decline payments in PayKit, not in QKit.",
+      text: "QKit does not process payments itself. Your payment details and the customer's payment page belong to PayKit, a sibling merqo app. This guide covers what you set up in QKit, what customers see, and what the board shows. You check a customer's payment from the board, and PayKit records your answer.",
     },
 
     { type: "heading", level: 2, text: "Set up payment for a booth" },
