@@ -6,6 +6,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { OrderStatus } from "@/lib/types";
 import OrderStatusPage from "./page";
+import Loading from "./loading";
 import { formatDateTime } from "@merqo/ui";
 
 const { notFoundMock, redirectMock, headersMock, poweredBy } = vi.hoisted(
@@ -42,7 +43,9 @@ vi.mock("./order-status-poller", () => ({
     pickupSlot,
     awaitingPayment,
     arrivalMethod,
+    completedAt,
   }: {
+    completedAt?: string | null;
     awaitingPayment: boolean;
     arrivalMethod?: string;
     telegramRow?: React.ReactNode;
@@ -54,6 +57,7 @@ vi.mock("./order-status-poller", () => ({
       data-telegram-connected={telegramConnected}
       data-awaiting-payment={awaitingPayment}
       data-arrival-method={arrivalMethod}
+      data-completed-at={completedAt ?? ""}
     >
       {telegramRow}
       {pickupSlot}
@@ -131,11 +135,13 @@ const VALID_BOARD_SETTINGS = {
   ready_auto_clear_min: null,
 };
 
-const { maybeSingle, boothSingle, vendorMaybeSingle } = vi.hoisted(() => ({
-  maybeSingle: vi.fn(),
-  boothSingle: vi.fn(),
-  vendorMaybeSingle: vi.fn(),
-}));
+const { maybeSingle, boothSingle, vendorMaybeSingle, planMaybeSingle } =
+  vi.hoisted(() => ({
+    maybeSingle: vi.fn(),
+    boothSingle: vi.fn(),
+    vendorMaybeSingle: vi.fn(),
+    planMaybeSingle: vi.fn(),
+  }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: () =>
@@ -157,6 +163,10 @@ vi.mock("@/lib/supabase/server", () => ({
           return {
             select: () => ({ eq: () => ({ maybeSingle: vendorMaybeSingle }) }),
           };
+        if (table === "vendor_entitlements")
+          return {
+            select: () => ({ eq: () => ({ maybeSingle: planMaybeSingle }) }),
+          };
         throw new Error(`unexpected table ${table}`);
       },
     }),
@@ -169,6 +179,7 @@ beforeEach(() => {
   // No board_settings row -> boardSettingsSchema fails -> resolveOrderDisplay
   // degrades to the real order_number, no second query.
   vendorMaybeSingle.mockReset().mockResolvedValue({ data: null });
+  planMaybeSingle.mockReset().mockResolvedValue({ data: null });
   poweredBy.mockReset().mockResolvedValue(false);
   notFoundMock.mockClear();
   redirectMock.mockClear();
@@ -177,9 +188,13 @@ beforeEach(() => {
     .mockResolvedValue(new Headers({ host: "booth.merqo.io" }));
 });
 
-async function renderPage(status: OrderStatus, createdAt?: string) {
+async function renderPage(
+  status: OrderStatus,
+  createdAt?: string,
+  extra: Record<string, unknown> = {},
+) {
   maybeSingle.mockResolvedValue({
-    data: makeOrder(status, createdAt),
+    data: { ...makeOrder(status, createdAt), ...extra },
     error: null,
   });
   const jsx = await OrderStatusPage({
@@ -276,7 +291,7 @@ describe("OrderStatusPage — ticket order", () => {
     );
     const poller = screen.getByTestId("poller");
     const item = screen.getByText(/Kopi$/);
-    const follow = screen.getByText(/Follow Kopi Corner/);
+    const follow = screen.getByRole("group", { name: "Follow Kopi Corner" });
     expect(
       poller.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -287,7 +302,7 @@ describe("OrderStatusPage — ticket order", () => {
 });
 
 describe("OrderStatusPage — paying in person", () => {
-  const NOTE = "Pay at the counter when you collect.";
+  const NOTE = "Pay at counter";
 
   async function renderPriced(paymentStatus: string, status: OrderStatus) {
     maybeSingle.mockResolvedValue({
@@ -326,12 +341,120 @@ describe("OrderStatusPage — paying in person", () => {
   });
 });
 
-describe("OrderStatusPage — bottom actions", () => {
-  it("links back to the booth menu to order something else", async () => {
+const ITEMS = [{ menuItemId: "m1", name: "Kopi", quantity: 1 }];
+
+describe("OrderStatusPage — the one order button", () => {
+  it.each([
+    ["pending", ITEMS, "link", "Order more"],
+    ["confirmed", ITEMS, "link", "Order more"],
+    ["preparing", ITEMS, "link", "Order more"],
+    ["ready", ITEMS, "link", "Order more"],
+    ["completed", ITEMS, "button", "Order this again"],
+    ["cancelled", ITEMS, "button", "Order this again"],
+    ["completed", [], "link", "Order this again"],
+  ] as const)(
+    "gives a %s order with items %j one %s, %s",
+    async (status, items, role, name) => {
+      await renderPage(status, undefined, { items });
+      const control = screen.getByRole(role, { name });
+      expect([
+        ...screen.queryAllByRole("link", { name: /order/i }),
+        ...screen.queryAllByRole("button", { name: /order/i }),
+      ]).toEqual([control]);
+      if (role === "link")
+        expect(control).toHaveAttribute("href", `/order/${BOOTH_ID}`);
+    },
+  );
+});
+
+describe("OrderStatusPage — payment tag", () => {
+  it.each([
+    ["confirmed", "preparing", "Paid", 1],
+    ["claimed", "preparing", "Checking payment", 1],
+    ["confirmed", "cancelled", "Paid", 0],
+  ] as const)(
+    "tags a %s payment on a %s order: %s x%i",
+    async (payment_status, status, tag, shown) => {
+      const extra = { payment_status, total_cents: 350 };
+      await renderPage(status, undefined, extra);
+      expect(screen.queryAllByText(tag)).toHaveLength(shown);
+    },
+  );
+});
+
+describe("OrderStatusPage — header and times", () => {
+  it("says how long ago a live order was placed", async () => {
     await renderPage("preparing");
-    expect(
-      screen.getByRole("link", { name: /order (something else|again)/i }),
-    ).toHaveAttribute("href", `/order/${BOOTH_ID}`);
+    expect(await screen.findByText("just now")).toBeInTheDocument();
+  });
+
+  it.each<OrderStatus>(["completed", "cancelled"])(
+    "leaves the times to the status box once %s",
+    async (status) => {
+      await renderPage(status);
+      expect(screen.queryByText("just now")).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
+        "line-through",
+      );
+    },
+  );
+
+  it("hands the collected time to the status box", async () => {
+    const completed_at = new Date().toISOString();
+    await renderPage("completed", undefined, { completed_at });
+    expect(screen.getByTestId("poller")).toHaveAttribute(
+      "data-completed-at",
+      completed_at,
+    );
+  });
+});
+
+describe("OrderStatusPage — card theme", () => {
+  const ticket = (container: HTMLElement) =>
+    container.querySelector("[data-card-theme]");
+  const PAID = {
+    tier: "qkit",
+    founder: false,
+    stats_window: "90d",
+    event_pass_starts_at: null,
+    event_pass_ends_at: null,
+    valid_until: null,
+  };
+
+  it.each([
+    ["the vendor's theme on a paid plan", PAID, "receipt"],
+    ["Clean for a free vendor with a stored paid theme", null, "clean"],
+  ])("wears %s", async (_name, plan, theme) => {
+    vendorMaybeSingle.mockResolvedValue({ data: { card_theme: "receipt" } });
+    planMaybeSingle.mockResolvedValue({ data: plan });
+    const { container } = await renderPage("preparing");
+    expect(ticket(container)).toHaveAttribute("data-card-theme", theme);
+  });
+
+  it("shows a Clean placeholder ticket while the order loads", () => {
+    const { container } = render(<Loading />);
+    expect(ticket(container)).toHaveAttribute("data-card-theme", "clean");
+  });
+});
+
+describe("OrderStatusPage — booth links", () => {
+  it("shows the website as an icon beside the socials, named for screen readers", async () => {
+    boothSingle.mockResolvedValue({
+      data: {
+        ...booth,
+        social_links: {
+          website: "https://kopi.example",
+          instagram: "https://instagram.com/kopi",
+        },
+      },
+    });
+    await renderPage("preparing");
+    const group = screen.getByRole("group", { name: "Follow Kopi Corner" });
+    const website = within(group).getByRole("link", { name: /website/i });
+    expect(website).toHaveAttribute("href", "https://kopi.example");
+    expect(website.querySelector("svg")).not.toBeNull();
+    expect(website).toHaveTextContent("");
+    expect(within(group).getAllByRole("link")).toHaveLength(2);
   });
 });
 
@@ -345,24 +468,27 @@ describe("OrderStatusPage — reopened older order", () => {
     await renderPage("preparing", LAST_MONTH);
     expect(screen.getByText("Past order")).toBeInTheDocument();
     expect(screen.getByText("This is not today's order")).toBeInTheDocument();
+    expect(screen.getByText("Ordered")).toBeInTheDocument();
     // The date in full, so staff handed this screen can see it is not
     // today's, and a customer cannot present it as a current order.
     expect(screen.getByText(formatDateTime(LAST_MONTH))).toBeInTheDocument();
-  });
-
-  it("strikes the number through, so it cannot pass for a live one", async () => {
-    await renderPage("preparing", LAST_MONTH);
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
       "line-through",
     );
   });
 
-  it("stamps a collected order as collected, with when", async () => {
-    await renderPage("completed");
+  it("stamps a reopened collected order as collected, with when", async () => {
+    await renderPage("completed", LAST_MONTH);
     expect(screen.getByText("Collected")).toBeInTheDocument();
+    expect(screen.getByText(formatDateTime(LAST_MONTH))).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
       "line-through",
     );
+  });
+
+  it("still tells a cancelled order how to get a refund", async () => {
+    await renderPage("cancelled", LAST_MONTH);
+    expect(screen.getByText(/for a refund\.$/)).toBeInTheDocument();
   });
 
   it("leaves a live order's number plain", async () => {
@@ -447,9 +573,10 @@ describe("OrderStatusPage — pickup QR", () => {
     await renderPage("ready");
     expect(
       within(screen.getByTestId("poller")).getByText(
-        /show your number .+ at the counter/i,
+        "Show your number #1 at the counter",
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByTestId("pickup-qr")).not.toBeInTheDocument();
   });
 
   it("ignores the retired vendor-wide board_settings key", async () => {

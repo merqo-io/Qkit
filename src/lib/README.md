@@ -16,6 +16,7 @@ and cross-kit HTTP/RPC adapters retain their own platform dependencies.
 - `page-metadata.ts` — `pageMetadata({ title, description? }, parent)` plus the `SITE_*` constants shared with the root layout. Next replaces `openGraph`/`twitter` per page, so each page builds its own share title and description here and carries the root share image over from the resolved `parent`. `page-metadata.test.ts` covers it.
 - `landing-nav-user.ts` — `getLandingNavUser(user)`: the public nav's `NavUser`, named after the vendor's stall via `loadEntitlement()` and `toNavUser` from `@merqo/ui`; falls back to the auth-user name when the vendor read fails.
 - `landing-nav-user.test.ts` — tests the business name, the no-vendor-row fallback, the failed-read fallback and the signed-out null.
+- `load-card-theme.ts` — `loadCardTheme(supabase, vendorId)`: the board's card theme (`vendors.card_theme` through `effectiveCardTheme` and the vendor's plan), so a free vendor's customers get Clean; any read error also answers Clean. Only the theme name reaches the browser. Tests: `load-card-theme.test.ts`.
 - `action-result.ts` — `ActionResult<T>` discriminated union plus the `ok(data?)` and `fail(error)` constructors; build Server Action results with these, never `{ success }` literals (import them, a `"use server"` file cannot re-export them)
   (`{success:true}&T | {success:false,error}`) returned by every Server Action.
 - `stockkit-nudge.ts` — `nudgeStockkitSales(vendorId)`: after the response, POSTs

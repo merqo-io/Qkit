@@ -10,7 +10,7 @@ test("customer places an order and reaches the live status page", async ({
 
   // The seed has no printer, so the claimed order still awaits vendor acceptance.
   await expect(
-    page.getByText(/the booth will start on it shortly/i),
+    page.getByText(/the booth starts once it has checked your payment/i),
   ).toBeVisible();
   await expect(page.getByText(/payment sent/i)).toBeVisible();
 });

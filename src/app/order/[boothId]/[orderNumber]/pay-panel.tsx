@@ -14,6 +14,12 @@ import { useReconnect } from "./use-reconnect";
 
 const POLL_MS = 5000;
 
+// The tick on the "Paid" tag. It lives in this client module because Turbopack
+// emits about 12 KB of duplicate code when the module stops importing the icon.
+export function PaidTick() {
+  return <Check className="size-3.5" aria-hidden="true" />;
+}
+
 export function PayPanel({
   boothId,
   orderNumber,
@@ -54,27 +60,6 @@ export function PayPanel({
 
   if (status === "not_required") return null;
 
-  // Vendor confirmed receipt — show a clear, persistent paid state.
-  if (status === "confirmed") {
-    return (
-      <section
-        role="status"
-        aria-live="polite"
-        className="flex flex-col items-center gap-2 px-6 py-6 text-center"
-      >
-        <span className="flex size-11 items-center justify-center rounded-full bg-success/15 text-success">
-          <Check className="size-6" />
-        </span>
-        <p className="font-display text-lg font-semibold text-success">
-          Payment confirmed
-        </p>
-        <p className="text-base text-muted-foreground">
-          The booth has confirmed your payment.
-        </p>
-      </section>
-    );
-  }
-
   function unclaim() {
     return run(async () => {
       const res = await unclaimPayment(boothId, orderNumber, token);
@@ -85,33 +70,33 @@ export function PayPanel({
     });
   }
 
-  // The redirect guard on page.tsx sends a still-"pending" order to /pay
-  // instead of rendering here, so "claimed" is the only non-terminal status
-  // this component ever needs to render past the early returns above.
-  if (status === "claimed") {
-    return (
-      <section className="space-y-4 px-6 py-5">
-        <div className="space-y-2 text-center">
-          <p
-            role="status"
-            aria-live="polite"
-            className="text-base font-semibold text-warning"
-          >
-            Payment sent. The booth is checking it.
-          </p>
+  const claimed = status === "claimed";
+  if (!claimed && status !== "confirmed") return null;
+  return (
+    <>
+      <p role="status" aria-live="polite" className="sr-only">
+        {claimed ? (
+          "Payment sent. The booth is checking it."
+        ) : (
+          <>
+            <span>Payment confirmed</span>.{" "}
+            <span>The booth has confirmed your payment.</span>
+          </>
+        )}
+      </p>
+      {claimed && (
+        <div className="text-center">
           <Button
             type="button"
             variant="link"
             onClick={unclaim}
             disabled={busy}
-            className="min-h-11 px-3 text-muted-foreground hover:text-foreground"
+            className="min-h-11 px-3 text-sm text-muted-foreground underline hover:text-foreground"
           >
             Tapped by mistake? Undo
           </Button>
         </div>
-      </section>
-    );
-  }
-
-  return null;
+      )}
+    </>
+  );
 }

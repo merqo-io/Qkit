@@ -16,6 +16,8 @@ export const article: HelpArticle = {
     "Payment sent. The booth is checking it.",
     "Tapped by mistake? Undo",
     "Payment confirmed",
+    "Checking payment",
+    "Paid",
     "Open payment screen",
     "Done",
     "PayKit booking ID",
@@ -62,9 +64,9 @@ export const article: HelpArticle = {
       type: "steps",
       items: [
         "The customer places an order. When the booth takes payment, they are sent to PayKit's own payment page and pay there.",
-        "They come back to the order page, which says Payment sent. The booth is checking it. They get their order number once payment has been sent.",
+        "They come back to the order page, which shows Checking payment beside the total. They get their order number once payment has been sent.",
         "If they tapped by mistake, Tapped by mistake? Undo puts the order back to unpaid so they can pay again.",
-        "When you confirm, the page changes to Payment confirmed on its own.",
+        "When you confirm, that changes to Paid on its own.",
       ],
     },
     {

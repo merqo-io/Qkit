@@ -1,5 +1,6 @@
 "use client";
 
+import { Timestamp } from "@merqo/ui";
 import { cn } from "@merqo/ui/primitives";
 import {
   BellRing,
@@ -10,7 +11,11 @@ import {
   WifiOff,
 } from "lucide-react";
 
-import { OFFLINE_NOTICE, staleNotice } from "./order-status-copy";
+import {
+  CANCELLED_AFTER_PAYMENT_DETAIL,
+  OFFLINE_NOTICE,
+  staleNotice,
+} from "./order-status-copy";
 import {
   estimateRangeLabel,
   isTerminal,
@@ -55,19 +60,19 @@ export function StageTrack({ status }: { status: OrderStatus }) {
           <li
             key={stage}
             aria-current={isCurrent ? "step" : undefined}
-            className="relative flex flex-1 flex-col items-center gap-2"
+            className="relative flex flex-1 flex-col items-center gap-1"
           >
             {/* The connector into this stage, drawn behind the node. */}
             {i > 0 && (
               <span
                 aria-hidden="true"
                 className={cn(
-                  "absolute top-5 right-1/2 left-[-50%] h-0.5 -translate-y-1/2",
+                  "absolute top-4 right-1/2 left-[-50%] h-0.5 -translate-y-1/2",
                   reached ? "bg-primary" : "bg-border",
                 )}
               />
             )}
-            <span className="relative z-10 flex size-10 items-center justify-center">
+            <span className="relative z-10 flex size-8 items-center justify-center">
               {isCurrent && status !== "completed" && (
                 <span
                   aria-hidden="true"
@@ -76,18 +81,18 @@ export function StageTrack({ status }: { status: OrderStatus }) {
               )}
               <span
                 className={cn(
-                  "relative flex size-10 items-center justify-center rounded-full border-2 transition-colors",
+                  "relative flex size-8 items-center justify-center rounded-full border-2 transition-colors",
                   reached
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-background text-muted-foreground",
                 )}
               >
-                <Icon className="size-5" aria-hidden="true" />
+                <Icon className="size-4" aria-hidden="true" />
               </span>
             </span>
             <span
               className={cn(
-                "text-sm leading-tight",
+                "text-[13px] leading-tight",
                 isCurrent ? "font-bold text-foreground" : "font-medium",
                 !reached && "text-muted-foreground",
               )}
@@ -101,29 +106,183 @@ export function StageTrack({ status }: { status: OrderStatus }) {
   );
 }
 
-// Range-based rather than a precise countdown: waiting-line research says
-// uncertainty is what makes a wait feel worse, not the wait itself, so a
-// visible-but-honest estimate beats hiding it or over-promising a single
-// number. Falls back to queue position when there is not enough recent history
-// for a time estimate yet.
-export function WaitEstimate({
-  wait,
-  hideQueue,
-}: {
-  wait: { seconds: number | null; ordersAhead: number } | null;
-  // Queue position stops applying once the vendor is making the order.
-  hideQueue?: boolean;
-}) {
-  if (!wait || (hideQueue && wait.seconds === null)) return null;
-  const timed = wait.seconds !== null;
+// A range, not a countdown: uncertainty makes a wait feel worse than its length.
+// Without enough history for a time, the queue position stands in until the
+// order is being made.
+function estimateCell(
+  status: OrderStatus,
+  wait: { seconds: number | null; ordersAhead: number } | null,
+): { label: string; value: string } | null {
+  if (!wait) return null;
+  if (wait.seconds !== null) {
+    const value = estimateRangeLabel(wait.seconds);
+    const label = value.endsWith("min") ? "Ready in about" : "Ready";
+    return { label, value };
+  }
+  if (status === "preparing") return null;
+  return { label: "Your place", value: queuePositionLabel(wait.ordersAhead) };
+}
+
+const CELL_LABEL_CLASS = "block text-sm leading-tight text-muted-foreground";
+
+function EstimateHalf({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-center gap-2 rounded-xl bg-primary/[0.06] px-5 py-3">
-      {timed && <span className="text-base text-muted-foreground">About</span>}
-      <span className="font-display text-2xl font-bold text-primary">
-        {wait.seconds !== null
-          ? estimateRangeLabel(wait.seconds)
-          : queuePositionLabel(wait.ordersAhead)}
-      </span>
+    <div className="pl-2">
+      <span className={CELL_LABEL_CLASS}>{label}</span>
+      <p className="font-display text-xl font-semibold text-balance text-primary">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+const LIVE_REGION = { role: "status", "aria-live": "polite" } as const;
+
+// Ready is drawn in its own colour and cancelled is tinted red.
+const BOX_TINT: Partial<Record<OrderStatus, string>> = {
+  ready: "fade-rise border-2 border-status-ready bg-status-ready/10",
+  cancelled: "bg-status-cancelled/[0.08]",
+};
+
+function TimeRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium">
+        <Timestamp value={value} variant="datetime" />
+      </dd>
+    </div>
+  );
+}
+
+// The order's times, with the full date: staff handed an old ticket can see it
+// is not today's.
+function OrderTimes({
+  status,
+  placedAt,
+  completedAt,
+}: {
+  status: OrderStatus;
+  placedAt: string;
+  completedAt: string | null;
+}) {
+  return (
+    <dl className="mt-2 space-y-0.5 text-left text-base">
+      <TimeRow label="Ordered" value={placedAt} />
+      {status === "completed" && completedAt && (
+        <TimeRow label="Collected" value={completedAt} />
+      )}
+    </dl>
+  );
+}
+
+// The line under the headline. A cancelled order keeps its reason and then says
+// how to get money back, once even when the reason is that line.
+function StatusDetail({
+  status,
+  detail,
+}: {
+  status: OrderStatus;
+  detail: string | null;
+}) {
+  const cancelled = status === "cancelled";
+  return (
+    <>
+      {detail && !(cancelled && detail === CANCELLED_AFTER_PAYMENT_DETAIL) && (
+        <p
+          className={cn(
+            "mt-0.5 text-base text-balance",
+            status === "ready"
+              ? "font-medium text-foreground"
+              : "text-muted-foreground",
+          )}
+        >
+          {detail}
+        </p>
+      )}
+      {cancelled && (
+        <p className="mt-1 text-base font-medium text-balance">
+          {CANCELLED_AFTER_PAYMENT_DETAIL}
+        </p>
+      )}
+    </>
+  );
+}
+
+// A finished order shows its times in place of the detail line, except a
+// cancelled one, whose line is the reason. A split box has no room for it
+// unless it carries news the two halves do not.
+function detailFor(
+  status: OrderStatus,
+  detail: string,
+  {
+    split,
+    showDetail,
+    timed,
+  }: { split: boolean; showDetail: boolean; timed: boolean },
+): string | null {
+  if (split && !showDetail) return null;
+  if (status === "completed" && timed) return null;
+  return detail;
+}
+
+/**
+ * The tinted box under the track: where the order stands. A waiting or cooking
+ * order splits it into now and how long. Otherwise it is a headline over one
+ * line of detail, or the order's times once it is over.
+ */
+export function StatusBox({
+  status,
+  copy,
+  split = false,
+  wait = null,
+  showDetail = false,
+  times,
+  announce = true,
+}: {
+  status: OrderStatus;
+  copy: { headline: string; detail: string };
+  split?: boolean;
+  wait?: { seconds: number | null; ordersAhead: number } | null;
+  showDetail?: boolean;
+  times?: { placedAt: string; completedAt: string | null };
+  announce?: boolean;
+}) {
+  const ready = status === "ready";
+  const estimate = split ? estimateCell(status, wait) : null;
+  const nowValue = status === "preparing" ? "Making it" : "In the queue";
+  return (
+    <div
+      className={cn(
+        "mx-[18px] rounded-xl bg-primary/[0.12] px-3.5 py-3 text-center",
+        BOX_TINT[status],
+      )}
+    >
+      <div
+        className={cn(estimate && "grid grid-cols-2 divide-x divide-border")}
+      >
+        <div {...(announce && LIVE_REGION)} className={cn(estimate && "pr-2")}>
+          {split && <span className={CELL_LABEL_CLASS}>Now</span>}
+          <p
+            className={cn(
+              "font-display font-semibold text-balance",
+              ready ? "text-[28px] leading-tight text-status-ready" : "text-xl",
+            )}
+          >
+            {split ? nowValue : copy.headline}
+          </p>
+        </div>
+        {estimate && <EstimateHalf {...estimate} />}
+      </div>
+      <StatusDetail
+        status={status}
+        detail={detailFor(status, copy.detail, {
+          split,
+          showDetail,
+          timed: times !== undefined,
+        })}
+      />
+      {times && <OrderTimes status={status} {...times} />}
     </div>
   );
 }
@@ -132,63 +291,28 @@ export function WaitEstimate({
 // blip on event-site signal; two is ten seconds of saying something stale.
 const STALE_AFTER_MISSES = 2;
 
-/** The headline and detail for where an order stands, plus the lost-touch notice. */
-export function StatusHeadline({
+/** The lost-touch notice under the box; the last known status stays above it. */
+export function ConnectionNotice({
   status,
-  copy,
   misses,
   lastCheckedAt,
-  offline = false,
+  offline,
 }: {
   status: OrderStatus;
-  copy: { headline: string; detail: string };
   misses: number;
   lastCheckedAt: number | null;
-  offline?: boolean;
+  offline: boolean;
 }) {
-  const ready = status === "ready";
-  // Ready takes over the block: it is the moment the whole page exists for,
-  // so it is the one state drawn in its own colour (the number above turns
-  // the same green).
+  if (isTerminal(status) || (!offline && misses < STALE_AFTER_MISSES))
+    return null;
   return (
-    <div
-      className={cn(
-        "space-y-1.5",
-        ready &&
-          "fade-rise rounded-2xl border-2 border-status-ready bg-status-ready/10 px-4 py-5",
-      )}
+    <p
+      role="status"
+      aria-live="polite"
+      className="mx-[18px] mt-3 flex items-center justify-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3 py-1.5 text-center text-base font-medium text-warning"
     >
-      {/* Live region: the status text is always mounted and only its text
-        changes on poll, so a screen reader announces the transition (e.g.
-        "It's ready") without a visual cue (SC 4.1.3). */}
-      <p
-        role="status"
-        aria-live="polite"
-        className={cn(
-          "font-display font-semibold text-balance",
-          ready ? "text-3xl text-status-ready" : "text-2xl",
-        )}
-      >
-        {copy.headline}
-      </p>
-      <p
-        className={cn(
-          "text-base text-balance",
-          ready ? "font-medium text-foreground" : "text-muted-foreground",
-        )}
-      >
-        {copy.detail}
-      </p>
-      {(offline || misses >= STALE_AFTER_MISSES) && !isTerminal(status) && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="mx-auto flex w-fit items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3 py-1.5 text-base font-medium text-warning"
-        >
-          <WifiOff className="size-4 shrink-0" aria-hidden="true" />
-          {offline ? OFFLINE_NOTICE : staleNotice(lastCheckedAt)}
-        </p>
-      )}
-    </div>
+      <WifiOff className="size-4 shrink-0" aria-hidden="true" />
+      {offline ? OFFLINE_NOTICE : staleNotice(lastCheckedAt)}
+    </p>
   );
 }

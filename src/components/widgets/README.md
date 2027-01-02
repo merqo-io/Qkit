@@ -61,7 +61,9 @@ tooltip, children })`: thin local wrapper around `@merqo/ui`'s `Section`,
 ...props })`: the shared "kitchen ticket" card look (scalloped/perforated
   edge via the `.ticket` CSS class) — centralizes border/radius/shadow so
   every card in the app renders identically instead of each hand-rolling its
-  own combination.
+  own combination. The same file exports `ThemedTicket({ theme, top, bottom })`,
+  the customer order page's two-part ticket, which wears the board's card theme
+  through the `data-card-theme` and `data-card-part` hooks in `globals.css`.
 - `zoomable-image.tsx` — `ZoomableImage({ src, alt, sizes })`: a menu photo
   that opens fullscreen in a `Dialog` on tap, with a corner expand-icon
   affordance.

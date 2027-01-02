@@ -108,7 +108,7 @@ export function AlertSheet({
         <Button
           type="button"
           variant="outline"
-          className={cn("mx-auto", ALERT_PILL_CLASS)}
+          className={cn("w-full", ALERT_PILL_CLASS)}
         >
           {browserOn || telegramConnected ? (
             <Check className="size-4" aria-hidden="true" />
