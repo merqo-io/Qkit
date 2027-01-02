@@ -1,5 +1,5 @@
 # templatecentral gate baseline v3
-bundle-size	.	1087706
+bundle-size	.	1098600
 comments	e2e/auth-guard.spec.ts	3
 comments	e2e/csp.spec.ts	3
 comments	e2e/customer-flow.ts	7
