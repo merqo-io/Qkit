@@ -2349,7 +2349,6 @@ describe("RealtimeOrderBoard arrival timing", () => {
 });
 
 describe("RealtimeOrderBoard Check payment pop-up", () => {
-  // Taps are ignored for a moment after the buttons change.
   let skipped = 0;
   const later = () => {
     skipped += 1000;
@@ -2501,7 +2500,6 @@ describe("RealtimeOrderBoard Check payment pop-up", () => {
         name: "Check next payment (2 left)",
       }),
     );
-    // The same tap again must not decide the payment that just opened.
     const yes = await screen.findByRole("button", { name: "Yes, start order" });
     expect(screen.getByRole("dialog")).toHaveTextContent("Customer 0002");
     await user.click(yes);
@@ -2516,7 +2514,6 @@ describe("RealtimeOrderBoard Check payment pop-up", () => {
     );
     await screen.findByRole("button", { name: "Yes, start order" });
     expect(screen.getByRole("dialog")).toHaveTextContent("Customer 0003");
-    // Nothing left after this one, so it closes by itself.
     await accept();
     await waitFor(() => expect(popup()).toBeNull());
     await waitFor(() => expect(board()).toHaveFocus());

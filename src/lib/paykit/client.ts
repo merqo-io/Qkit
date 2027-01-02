@@ -372,11 +372,10 @@ export async function getCheckoutByOrderRef(
     : result;
 }
 
+// `proofUrl` is signed for 300 s. `acceptWarning` is PayKit's own words, or null.
 export type PaymentEvidence = {
-  /** Signed for 300 s. */
   proofUrl: string | null;
   amountMatch: boolean | null;
-  /** PayKit's own words for why accepting deserves a second look, or null. */
   acceptWarning: string | null;
 };
 

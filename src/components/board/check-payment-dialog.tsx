@@ -26,18 +26,12 @@ export type CheckPaymentTarget = {
 };
 
 type Props = CheckPaymentTarget & {
-  /** Accepting starts the order: pending, and not waiting for an arrival. */
   willStart: boolean;
-  /** Other payments on the board still to be checked. */
   waiting?: number;
-  /** Opened from the one before, so a double tap there must not decide here. */
   followsOn?: boolean;
   onNext?: () => void;
-  /** `settled` when the payment was dealt with, so its button is going away. */
   onClose: (settled: boolean) => void;
-  /** Stands in for the focus return a dialog trigger would give. */
   onCloseFocus?: () => void;
-  /** The order or its payment moved, so the board should re-read. */
   onDecided?: () => void;
 };
 
@@ -45,7 +39,6 @@ type Flags = { saving: boolean; settled: boolean };
 
 /** Mounted only while open, so each opening reads PayKit afresh. */
 export function CheckPaymentDialog({ onCloseFocus, ...props }: Props) {
-  // What the dialog needs to know about the payment inside it when closing.
   const flags = useRef<Flags>({ saving: false, settled: false });
 
   return (

@@ -1,14 +1,10 @@
+// The board's fulfillment path for one QR order, against local Supabase and the
+// coffee-cart seed, with the customer's page and the TV screen following along.
+
 import { test, expect, type Page } from "@playwright/test";
 import { BOOTH, placeClaimedOrder } from "./customer-flow";
 import { E2E_BASE_URL } from "./paykit-mock";
 import { signInSeedVendor } from "./vendor-auth";
-
-// The board's whole fulfillment path for one QR order, against the real
-// local Supabase: the vendor accepts the claimed payment in the board's Check
-// payment pop-up (the mock takes the decision and calls qkit back), which
-// starts the order, then marks it ready and hands it over, while the
-// customer's status page and the booth's TV screen follow along. Requires the
-// coffee-cart seed.
 
 // Other specs leave their own orders on the seeded booth's board, so every
 // lookup is scoped to this order's ticket, never to the board as a whole.
@@ -58,7 +54,6 @@ test("vendor starts, readies and hands over a customer's order", async ({
     timeout: 30_000,
   });
 
-  // A claimed payment is judged in the pop-up, without leaving the board.
   await expect(card.getByText("Says paid")).toBeVisible();
   await expect(card.getByRole("button", { name: "Start" })).toHaveCount(0);
   await card.getByRole("button", { name: "Check payment" }).click();
@@ -72,8 +67,6 @@ test("vendor starts, readies and hands over a customer's order", async ({
     },
   );
   await popup.getByRole("button", { name: "Yes, start order" }).click();
-  // With other specs' payments still waiting, the pop-up offers the next one
-  // instead of closing.
   const back = popup.getByRole("button", { name: "Back to board" });
   await expect(async () => {
     if (await back.isVisible()) await back.click();

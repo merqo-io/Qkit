@@ -215,7 +215,6 @@ function OrderCardInner({
   theme?: OrderCardTheme;
   // Lets the board re-read in case the live event for this change is lost.
   onOwnAction?: () => void;
-  // The pop-up lives on the board, as a ticket moves column or leaves.
   onCheckPayment?: (target: CheckPaymentTarget) => void;
 }) {
   const {

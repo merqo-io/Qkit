@@ -165,7 +165,7 @@ and PayKit still decides what happens. QKit reads
 `accept_warning`) and sends `POST /api/v1/checkout/{id}/vendor-decision`
 (`confirm` or `decline`), then applies the resulting status with
 `reconcileOrder` without waiting for the callback. PayKit's kit API knows no
-vendor session, so `dashboard/payment-check-actions.ts` proves ownership through
+vendor session, so `src/app/dashboard/payment-check-actions.ts` proves ownership through
 the RLS session and checks the payment's vendor and amount before either call.
 QKit stores nothing new; the audit log gets `confirm_order_payment` or
 `decline_order_payment`.

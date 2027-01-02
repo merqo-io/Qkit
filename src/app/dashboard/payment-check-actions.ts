@@ -1,10 +1,5 @@
 "use server";
 
-// The board's "Check payment" pop-up. PayKit owns the payment and its warnings;
-// these actions prove the order is the caller's and pass the question on. The
-// kit API knows no vendor session, so the checks in `ownPayment` are the
-// security boundary: nothing reaches PayKit about an order that fails them.
-
 import { z } from "zod";
 
 import { uuidSchema } from "@/lib/schemas";
@@ -47,6 +42,8 @@ const decisionSchema = z.object({
   seenStatus: z.enum(["pending", "claimed"]),
 });
 
+// Check payment pop-up. The kit API knows no vendor session, so `ownPayment` is
+// the security boundary: nothing reaches PayKit about an order that fails it.
 async function ownPayment(orderId: string) {
   if (!uuidSchema.safeParse(orderId).success) return fail("Invalid order");
 
@@ -80,7 +77,6 @@ export async function loadPaymentCheck(
   const { held, order, userId } = own;
 
   if (held.status === "confirmed") {
-    // reconcileOrder leaves a cancelled order alone, so this is not "accepted".
     if (order.status === "cancelled") return fail(CANCELLED);
     await reconcileOrder(orderId, userId);
     return ok({ check: { state: "accepted" as const } });
@@ -110,11 +106,8 @@ function refusal(status: number | null): PaymentDecisionResult {
   return fail(UNREACHABLE);
 }
 
-/**
- * Accept or decline the payment. `seenStatus` is what the pop-up showed, so a
- * claim the customer undid (or made) since then is looked at again instead of
- * being decided blindly.
- */
+// `seenStatus` is what the pop-up showed, so a claim made or undone since is
+// looked at again instead of being decided blindly.
 export async function decidePayment(
   orderId: string,
   decision: "confirm" | "decline",
@@ -139,11 +132,7 @@ export async function decidePayment(
   );
   if (!result.ok) return refusal(result.status);
 
-  // Applies the new status at once. An "unknown" answer is still a success:
-  // PayKit's callback repairs the order.
   await reconcileOrder(orderId, userId);
-  // Its answer is what PayKit holds, not whether that reached the order, so
-  // "started" is read off the order itself.
   const after = await loadOwnOrder(orderId);
   await recordAudit({
     admin_id: userId,

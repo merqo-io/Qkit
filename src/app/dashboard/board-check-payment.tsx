@@ -38,7 +38,6 @@ export function BoardCheckPayment({
 }: {
   target: CheckPaymentTarget | null;
   orders: BoardOrder[];
-  /** What the board shows under its booth filter: where "next" comes from. */
   visible: BoardOrder[];
   toTarget: (order: BoardOrder) => CheckPaymentTarget;
   onSelect: (target: CheckPaymentTarget) => void;
@@ -48,11 +47,9 @@ export function BoardCheckPayment({
   onDecided: () => void;
 }) {
   const settled = useRef(false);
-  // Accepted in this run of the pop-up: the board may not have re-read them yet.
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   if (!target) return null;
   const order = orders.find((o) => o.id === target.orderId);
-  // Longest waiting first.
   const queue = visible
     .filter(
       (o) =>

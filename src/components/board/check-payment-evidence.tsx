@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Check } from "lucide-react";
 import { Button } from "@merqo/ui/primitives";
 
 import { BUTTON_CLASS, type Review } from "./check-payment-types";
 
+// Unoptimized: a signed, short-lived address must not be cached or proxied.
 function Screenshot({
   url,
   compact,
@@ -45,16 +47,19 @@ function Screenshot({
       aria-label={large ? "Shrink screenshot" : "Enlarge screenshot"}
       className={`relative block w-full rounded-lg border border-border bg-muted ${large ? "cursor-zoom-out" : "cursor-zoom-in"}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- signed, short-lived address that next/image must not cache or proxy */}
-      <img
+      <Image
         src={url}
         alt="Customer's payment screenshot"
+        unoptimized
+        width={600}
+        height={900}
+        loading="eager"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
         className={
           large
             ? "h-auto w-full rounded-lg"
-            : `mx-auto w-auto max-w-full object-contain ${height}`
+            : `mx-auto h-auto w-auto max-w-full object-contain ${height}`
         }
       />
       {!large && (

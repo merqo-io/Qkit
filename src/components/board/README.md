@@ -69,7 +69,7 @@ reduces a stored Ticket or Receipt to Clean when the plan has no `cardThemes`.
   "It arrived" leads to a second question about the bank app. After accepting
   with more waiting it offers the next payment. It links to PayKit's confirm
   screen (`return_to` set to this board) as the fallback. The board renders one
-  outside the columns (`dashboard/board-check-payment.tsx`).
+  outside the columns (`src/app/dashboard/board-check-payment.tsx`).
   `check-payment-dialog.dom.test.tsx` tests its states.
 - `use-payment-check.ts` — `usePaymentCheck`: loads and decides through
   `payment-check-actions.ts`, and ignores a second tap just after the buttons
