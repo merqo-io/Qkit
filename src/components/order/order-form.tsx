@@ -45,7 +45,6 @@ interface Props {
   code: string;
   boothId: string;
   menuItems: MenuItem[];
-  // Best sellers, shown again as the first section.
   popularIds?: string[];
   menuCategories?: MenuCategory[];
   closed?: boolean;

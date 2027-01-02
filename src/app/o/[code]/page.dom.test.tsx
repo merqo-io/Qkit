@@ -95,7 +95,6 @@ describe("public QR entry", () => {
     expect(form).toHaveBeenCalledWith(
       expect.objectContaining({ code: "qr-code", boothId: "a", closed: false }),
     );
-    // Neither extra had an answer: no wait line, and no Popular section.
     expect(waitLabel).toHaveBeenCalledWith("a");
     expect(sales).toHaveBeenCalledWith("a");
     expect(screen.queryByText(/Ready/)).not.toBeInTheDocument();

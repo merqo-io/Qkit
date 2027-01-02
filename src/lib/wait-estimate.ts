@@ -12,7 +12,7 @@ import { readKeysetRows } from "@/lib/supabase/read-keyset";
 import { withDeadline } from "@/lib/deadline";
 import type { OrderStatus } from "@/lib/types";
 
-// Active (non-terminal) statuses that occupy a spot in the live queue.
+// Non-terminal statuses, which occupy a spot in the live queue.
 const ACTIVE_STATUSES: OrderStatus[] = [
   "pending",
   "confirmed",
@@ -20,9 +20,8 @@ const ACTIVE_STATUSES: OrderStatus[] = [
   "ready",
 ];
 
-// How many of the booth's most recent completed orders feed the rolling
-// wait-time average — see docs/superpowers/specs/2026-07-18-live-wait-time-
-// estimate-design.md for why a recent window, not the full history.
+// Completed orders behind the rolling average. Why a recent window:
+// docs/superpowers/specs/2026-07-18-live-wait-time-estimate-design.md
 const RECENT_ORDER_LIMIT = 20;
 
 // An order being placed now queues behind every order already waiting, and a
@@ -34,10 +33,9 @@ const NEWCOMER: QueueRow = {
   priority_bumped_at: null,
 };
 
+/** `seconds` is null without enough history for a time, and the status page
+ * then shows the queue position from `ordersAhead`. */
 export type WaitEstimate = {
-  // null when there isn't enough recent history for a time estimate yet — the
-  // page falls back to `ordersAhead` (a queue-position label) instead of
-  // showing nothing — see queuePositionLabel in @/lib/orders.
   seconds: number | null;
   ordersAhead: number;
 };
@@ -150,10 +148,9 @@ export async function readEstimateInputs(
   };
 }
 
-/** Recent typical prep time times the orders ranked ahead of this one. */
+/** Typical prep time times the orders ahead. The default prep time covers a thin
+ * history, and an estimate turned off never yields a time, only the position. */
 export function toEstimate(inputs: EstimateInputs): WaitEstimate {
-  // The vendor's default_prep_minutes applies only when `recent` is too small
-  // for estimateWaitSeconds to trust.
   let fallbackAvgSeconds: number | null = null;
   let showWaitEstimate = true;
   const settings = boardSettingsSchema.safeParse(inputs.board_settings);
@@ -164,10 +161,6 @@ export function toEstimate(inputs: EstimateInputs): WaitEstimate {
   }
 
   const ordersAhead = ordersAheadOf(inputs.active, inputs.target);
-  // show_wait_estimate off means never a minute guess, even with plenty of
-  // real data — the queue-position label (ordersAhead) is the only thing this
-  // vendor wants shown. The estimate reads timings only, so totals and items
-  // are never fetched.
   const seconds = showWaitEstimate
     ? estimateWaitSeconds(
         inputs.recent.map((r) => ({ ...r, total_cents: 0, items: [] })),
@@ -179,6 +172,7 @@ export function toEstimate(inputs: EstimateInputs): WaitEstimate {
   return { seconds, ordersAhead };
 }
 
+// Without the vendor's settings there is no telling whether the estimate is off.
 async function readNewcomerWait(boothId: string): Promise<string | null> {
   const supabase = await createServiceClient();
   const inputs = await readEstimateInputs(
@@ -186,8 +180,6 @@ async function readNewcomerWait(boothId: string): Promise<string | null> {
     boothId,
     activeOrdersSince(),
   );
-  // Without the vendor's settings there is no telling whether they turned the
-  // estimate off.
   if (!inputs || inputs.settingsFailed) return null;
   const { seconds } = toEstimate({ target: NEWCOMER, ...inputs });
   return seconds === null ? null : estimateRangeLabel(seconds);

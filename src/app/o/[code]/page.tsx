@@ -179,7 +179,6 @@ export default async function OrderEntryPage({ params }: Props) {
   const available = parseMenuItems(booth.menu_items);
   const categories = parseMenuCategories(booth.menu_categories);
   const nowIso = new Date().toISOString();
-  // Started before the other reads so they run side by side; neither rejects.
   const waitRead = loadMenuWaitLabel(booth.booth_id);
   const salesRead = loadPopularSales(booth.booth_id);
   // A Free vendor keeps stored hours and stock, but they only apply on Pro or

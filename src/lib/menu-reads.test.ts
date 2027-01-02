@@ -18,7 +18,6 @@ vi.mock("@/lib/supabase/server", () => ({
           ? (resolve: (v: unknown) => void) => resolve(rows[key])
           : (...args: unknown[]) => {
               if (args[1] === "completed") key = "recent";
-              // The keyset reader asks again until a page is empty.
               if (method === "gt") key = "none";
               calls.push([method, ...args]);
               return chain;
@@ -66,7 +65,6 @@ afterEach(() => {
 
 describe("loadMenuWaitLabel", () => {
   it.each([
-    // Four waiting at two minutes each.
     ["every waiting order is ahead", {}, "6-10 min"],
     ["the default prep time applies", short, "15-25 min"],
     ["history is too thin", { recent: past(9) }, null],

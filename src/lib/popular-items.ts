@@ -24,8 +24,8 @@ function orderable(item: MenuItem, remaining: Remaining): boolean {
   return item.available && (left === null || left >= (item.minOrderQty ?? 1));
 }
 
-/** The best sellers still on the menu, most sold first, ties in menu order.
- * Empty unless the menu and the history are big enough to mean something. */
+/** The best sellers still on the menu, most sold first. A stable sort leaves
+ * ties in the order shown. Empty unless menu and history are big enough. */
 export function pickPopularIds(
   items: MenuItem[],
   categories: MenuCategory[],
@@ -38,14 +38,13 @@ export function pickPopularIds(
   const ranked = groupByCategory(items, categories)
     .flatMap((section) => section.items)
     .filter((item) => sold(item) > 0 && orderable(item, remaining))
-    // A stable sort, so equal sellers keep the order the menu shows them in.
     .sort((a, b) => sold(b) - sold(a));
   if (ranked.length < POPULAR_COUNT) return [];
   return ranked.slice(0, POPULAR_COUNT).map((item) => item.id);
 }
 
-/** `sections` with the best sellers first; the items stay in their own section
- * too. A vendor's own "Popular" section stands as it is. */
+/** `sections` with the best sellers first, items staying in their own section.
+ * A lone section keeps the "Menu" heading. A vendor's "Popular" stands as is. */
 export function withPopularSection(
   sections: MenuSection[],
   items: MenuItem[],
@@ -58,7 +57,6 @@ export function withPopularSection(
     (s) => s.label.trim().toLowerCase() === POPULAR_LABEL.toLowerCase(),
   );
   if (picks.length === 0 || taken) return sections;
-  // A menu with one section was headed "Menu", and stays so under the picks.
   const rest =
     sections.length === 1 ? [{ ...sections[0], label: "Menu" }] : sections;
   return [

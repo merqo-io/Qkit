@@ -10,6 +10,7 @@ const WINDOW_DAYS = 30;
 // Bounds the read at a busy booth; the newest orders are enough to rank three.
 const ORDER_CAP = 200;
 
+// Test orders and abandoned checkouts sold nothing, so neither is read.
 async function readSales(boothId: string): Promise<PopularSales | null> {
   const supabase = await createServiceClient();
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60_000);
@@ -18,7 +19,6 @@ async function readSales(boothId: string): Promise<PopularSales | null> {
     .select("items")
     .eq("booth_id", boothId)
     .neq("status", "cancelled")
-    // Test orders and abandoned checkouts sold nothing.
     .eq("is_test", false)
     .or(REAL_ORDER_FILTER)
     .gte("created_at", since.toISOString())

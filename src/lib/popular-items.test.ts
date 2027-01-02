@@ -57,7 +57,6 @@ describe("withPopularSection", () => {
     expect(out[0].items.map((i) => i.id)).toEqual(ids);
     expect(out[2].items.map((i) => i.id)).toContain("i1");
     expect(new Set(out.map((s) => s.id)).size).toBe(3);
-    // A flat menu is headed "Menu" under the picks.
     const flat = withPopularSection(groupByCategory(menu, []), menu, ids);
     expect(flat.map((s) => s.label)).toEqual(["Popular", "Menu"]);
   });
