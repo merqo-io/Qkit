@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "payments",
   title: "Payments",
   summary:
-    "See which orders are paid, review a payment in PayKit and settle walk-up orders.",
+    "See which orders are paid, check a customer's payment and settle walk-up orders.",
   reviewed: "2026-12-24",
   uiLabels: [
     "Take payment",
@@ -75,14 +75,16 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Check payment from the board" },
     {
       type: "paragraph",
-      text: "When a customer says they paid, the ticket shows a blue Says paid band and its one button becomes Check payment. You confirm or decline a payment in PayKit, and QKit updates on its own.",
+      text: "When a customer says they paid, the ticket shows a blue Says paid band and its one button becomes Check payment. It opens a pop-up on the board with the customer's screenshot, where you accept the payment or mark it as not received.",
     },
     {
       type: "bullets",
       items: [
-        "Says paid: tap Check payment on the ticket. It opens PayKit in a new tab, where you check the payment and confirm or decline it. Then come back to the board.",
-        "When you confirm in PayKit, a new order starts by itself and moves to Preparing. An order that has already started stays where it is and the ticket stays as it is.",
-        "When you decline in PayKit, the order goes back to unpaid and the customer can pay again.",
+        "Says paid: tap Check payment on the ticket. Look at the screenshot (tap it to enlarge), check that the money landed, then accept the payment or tap Not received.",
+        "Accept and start order moves a new order to Preparing. The button says Accept payment when accepting does not start the order: it has already started, or the booth is waiting for the customer to arrive.",
+        "If PayKit has a warning about the payment, the button says Accept anyway and asks once more. Accepting can't be undone.",
+        "Not received sends the order back to unpaid and the customer can pay again.",
+        "The pop-up also has an Open in PayKit link, for when it cannot load.",
         "If an update from PayKit does not reach QKit, an open board checks with PayKit and catches up within a few minutes. This covers orders placed in the last 6 hours.",
         "If PayKit already shows an order as paid, it cannot be cancelled. If the customer's claim had not reached your board yet, Cancel stops once and shows it, so you can check the payment first.",
         "A cancelled order stays cancelled, whatever PayKit says. If a payment arrives for one and your Telegram alerts are connected, you get a message so you can refund the customer.",
@@ -92,7 +94,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Payment is separate from pickup" },
     {
       type: "paragraph",
-      text: "Marking an order ready or complete never marks it paid. Only PayKit does that. This keeps your records honest when a customer collects before paying.",
+      text: "Marking an order ready or complete never marks it paid. Only accepting the payment does that. This keeps your records honest when a customer collects before paying.",
     },
     {
       type: "bullets",
@@ -111,8 +113,8 @@ export const article: HelpArticle = {
     {
       type: "bullets",
       items: [
-        "Confirm the payment in PayKit. The ticket updates here once you do.",
-        "Tap Done to close the step. The ticket stays unpaid until PayKit confirms and keeps its own Check payment button.",
+        "Confirm the payment in PayKit, or from Check payment on the ticket. The ticket updates once you do.",
+        "Tap Done to close the step. The ticket stays unpaid until the payment is confirmed and keeps its own Check payment button.",
         "If the payment screen cannot load, use Check payment on the ticket instead.",
       ],
     },

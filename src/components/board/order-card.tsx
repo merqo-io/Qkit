@@ -10,6 +10,7 @@ import { MOVE_BACK, isTerminal } from "@/lib/orders";
 import type { OptionCodes } from "@/lib/ticket";
 import type { BoardOrder, OrderStatus } from "@/lib/types";
 import { TicketActions, TicketItems } from "./order-card-parts";
+import { CheckPaymentDialog } from "./check-payment-dialog";
 import { AttentionBand, TicketFooter } from "./order-card-footer";
 import { CancelOrderDialog } from "./order-card-cancel-dialog";
 import { NoShowDialog } from "./order-card-no-show-dialog";
@@ -230,6 +231,7 @@ function OrderCardInner({
   const canCheckIn = useCanCheckIn(order.booth_id);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [noShowOpen, setNoShowOpen] = useState(false);
+  const [checkOpen, setCheckOpen] = useState(false);
 
   const { closed, ageMins, late, attention, waitingOnCustomer } =
     useOrderCardTiming({
@@ -319,6 +321,7 @@ function OrderCardInner({
           remainingAutoClearMs={remainingAutoClearMs}
           showDate={showDate && priced}
           onAdvance={advanceStatus}
+          onCheckPayment={() => setCheckOpen(true)}
         />
 
         <TicketFooter
@@ -341,6 +344,15 @@ function OrderCardInner({
         number={number}
         paymentClaimed={payStatus === "claimed"}
         onConfirm={noShow}
+      />
+      <CheckPaymentDialog
+        open={checkOpen}
+        orderId={order.id}
+        number={number}
+        customerName={order.customer_name}
+        willStart={status === "pending" && !awaitingArrival}
+        onClose={() => setCheckOpen(false)}
+        onDecided={onOwnAction}
       />
     </div>
   );

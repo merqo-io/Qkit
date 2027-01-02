@@ -23,6 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Order board: Check payment opens a pop-up on the board instead of a new PayKit tab. It shows the amount, the customer's screenshot and PayKit's warning, and you accept the payment or mark it as not received there; a payment with a warning asks once more before it is accepted. Open in PayKit stays as a link in the pop-up. Needs the PayKit release that adds the vendor decision endpoint.
 - Move the shared `@merqo/ui` package to 0.92.0. The Telegram alerts card shows Connected at the top right, keeps its buttons in a footer below a divider, shows Disconnect as a red outline button, and fills the width with the buttons on a phone.
 - Move the shared `@merqo/ui` package from 0.86.0 to 0.91.0. The Profile page's Telegram alerts card now looks like the other profile cards, with its status and buttons at the bottom, and connecting opens in a pop-up that offers a new code when one expires.
 - Order page: the Telegram row has a Connect button like the browser row's Turn on, opening in a new tab; the gap above "How alerts work" is smaller; the receipt form can be closed with an X; and "Order something else" is a button matching "Reorder these items".

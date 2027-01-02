@@ -42,7 +42,8 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
   auto-clear sweep does not complete it again at once. A failed customer
   Telegram ping goes to the admin events feed (`recordNotifyFailure`); a
   customer who never connected does not.
-  Payment is not written here: the vendor confirms or declines in PayKit, whose
+  Payment is not written by these: the vendor accepts or declines through
+  `payment-check-actions.ts` (or in PayKit itself), and PayKit's
   status callback (`api/paykit/payment-status`) mirrors `payment_status` and
   starts a pending order once PayKit holds confirmed.
   Every generic "Failed to ..." return goes through `failWithIncident`, which
@@ -62,6 +63,7 @@ The authenticated vendor area — a shared header/nav shell wrapping the live or
 - `board-filter-bar.tsx` — `BoardFilterBar`: the booth filter chips and the earliest/latest sort toggle.
 - `board-columns.tsx` — `BoardColumns` (Incoming and Preparing, plus Ready when `showReadyColumn` is true; off by default, with ready orders last in Preparing and Select covering both; their batch actions: Start all on Incoming, Mark all ready and Select on Preparing, Select on Ready) and `BoardSelectionBar`.
 - `board-card-renderer.tsx` — `renderBoardCard`: builds one `OrderCard` from the board's shared state.
+- `payment-check-actions.ts` — the `"use server"` pair behind the ticket's Check payment pop-up. Both validate the id, prove the order is the caller's through `loadOwnOrder`, look the payment up in PayKit and refuse one whose vendor or amount differs, as PayKit's kit API knows no vendor session. `loadPaymentCheck` returns the amount, status, screenshot address, amount signal and PayKit's warning (a payment already confirmed is applied and reported as accepted). `decidePayment` sends accept or decline, refuses to accept a cancelled order or to decide on a payment that changed since the pop-up read it, then runs `reconcileOrder` and records `confirm_order_payment` or `decline_order_payment`. Neither the transaction id nor PayKit's error text reaches the browser.
 - `board-booth-dialog.tsx` — `BoothStatusDialog`: the multi-booth pause/resume dialog. Its booth list scrolls after about eight rows.
 - `setup-checklist-data.ts` — server helpers for the checklist: `checklistBoothOf` (the earliest booth as plain props) and `vendorHasOrders` (the board's unfinished orders, else a one-row check across all orders).
 - `setup-checklist.tsx` — `SetupChecklist({ booth, hasOrders, ordersTourSeen })`: the setup card above the board (header with count and an X hide button, a progress bar, the next step with a full-width action on mobile and a width-capped two-zone grid from md up, the payment skip as a quiet text link, all steps on expand). It renders nothing until `ordersTourSeen` is true (an own-key check on `vendor.tours_seen`, safe for malformed JSON; the tour wrapper refreshes the page when the orders tour closes so the card appears without a reload), so the tour shows where things are first and this card shows what is left afterwards. State comes from `deriveChecklist`; browser-only flags (payment skipped, hidden) are read after mount. Renders nothing with no booth (the board's no-booths ticket owns step 1 and `?mode=event`), once steps 1 to 5 are done, or when the vendor hides it. The payment skip shows beside the next step only while the list is collapsed.

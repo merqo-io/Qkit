@@ -1082,7 +1082,7 @@ describe("OrderCard attention bands", () => {
       screen.getByText("Says paid").closest("[data-band]"),
     ).toHaveAttribute("data-band", "blue");
     expect(
-      screen.getByRole("link", { name: /check payment/i }),
+      screen.getByRole("button", { name: "Check payment" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mark ready" })).toBeNull();
   });

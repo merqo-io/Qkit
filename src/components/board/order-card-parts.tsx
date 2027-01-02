@@ -21,8 +21,6 @@ import {
 import type { CardTheme } from "@/lib/card-theme";
 import { parseOrderItems } from "@/lib/schemas";
 import { ADVANCE, isTerminal, needsPaymentReview } from "@/lib/orders";
-import { paykitConfirmUrl } from "@/lib/paykit/review-url";
-import { useReturnTo } from "@/lib/paykit/use-return-to";
 import { ticketOptions, type OptionCodes } from "@/lib/ticket";
 import type { BoardOrder, OrderStatus, PaymentStatus } from "@/lib/types";
 
@@ -282,6 +280,7 @@ export function TicketActions({
   remainingAutoClearMs,
   showDate,
   onAdvance,
+  onCheckPayment,
 }: {
   order: BoardOrder;
   status: OrderStatus;
@@ -291,8 +290,8 @@ export function TicketActions({
   remainingAutoClearMs: number | null;
   showDate: boolean;
   onAdvance: () => void;
+  onCheckPayment: () => void;
 }) {
-  const returnTo = useReturnTo();
   const closed = isTerminal(status);
   const advance = ADVANCE[status];
   const checkPayment =
@@ -305,15 +304,12 @@ export function TicketActions({
     <div className="mt-auto">
       {checkPayment ? (
         <div className="px-4 pt-3.5">
-          <Button asChild className={BUTTON_CLASS}>
-            <a
-              href={paykitConfirmUrl(order.id, returnTo)}
-              target="_blank"
-              rel="noreferrer"
-              onClick={(event) => event.stopPropagation()}
-            >
-              Check payment
-            </a>
+          <Button
+            type="button"
+            className={BUTTON_CLASS}
+            onClick={onCheckPayment}
+          >
+            Check payment
           </Button>
         </div>
       ) : (

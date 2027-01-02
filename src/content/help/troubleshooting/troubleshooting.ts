@@ -92,20 +92,20 @@ export const article: HelpArticle = {
     },
     {
       type: "paragraph",
-      text: "Customers pay on a payment page run by PayKit, not inside QKit. When a customer marks an order as paid, its ticket on your board shows a Says paid band. Nothing marks the order as paid until you confirm it in PayKit.",
+      text: "Customers pay on a payment page run by PayKit, not inside QKit. When a customer marks an order as paid, its ticket on your board shows a Says paid band. Nothing marks the order as paid until you accept it.",
     },
     {
       type: "steps",
       items: [
-        "Tap Check payment on the ticket. It opens PayKit in a new tab.",
+        "Tap Check payment on the ticket. A pop-up shows the amount and the customer's screenshot.",
         "Check that the money landed in your account for the right amount.",
-        "Confirm the payment in PayKit, which starts the order, or decline it to send it back to unpaid so the customer can try again.",
-        "Come back to the board. The ticket updates on its own.",
+        "Accept the payment, which starts a new order, or tap Not received to send it back to unpaid so the customer can try again.",
+        "If the pop-up cannot load, tap Try again or Open in PayKit.",
       ],
     },
     {
       type: "note",
-      text: "Starting, readying or handing over an order never confirms its payment. Only confirming the payment in PayKit does.",
+      text: "Starting, readying or handing over an order never confirms its payment. Only accepting the payment does.",
     },
     {
       type: "link",

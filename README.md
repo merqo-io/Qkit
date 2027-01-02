@@ -125,7 +125,9 @@ PayKit owns payment configuration and transactions. QKit stores a minimal booth
 payment marker and an order payment-status mirror. A vendor enters payment
 details in PayKit only: the booth form has a switch for whether that booth
 takes payment, names what PayKit has on file, and links to PayKit's setup
-page. QKit reads that configuration and never writes it. Customer collection, vendor
+page. QKit reads that configuration and never writes it. A vendor accepts or
+declines a customer's payment in the board's Check payment pop-up, which shows
+the screenshot and PayKit's warning and passes the decision to PayKit. Customer collection, vendor
 pickup and fulfillment undo never confirm or reverse payment. Completed unpaid
 orders retain an explicit payment-confirmation action. Payment actions inspect PayKit's returned
 state before updating that mirror; a successful HTTP response alone does not

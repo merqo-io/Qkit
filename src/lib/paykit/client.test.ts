@@ -5,6 +5,8 @@ import {
   unclaimCheckout,
   getCheckoutByOrderRef,
   getBookingStatus,
+  getCheckoutEvidence,
+  sendVendorDecision,
 } from "./client";
 import { paymentDeadline } from "@/lib/orders";
 
@@ -638,5 +640,60 @@ describe("path-segment encoding", () => {
     expect(String(fetchMock.mock.calls[0][0])).toBe(
       `https://paykit.example/api/v1/bookings/${encoded}`,
     );
+  });
+});
+
+describe("getCheckoutEvidence", () => {
+  const body = {
+    proof_url: "https://x.example/p.png",
+    signals: { duplicate_of: null, amount_match: false },
+    accept_warning: "Check your bank.",
+  };
+
+  it("maps the screenshot, amount signal and warning", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, body));
+    expect(await getCheckoutEvidence(TX)).toEqual({
+      ok: true,
+      data: {
+        proofUrl: "https://x.example/p.png",
+        amountMatch: false,
+        acceptWarning: "Check your bank.",
+      },
+    });
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      `https://paykit.example/api/v1/checkout/${TX}/evidence`,
+    );
+  });
+
+  it("fails on an answer without accept_warning", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, { ...body, accept_warning: undefined }),
+    );
+    expect((await getCheckoutEvidence(TX)).ok).toBe(false);
+  });
+});
+
+describe("sendVendorDecision", () => {
+  it("posts the vendor and the decision", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, {
+        transaction_id: TX,
+        status: "confirmed",
+        amount_cents: 1150,
+        order_ref: "o1",
+        claimed_at: null,
+        confirmed_at: null,
+      }),
+    );
+    expect((await sendVendorDecision(TX, VENDOR, "confirm")).ok).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe(
+      `https://paykit.example/api/v1/checkout/${TX}/vendor-decision`,
+    );
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({
+      vendor_id: VENDOR,
+      decision: "confirm",
+    });
   });
 });
