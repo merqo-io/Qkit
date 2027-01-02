@@ -705,4 +705,7 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
 
 `weak-password.ts` re-exports `weakPasswordMessage` from `@merqo/ui`; only `PASSWORD_REQUIREMENTS_HINT` and `passwordErrorToast` stay local.
 
+- `use-active-section.ts` (client hook): which section heading is at the top of
+  a menu as it scrolls, used by the customer menu tabs and the walk-up rail.
+  Options cover holding a tapped section while a smooth scroll passes others.
 - `arrival-method.ts` (server): reads `booths.arrival_confirm_method` in its own query and recognizes the column being missing (migration 0159), so no page or save depends on it. A missing column reads as `tap`; any other failed read returns null, which no caller may treat as `tap`.

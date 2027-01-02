@@ -177,7 +177,9 @@ are what stash the reorder handoff `OrderForm` reads on mount.
 `order-form.tsx` keeps the cart, availability and form state and composes:
 
 - `basket-limits.tsx`: the low-stock and per-order limit notices above the menu.
-- `order-menu.tsx`: the grouped (section nav) or flat menu list.
+- `order-menu.tsx`: the grouped (section nav) or flat menu list. The tab of the
+  section on screen is filled and marked `aria-current` (`@/lib/use-active-section`),
+  and the tab row scrolls itself to keep it visible.
 - `cart-summary.tsx`: the collapsible "Your order" ticket.
 - `checkout-sheet.tsx`: the bottom sheet with the order summary, the "Name for pickup" field (prefilled from `@/lib/customer-name-storage`
   on a return visit), one helper line with the privacy link and the Place order button. It asks for

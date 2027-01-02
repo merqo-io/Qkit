@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Customer menu: the section tab for what is on screen is filled in as the customer scrolls, and a long tab row moves to keep it in view.
 - Health check at `/api/health` so uptime monitors and the CI smoke check can tell the app is up.
 
 ### Fixed
