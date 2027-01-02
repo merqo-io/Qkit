@@ -304,17 +304,14 @@ describe("OrderStatusPoller — payment sent, booth still checking it", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("sends a ready order to the counter, where the payment gets checked", async () => {
-    getOrderStatus.mockResolvedValue("ready");
-    renderPoller("preparing", true);
+  it.each([
+    ["ready", "Come to the counter. The booth will check your payment there."],
+    ["pending", "The booth starts once it has checked your payment."],
+  ] as const)("tells a %s order where its payment stands", async (to, line) => {
+    getOrderStatus.mockResolvedValue(to);
+    renderPoller("pending", true);
 
-    await waitFor(() =>
-      expect(
-        screen.getByText(
-          "Come to the counter. The booth will check your payment there.",
-        ),
-      ).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText(line)).toBeInTheDocument());
     expect(
       screen.queryByText(/pay before you collect/i),
     ).not.toBeInTheDocument();
