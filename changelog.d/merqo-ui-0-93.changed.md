@@ -1,0 +1,3 @@
+- Cards are now flat: a border and no drop shadow.
+- Keyboard focus rings on shared controls are now a solid 2px ring in the full ring colour, so they are easier to see.
+- On a narrow screen, a card badge such as "Connected" now drops below the card title instead of covering it.
