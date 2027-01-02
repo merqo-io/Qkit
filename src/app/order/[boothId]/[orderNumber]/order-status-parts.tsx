@@ -106,12 +106,9 @@ export function StageTrack({ status }: { status: OrderStatus }) {
   );
 }
 
-// Range-based rather than a precise countdown: waiting-line research says
-// uncertainty is what makes a wait feel worse, not the wait itself, so a
-// visible-but-honest estimate beats hiding it or over-promising a single
-// number. Falls back to queue position when there is not enough recent history
-// for a time estimate yet; queue position stops applying once the order is
-// being made.
+// A range, not a countdown: uncertainty makes a wait feel worse than its length.
+// Without enough history for a time, the queue position stands in until the
+// order is being made.
 function estimateCell(
   status: OrderStatus,
   wait: { seconds: number | null; ordersAhead: number } | null,
@@ -119,7 +116,6 @@ function estimateCell(
   if (!wait) return null;
   if (wait.seconds !== null) {
     const value = estimateRangeLabel(wait.seconds);
-    // "Ready in about any moment now" does not read.
     const label = value.endsWith("min") ? "Ready in about" : "Ready";
     return { label, value };
   }
@@ -231,9 +227,9 @@ function detailFor(
 }
 
 /**
- * The tinted box under the track: where the order stands. While it is waiting
- * to be made or being made it splits in two (now, and how long); otherwise it
- * is a headline with one line of detail, or the order's times once it is over.
+ * The tinted box under the track: where the order stands. A waiting or cooking
+ * order splits it into now and how long. Otherwise it is a headline over one
+ * line of detail, or the order's times once it is over.
  */
 export function StatusBox({
   status,
@@ -248,9 +244,7 @@ export function StatusBox({
   copy: { headline: string; detail: string };
   split?: boolean;
   wait?: { seconds: number | null; ordersAhead: number } | null;
-  // Keeps the detail line under a split box, for news it does not carry.
   showDetail?: boolean;
-  // When a finished order was placed and collected.
   times?: { placedAt: string; completedAt: string | null };
   announce?: boolean;
 }) {
@@ -267,8 +261,6 @@ export function StatusBox({
       <div
         className={cn(estimate && "grid grid-cols-2 divide-x divide-border")}
       >
-        {/* Live region: always mounted, with only its text changing on a
-          poll, so a screen reader announces the move to Ready (SC 4.1.3). */}
         <div {...(announce && LIVE_REGION)} className={cn(estimate && "pr-2")}>
           {split && <span className={CELL_LABEL_CLASS}>Now</span>}
           <p

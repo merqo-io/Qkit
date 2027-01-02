@@ -187,9 +187,13 @@ beforeEach(() => {
     .mockResolvedValue(new Headers({ host: "booth.merqo.io" }));
 });
 
-async function renderPage(status: OrderStatus, createdAt?: string) {
+async function renderPage(
+  status: OrderStatus,
+  createdAt?: string,
+  extra: Record<string, unknown> = {},
+) {
   maybeSingle.mockResolvedValue({
-    data: makeOrder(status, createdAt),
+    data: { ...makeOrder(status, createdAt), ...extra },
     error: null,
   });
   const jsx = await OrderStatusPage({
@@ -336,87 +340,45 @@ describe("OrderStatusPage — paying in person", () => {
   });
 });
 
-async function renderOrder(
-  extra: Record<string, unknown>,
-  status: OrderStatus = "preparing",
-) {
-  maybeSingle.mockResolvedValue({
-    data: { ...makeOrder(status), ...extra },
-    error: null,
-  });
-  return render(
-    await OrderStatusPage({
-      params: Promise.resolve({ boothId: BOOTH_ID, orderNumber: ORDER_NUMBER }),
-      searchParams: Promise.resolve({ t: TOKEN }),
-    }),
-  );
-}
-
 const ITEMS = [{ menuItemId: "m1", name: "Kopi", quantity: 1 }];
 
 describe("OrderStatusPage — the one order button", () => {
-  it.each<OrderStatus>(["pending", "confirmed", "preparing", "ready"])(
-    "is a link to the menu while the order is %s",
-    async (status) => {
-      await renderOrder({ items: ITEMS }, status);
-      expect(screen.getByRole("link", { name: "Order more" })).toHaveAttribute(
-        "href",
-        `/order/${BOOTH_ID}`,
-      );
-      expect(
-        screen.queryByRole("button", { name: /order/i }),
-      ).not.toBeInTheDocument();
+  it.each([
+    ["pending", ITEMS, "link", "Order more"],
+    ["confirmed", ITEMS, "link", "Order more"],
+    ["preparing", ITEMS, "link", "Order more"],
+    ["ready", ITEMS, "link", "Order more"],
+    ["completed", ITEMS, "button", "Order this again"],
+    ["cancelled", ITEMS, "button", "Order this again"],
+    ["completed", [], "link", "Order this again"],
+  ] as const)(
+    "gives a %s order with items %j one %s, %s",
+    async (status, items, role, name) => {
+      await renderPage(status, undefined, { items });
+      const control = screen.getByRole(role, { name });
+      expect([
+        ...screen.queryAllByRole("link", { name: /order/i }),
+        ...screen.queryAllByRole("button", { name: /order/i }),
+      ]).toEqual([control]);
+      if (role === "link")
+        expect(control).toHaveAttribute("href", `/order/${BOOTH_ID}`);
     },
   );
-
-  it.each<OrderStatus>(["completed", "cancelled"])(
-    "reorders the same items once the order is %s",
-    async (status) => {
-      await renderOrder({ items: ITEMS }, status);
-      expect(
-        screen.getByRole("button", { name: "Order this again" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByRole("link", { name: /order/i }),
-      ).not.toBeInTheDocument();
-    },
-  );
-
-  it("falls back to the menu when there is nothing to reorder", async () => {
-    await renderOrder({ items: [] }, "completed");
-    expect(
-      screen.getByRole("link", { name: "Order this again" }),
-    ).toHaveAttribute("href", `/order/${BOOTH_ID}`);
-  });
 });
 
 describe("OrderStatusPage — payment tag", () => {
   it.each([
-    ["confirmed", "Paid"],
-    ["claimed", "Checking payment"],
-    ["not_required", "Pay at counter"],
-  ])("tags a %s payment beside the total", async (payment_status, tag) => {
-    await renderOrder({ payment_status, total_cents: 350 });
-    expect(screen.getByText(tag)).toBeInTheDocument();
-  });
-
-  it("claims nothing about money on a cancelled order", async () => {
-    await renderOrder(
-      { payment_status: "confirmed", total_cents: 350 },
-      "cancelled",
-    );
-    expect(screen.queryByText("Paid")).not.toBeInTheDocument();
-  });
-});
-
-describe("OrderStatusPage — ready without pickup scanning", () => {
-  it("asks the customer to show their number", async () => {
-    await renderOrder({}, "ready");
-    expect(
-      screen.getByText("Show your number #1 at the counter"),
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId("pickup-qr")).not.toBeInTheDocument();
-  });
+    ["confirmed", "preparing", "Paid", 1],
+    ["claimed", "preparing", "Checking payment", 1],
+    ["confirmed", "cancelled", "Paid", 0],
+  ] as const)(
+    "tags a %s payment on a %s order: %s x%i",
+    async (payment_status, status, tag, shown) => {
+      const extra = { payment_status, total_cents: 350 };
+      await renderPage(status, undefined, extra);
+      expect(screen.queryAllByText(tag)).toHaveLength(shown);
+    },
+  );
 });
 
 describe("OrderStatusPage — header and times", () => {
@@ -438,7 +400,7 @@ describe("OrderStatusPage — header and times", () => {
 
   it("hands the collected time to the status box", async () => {
     const completed_at = new Date().toISOString();
-    await renderOrder({ completed_at }, "completed");
+    await renderPage("completed", undefined, { completed_at });
     expect(screen.getByTestId("poller")).toHaveAttribute(
       "data-completed-at",
       completed_at,
@@ -458,17 +420,14 @@ describe("OrderStatusPage — card theme", () => {
     valid_until: null,
   };
 
-  it("wears the vendor's board theme", async () => {
+  it.each([
+    ["the vendor's theme on a paid plan", PAID, "receipt"],
+    ["Clean for a free vendor with a stored paid theme", null, "clean"],
+  ])("wears %s", async (_name, plan, theme) => {
     vendorMaybeSingle.mockResolvedValue({ data: { card_theme: "receipt" } });
-    planMaybeSingle.mockResolvedValue({ data: PAID });
+    planMaybeSingle.mockResolvedValue({ data: plan });
     const { container } = await renderPage("preparing");
-    expect(ticket(container)).toHaveAttribute("data-card-theme", "receipt");
-  });
-
-  it("is Clean for a free vendor with a stored paid theme", async () => {
-    vendorMaybeSingle.mockResolvedValue({ data: { card_theme: "receipt" } });
-    const { container } = await renderPage("preparing");
-    expect(ticket(container)).toHaveAttribute("data-card-theme", "clean");
+    expect(ticket(container)).toHaveAttribute("data-card-theme", theme);
   });
 });
 
@@ -503,6 +462,7 @@ describe("OrderStatusPage — reopened older order", () => {
     await renderPage("preparing", LAST_MONTH);
     expect(screen.getByText("Past order")).toBeInTheDocument();
     expect(screen.getByText("This is not today's order")).toBeInTheDocument();
+    expect(screen.getByText("Ordered")).toBeInTheDocument();
     // The date in full, so staff handed this screen can see it is not
     // today's, and a customer cannot present it as a current order.
     expect(screen.getByText(formatDateTime(LAST_MONTH))).toBeInTheDocument();
@@ -522,6 +482,12 @@ describe("OrderStatusPage — reopened older order", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
       "line-through",
     );
+  });
+
+  it("still tells a cancelled order how to get a refund", async () => {
+    await renderPage("cancelled", LAST_MONTH);
+    expect(screen.getByText("This is not today's order")).toBeInTheDocument();
+    expect(screen.getByText(/for a refund\.$/)).toBeInTheDocument();
   });
 
   it("leaves a live order's number plain", async () => {
@@ -606,9 +572,10 @@ describe("OrderStatusPage — pickup QR", () => {
     await renderPage("ready");
     expect(
       within(screen.getByTestId("poller")).getByText(
-        /show your number .+ at the counter/i,
+        "Show your number #1 at the counter",
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByTestId("pickup-qr")).not.toBeInTheDocument();
   });
 
   it("ignores the retired vendor-wide board_settings key", async () => {

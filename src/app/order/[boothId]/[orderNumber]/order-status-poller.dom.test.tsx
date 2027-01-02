@@ -342,8 +342,6 @@ describe("OrderStatusPoller — payment sent, booth still checking it", () => {
         screen.getByText("The booth will not be making it."),
       ).toBeInTheDocument(),
     );
-    // Cash paid at the counter is never recorded as sent, so the line is
-    // worded "if" and shown on every cancelled order.
     expect(
       screen.getByText(
         "If you already paid, show this page to the booth for a refund.",

@@ -1,13 +1,10 @@
 import { effectiveCardTheme, type CardTheme } from "@/lib/card-theme";
 import { resolveEntitlement, storedFromRow } from "@/lib/plan";
-// eslint-disable-next-line no-restricted-imports -- type import, no client is created here
 import type { createServiceClient } from "@/lib/supabase/server";
 
 /**
- * The skin the customer's ticket wears: the vendor's board theme, if their plan
- * still includes card themes. Only the theme name leaves this function. A look
- * is not worth failing a customer's order page over, so any read error answers
- * Clean.
+ * The vendor's board theme, if their plan still includes themes. Any read error
+ * answers Clean, so a look never fails a customer's order page.
  */
 export async function loadCardTheme(
   supabase: Awaited<ReturnType<typeof createServiceClient>>,

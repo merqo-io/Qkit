@@ -18,10 +18,8 @@ const PAST_STAMP: Record<"completed" | "cancelled" | "stale", string> = {
 };
 
 /**
- * The mark on an order that is over: a stamp saying how it ended, and the date
- * and time, in full. Both are there so that staff handed this screen can see at
- * a glance that it is not today's order, and a customer cannot present last
- * week's receipt as a current one.
+ * The stamp and full dates on an order that is over, so staff handed this
+ * screen see it is not today's order and last week's receipt cannot pass.
  */
 function PastOrderStamp({
   status,
@@ -49,7 +47,7 @@ function PastOrderStamp({
       </span>
       <dl className="space-y-0.5 text-sm">
         <div className="flex justify-center gap-1.5">
-          <dt className="text-muted-foreground">Placed</dt>
+          <dt className="text-muted-foreground">Ordered</dt>
           <dd className="font-medium">
             <Timestamp value={placedAt} variant="datetime" />
           </dd>
@@ -67,11 +65,9 @@ function PastOrderStamp({
   );
 }
 
-// The top of the ticket: the number, who it is for, and where. A past order's
-// number is struck through, and one reopened late is stamped too. A receipt that
-// still looked live could be shown at the counter as today's order, and the
-// daily number resets, so yesterday's #012 would be indistinguishable from
-// today's without it.
+// A past order's number is struck through, and one reopened late is stamped.
+// The daily number resets, so a live-looking receipt could pass at the counter
+// for today's order.
 export function OrderHeader({
   number,
   customerName,
@@ -112,7 +108,6 @@ export function OrderHeader({
           {!past && <PlacedAgo placedAt={placedAt} />}
         </div>
       </div>
-      {/* Today's finished order says when in its status box instead. */}
       {stale && (
         <div className="text-center">
           <PastOrderStamp
@@ -144,12 +139,9 @@ export function payTag(
   order: { status: string; payment_status: string; total_cents: number },
   { past, stale }: { past: boolean; stale: boolean },
 ): PayTag | null {
-  // A cancelled or reopened order makes no claim about money.
   if (stale || order.status === "cancelled") return null;
   if (order.payment_status === "confirmed") return "paid";
   if (order.payment_status === "claimed") return "checking";
-  // A priced order at a booth that takes no payment through qkit: the stall
-  // collects in person, and nothing else on the page says so.
   const unpaidHere =
     order.payment_status === "not_required" && order.total_cents > 0;
   return unpaidHere && !past ? "counter" : null;
@@ -259,7 +251,6 @@ export function PickupQr({
   }
   return (
     <section className="flex flex-col items-center gap-2 px-[18px] pt-3.5">
-      {/* Always white: scanners need dark on light, in dark mode too. */}
       <div className="rounded-xl border border-border bg-white p-2.5">
         <QRCode value={url} size={148} />
       </div>
@@ -307,7 +298,6 @@ export function OrderButton({
     return (
       <ReorderButton
         boothId={boothId}
-        // Client-safe lines only — cost_cents never leaves the server.
         lines={items.map((it) => ({
           menuItemId: it.menuItemId,
           quantity: it.quantity,

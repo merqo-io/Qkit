@@ -23,6 +23,7 @@ import { isStaleOrderView, isTerminal } from "@/lib/orders";
 import type { OrderStatus } from "@/lib/types";
 import { resolveOrderDisplay } from "@/lib/order-display";
 import { FeedbackForm } from "@/components/widgets/feedback-form";
+import { CANCELLED_AFTER_PAYMENT_DETAIL } from "./order-status-copy";
 import { OrderStatusPoller } from "./order-status-poller";
 import { EarnLink } from "./earn-link";
 import { ReceiptEmail } from "./receipt-email";
@@ -32,7 +33,7 @@ import { TelegramConnect } from "./telegram-connect";
 import { TelegramTapBeacon } from "./telegram-tap-beacon";
 import { PoweredByMerqo } from "@/components/order/powered-by-merqo";
 import { showPoweredByMerqo } from "@/lib/powered-by";
-import { loadCardTheme } from "./load-card-theme";
+import { loadCardTheme } from "@/lib/load-card-theme";
 import {
   OrderButton,
   OrderHeader,
@@ -262,6 +263,11 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
             Your phone reopened an earlier one. It is kept here as a receipt and
             cannot be collected again.
           </p>
+          {order.status === "cancelled" && (
+            <p className="text-base text-balance">
+              {CANCELLED_AFTER_PAYMENT_DETAIL}
+            </p>
+          )}
         </div>
       ) : (
         <OrderStatusPoller
@@ -273,11 +279,6 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
           boothName={booth?.name ?? "Your order"}
           placedAt={order.created_at}
           completedAt={order.completed_at}
-          // The kitchen status (pending→…→completed) and payment status
-          // (pending→claimed→confirmed) advance independently — a vendor can
-          // mark an order preparing/ready before the customer has paid. Don't
-          // let the status text claim progress that implies payment is
-          // settled when it isn't.
           awaitingPayment={showPay && order.payment_status !== "confirmed"}
           paymentSent={
             order.payment_status === "claimed" ||

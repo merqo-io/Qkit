@@ -1,0 +1,1 @@
+- Customer order page: a shorter ticket that follows your board's card theme (Clean on Free), with the status and wait in one box, a Paid or Checking payment tag by the total, your website and social links as icons, the ordered and collected times on a finished order, and one button (Order more, then Order this again).

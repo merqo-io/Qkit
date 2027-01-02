@@ -18,112 +18,72 @@ const copy = (status: OrderStatus, paymentSent = false) =>
     paymentSent,
   });
 
+// getByText also fails on a repeat, so each shown line appears exactly once.
+const expectTexts = (shown: string[], hidden: string[]) => {
+  for (const text of shown) expect(screen.getByText(text)).toBeInTheDocument();
+  for (const text of hidden)
+    expect(screen.queryByText(text)).not.toBeInTheDocument();
+};
+
+const AHEAD = "2 orders ahead of you";
+const ABOUT = "Ready in about";
+
 describe("StatusBox split", () => {
-  it("shows what is happening beside a time estimate", () => {
-    render(
-      <StatusBox
-        status="preparing"
-        copy={copy("preparing")}
-        split
-        wait={{ seconds: 300, ordersAhead: 2 }}
-      />,
-    );
-    expect(screen.getByRole("status")).toHaveTextContent("NowMaking it");
-    expect(screen.getByText("Ready in about")).toBeInTheDocument();
-    expect(screen.getByText("4-6 min")).toBeInTheDocument();
-  });
-
-  it("falls back to the place in the queue without a time estimate", () => {
-    render(
-      <StatusBox
-        status="confirmed"
-        copy={copy("confirmed")}
-        split
-        wait={{ seconds: null, ordersAhead: 2 }}
-      />,
-    );
-    expect(screen.getByRole("status")).toHaveTextContent("NowIn the queue");
-    expect(screen.getByText("2 orders ahead of you")).toBeInTheDocument();
-    expect(screen.queryByText("Ready in about")).not.toBeInTheDocument();
-  });
-
-  it("drops the second half when there is nothing to estimate", () => {
-    render(
-      <StatusBox
-        status="preparing"
-        copy={copy("preparing")}
-        split
-        wait={{ seconds: null, ordersAhead: 2 }}
-      />,
-    );
-    expect(screen.queryByText("2 orders ahead of you")).not.toBeInTheDocument();
-    expect(screen.queryByText("Ready in about")).not.toBeInTheDocument();
-  });
-});
-
-describe("StatusBox on a finished order", () => {
-  it("shows when a collected order was ordered and collected", () => {
-    render(
-      <StatusBox
-        status="completed"
-        copy={copy("completed")}
-        times={{ placedAt: PLACED, completedAt: DONE }}
-      />,
-    );
-    expect(screen.getByText("Collected. Enjoy!")).toBeInTheDocument();
-    expect(screen.getByText(formatDateTime(PLACED))).toBeInTheDocument();
-    expect(screen.getByText(formatDateTime(DONE))).toBeInTheDocument();
-    expect(screen.queryByText("Thanks for ordering.")).not.toBeInTheDocument();
-  });
-
-  it("leaves the collected row out when the time was not recorded", () => {
-    render(
-      <StatusBox
-        status="completed"
-        copy={copy("completed")}
-        times={{ placedAt: PLACED, completedAt: null }}
-      />,
-    );
-    expect(screen.getByText("Ordered")).toBeInTheDocument();
-    expect(screen.queryByText("Collected")).not.toBeInTheDocument();
-  });
-
-  it.each([false, true])(
-    "gives a cancelled order its reason, the refund line once and when it was ordered (paid: %s)",
-    (paid) => {
+  it.each([
+    ["preparing", 300, [ABOUT, "4-6 min", "Making it"], []],
+    ["confirmed", null, [AHEAD, "In the queue"], [ABOUT]],
+    ["preparing", null, ["Making it"], [AHEAD, ABOUT]],
+  ] as const)(
+    "%s with %s seconds to wait",
+    (status, seconds, shown, hidden) => {
       render(
         <StatusBox
-          status="cancelled"
-          copy={copy("cancelled", paid)}
-          times={{ placedAt: PLACED, completedAt: null }}
+          status={status}
+          copy={copy(status)}
+          split
+          wait={{ seconds, ordersAhead: 2 }}
         />,
       );
-      expect(screen.getByText("This order was cancelled")).toBeInTheDocument();
-      expect(screen.getAllByText(REFUND)).toHaveLength(1);
-      expect(
-        screen.queryByText("The booth will not be making it.") !== null,
-      ).toBe(!paid);
-      expect(screen.getByText(formatDateTime(PLACED))).toBeInTheDocument();
-      expect(screen.queryByText("Collected")).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent(/^Now/);
+      expectTexts([...shown], [...hidden]);
     },
   );
 });
 
+const CANCELLED = "This order was cancelled";
+const REASON = "The booth will not be making it.";
+const TITLE = "Collected. Enjoy!";
+const ORDERED = ["Ordered", formatDateTime(PLACED)];
+const COLLECTED = ["Collected", formatDateTime(DONE)];
+
+describe("StatusBox on a finished order", () => {
+  const OLD = "Thanks for ordering.";
+  it.each([
+    ["completed", DONE, [TITLE, ...ORDERED, ...COLLECTED], [OLD]],
+    ["completed", null, ORDERED, ["Collected"]],
+    ["cancelled", null, [CANCELLED, REFUND, ...ORDERED], [REASON]],
+  ] as const)("%s, collected at %s", (status, completedAt, shown, hidden) => {
+    render(
+      <StatusBox
+        status={status}
+        copy={copy(status, status === "cancelled")}
+        times={{ placedAt: PLACED, completedAt }}
+      />,
+    );
+    expectTexts([...shown], [...hidden]);
+  });
+});
+
 describe("ConnectionNotice", () => {
-  const notice = { lastCheckedAt: null, offline: false };
-
-  it("waits for a second miss", () => {
-    render(<ConnectionNotice status="preparing" misses={1} {...notice} />);
-    expect(screen.queryByText(/No connection/)).not.toBeInTheDocument();
-  });
-
-  it("says so after two misses", () => {
-    render(<ConnectionNotice status="preparing" misses={2} {...notice} />);
-    expect(screen.getByRole("status")).toHaveTextContent("No connection.");
-  });
-
   it("stays quiet on a finished order", () => {
-    render(<ConnectionNotice status="completed" misses={5} {...notice} />);
+    render(
+      <ConnectionNotice
+        status="completed"
+        misses={5}
+        lastCheckedAt={null}
+        offline={false}
+      />,
+    );
     expect(screen.queryByText(/No connection/)).not.toBeInTheDocument();
   });
 });

@@ -56,7 +56,6 @@ interface Props {
   token: string;
   initialStatus: OrderStatus;
   boothName: string;
-  // ISO times shown in the box once the order is over.
   placedAt: string;
   completedAt?: string | null;
   // True while this order still expects payment and the vendor hasn't
@@ -83,7 +82,6 @@ interface Props {
   // Whether Telegram is connected for this order, for the alert pill's label.
   telegramConnected?: boolean;
   pickupSlot?: ReactNode;
-  // Server-built: the payment check's undo, which sits under the status box.
   paySlot?: ReactNode;
   // The booth uses pickup scan, so a ready order shows a QR rather than the
   // counter line. Lets the poller hold the QR's space while the server catches up.
@@ -404,7 +402,6 @@ export function OrderStatusPoller({
         onConfirm={onConfirmArrival}
       />
 
-      {/* While the arrival tap is offered, it is the one thing to do. */}
       {waiting && !(offerArrival && arrivalMethod === "tap") && (
         <div className="px-[18px] pt-3.5">
           <AlertSheet

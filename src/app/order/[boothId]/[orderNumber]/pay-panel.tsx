@@ -63,10 +63,6 @@ export function PayPanel({
     });
   }
 
-  // The redirect guard on page.tsx sends a still-"pending" order to /pay
-  // instead of rendering here, so "claimed" and "confirmed" are the only
-  // statuses left. The page draws both as a tag by the total; the live region
-  // here, mounted across the change, announces the confirmation.
   const claimed = status === "claimed";
   if (!claimed && status !== "confirmed") return null;
   return (

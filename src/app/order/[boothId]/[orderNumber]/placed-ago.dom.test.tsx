@@ -9,13 +9,7 @@ describe("PlacedAgo", () => {
     vi.useRealTimers();
   });
 
-  it("says how long ago the order was placed once mounted", async () => {
-    const placedAt = new Date(Date.now() - 3 * 60_000).toISOString();
-    render(<PlacedAgo placedAt={placedAt} />);
-    expect(await screen.findByText("3 min ago")).toBeInTheDocument();
-  });
-
-  it("moves on as time passes", async () => {
+  it("says how long ago the order was placed, and moves on", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date("2026-07-04T00:05:10Z"));
     render(<PlacedAgo placedAt="2026-07-04T00:00:00Z" />);
