@@ -305,11 +305,19 @@ describe("OrderStatusPoller — payment sent, booth still checking it", () => {
   });
 
   it.each([
-    ["ready", "Come to the counter. The booth will check your payment there."],
-    ["pending", "The booth starts once it has checked your payment."],
-  ] as const)("tells a %s order where its payment stands", async (to, line) => {
+    [
+      "preparing",
+      "ready",
+      "Come to the counter. The booth will check your payment there.",
+    ],
+    [
+      "pending",
+      "pending",
+      "The booth starts once it has checked your payment.",
+    ],
+  ] as const)("says where payment stands, %s to %s", async (from, to, line) => {
     getOrderStatus.mockResolvedValue(to);
-    renderPoller("pending", true);
+    renderPoller(from, true, from !== "pending");
 
     await waitFor(() => expect(screen.getByText(line)).toBeInTheDocument());
     expect(
