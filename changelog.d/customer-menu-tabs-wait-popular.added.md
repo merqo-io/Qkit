@@ -1,0 +1,3 @@
+- Customer menu: a "Popular" section and tab with the booth's three best sellers of the last 30 days, shown once the menu has at least 8 items and there are at least 10 orders.
+- Customer menu: a "Ready in about 5-10 min" line under the booth name, using the same estimate as the order status page. It is hidden when there is nothing to go on, when the wait estimate is off, and when the booth is closed or sold out.
+- Customer menu: the section tab for what is on screen is filled in as the customer scrolls, and a long tab row moves to keep it in view.

@@ -4,101 +4,68 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { OrderMenu } from "@/components/order/order-menu";
 
-const item = (id: string) => ({
-  id,
-  name: id,
-  description: "",
-  available: true,
-});
 const sections = ["coffee", "tea", "toast"].map((id) => ({
   id,
   label: id,
-  items: [item(id)],
+  items: [{ id, name: id, description: "", available: true }],
 }));
-
 const tops: Record<string, number> = {};
 const current = () =>
-  screen
-    .getAllByRole("link")
-    .find((link) => link.getAttribute("aria-current") === "true")?.textContent;
+  document.querySelector('[aria-current="true"]')?.textContent;
 
-function scrollTo(next: Record<string, number>) {
-  Object.assign(tops, next);
-  act(() => {
-    fireEvent.scroll(document);
-    vi.advanceTimersByTime(20);
-  });
+function scrollToTea() {
+  Object.assign(tops, { "section-coffee": -500, "section-tea": 10 });
+  act(() => void fireEvent.scroll(document));
+  act(() => void vi.advanceTimersByTime(20));
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
-  Object.assign(tops, {
-    "section-coffee": 0,
-    "section-tea": 500,
-    "section-toast": 1000,
-  });
+  Object.assign(tops, { "section-coffee": 0, "section-tea": 500 });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
-      return { top: tops[this.id] ?? 0, bottom: 0 } as DOMRect;
+      return { top: tops[this.id] ?? 1000, bottom: 0 } as DOMRect;
     },
   );
   render(
     <OrderMenu
       sections={sections}
-      menuItems={sections.flatMap((s) => s.items)}
-      renderItemCard={(it) => <p key={it.id}>{it.name}</p>}
+      menuItems={[]}
+      renderItemCard={() => null}
     />,
   );
 });
-
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("menu section tabs", () => {
-  it("marks the tab of the section on screen as it changes on scroll", () => {
+  it.each([
+    ["the scroll settles", () => act(() => void vi.advanceTimersByTime(300))],
+    ["a finger takes over", () => fireEvent.touchStart(document)],
+  ])("holds a tapped tab until %s", (_, release) => {
+    fireEvent.click(screen.getByRole("link", { name: "toast" }));
+    scrollToTea();
+    expect(current()).toBe("toast");
+    release();
+    scrollToTea();
+    expect(current()).toBe("tea");
+  });
+
+  it.each([
+    [false, "smooth"],
+    [true, "auto"],
+  ])("follows the scroll (reduced motion %s)", (reduced, behavior) => {
+    vi.stubGlobal("matchMedia", () => ({ matches: reduced }));
+    const scrollRow = vi.fn();
+    screen.getByRole("navigation").scrollTo = scrollRow;
     expect(current()).toBe("coffee");
-    scrollTo({ "section-coffee": -500, "section-tea": 10 });
+    scrollToTea();
     expect(current()).toBe("tea");
-  });
-
-  it("holds a tapped tab while the page scrolls through the ones between", () => {
-    fireEvent.click(screen.getByRole("link", { name: "toast" }));
-    expect(current()).toBe("toast");
-    scrollTo({ "section-coffee": -500, "section-tea": 10 });
-    expect(current()).toBe("toast");
-    act(() => vi.advanceTimersByTime(300));
-    scrollTo({ "section-coffee": -600, "section-tea": 0 });
-    expect(current()).toBe("tea");
-  });
-
-  it("follows the finger as soon as the customer takes the scroll back", () => {
-    fireEvent.click(screen.getByRole("link", { name: "toast" }));
-    fireEvent.touchStart(document);
-    scrollTo({ "section-coffee": -500, "section-tea": 10 });
-    expect(current()).toBe("tea");
-  });
-
-  it("scrolls the tab row, not the page, to the current tab", () => {
-    const scrollRow = vi.fn();
-    const nav = screen.getByRole("navigation", { name: "Menu sections" });
-    nav.scrollTo = scrollRow;
-    scrollTo({ "section-coffee": -500, "section-tea": 10 });
     expect(scrollRow).toHaveBeenCalledWith(
-      expect.objectContaining({ behavior: "smooth" }),
+      expect.objectContaining({ behavior }),
     );
-  });
-
-  it("moves the tab row at once under reduced motion", () => {
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
-    const scrollRow = vi.fn();
-    screen.getByRole("navigation", { name: "Menu sections" }).scrollTo =
-      scrollRow;
-    scrollTo({ "section-coffee": -500, "section-tea": 10 });
-    expect(scrollRow).toHaveBeenCalledWith(
-      expect.objectContaining({ behavior: "auto" }),
-    );
-    vi.unstubAllGlobals();
   });
 });
