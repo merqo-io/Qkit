@@ -705,4 +705,19 @@ The shared policy also allows the Vercel toolbar origin (`vercel.live`) outside 
 
 `weak-password.ts` re-exports `weakPasswordMessage` from `@merqo/ui`; only `PASSWORD_REQUIREMENTS_HINT` and `passwordErrorToast` stay local.
 
+- `use-active-section.ts` (client hook): which section heading is at the top of
+  a menu as it scrolls, used by the customer menu tabs and the walk-up rail.
+  Options cover holding a tapped section while a smooth scroll passes others.
+  It reads again when the window is resized.
+- `wait-estimate.ts` (server): the one wait calculation for the order status
+  page (`readEstimateInputs`, `toEstimate`) and the customer menu
+  (`loadMenuWaitLabel`, which puts every waiting order ahead and hides on any
+  failed read or when the vendor turned estimates off).
+- `deadline.ts`: `withDeadline`, a fallback for a read a page can do without
+  when it fails or runs past 2.5s.
+- `popular-items.ts`: pure `pickPopularIds` (three best sellers, with the menu
+  and order thresholds) and `withPopularSection`. A dish the card would show as
+  sold out, basket limits included, is never picked.
+- `popular-sales.ts` (server): units sold per item over the newest 200 real,
+  uncancelled orders of the last 30 days.
 - `arrival-method.ts` (server): reads `booths.arrival_confirm_method` in its own query and recognizes the column being missing (migration 0159), so no page or save depends on it. A missing column reads as `tap`; any other failed read returns null, which no caller may treat as `tap`.

@@ -9,6 +9,10 @@ const { rpc, form, expired, recent, poweredBy, capsApply } = vi.hoisted(() => ({
   expired: vi.fn(),
   recent: vi.fn(),
 }));
+const waitLabel = vi.hoisted(() => vi.fn());
+const sales = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/wait-estimate", () => ({ loadMenuWaitLabel: waitLabel }));
+vi.mock("@/lib/popular-sales", () => ({ loadPopularSales: sales }));
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: async () => ({ rpc }),
   createServiceClient: async () => ({ rpc }),
@@ -57,6 +61,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   poweredBy.mockResolvedValue(false);
   capsApply.mockResolvedValue(true);
+  waitLabel.mockResolvedValue(null);
+  sales.mockResolvedValue(null);
   rpc
     .mockReset()
     .mockResolvedValueOnce({ data: booth, error: null })
@@ -87,6 +93,10 @@ describe("public QR entry", () => {
     expect(form).toHaveBeenCalledWith(
       expect.objectContaining({ code: "qr-code", boothId: "a", closed: false }),
     );
+    expect(waitLabel).toHaveBeenCalledWith("a");
+    expect(sales).toHaveBeenCalledWith("a");
+    expect(screen.queryByText(/Ready/)).not.toBeInTheDocument();
+    expect(form.mock.lastCall![0].popularIds).toEqual([]);
     expect(screen.getByRole("heading", { name: "Coffee" })).toBeInTheDocument();
   });
   it("distinguishes a transient RPC error from an expired code", async () => {
@@ -188,8 +198,10 @@ describe("public QR entry", () => {
           },
           error: null,
         });
+      waitLabel.mockResolvedValue("5-10 min");
       render(await entry());
       expect(screen.getByText(title)).toBeInTheDocument();
+      expect(screen.queryByText(/Ready/)).not.toBeInTheDocument();
       expect(screen.queryByText(/today|tomorrow/)).not.toBeInTheDocument();
       expect(form).toHaveBeenCalledWith(
         expect.objectContaining({ closed: true }),
@@ -352,4 +364,25 @@ describe("order page title", () => {
     rpc.mockReset().mockResolvedValue({ data: booth, error: { message: "x" } });
     expect((await title()).title).toBe("Order");
   });
+});
+
+it.each([
+  ["5-10 min", /^Ready in about 5-10 min$/],
+  ["Any moment now", /^Ready any moment now$/],
+])("puts the wait (%s) under the booth name", async (label, text) => {
+  waitLabel.mockResolvedValue(label);
+  render(await entry());
+  const name = screen.getByRole("heading", { level: 1 });
+  expect(name.nextElementSibling?.textContent).toMatch(text);
+});
+
+it("hands the order form only the best sellers' ids", async () => {
+  const menu_items = Array.from("01234567", (i) => ({
+    ...{ id: `i${i}`, name: i, available: true },
+  }));
+  const quantities = new Map(Object.entries({ i5: 9, i2: 4, i7: 2, i1: 1 }));
+  sales.mockResolvedValue({ orders: 10, quantities });
+  rpc.mockReset().mockResolvedValue({ data: { ...booth, menu_items } });
+  render(await entry());
+  expect(form.mock.lastCall![0].popularIds).toEqual(["i5", "i2", "i7"]);
 });
