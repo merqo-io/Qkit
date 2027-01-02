@@ -93,6 +93,25 @@ describe("CheckPaymentDialog", () => {
     );
   });
 
+  it("stays open with the refund message, with nothing left to retry", async () => {
+    const user = userEvent.setup();
+    decidePayment.mockResolvedValue({
+      success: true,
+      started: false,
+      refund: "Refund the customer.",
+    });
+    const { onClose, onDecided } = open();
+    await user.click(
+      await screen.findByRole("button", { name: "Accept and start order" }),
+    );
+    expect(await screen.findByText("Refund the customer.")).toBeInTheDocument();
+    expect(onDecided).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("button", { name: /Accept|Try again/ }),
+    ).toBeNull();
+  });
+
   it("keeps the newer answer when two loads resolve out of order", async () => {
     const answers: Array<(value: object) => void> = [];
     loadPaymentCheck.mockImplementation(

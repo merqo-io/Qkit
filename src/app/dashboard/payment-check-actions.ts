@@ -30,13 +30,17 @@ export type PaymentCheckView =
     };
 
 export type PaymentDecisionResult =
-  | { success: true; started: boolean }
+  | { success: true; started: boolean; refund?: string }
   | { success: false; error: string; changed?: true };
 
 const UNREACHABLE = "Could not reach PayKit. Try again.";
 const CHANGED = "The payment changed. Check it again.";
 const CANCELLED =
   "This order was cancelled, so the payment can't be accepted. Refund the customer if they paid.";
+
+// Cancelled while PayKit was deciding: the money is accepted by then.
+const ACCEPTED_BUT_CANCELLED =
+  "The payment was accepted, but this order has been cancelled. Refund the customer.";
 
 const decisionSchema = z.object({
   decision: z.enum(["confirm", "decline"]),
@@ -151,9 +155,13 @@ export async function decidePayment(
     detail: { from: order.payment_status },
   });
 
+  const accepted = input.data.decision === "confirm";
+  if (accepted && after.order?.status === "cancelled")
+    return ok({ started: false, refund: ACCEPTED_BUT_CANCELLED });
+
   return ok({
     started:
-      input.data.decision === "confirm" &&
+      accepted &&
       order.status === "pending" &&
       after.order?.status === "preparing",
   });

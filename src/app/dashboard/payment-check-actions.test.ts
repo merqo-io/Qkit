@@ -192,6 +192,24 @@ describe("decidePayment", () => {
     });
   });
 
+  it("asks for a refund when the order is cancelled mid-decision", async () => {
+    m.loadOwnOrder
+      .mockResolvedValueOnce({ order, userId: "v1" })
+      .mockResolvedValueOnce({
+        order: { ...order, status: "cancelled" },
+        userId: "v1",
+      });
+    const res = await decidePayment(ORDER_ID, "confirm", "claimed");
+    expect(res).toEqual({
+      success: true,
+      started: false,
+      refund: expect.stringMatching(/was accepted.*cancelled.*Refund/),
+    });
+    expect(m.recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "confirm_order_payment" }),
+    );
+  });
+
   it("counts the decision even when it cannot be applied yet", async () => {
     m.reconcile.mockResolvedValue("unknown");
     expect((await decidePayment(ORDER_ID, "confirm", "claimed")).success).toBe(

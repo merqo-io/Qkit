@@ -10,6 +10,7 @@ import { toggleBoothActive } from "./booths/actions";
 import { getWalkupMenu } from "./walkup-menu-actions";
 import { placeWalkupOrder } from "./walkup-actions";
 import { advanceOrder, revertOrderAdvance } from "./order-advance-actions";
+import { decidePayment } from "./payment-check-actions";
 import { toast } from "sonner";
 import { playSound } from "@/lib/order-alerts";
 import { DEFAULT_BOARD_SETTINGS } from "@/lib/types";
@@ -2409,6 +2410,37 @@ describe("RealtimeOrderBoard Check payment pop-up", () => {
         screen.getByRole("button", { name: "Check payment" }),
       ).toHaveFocus(),
     );
+  });
+
+  it("focuses the board after accepting, and opens the next order clean", async () => {
+    const user = userEvent.setup();
+    vi.mocked(decidePayment)
+      .mockResolvedValueOnce({ success: false, error: "Try later." })
+      .mockResolvedValueOnce({ success: true, started: false });
+    render(
+      <RealtimeOrderBoard
+        booths={BOOTHS}
+        initialOrders={[
+          claimed,
+          order({ ...claimed, id: "o2", order_number: "0002" }),
+        ]}
+        boardSettings={DEFAULT_BOARD_SETTINGS}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    const buttons = () =>
+      screen.getAllByRole("button", { name: "Check payment" });
+    await user.click(buttons()[0]);
+    const accept = () =>
+      screen.findByRole("button", { name: "Accept and start order" });
+    await user.click(await accept());
+    await screen.findByText("Try later.");
+    await user.click(await accept());
+    await waitFor(() => expect(board()).toHaveFocus());
+
+    await user.click(buttons()[1]);
+    await accept();
+    expect(screen.queryByText("Try later.")).toBeNull();
   });
 
   it("puts focus on the board when that button is gone", async () => {

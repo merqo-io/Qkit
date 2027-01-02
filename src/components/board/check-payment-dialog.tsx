@@ -26,6 +26,8 @@ type Review = Extract<PaymentCheckView, { state: "review" }>;
 type State =
   | { kind: "loading" }
   | { kind: "error"; message: string }
+  // Decided, with something the vendor still has to do: nothing to retry.
+  | { kind: "refund"; message: string }
   | { kind: "review"; review: Review };
 
 const OFFLINE = "No connection. Check your internet and try again.";
@@ -246,6 +248,11 @@ export function CheckPaymentDialog({
     setNotice(null);
     try {
       const res = await decidePayment(orderId, decision, review.status);
+      if (res.success && res.refund) {
+        onDecided?.();
+        setState({ kind: "refund", message: res.refund });
+        return;
+      }
       if (res.success) {
         const accepted = res.started
           ? "Payment accepted. Order started."
@@ -299,7 +306,7 @@ export function CheckPaymentDialog({
               Loading payment...
             </p>
           )}
-          {state.kind === "error" && (
+          {(state.kind === "error" || state.kind === "refund") && (
             <p role="alert" className="py-3">
               {state.message}
             </p>
