@@ -687,3 +687,16 @@ body:has([data-selection-bar]) [data-tour="tour-replay"] {
 [data-card-theme="receipt"] [data-card-divider] {
   border-top-style: dashed;
 }
+
+/* The customer's order page wears the same skins. On Receipt its number sits
+   in the middle and its lines are typed like a till roll. */
+[data-card-theme="receipt"] [data-order-head] {
+  flex-direction: column;
+  text-align: center;
+}
+[data-card-theme="receipt"] [data-order-who] {
+  text-align: center;
+}
+[data-card-theme="receipt"] [data-order-lines] {
+  font-family: var(--font-mono);
+}

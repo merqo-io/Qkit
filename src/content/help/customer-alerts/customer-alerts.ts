@@ -5,7 +5,7 @@ export const article: HelpArticle = {
   category: "customer-alerts",
   title: "Customer alerts",
   summary: "What customers see at each stage and how ready alerts reach them.",
-  reviewed: "2026-12-31",
+  reviewed: "2027-01-02",
   uiLabels: [
     "Alert me when it's ready",
     "Email me a receipt",
@@ -44,7 +44,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "The customer's order page" },
     {
       type: "paragraph",
-      text: "The page a customer lands on after ordering updates by itself. It shows where the order is in the queue and, if you have wait estimates on, a rough wait in minutes. That guess comes from how long your last 20 finished orders took. Until you have 10 of them it uses the Backup prep time from Settings, or shows only the queue position if that is blank. It flips to Ready within moments of you tapping Mark ready, shows the order number large, and buzzes the phone where it supports that.",
+      text: "The page a customer lands on after ordering updates by itself. It shows where the order is in the queue and, if you have wait estimates on, a rough wait in minutes. That guess comes from how long your last 20 finished orders took. Until you have 10 of them it uses the Backup prep time from Settings, or shows only the queue position if that is blank. It flips to Ready within moments of you tapping Mark ready, shows the order number large, and buzzes the phone where it supports that. It wears the card theme you picked for your board, and Clean on Free.",
     },
     {
       type: "bullets",

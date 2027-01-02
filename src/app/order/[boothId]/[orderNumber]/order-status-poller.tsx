@@ -24,7 +24,7 @@ import { noteDisplayNumber } from "@/lib/recent-orders";
 import { subscribeToPush } from "@/lib/push/client";
 import { savePushSubscription } from "./push-actions";
 import { pollOrder, confirmArrival, type OrderPoll } from "./status-actions";
-import { elapsedLabel, isTerminal } from "@/lib/orders";
+import { isTerminal } from "@/lib/orders";
 import type {
   ArrivalConfirmMethod,
   CancelReason,
@@ -32,7 +32,7 @@ import type {
 } from "@/lib/types";
 import { AlertSheet } from "./alert-sheet";
 import { ALERT_COPY, statusCopy } from "./order-status-copy";
-import { StageTrack, StatusHeadline, WaitEstimate } from "./order-status-parts";
+import { ConnectionNotice, StageTrack, StatusBox } from "./order-status-parts";
 import { useReadyAlert } from "./use-ready-alert";
 import { useReconnect } from "./use-reconnect";
 
@@ -56,8 +56,9 @@ interface Props {
   token: string;
   initialStatus: OrderStatus;
   boothName: string;
-  // ISO created_at, for the "placed N min ago" stamp
+  // ISO times shown in the box once the order is over.
   placedAt: string;
+  completedAt?: string | null;
   // True while this order still expects payment and the vendor hasn't
   // confirmed receiving it yet — kitchen status and payment status advance
   // independently, so "preparing"/"ready" can be true before payment is.
@@ -82,6 +83,8 @@ interface Props {
   // Whether Telegram is connected for this order, for the alert pill's label.
   telegramConnected?: boolean;
   pickupSlot?: ReactNode;
+  // Server-built: the payment check's undo, which sits under the status box.
+  paySlot?: ReactNode;
   // The booth uses pickup scan, so a ready order shows a QR rather than the
   // counter line. Lets the poller hold the QR's space while the server catches up.
   pickupScan?: boolean;
@@ -94,7 +97,7 @@ function PickupPlaceholder() {
     <div
       aria-hidden="true"
       data-testid="pickup-placeholder"
-      className="h-[244px]"
+      className="h-[214px]"
     />
   );
 }
@@ -127,7 +130,7 @@ function ArrivalButton({
       <Button
         type="button"
         size="lg"
-        className="h-14 w-full rounded-xl text-base font-semibold"
+        className="h-13 w-full rounded-xl text-base font-semibold"
         onClick={() => setAsking(true)}
         disabled={confirming}
       >
@@ -158,7 +161,22 @@ function ArrivalAction({
   confirming: boolean;
   onConfirm: () => Promise<void>;
 }) {
-  return offered && method === "tap" ? <ArrivalButton {...button} /> : null;
+  return offered && method === "tap" ? (
+    <div className="px-[18px] pt-3.5">
+      <ArrivalButton {...button} />
+    </div>
+  ) : null;
+}
+
+// Now and how long, side by side, except while the customer still has to arrive
+// or an order not yet started is having its payment checked: the box says that
+// instead.
+function splitsBox(
+  status: OrderStatus,
+  needsArrival: boolean,
+  awaitingPayment: boolean,
+): boolean {
+  return !needsArrival && (!awaitingPayment || status === "preparing");
 }
 
 export function OrderStatusPoller({
@@ -169,6 +187,7 @@ export function OrderStatusPoller({
   initialStatus,
   boothName,
   placedAt,
+  completedAt = null,
   awaitingPayment,
   paymentSent,
   cancelReason,
@@ -177,6 +196,7 @@ export function OrderStatusPoller({
   telegramRow,
   telegramConnected,
   pickupSlot,
+  paySlot,
   pickupScan,
 }: Props) {
   const router = useRouter();
@@ -206,14 +226,6 @@ export function OrderStatusPoller({
   // arm sound + title-flash.
   const [armed, setArmed] = useState(false);
   const [requesting, setRequesting] = useState(false);
-  // Client-only clock for the "placed N min ago" stamp. Kept bespoke rather than
-  // useNow(): that seeds Date.now() in its initializer, which on this SSR'd page
-  // would differ between server and client render (hydration mismatch). Starting
-  // null and setting it in an effect makes the server and first client render
-  // agree. Ticks each 30s (matches the minute-granular label); stops once the
-  // order is terminal — a finished order's stamp no longer changes.
-  const [nowMs, setNowMs] = useState<number | null>(null);
-
   const { pending: confirming, run: runConfirmArrival } = useAsyncAction();
   // When the estimate on screen was asked for; null makes the next poll ask.
   const estimatedAt = useRef<number | null>(null);
@@ -249,13 +261,6 @@ export function OrderStatusPoller({
     window.addEventListener("offline", goOffline);
     return () => window.removeEventListener("offline", goOffline);
   }, []);
-
-  // usePolling ticks once on mount, which is when the clock first becomes
-  // readable, and rests while the tab is hidden.
-  usePolling(() => setNowMs(Date.now()), {
-    intervalMs: 30_000,
-    enabled: !isTerminal(status),
-  });
 
   // Web push reaches the customer with the phone locked, where the poll and
   // the page's own popup cannot. Best-effort and silent: without it the page
@@ -350,11 +355,6 @@ export function OrderStatusPoller({
 
   const cancelled = status === "cancelled";
   const ready = status === "ready";
-  const elapsed =
-    nowMs !== null && nowMs !== undefined
-      ? elapsedLabel(nowMs - Date.parse(placedAt))
-      : null;
-
   const waiting = !ready && !isTerminal(status);
 
   // A pending order at a booth that waits for the customer needs their tap to
@@ -368,32 +368,45 @@ export function OrderStatusPoller({
     cancelReason,
     arrivalMethod,
   });
+  const offerArrival = needsArrival && !awaitingPayment;
+  const split = waiting && splitsBox(status, needsArrival, awaitingPayment);
 
   return (
-    <div className="space-y-6 px-6 py-7 text-center">
-      {!cancelled && <StageTrack status={status} />}
+    <div>
+      {!cancelled && (
+        <div className="px-3.5 pt-0.5 pb-4">
+          <StageTrack status={status} />
+        </div>
+      )}
 
-      <StatusHeadline
+      <StatusBox
         status={status}
         copy={copy}
+        split={split}
+        wait={wait}
+        showDetail={awaitingPayment}
+        times={isTerminal(status) ? { placedAt, completedAt } : undefined}
+      />
+
+      <ConnectionNotice
+        status={status}
         misses={misses}
         lastCheckedAt={lastCheckedAt}
         offline={offline}
       />
 
+      {paySlot}
+
       <ArrivalAction
-        offered={needsArrival && !awaitingPayment}
+        offered={offerArrival}
         method={arrivalMethod}
         confirming={confirming}
         onConfirm={onConfirmArrival}
       />
 
-      {waiting && !needsArrival && (
-        <WaitEstimate wait={wait} hideQueue={status === "preparing"} />
-      )}
-
-      {waiting && (
-        <div className="space-y-3">
+      {/* While the arrival tap is offered, it is the one thing to do. */}
+      {waiting && !(offerArrival && arrivalMethod === "tap") && (
+        <div className="px-[18px] pt-3.5">
           <AlertSheet
             armed={armed}
             permission={permission}
@@ -405,7 +418,7 @@ export function OrderStatusPoller({
           {/* Says what will happen, not just what to remember: at NCS every
               customer came back to the counter to ask whether theirs was
               ready, because nothing told them the page changes by itself. */}
-          <p className="text-base font-medium text-muted-foreground">
+          <p className="mt-1.5 text-center text-sm text-muted-foreground">
             {ALERT_COPY.keepOpen}
           </p>
         </div>
@@ -417,12 +430,6 @@ export function OrderStatusPoller({
           serverStatus={initialStatus}
           pickupSlot={pickupSlot}
         />
-      )}
-
-      {/* A finished order's header already stamps when it was placed (see
-          PastOrderStamp in page.tsx); saying it twice reads as two times. */}
-      {!isTerminal(status) && elapsed && (
-        <p className="text-sm text-muted-foreground">Placed {elapsed}</p>
       )}
     </div>
   );

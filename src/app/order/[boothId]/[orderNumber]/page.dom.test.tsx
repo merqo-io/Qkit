@@ -42,7 +42,9 @@ vi.mock("./order-status-poller", () => ({
     pickupSlot,
     awaitingPayment,
     arrivalMethod,
+    completedAt,
   }: {
+    completedAt?: string | null;
     awaitingPayment: boolean;
     arrivalMethod?: string;
     telegramRow?: React.ReactNode;
@@ -54,6 +56,7 @@ vi.mock("./order-status-poller", () => ({
       data-telegram-connected={telegramConnected}
       data-awaiting-payment={awaitingPayment}
       data-arrival-method={arrivalMethod}
+      data-completed-at={completedAt ?? ""}
     >
       {telegramRow}
       {pickupSlot}
@@ -131,11 +134,13 @@ const VALID_BOARD_SETTINGS = {
   ready_auto_clear_min: null,
 };
 
-const { maybeSingle, boothSingle, vendorMaybeSingle } = vi.hoisted(() => ({
-  maybeSingle: vi.fn(),
-  boothSingle: vi.fn(),
-  vendorMaybeSingle: vi.fn(),
-}));
+const { maybeSingle, boothSingle, vendorMaybeSingle, planMaybeSingle } =
+  vi.hoisted(() => ({
+    maybeSingle: vi.fn(),
+    boothSingle: vi.fn(),
+    vendorMaybeSingle: vi.fn(),
+    planMaybeSingle: vi.fn(),
+  }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: () =>
@@ -157,6 +162,10 @@ vi.mock("@/lib/supabase/server", () => ({
           return {
             select: () => ({ eq: () => ({ maybeSingle: vendorMaybeSingle }) }),
           };
+        if (table === "vendor_entitlements")
+          return {
+            select: () => ({ eq: () => ({ maybeSingle: planMaybeSingle }) }),
+          };
         throw new Error(`unexpected table ${table}`);
       },
     }),
@@ -169,6 +178,7 @@ beforeEach(() => {
   // No board_settings row -> boardSettingsSchema fails -> resolveOrderDisplay
   // degrades to the real order_number, no second query.
   vendorMaybeSingle.mockReset().mockResolvedValue({ data: null });
+  planMaybeSingle.mockReset().mockResolvedValue({ data: null });
   poweredBy.mockReset().mockResolvedValue(false);
   notFoundMock.mockClear();
   redirectMock.mockClear();
@@ -276,7 +286,7 @@ describe("OrderStatusPage — ticket order", () => {
     );
     const poller = screen.getByTestId("poller");
     const item = screen.getByText(/Kopi$/);
-    const follow = screen.getByText(/Follow Kopi Corner/);
+    const follow = screen.getByRole("group", { name: "Follow Kopi Corner" });
     expect(
       poller.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -287,7 +297,7 @@ describe("OrderStatusPage — ticket order", () => {
 });
 
 describe("OrderStatusPage — paying in person", () => {
-  const NOTE = "Pay at the counter when you collect.";
+  const NOTE = "Pay at counter";
 
   async function renderPriced(paymentStatus: string, status: OrderStatus) {
     maybeSingle.mockResolvedValue({
@@ -326,12 +336,160 @@ describe("OrderStatusPage — paying in person", () => {
   });
 });
 
-describe("OrderStatusPage — bottom actions", () => {
-  it("links back to the booth menu to order something else", async () => {
-    await renderPage("preparing");
+async function renderOrder(
+  extra: Record<string, unknown>,
+  status: OrderStatus = "preparing",
+) {
+  maybeSingle.mockResolvedValue({
+    data: { ...makeOrder(status), ...extra },
+    error: null,
+  });
+  return render(
+    await OrderStatusPage({
+      params: Promise.resolve({ boothId: BOOTH_ID, orderNumber: ORDER_NUMBER }),
+      searchParams: Promise.resolve({ t: TOKEN }),
+    }),
+  );
+}
+
+const ITEMS = [{ menuItemId: "m1", name: "Kopi", quantity: 1 }];
+
+describe("OrderStatusPage — the one order button", () => {
+  it.each<OrderStatus>(["pending", "confirmed", "preparing", "ready"])(
+    "is a link to the menu while the order is %s",
+    async (status) => {
+      await renderOrder({ items: ITEMS }, status);
+      expect(screen.getByRole("link", { name: "Order more" })).toHaveAttribute(
+        "href",
+        `/order/${BOOTH_ID}`,
+      );
+      expect(
+        screen.queryByRole("button", { name: /order/i }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each<OrderStatus>(["completed", "cancelled"])(
+    "reorders the same items once the order is %s",
+    async (status) => {
+      await renderOrder({ items: ITEMS }, status);
+      expect(
+        screen.getByRole("button", { name: "Order this again" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: /order/i }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("falls back to the menu when there is nothing to reorder", async () => {
+    await renderOrder({ items: [] }, "completed");
     expect(
-      screen.getByRole("link", { name: /order (something else|again)/i }),
+      screen.getByRole("link", { name: "Order this again" }),
     ).toHaveAttribute("href", `/order/${BOOTH_ID}`);
+  });
+});
+
+describe("OrderStatusPage — payment tag", () => {
+  it.each([
+    ["confirmed", "Paid"],
+    ["claimed", "Checking payment"],
+    ["not_required", "Pay at counter"],
+  ])("tags a %s payment beside the total", async (payment_status, tag) => {
+    await renderOrder({ payment_status, total_cents: 350 });
+    expect(screen.getByText(tag)).toBeInTheDocument();
+  });
+
+  it("claims nothing about money on a cancelled order", async () => {
+    await renderOrder(
+      { payment_status: "confirmed", total_cents: 350 },
+      "cancelled",
+    );
+    expect(screen.queryByText("Paid")).not.toBeInTheDocument();
+  });
+});
+
+describe("OrderStatusPage — ready without pickup scanning", () => {
+  it("asks the customer to show their number", async () => {
+    await renderOrder({}, "ready");
+    expect(
+      screen.getByText("Show your number #1 at the counter"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("pickup-qr")).not.toBeInTheDocument();
+  });
+});
+
+describe("OrderStatusPage — header and times", () => {
+  it("says how long ago a live order was placed", async () => {
+    await renderPage("preparing");
+    expect(await screen.findByText("just now")).toBeInTheDocument();
+  });
+
+  it.each<OrderStatus>(["completed", "cancelled"])(
+    "leaves the times to the status box once %s",
+    async (status) => {
+      await renderPage(status);
+      expect(screen.queryByText("just now")).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
+        "line-through",
+      );
+    },
+  );
+
+  it("hands the collected time to the status box", async () => {
+    const completed_at = new Date().toISOString();
+    await renderOrder({ completed_at }, "completed");
+    expect(screen.getByTestId("poller")).toHaveAttribute(
+      "data-completed-at",
+      completed_at,
+    );
+  });
+});
+
+describe("OrderStatusPage — card theme", () => {
+  const ticket = (container: HTMLElement) =>
+    container.querySelector("[data-card-theme]");
+  const PAID = {
+    tier: "qkit",
+    founder: false,
+    stats_window: "90d",
+    event_pass_starts_at: null,
+    event_pass_ends_at: null,
+    valid_until: null,
+  };
+
+  it("wears the vendor's board theme", async () => {
+    vendorMaybeSingle.mockResolvedValue({ data: { card_theme: "receipt" } });
+    planMaybeSingle.mockResolvedValue({ data: PAID });
+    const { container } = await renderPage("preparing");
+    expect(ticket(container)).toHaveAttribute("data-card-theme", "receipt");
+  });
+
+  it("is Clean for a free vendor with a stored paid theme", async () => {
+    vendorMaybeSingle.mockResolvedValue({ data: { card_theme: "receipt" } });
+    const { container } = await renderPage("preparing");
+    expect(ticket(container)).toHaveAttribute("data-card-theme", "clean");
+  });
+});
+
+describe("OrderStatusPage — booth links", () => {
+  it("shows the website as an icon beside the socials, named for screen readers", async () => {
+    boothSingle.mockResolvedValue({
+      data: {
+        ...booth,
+        social_links: {
+          website: "https://kopi.example",
+          instagram: "https://instagram.com/kopi",
+        },
+      },
+    });
+    await renderPage("preparing");
+    const group = screen.getByRole("group", { name: "Follow Kopi Corner" });
+    const website = within(group).getByRole("link", { name: /website/i });
+    expect(website).toHaveAttribute("href", "https://kopi.example");
+    expect(website.querySelector("svg")).not.toBeNull();
+    expect(website).toHaveTextContent("");
+    expect(within(group).getAllByRole("link")).toHaveLength(2);
   });
 });
 
@@ -357,9 +515,10 @@ describe("OrderStatusPage — reopened older order", () => {
     );
   });
 
-  it("stamps a collected order as collected, with when", async () => {
-    await renderPage("completed");
+  it("stamps a reopened collected order as collected, with when", async () => {
+    await renderPage("completed", LAST_MONTH);
     expect(screen.getByText("Collected")).toBeInTheDocument();
+    expect(screen.getByText(formatDateTime(LAST_MONTH))).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
       "line-through",
     );

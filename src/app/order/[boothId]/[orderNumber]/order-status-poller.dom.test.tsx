@@ -63,7 +63,9 @@ const PUSH_SUB = {
 // The one pill on the ticket opens the sheet; the browser row inside it is
 // what actually arms alerts.
 async function enableAlerts(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Alert me" }));
+  await user.click(
+    await screen.findByRole("button", { name: "Alert me when it's ready" }),
+  );
   await user.click(await screen.findByRole("button", { name: "Turn on" }));
 }
 
@@ -148,32 +150,22 @@ describe("OrderStatusPoller", () => {
     expect(screen.queryByText("#7")).not.toBeInTheDocument();
   });
 
-  it("shows a 'placed' time stamp once mounted", async () => {
-    getOrderStatus.mockResolvedValue("preparing");
-    renderPoller("preparing");
-    await waitFor(() =>
-      expect(screen.getByText(/^Placed /)).toBeInTheDocument(),
-    );
-    expect(refresh).not.toHaveBeenCalled();
-  });
-
   it("leaves the placed time to the header on a completed order", async () => {
     getOrderStatus.mockResolvedValue("completed");
     renderPoller("completed");
     await waitFor(() =>
       expect(screen.getByText("Collected. Enjoy!")).toBeInTheDocument(),
     );
-    expect(screen.queryByText(/^Placed /)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ ago$/)).not.toBeInTheDocument();
   });
 
-  it("hides the placed stamp for a cancelled order", async () => {
+  it("draws no track for a cancelled order", async () => {
     getOrderStatus.mockResolvedValue("cancelled");
     renderPoller("cancelled");
-    // Let the mount clock effect run.
     await waitFor(() =>
       expect(screen.getByText("This order was cancelled")).toBeInTheDocument(),
     );
-    expect(screen.queryByText(/^Placed /)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ ago$/)).not.toBeInTheDocument();
     // A cancelled order has no place on the track, so none is drawn.
     expect(
       screen.queryByRole("list", { name: "Order progress" }),
@@ -258,7 +250,7 @@ describe("OrderStatusPoller", () => {
     renderPoller("preparing");
 
     await waitFor(() =>
-      expect(screen.getByText("We're making it now")).toBeInTheDocument(),
+      expect(screen.getByText("Making it")).toBeInTheDocument(),
     );
     expect(screen.queryByText(/next in line/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/ahead of you/i)).not.toBeInTheDocument();
@@ -341,7 +333,7 @@ describe("OrderStatusPoller — payment sent, booth still checking it", () => {
     );
   });
 
-  it("says nothing about refunds when a cancelled order was never paid", async () => {
+  it("keeps the reason and adds the conditional refund line when no payment was sent", async () => {
     getOrderStatus.mockResolvedValue("cancelled");
     renderPoller("cancelled", false, true, false);
 
@@ -350,7 +342,13 @@ describe("OrderStatusPoller — payment sent, booth still checking it", () => {
         screen.getByText("The booth will not be making it."),
       ).toBeInTheDocument(),
     );
-    expect(screen.queryByText(/refund/i)).not.toBeInTheDocument();
+    // Cash paid at the counter is never recorded as sent, so the line is
+    // worded "if" and shown on every cancelled order.
+    expect(
+      screen.getByText(
+        "If you already paid, show this page to the booth for a refund.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows the normal messages once payment is no longer outstanding", async () => {
@@ -358,11 +356,11 @@ describe("OrderStatusPoller — payment sent, booth still checking it", () => {
     renderPoller("preparing", false);
 
     await waitFor(() =>
-      expect(screen.getByText("We're making it now")).toBeInTheDocument(),
+      expect(screen.getByText("Making it")).toBeInTheDocument(),
     );
     expect(
-      screen.getByText(/turns to Ready the moment it is/),
-    ).toBeInTheDocument();
+      screen.queryByText(/checking your payment/i),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -378,7 +376,7 @@ describe("OrderStatusPoller — arrival confirmation", () => {
       screen.getByText("Tap when you're at the counter"),
     ).toBeInTheDocument();
     // Nothing is being made yet, so there is no wait to estimate.
-    expect(screen.queryByText("About")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ready in about")).not.toBeInTheDocument();
   });
 
   it("calls confirmArrival and shows the progress view on success", async () => {
@@ -394,7 +392,7 @@ describe("OrderStatusPoller — arrival confirmation", () => {
     await user.click(screen.getByRole("button", { name: "Yes, I'm here" }));
     expect(confirmArrival).toHaveBeenCalledWith("b1", "0007", "tok");
     await waitFor(() =>
-      expect(screen.getByText("We're making it now")).toBeInTheDocument(),
+      expect(screen.getByText("Making it")).toBeInTheDocument(),
     );
   });
 
@@ -414,7 +412,7 @@ describe("OrderStatusPoller — arrival confirmation", () => {
     expect(
       screen.getByRole("button", { name: /i'm here/i }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("We're making it now")).not.toBeInTheDocument();
+    expect(screen.queryByText("Making it")).not.toBeInTheDocument();
   });
 });
 
@@ -499,28 +497,11 @@ describe("OrderStatusPoller — vendor-accept gate (no printer, no arrival confi
   it("shows no self-start button, and never calls confirmArrival", async () => {
     getOrderStatus.mockResolvedValue("pending");
     renderPoller("pending", false, false);
-    expect(await screen.findByText("We've got your order")).toBeInTheDocument();
+    expect(await screen.findByText("In the queue")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /i'm here/i }),
     ).not.toBeInTheDocument();
     expect(confirmArrival).not.toHaveBeenCalled();
-  });
-});
-
-describe("OrderStatusPoller: elapsed stamp", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("moves the placed stamp on as time passes", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.setSystemTime(new Date("2026-07-04T00:05:10Z"));
-    getOrderStatus.mockResolvedValue("preparing");
-    renderPoller("preparing");
-    expect(await screen.findByText("Placed 5 min ago")).toBeInTheDocument();
-
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(await screen.findByText("Placed 6 min ago")).toBeInTheDocument();
   });
 });
 
@@ -575,7 +556,7 @@ describe("OrderStatusPoller: offline phone", () => {
       "No connection. We'll update this page when you're back online.",
     );
     expect(notice).toHaveAttribute("aria-live", "polite");
-    expect(screen.getByText("We're making it now")).toBeInTheDocument();
+    expect(screen.getByText("Making it")).toBeInTheDocument();
 
     getOrderStatus.mockClear();
     act(() => {
@@ -655,7 +636,9 @@ describe("OrderStatusPoller: alert sheet", () => {
     });
 
     expect(screen.queryByText("This browser")).not.toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: "Alert me" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Alert me when it's ready" }),
+    );
 
     expect(await screen.findByText("This browser")).toBeInTheDocument();
     expect(
@@ -692,10 +675,10 @@ describe("OrderStatusPoller: alert sheet", () => {
   it("shows the Keep this page open line only while waiting", async () => {
     getOrderStatus.mockResolvedValue("preparing");
     const { unmount } = renderPoller("preparing");
-    expect(screen.getByText(/Keep this page open/)).toBeInTheDocument();
+    expect(screen.getByText(/keep this page open/)).toBeInTheDocument();
     unmount();
     renderPoller("ready");
-    expect(screen.queryByText(/Keep this page open/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/keep this page open/)).not.toBeInTheDocument();
   });
 
   it("drops the pill when ready and shows the pickup slot in its place", async () => {
@@ -715,7 +698,9 @@ describe("OrderStatusPoller: alert sheet", () => {
     const user = userEvent.setup();
     renderWithSlots("preparing", { telegramRow: <p>Telegram row</p> });
 
-    await user.click(await screen.findByRole("button", { name: "Alert me" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Alert me when it's ready" }),
+    );
 
     expect(await screen.findByText("This browser")).toBeInTheDocument();
     expect(screen.getByText("Telegram row")).toBeInTheDocument();
@@ -764,7 +749,9 @@ describe("OrderStatusPoller: alert sheet", () => {
     const user = userEvent.setup();
     renderPoller("preparing");
 
-    await user.click(await screen.findByRole("button", { name: "Alert me" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Alert me when it's ready" }),
+    );
     const how = await screen.findByRole("button", { name: "How alerts work" });
     expect(how).toHaveAttribute("aria-expanded", "false");
     await user.click(how);

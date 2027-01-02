@@ -89,14 +89,14 @@ export function ReceiptEmail({
   const showForm = phase === "form" || phase === "busy";
 
   return (
-    <section className="px-6 pb-5">
+    <section className="px-[18px]">
       {phase === "closed" && (
         <Button
           ref={openRef}
           type="button"
-          variant="outline"
+          variant="link"
           onClick={() => setPhase("form")}
-          className="min-h-11 w-full rounded-xl text-base"
+          className="min-h-11 w-full text-base text-foreground underline"
         >
           <Mail className="size-4" aria-hidden="true" />
           {RECEIPT_COPY.open}

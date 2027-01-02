@@ -58,7 +58,7 @@ const CANCEL_REASON_COPY: Partial<
 
 // A cancelled order the customer says they paid for: the one thing they need
 // is how to get their money back, and qkit never holds it.
-const CANCELLED_AFTER_PAYMENT_DETAIL =
+export const CANCELLED_AFTER_PAYMENT_DETAIL =
   "If you already paid, show this page to the booth for a refund.";
 
 // An arrival booth does not start an order until its payment is verified, so
@@ -90,6 +90,10 @@ export const TELL_STAFF =
 const PAYMENT_CHECK_COPY: Partial<
   Record<OrderStatus, { headline: string; detail: string }>
 > = {
+  pending: {
+    headline: "We've got your order",
+    detail: "The booth starts once it has checked your payment.",
+  },
   confirmed: {
     headline: "We've got your order",
     detail: "The booth starts once it has checked your payment.",
@@ -104,14 +108,13 @@ const PAYMENT_CHECK_COPY: Partial<
   },
 };
 
-// Short on purpose: the pill is the one action on the ticket, so its words
-// carry the whole offer and the sheet carries the detail.
+// The pill carries the whole offer and the sheet carries the detail.
 export const ALERT_COPY = {
-  pill: "Alert me",
+  pill: "Alert me when it's ready",
   pillOn: "Alerts on",
   pillSoundOnly: "Sound only",
   pillBusy: "Just a sec…",
-  keepOpen: "Keep this page open. It turns to Ready when your order is up.",
+  keepOpen: "Or keep this page open, it updates by itself.",
   title: "Alert me when it's ready",
   description: "Choose how the booth should tell you.",
   browserTitle: "This browser",

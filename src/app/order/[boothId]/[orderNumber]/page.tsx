@@ -1,10 +1,6 @@
-import { SocialLinksRow, Timestamp, formatMoney } from "@merqo/ui";
-import { Button, cn } from "@merqo/ui/primitives";
 import { notFound, redirect } from "next/navigation";
 import { requestOrigin } from "@/lib/request-origin";
-import Link from "next/link";
 import dynamic from "next/dynamic";
-import QRCode from "react-qr-code";
 // eslint-disable-next-line no-restricted-imports -- anonymous customer flow; the order token or booth id is the credential
 import { createServiceClient } from "@/lib/supabase/server";
 import { readArrivalMethods } from "@/lib/arrival-method";
@@ -12,8 +8,8 @@ import {
   getOrCreateVendorProfile,
   type VendorProfile,
 } from "@/lib/merqo/vendor-profile";
-import { Ticket } from "@/components/widgets/ticket";
-import { formatOptions, orderHasPricing, EYEBROW_CLASS } from "@/lib/utils";
+import { ThemedTicket } from "@/components/widgets/ticket";
+import { orderHasPricing } from "@/lib/utils";
 
 import {
   orderBoothIdSchema,
@@ -27,7 +23,6 @@ import { isStaleOrderView, isTerminal } from "@/lib/orders";
 import type { OrderStatus } from "@/lib/types";
 import { resolveOrderDisplay } from "@/lib/order-display";
 import { FeedbackForm } from "@/components/widgets/feedback-form";
-import { ReorderButton } from "@/components/order/reorder-button";
 import { OrderStatusPoller } from "./order-status-poller";
 import { EarnLink } from "./earn-link";
 import { ReceiptEmail } from "./receipt-email";
@@ -37,232 +32,19 @@ import { TelegramConnect } from "./telegram-connect";
 import { TelegramTapBeacon } from "./telegram-tap-beacon";
 import { PoweredByMerqo } from "@/components/order/powered-by-merqo";
 import { showPoweredByMerqo } from "@/lib/powered-by";
+import { loadCardTheme } from "./load-card-theme";
+import {
+  OrderButton,
+  OrderHeader,
+  OrderLines,
+  PickupQr,
+  SocialFollow,
+  payTag,
+} from "./order-ticket-parts";
 
 // showPay is false for most orders (queue-only booths, or once payment is a
 // moot point), so PayPanel shouldn't ship in every order-status page's JS.
 const PayPanel = dynamic(() => import("./pay-panel").then((m) => m.PayPanel));
-
-// The two actions under the ticket read as a pair, so they share one box.
-const BOTTOM_ACTION_CLASS = "h-11 w-full max-w-xs rounded-xl px-5 text-base";
-
-const PAST_STAMP: Record<"completed" | "cancelled" | "stale", string> = {
-  completed: "Collected",
-  cancelled: "Cancelled",
-  stale: "Past order",
-};
-
-/**
- * The mark on an order that is over: a stamp saying how it ended, and the date
- * and time, in full. Both are there so that staff handed this screen can see at
- * a glance that it is not today's order, and a customer cannot present last
- * week's receipt as a current one.
- */
-function PastOrderStamp({
-  status,
-  placedAt,
-  completedAt,
-}: {
-  status: string;
-  placedAt: string;
-  completedAt: string | null;
-}) {
-  let kind: keyof typeof PAST_STAMP = "stale";
-  if (status === "completed") kind = "completed";
-  else if (status === "cancelled") kind = "cancelled";
-  return (
-    <div className="mt-5 flex flex-col items-center gap-3">
-      <span
-        className={cn(
-          "inline-block -rotate-3 rounded-md border-2 px-4 py-1.5 font-display text-xl font-bold tracking-[0.18em] uppercase",
-          kind === "cancelled"
-            ? "border-status-cancelled text-status-cancelled"
-            : "border-muted-foreground text-muted-foreground",
-        )}
-      >
-        {PAST_STAMP[kind]}
-      </span>
-      <dl className="space-y-0.5 text-sm">
-        <div className="flex justify-center gap-1.5">
-          <dt className="text-muted-foreground">Placed</dt>
-          <dd className="font-medium">
-            <Timestamp value={placedAt} variant="datetime" />
-          </dd>
-        </div>
-        {kind === "completed" && completedAt && (
-          <div className="flex justify-center gap-1.5">
-            <dt className="text-muted-foreground">Collected</dt>
-            <dd className="font-medium">
-              <Timestamp value={completedAt} variant="datetime" />
-            </dd>
-          </div>
-        )}
-      </dl>
-    </div>
-  );
-}
-
-// The top of the ticket: the number, who it is for, and where. A past order's
-// number is struck through and stamped. A receipt that still looked live could
-// be shown at the counter as today's order, and the daily number resets, so
-// yesterday's #012 would be indistinguishable from today's without it.
-function OrderHeader({
-  number,
-  customerName,
-  boothName,
-  past,
-  status,
-  placedAt,
-  completedAt,
-}: {
-  number: string;
-  customerName: string;
-  boothName: string | undefined;
-  past: boolean;
-  status: string;
-  placedAt: string;
-  completedAt: string | null;
-}) {
-  return (
-    <header className="px-6 pt-9 pb-6 text-center">
-      <h1
-        className={cn(
-          "font-mono text-6xl leading-none font-bold tracking-tight",
-          past &&
-            "text-muted-foreground line-through decoration-muted-foreground/70 decoration-2",
-          !past && status === "ready" && "text-status-ready",
-        )}
-      >
-        #{number}
-      </h1>
-      <p className="mt-3 text-lg font-medium">{customerName}</p>
-      <p className="text-sm text-muted-foreground">{boothName}</p>
-      {past && (
-        <PastOrderStamp
-          status={status}
-          placedAt={placedAt}
-          completedAt={completedAt}
-        />
-      )}
-    </header>
-  );
-}
-
-// What was ordered, with prices where the booth charges. The customer's own
-// record of the order, so unlike the vendor's ticket it keeps every price.
-function OrderLines({
-  items,
-  priced,
-  totalCents,
-  discountCode,
-  discountCents,
-  discountLabel,
-  payAtCounter,
-}: {
-  items: ReturnType<typeof parseOrderItems>;
-  priced: boolean;
-  totalCents: number;
-  discountCode: string | null;
-  discountCents: number;
-  discountLabel: string | null;
-  payAtCounter: boolean;
-}) {
-  return (
-    <section className="space-y-1.5 px-6 py-5">
-      {items.map((item, i) => (
-        <div key={i} className="text-base">
-          <div className="flex justify-between gap-2">
-            <span className="min-w-0 break-words">
-              <span className="font-mono text-muted-foreground">
-                {item.quantity}×
-              </span>{" "}
-              {item.name}
-            </span>
-            {priced && (
-              <span className="shrink-0 font-mono text-muted-foreground">
-                {item.price_cents === null || item.price_cents === undefined
-                  ? "Free"
-                  : formatMoney(item.price_cents * item.quantity)}
-              </span>
-            )}
-          </div>
-          {formatOptions(item.options) && (
-            <p className="pl-5 text-sm text-muted-foreground">
-              {formatOptions(item.options)}
-            </p>
-          )}
-        </div>
-      ))}
-      {priced && discountCode && discountCents > 0 && (
-        <div className="flex justify-between pt-1 text-base text-muted-foreground">
-          <span>
-            {discountLabel ?? (
-              <>
-                Code <span className="font-mono">{discountCode}</span>
-              </>
-            )}
-          </span>
-          <span className="font-mono">-{formatMoney(discountCents)}</span>
-        </div>
-      )}
-      {priced && (
-        <div className="mt-1 flex justify-between border-t border-border/60 pt-3 font-semibold">
-          <span>Total</span>
-          <span className="font-mono">{formatMoney(totalCents)}</span>
-        </div>
-      )}
-      {payAtCounter && (
-        <p className="pt-1 text-base text-muted-foreground">
-          Pay at the counter when you collect.
-        </p>
-      )}
-    </section>
-  );
-}
-
-function PickupQr({
-  url,
-  number,
-}: {
-  url: string | null;
-  number: string | number;
-}) {
-  if (!url) {
-    return (
-      <p className="flex min-h-11 items-center justify-center text-base font-medium text-status-ready">
-        Show your number {number} at the counter
-      </p>
-    );
-  }
-  return (
-    <section className="flex flex-col items-center gap-3">
-      <p className="text-base font-semibold uppercase tracking-[0.08em] text-primary">
-        Show this at the pickup counter to collect
-      </p>
-      <div className="rounded-xl bg-paper p-4">
-        <QRCode value={url} size={180} />
-      </div>
-    </section>
-  );
-}
-
-function SocialFollow({
-  links,
-  boothName,
-}: {
-  links: ReturnType<typeof resolveSocialLinks>;
-  boothName: string | undefined;
-}) {
-  if (Object.keys(links).length === 0) return null;
-  return (
-    <>
-      <div className="perforation" />
-      <div className="flex flex-col items-center gap-2 px-6 py-5">
-        <p className={EYEBROW_CLASS}>Follow {boothName}</p>
-        <SocialLinksRow links={links} />
-      </div>
-    </>
-  );
-}
 
 // The connect row only makes sense while the order is still waiting: once it
 // is ready, completed or cancelled the moment has passed. Merqo's status is
@@ -413,12 +195,13 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
   // Vendor-level default links, so a booth without its own override still
   // shows the vendor's. Small extra query (not embeddable via Promise.all
   // above — it depends on booth.vendor_id) but this page isn't a hot path.
-  const [vendorProfile, poweredBy] = booth?.vendor_id
+  const [vendorProfile, poweredBy, cardTheme] = booth?.vendor_id
     ? await Promise.all([
         loadVendorProfile(supabase, booth.vendor_id),
         showPoweredByMerqo(booth.vendor_id),
+        loadCardTheme(supabase, booth.vendor_id),
       ])
-    : [null, false];
+    : [null, false, "clean" as const];
   const socialLinks = resolveSocialLinks(
     booth?.social_links ? parseSocialLinks(booth.social_links) : null,
     parseSocialLinks(vendorProfile?.social_links ?? null),
@@ -456,13 +239,98 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
   // isTerminal: a completed order still shows PayPanel's "confirmed" state).
   const showPay =
     order.payment_status !== "not_required" && order.status !== "cancelled";
-  // A priced order at a booth that takes no payment through qkit: the stall
-  // collects in person, and nothing else on the page says so.
-  const payAtCounter =
-    order.payment_status === "not_required" && order.total_cents > 0 && !past;
+
+  const top = (
+    <>
+      <OrderHeader
+        number={headingNumber}
+        customerName={order.customer_name}
+        boothName={booth?.name}
+        past={past}
+        stale={staleView}
+        status={order.status}
+        placedAt={order.created_at}
+        completedAt={order.completed_at}
+      />
+
+      {staleView ? (
+        <div className="space-y-2 px-[18px] text-center">
+          <p className="font-display text-xl font-semibold text-balance">
+            This is not today&apos;s order
+          </p>
+          <p className="text-base text-balance text-muted-foreground">
+            Your phone reopened an earlier one. It is kept here as a receipt and
+            cannot be collected again.
+          </p>
+        </div>
+      ) : (
+        <OrderStatusPoller
+          boothId={boothId}
+          orderNumber={orderNumber}
+          displayNumber={headingNumber}
+          token={token}
+          initialStatus={order.status}
+          boothName={booth?.name ?? "Your order"}
+          placedAt={order.created_at}
+          completedAt={order.completed_at}
+          // The kitchen status (pending→…→completed) and payment status
+          // (pending→claimed→confirmed) advance independently — a vendor can
+          // mark an order preparing/ready before the customer has paid. Don't
+          // let the status text claim progress that implies payment is
+          // settled when it isn't.
+          awaitingPayment={showPay && order.payment_status !== "confirmed"}
+          paymentSent={
+            order.payment_status === "claimed" ||
+            order.payment_status === "confirmed"
+          }
+          cancelReason={order.cancel_reason}
+          requiresArrivalConfirm={booth?.requires_arrival_confirm ?? false}
+          arrivalMethod={arrivalMethod}
+          telegramRow={telegramRow}
+          telegramConnected={telegramConnected === true}
+          paySlot={
+            showPay && (
+              <PayPanel
+                boothId={boothId}
+                orderNumber={orderNumber}
+                token={token}
+                initialStatus={order.payment_status}
+              />
+            )
+          }
+          pickupSlot={<PickupQr url={pickupUrl} number={headingNumber} />}
+          pickupScan={booth?.pickup_scan_enabled === true}
+        />
+      )}
+    </>
+  );
+
+  const bottom = (
+    <>
+      <OrderLines
+        items={items}
+        priced={priced}
+        totalCents={order.total_cents}
+        discountCode={order.discount_code}
+        discountCents={order.discount_cents}
+        discountLabel={order.discount_label}
+        tag={payTag(order, { past, stale: staleView })}
+      />
+
+      {order.status !== "cancelled" && emailAvailable() && (
+        <ReceiptEmail
+          boothId={boothId}
+          orderNumber={orderNumber}
+          token={token}
+        />
+      )}
+
+      <SocialFollow links={socialLinks} boothName={booth?.name} />
+    </>
+  );
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-sm flex-col px-5 py-10">
+    <div className="mx-auto flex min-h-screen w-full max-w-sm flex-col px-5 pt-4 pb-5">
       {src === "tg" && (
         <TelegramTapBeacon
           boothId={boothId}
@@ -470,97 +338,16 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
           token={token}
         />
       )}
-      <Ticket shadow="lifted">
-        <OrderHeader
-          number={headingNumber}
-          customerName={order.customer_name}
-          boothName={booth?.name}
-          past={past}
-          status={order.status}
-          placedAt={order.created_at}
-          completedAt={order.completed_at}
-        />
+      <ThemedTicket theme={cardTheme} top={top} bottom={bottom} />
 
-        <div className="perforation" />
-
-        {/* Pay comes first, above status/progress — it's the customer's
-            actual call-to-action while an order is unpaid, not passive
-            information like "you're next in line". */}
-        {showPay && !staleView && (
-          <>
-            <PayPanel
-              boothId={boothId}
-              orderNumber={orderNumber}
-              token={token}
-              initialStatus={order.payment_status}
-            />
-            <div className="perforation" />
-          </>
-        )}
-
-        {staleView ? (
-          <div className="space-y-3 px-6 py-7 text-center">
-            <p className="font-display text-xl font-semibold text-balance">
-              This is not today&apos;s order
-            </p>
-            <p className="text-base text-balance text-muted-foreground">
-              Your phone reopened an earlier one. It is kept here as a receipt
-              and cannot be collected again.
-            </p>
-          </div>
-        ) : (
-          <OrderStatusPoller
-            boothId={boothId}
-            orderNumber={orderNumber}
-            displayNumber={headingNumber}
-            token={token}
-            initialStatus={order.status}
-            boothName={booth?.name ?? "Your order"}
-            placedAt={order.created_at}
-            // The kitchen status (pending→…→completed) and payment status
-            // (pending→claimed→confirmed) advance independently — a vendor can
-            // mark an order preparing/ready before the customer has paid. Don't
-            // let the status text claim progress that implies payment is
-            // settled when it isn't.
-            awaitingPayment={showPay && order.payment_status !== "confirmed"}
-            paymentSent={
-              order.payment_status === "claimed" ||
-              order.payment_status === "confirmed"
-            }
-            cancelReason={order.cancel_reason}
-            requiresArrivalConfirm={booth?.requires_arrival_confirm ?? false}
-            arrivalMethod={arrivalMethod}
-            telegramRow={telegramRow}
-            telegramConnected={telegramConnected === true}
-            pickupSlot={<PickupQr url={pickupUrl} number={headingNumber} />}
-            pickupScan={booth?.pickup_scan_enabled === true}
-          />
-        )}
-
-        <div className="perforation" />
-
-        <OrderLines
+      <div className="pt-3">
+        <OrderButton
+          boothId={boothId}
+          again={past}
           items={items}
-          priced={priced}
-          totalCents={order.total_cents}
-          discountCode={order.discount_code}
-          discountCents={order.discount_cents}
-          discountLabel={order.discount_label}
-          payAtCounter={payAtCounter}
+          customerName={order.customer_name}
         />
-
-        {order.status !== "cancelled" && emailAvailable() && (
-          <ReceiptEmail
-            boothId={boothId}
-            orderNumber={orderNumber}
-            token={token}
-          />
-        )}
-
-        {/* Last on the ticket: an optional follow-up for the idle minutes,
-            kept below what the customer actually came for. */}
-        <SocialFollow links={socialLinks} boothName={booth?.name} />
-      </Ticket>
+      </div>
 
       {/* Only once the order is done, not while still in progress — a
           request made mid-task is both more annoying and yields lower-
@@ -577,30 +364,11 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
         </div>
       )}
 
-      <div className="mt-auto flex flex-col items-center gap-3 pt-8">
-        {order.status === "completed" && booth?.vendor_id && (
+      {order.status === "completed" && booth?.vendor_id && (
+        <div className="mt-4 flex justify-center">
           <EarnLink orderId={order.id} vendorId={booth.vendor_id} />
-        )}
-        {items.length > 0 && (
-          <ReorderButton
-            boothId={boothId}
-            // Client-safe lines only — cost_cents never leaves the server.
-            lines={items.map((it) => ({
-              menuItemId: it.menuItemId,
-              quantity: it.quantity,
-              options: it.options,
-            }))}
-            customerName={order.customer_name}
-            label={past ? "Order this again" : "Reorder these items"}
-            className={BOTTOM_ACTION_CLASS}
-          />
-        )}
-        <Button asChild variant="outline" className={BOTTOM_ACTION_CLASS}>
-          <Link href={`/order/${boothId}`}>
-            {items.length > 0 ? "Order something else" : "Order again"}
-          </Link>
-        </Button>
-      </div>
+        </div>
+      )}
       {poweredBy && <PoweredByMerqo />}
     </div>
   );

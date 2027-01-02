@@ -1,5 +1,7 @@
 import { cn } from "@merqo/ui/primitives";
 
+import type { CardTheme } from "@/lib/card-theme";
+
 const SHADOW_CLASS = {
   none: "",
   flat: "shadow-[0_2px_0_0_var(--color-border)]",
@@ -67,5 +69,39 @@ export function Ticket({
     >
       {children}
     </As>
+  );
+}
+
+/**
+ * A two-part ticket wearing one of the vendor's card themes, on the same
+ * data-card-theme and data-card-part hooks as the board's order card, so the
+ * skins in globals.css shape both. Clean draws its own border.
+ */
+export function ThemedTicket({
+  theme,
+  top,
+  bottom,
+}: {
+  theme: CardTheme;
+  top: React.ReactNode;
+  bottom: React.ReactNode;
+}) {
+  return (
+    <div
+      data-card-theme={theme}
+      className={cn(
+        "flex flex-col",
+        theme === "clean" &&
+          "overflow-hidden rounded-[14px] border border-border bg-card",
+      )}
+    >
+      <div data-card-part="top" className="bg-card pb-4">
+        {top}
+      </div>
+      <div data-card-part="bottom" className="bg-card pb-2">
+        <div data-card-divider className="border-t border-border" />
+        {bottom}
+      </div>
+    </div>
   );
 }

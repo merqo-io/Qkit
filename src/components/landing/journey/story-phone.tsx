@@ -7,7 +7,7 @@ import { cn } from "@merqo/ui/primitives";
 
 import {
   StageTrack,
-  WaitEstimate,
+  StatusBox,
 } from "@/app/order/[boothId]/[orderNumber]/order-status-parts";
 import { statusCopy } from "@/app/order/[boothId]/[orderNumber]/order-status-copy";
 import type { OrderStatus } from "@/lib/types";
@@ -138,7 +138,6 @@ function Status({ state }: { state: StoryState }) {
     awaitingPayment: false,
     paymentSent: false,
   });
-  const ready = status === "ready";
   const seconds = WAIT_SECONDS[state.stage];
   const chosen = MENU.filter((m) => state.qty[m.key] > 0);
   return (
@@ -158,33 +157,13 @@ function Status({ state }: { state: StoryState }) {
       </header>
       <div className="perforation" />
       <StageTrack status={status} />
-      <div
-        className={cn(
-          "space-y-1",
-          ready &&
-            "rounded-2xl border-2 border-status-ready bg-status-ready/10 px-3 py-2.5",
-        )}
-      >
-        <p
-          className={cn(
-            "font-display font-semibold text-balance",
-            ready ? "text-2xl text-status-ready" : "text-xl",
-          )}
-        >
-          {copy.headline}
-        </p>
-        <p
-          className={cn(
-            "text-xs text-balance",
-            ready ? "font-medium text-foreground" : "text-muted-foreground",
-          )}
-        >
-          {copy.detail}
-        </p>
-      </div>
-      {seconds !== undefined && (
-        <WaitEstimate wait={{ seconds, ordersAhead: 2 }} />
-      )}
+      <StatusBox
+        status={status}
+        copy={copy}
+        split={seconds !== undefined}
+        wait={seconds === undefined ? null : { seconds, ordersAhead: 2 }}
+        announce={false}
+      />
       <div className="perforation" />
       <ul className="space-y-1 text-left text-xs">
         {chosen.map((m) => (

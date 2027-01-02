@@ -148,10 +148,17 @@ subscription)`: saves the customer's web push subscription for the
   pending-state message above. It also tells the booth page's on-device
   recent-orders list (`noteDisplayNumber`, with the page's token) the number
   it is showing, which fills in the order number of an entry recorded before
-  payment. The relative "Placed 3 min ago" line shows only while the order is live;
-  a finished order's header stamp already gives the placed time.
+  payment. It renders, top to bottom: the four-stage track (none when
+  cancelled), the `StatusBox`, the connection notice, `paySlot` (the payment
+  check's undo), the arrival button, the alert pill with "Or keep this page
+  open, it updates by itself.", and the pickup slot when ready. While the
+  arrival button is offered it is the only action, so the alert pill waits
+  until the order starts.
 - `order-status-copy.ts` — the status headlines and details, and the stale-connection notice.
-- `order-status-parts.tsx` — `StageTrack`, `StatusHeadline` and `WaitEstimate`, the poller's presentational pieces.
+- `order-status-parts.tsx` — `StageTrack`, `StatusBox` and `ConnectionNotice`, the poller's presentational pieces (the landing page's sample phone reuses the first two). `StatusBox` splits into "Now: In the queue / Making it" and "Ready in about" while an order waits or is being made; without a time estimate the second half is the queue position (none once it is being made). A payment still being checked on an order not yet started shows a headline instead. A collected or cancelled order lists its times ("Ordered", "Collected") with the full date, so an old ticket cannot pass as today's; cancelled also says how to get a refund.
+- `order-ticket-parts.tsx` — the server-rendered pieces of the ticket (`OrderHeader`, `OrderLines` with `payTag`, `PickupQr`, `SocialFollow`, `OrderButton`).
+- `placed-ago.tsx` — `PlacedAgo`: the "3 min ago" line in the header of a live order.
+- `load-card-theme.ts` — `loadCardTheme(supabase, vendorId)`: the board's card theme (`vendors.card_theme` through `effectiveCardTheme` and the vendor's plan), so a free vendor's customers get Clean; any read error also answers Clean. Only the theme name reaches the browser.
 - `receipt-email.tsx` — `ReceiptEmail`: the quiet "Email me a receipt" button at the foot of the order summary. It expands inline to a labelled email input with a Close (X) button (clears the address and error and returns focus to the opening button; disabled while sending), a Send receipt button and a consent line, validates with `receiptEmailSchema`, calls `emailReceipt`, then shows "Receipt sent" with a "Send to another email" button or a mapped error. Both live regions stay in layout. `page.tsx` renders it for every order that is not cancelled, only when `emailAvailable()` is true.
 - `receipt-email.dom.test.tsx` — expand, close, validation, success, each server error and the sending state.
 - `alert-sheet.tsx` — `AlertSheet`: the one "Alert me" pill and the bottom sheet it opens (This browser row, the server-built Telegram row passed as `telegramRow`, a "How alerts work · Privacy Policy" footer). The pill reads "Alerts on" once the browser channel is on or Telegram is connected (a `telegramConnected` boolean from `page.tsx`, since the row is a server child whose state the sheet cannot read), or "Sound only" (no check) when the browser blocked notifications but the chime is armed. The "How alerts work" button carries `aria-expanded` and `aria-controls`. The sheet carries no email row; email is a receipt, not an alert.
@@ -163,8 +170,14 @@ subscription)`: saves the customer's web push subscription for the
 - `page.tsx` — `OrderStatusPage` (route entry, `revalidate=0`). Renders the
   "Powered by merqo" line for Free vendors (`showPoweredByMerqo`, hidden on any
   failure). A priced,
+  page is one `ThemedTicket` (number, name, booth and time on top, the order
+  below) followed by one order button: "Order more" (a link to the menu) while
+  the order is live, and "Order this again" (the prefilled `ReorderButton`, or
+  the menu link when there are no items) once it is collected, cancelled or
+  stale. The tag by the total says "Paid", "Checking payment" or, for a priced
   live order with `payment_status = not_required` (the booth takes no payment
-  through QKit) shows "Pay at the counter when you collect." under its total. `resolveStaleView`
+  through QKit), "Pay at counter"; cancelled and stale orders carry none.
+  A completed or cancelled order's number is struck through. `resolveStaleView`
   (wrapping `isStaleOrderView` in `@/lib/orders`, kept out of the component body
   because reading the clock during render trips `react-hooks/purity`) flags a
   view of an order placed more than `STALE_ORDER_VIEW_HOURS` ago: a repeat
@@ -193,21 +206,20 @@ subscription)`: saves the customer's web push subscription for the
   `requires_arrival_confirm` column (now part of the same booth read) as a
   `requiresArrivalConfirm` prop, telling `OrderStatusPoller` which of the two
   reasons a `'pending'` order can show apart, and renders the ticket
-  header (the number turns status-ready green once ready), `PayPanel` when
-  payment shows, `OrderStatusPoller` (track, headline, wait estimate, the
-  Alert me pill; given `TelegramConnect` as `telegramRow`, gated on
+  header (the number turns status-ready green once ready), then
+  `OrderStatusPoller` (given `PayPanel` as `paySlot` when payment shows,
+  `TelegramConnect` as `telegramRow`, gated on
   `!isTerminal(order.status) && order.status !== 'ready'` plus
   `booth?.vendor_id`, and the pickup QR as `pickupSlot`, which replaces the
-  pill once ready; `pickupScan` makes the poller show a same-size blank placeholder instead when a poll flips to ready before the server slot is the QR), the itemized order, then the resolved social links as the
-  last block of the ticket (`SocialLinksRow`,
-  `@/components`, booth override else the vendor's shared default from
+  alert pill once ready; `pickupScan` makes the poller show a same-size blank placeholder instead when a poll flips to ready before the server slot is the QR), the itemized order, the email receipt link, then the resolved website and social links as icons in the
+  last row of the ticket (`SocialLinksRow`, booth override else the vendor's shared default from
   `merqo.vendor_profile` via `getOrCreateVendorProfile` —
   `@/lib/merqo/vendor-profile` — degrading to booth-only links on any RPC
   error rather than breaking the page for a customer holding a valid, paid
   order link), then — only once `order.status === "completed"` (a
   mid-task feedback request is both more annoying and lower-quality than
-  the same ask post-completion) — `FeedbackForm`, `EarnLink`, and a
-  reorder/"order again" link. The big order-number heading is
+  the same ask post-completion) — `FeedbackForm` and `EarnLink` under the
+  order button. The big order-number heading is
   `order.order_number` by default, or (when the vendor's
   `board_settings.daily_order_number_reset` is on) a `displayOrderNumber`
   computed from a small extra read of that vendor's setting plus the booth's
@@ -215,15 +227,12 @@ subscription)`: saves the customer's web push subscription for the
   the vendor board applies, degrading silently to the real number on any
   read failure (decorative, never worth breaking the page over). `PayPanel`'s
   `orderRef` always stays the real, permanent number regardless — that one's
-  for payment reconciliation, not display. A "Remember this number for
-  pickup" line sits right under the heading, the first of several places
-  (see `OrderStatusPoller` above) that re-anchor the order number to fight
-  pickup mixups, per Manfred's first-event AAR. The booth read also selects
+  for payment reconciliation, not display. The booth read also selects
   `pickup_scan_enabled` (per booth, migration 0104); once
   `order.status === "ready"` and that column is on, a `react-qr-code` QR
-  encoding this same page's own URL renders after the itemized order
-  ("Show this at the pickup counter to collect") — a vendor opts a booth
-  into this via the "Self-checkout pickup" switch (with it off, the same slot shows a "Show your number N at the counter" line so the ticket does not jump at ready) on that booth's edit page, and a
+  encoding this same page's own URL renders under the status box
+  ("Show this at the pickup counter") — a vendor opts a booth
+  into this via the "Self-checkout pickup" switch (with it off, the same slot shows a "Show your number #N at the counter" line) on that booth's edit page, and a
   staff kiosk scans it into `../pickup`'s `confirmCollection`. The QR's
   origin comes from the request's own `host`/`x-forwarded-host` header
   (`resolveOrigin`), not an env var — `booth-qr-poster.tsx`'s design doc
@@ -258,9 +267,9 @@ subscription)`: saves the customer's web push subscription for the
   client component: polls `getPaymentStatus` every 5s until
   `confirmed`/`not_required`. Renders only the states reachable once
   `page.tsx`'s redirect guard has ruled out `"pending"`: `not_required` →
-  nothing, `confirmed` → a persistent "Payment confirmed" state, `claimed` →
-  "Payment sent. The stall is checking it." with a "Tapped by
-  mistake? Undo" button (`unclaimPayment`) — any other status renders
+  nothing, `confirmed` → only a screen-reader "Payment confirmed" live region
+  (the page draws the "Paid" tag), `claimed` → the same live region saying the
+  booth is checking it, and a "Tapped by mistake? Undo" button (`unclaimPayment`) — any other status renders
   nothing rather than throwing, defensively. The customer pays on
   PayKit's own page, reached through `../pay`; nothing here claims. A failed
   check is ignored and keeps the last known state; `online` re-checks at once
