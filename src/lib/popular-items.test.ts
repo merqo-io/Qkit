@@ -20,6 +20,7 @@ const categories = [
 const sales = (quantities: Record<string, number>, orders = 10) => ({
   orders,
   quantities: new Map(Object.entries(quantities)),
+  limit: {} as object,
 });
 const top = sales({ i4: 9, i6: 7, i1: 5, i0: 3 });
 const tied = sales({ i7: 2, i3: 2, i5: 2, i2: 2 });
@@ -30,6 +31,13 @@ const gone = menu.map((it) => ({
 }));
 const ranked = sales({ x: 99, i4: 50, i6: 40, i7: 30, i1: 5, i2: 4, i3: 3 });
 
+const open = { held: {}, left: null, leftHeld: 0, maxPerOrder: null };
+
+const min3 = menu.map((it) => ({ ...it, minOrderQty: it.id === "i4" ? 3 : 1 }));
+const outside = min3.map((it) => ({ ...it, excludeFromBoothLimit: true }));
+const rest = ["i6", "i1", "i0"];
+const capped = (limit: object) => ({ ...top, limit });
+
 describe("pickPopularIds", () => {
   it.each([
     ["ranks the three best sellers", menu, top, ["i4", "i6", "i1"]],
@@ -39,11 +47,13 @@ describe("pickPopularIds", () => {
     ["is empty on few orders", menu, sales({ i4: 9, i6: 7, i1: 5 }, 9), []],
     ["is empty when under three sold", menu, sales({ i4: 9, i6: 7 }), []],
     ["is empty when sales could not be read", menu, null, []],
-  ])("%s", (_, items, history, expected) => {
+    ["caps at the day's total", min3, capped({ left: 2 }), rest],
+    ["caps at the order size", min3, capped({ maxPerOrder: 2 }), rest],
+    ["skips exclusions", outside, capped({ left: 2 }), ["i4", "i6", "i1"]],
+  ])("%s", (_, items, past, ids) => {
     const remaining = { i6: items === gone ? 0 : 99, i7: 2 };
-    expect(pickPopularIds(items, categories, history, remaining)).toEqual(
-      expected,
-    );
+    const limits = { ...open, remaining, ...past?.limit };
+    expect(pickPopularIds(items, categories, past, limits)).toEqual(ids);
   });
 });
 

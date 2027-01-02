@@ -266,7 +266,13 @@ export default async function OrderEntryPage({ params }: Props) {
         boothId={booth.booth_id}
         menuItems={available}
         menuCategories={categories}
-        popularIds={pickPopularIds(available, categories, sales, remaining)}
+        popularIds={pickPopularIds(available, categories, sales, {
+          remaining,
+          held: {},
+          left: itemsLeft,
+          leftHeld: 0,
+          maxPerOrder,
+        })}
         closed={closed}
         remaining={remaining}
         left={itemsLeft}

@@ -88,10 +88,12 @@ export function useActiveSection(
     const takeOver = ["touchstart", "wheel"] as const;
     update();
     document.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
     for (const type of takeOver)
       document.addEventListener(type, release, { passive: true });
     return () => {
       document.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
       for (const type of takeOver) document.removeEventListener(type, release);
       release();
       if (frame) cancelAnimationFrame(frame);

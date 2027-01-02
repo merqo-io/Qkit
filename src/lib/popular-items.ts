@@ -1,5 +1,10 @@
 import { groupByCategory, type MenuSection } from "@/lib/menu-sections";
-import { remainingFor, type Remaining } from "@/lib/stock";
+import {
+  boothLimitExcludedIds,
+  minUnreachable,
+  type Availability,
+} from "@/lib/availability";
+import { remainingFor } from "@/lib/stock";
 import type { MenuCategory, MenuItem } from "@/lib/types";
 
 // A shortlist, not a second menu.
@@ -19,9 +24,17 @@ export interface PopularSales {
   quantities: Map<string, number>;
 }
 
-function orderable(item: MenuItem, remaining: Remaining): boolean {
-  const left = remainingFor(remaining, item.id);
-  return item.available && (left === null || left >= (item.minOrderQty ?? 1));
+// The same reasons the menu card shows an item as sold out.
+function orderable(
+  item: MenuItem,
+  limits: Availability,
+  excluded: ReadonlySet<string>,
+): boolean {
+  return (
+    item.available &&
+    remainingFor(limits.remaining, item.id) !== 0 &&
+    !minUnreachable(item, limits, excluded)
+  );
 }
 
 /** The best sellers still on the menu, most sold first. A stable sort leaves
@@ -30,14 +43,15 @@ export function pickPopularIds(
   items: MenuItem[],
   categories: MenuCategory[],
   sales: PopularSales | null,
-  remaining: Remaining,
+  limits: Availability,
 ): string[] {
   if (!sales || items.length < MIN_MENU_ITEMS || sales.orders < MIN_ORDERS)
     return [];
   const sold = (item: MenuItem) => sales.quantities.get(item.id) ?? 0;
+  const excluded = boothLimitExcludedIds(items);
   const ranked = groupByCategory(items, categories)
     .flatMap((section) => section.items)
-    .filter((item) => sold(item) > 0 && orderable(item, remaining))
+    .filter((item) => sold(item) > 0 && orderable(item, limits, excluded))
     .sort((a, b) => sold(b) - sold(a));
   if (ranked.length < POPULAR_COUNT) return [];
   return ranked.slice(0, POPULAR_COUNT).map((item) => item.id);

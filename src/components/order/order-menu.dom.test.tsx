@@ -13,21 +13,33 @@ const tops: Record<string, number> = {};
 const current = () =>
   document.querySelector('[aria-current="true"]')?.textContent;
 
-function scrollToTea() {
-  Object.assign(tops, { "section-coffee": -500, "section-tea": 10 });
-  act(() => void fireEvent.scroll(document));
+function fire(event = () => fireEvent.scroll(document)) {
+  act(() => void event());
   act(() => void vi.advanceTimersByTime(20));
 }
+function scrollToTea() {
+  Object.assign(tops, { "section-coffee": -500, "section-tea": 10 });
+  fire();
+}
+const pageEnd = () => void vi.stubGlobal("scrollY", 100);
+const underRow = () =>
+  void Object.assign(tops, { nav: 100, "section-tea": 120 });
+const besideColumn = () => {
+  screen.getByRole("navigation").style.flexDirection = "column";
+  Object.assign(tops, { nav: 500, "section-tea": 100 });
+};
 
+let view: ReturnType<typeof render>;
 beforeEach(() => {
   vi.useFakeTimers();
-  Object.assign(tops, { "section-coffee": 0, "section-tea": 500 });
+  Object.assign(tops, { nav: 0, "section-coffee": 0, "section-tea": 500 });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
-      return { top: tops[this.id] ?? 1000, bottom: 0 } as DOMRect;
+      const bottom = this.tagName === "NAV" ? tops.nav : 0;
+      return { top: tops[this.id] ?? 1000, bottom } as DOMRect;
     },
   );
-  render(
+  view = render(
     <OrderMenu
       sections={sections}
       menuItems={[]}
@@ -64,8 +76,25 @@ describe("menu section tabs", () => {
     expect(current()).toBe("coffee");
     scrollToTea();
     expect(current()).toBe("tea");
-    expect(scrollRow).toHaveBeenCalledWith(
-      expect.objectContaining({ behavior }),
-    );
+    expect(scrollRow.mock.lastCall![0]).toMatchObject({ behavior });
+  });
+
+  it.each<[string, () => void, string, (() => boolean)?]>([
+    ["the last one at the page's end", pageEnd, "toast"],
+    ["one just under a row of tabs", underRow, "tea"],
+    ["by the window top beside a column", besideColumn, "coffee"],
+    [
+      "the one a resize brings up",
+      underRow,
+      "tea",
+      () => fireEvent.resize(window),
+    ],
+  ])("picks %s, then stops listening", (_, arrange, expected, event) => {
+    const removed = vi.spyOn(window, "removeEventListener");
+    arrange();
+    fire(event);
+    expect(current()).toBe(expected);
+    view.unmount();
+    expect(removed).toHaveBeenCalledWith("resize", expect.any(Function));
   });
 });

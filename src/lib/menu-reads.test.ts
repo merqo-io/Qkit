@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_BOARD_SETTINGS } from "@/lib/types";
+import { REAL_ORDER_FILTER } from "@/lib/vendor-orders/real-orders";
 import { loadPopularSales } from "./popular-sales";
 import { loadMenuWaitLabel } from "./wait-estimate";
 
@@ -41,11 +42,7 @@ const vendor = (over: object) =>
   ok({ board_settings: { ...DEFAULT_BOARD_SETTINGS, ...over } });
 const short = { recent: ok([]), vendors: vendor({ default_prep_minutes: 5 }) };
 const off = { vendors: vendor({ show_wait_estimate: false }) };
-const sold = (menuItemId: string, quantity: number) => ({
-  menuItemId,
-  name: menuItemId,
-  quantity,
-});
+const sold = (id: string, n = 1) => ({ menuItemId: id, name: id, quantity: n });
 
 beforeEach(() => {
   calls.length = 0;
@@ -107,6 +104,9 @@ describe("loadPopularSales", () => {
         ["select", "items"],
         ["eq", "booth_id", "b"],
         ["neq", "status", "cancelled"],
+        ["eq", "is_test", false],
+        ["or", REAL_ORDER_FILTER],
+        ["order", "created_at", { ascending: false }],
         ["limit", 200],
       ]),
     );
@@ -114,12 +114,10 @@ describe("loadPopularSales", () => {
     expect((Date.now() - Date.parse(since)) / 86_400_000).toBeCloseTo(30, 1);
   });
 
-  const throws = () => Promise.reject(new Error());
-  const hangs = () => new Promise(() => {});
   it.each([
     ["fails", () => bad, "read failed"],
-    ["throws", throws, "request failed"],
-    ["never answers", hangs, "timed out"],
+    ["throws", () => Promise.reject(new Error()), "request failed"],
+    ["never answers", () => new Promise(() => {}), "timed out"],
   ])("is null and logged when the read %s", async (_, answer, log) => {
     vi.useFakeTimers();
     rows.orders = answer();

@@ -9,10 +9,8 @@ const { rpc, form, expired, recent, poweredBy, capsApply } = vi.hoisted(() => ({
   expired: vi.fn(),
   recent: vi.fn(),
 }));
-const { waitLabel, sales } = vi.hoisted(() => ({
-  waitLabel: vi.fn(),
-  sales: vi.fn(),
-}));
+const waitLabel = vi.hoisted(() => vi.fn());
+const sales = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/wait-estimate", () => ({ loadMenuWaitLabel: waitLabel }));
 vi.mock("@/lib/popular-sales", () => ({ loadPopularSales: sales }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -98,9 +96,7 @@ describe("public QR entry", () => {
     expect(waitLabel).toHaveBeenCalledWith("a");
     expect(sales).toHaveBeenCalledWith("a");
     expect(screen.queryByText(/Ready/)).not.toBeInTheDocument();
-    expect(form).toHaveBeenCalledWith(
-      expect.objectContaining({ popularIds: [] }),
-    );
+    expect(form.mock.lastCall![0].popularIds).toEqual([]);
     expect(screen.getByRole("heading", { name: "Coffee" })).toBeInTheDocument();
   });
   it("distinguishes a transient RPC error from an expired code", async () => {
@@ -381,15 +377,12 @@ it.each([
 });
 
 it("hands the order form only the best sellers' ids", async () => {
-  const menu_items = Array.from({ length: 8 }, (_, i) => ({
-    ...{ id: `i${i}`, name: `Item ${i}`, description: "" },
-    available: true,
+  const menu_items = Array.from("01234567", (i) => ({
+    ...{ id: `i${i}`, name: i, available: true },
   }));
   const quantities = new Map(Object.entries({ i5: 9, i2: 4, i7: 2, i1: 1 }));
   sales.mockResolvedValue({ orders: 10, quantities });
   rpc.mockReset().mockResolvedValue({ data: { ...booth, menu_items } });
   render(await entry());
-  expect(form).toHaveBeenCalledWith(
-    expect.objectContaining({ popularIds: ["i5", "i2", "i7"] }),
-  );
+  expect(form.mock.lastCall![0].popularIds).toEqual(["i5", "i2", "i7"]);
 });
