@@ -1,5 +1,6 @@
 import type { CardTheme } from "@/lib/card-theme";
 import { OrderCard } from "@/components/board/order-card";
+import type { CheckPaymentTarget } from "@/components/board/check-payment-dialog";
 import {
   baselineFor,
   type NumberingBaselines,
@@ -20,6 +21,7 @@ export interface CardRenderContext {
   boothColor: Map<string, string>;
   boardSettings: BoardSettings;
   onOwnAction: () => void;
+  onCheckPayment: (target: CheckPaymentTarget) => void;
   selectMode: boolean;
   selectedIds: ReadonlySet<string>;
   onToggleSelect: (id: string) => void;
@@ -71,6 +73,7 @@ export function renderBoardCard(ctx: CardRenderContext, order: BoardOrder) {
       theme={ctx.cardTheme}
       printsLabels={ctx.printsLabels.has(order.booth_id)}
       onOwnAction={ctx.onOwnAction}
+      onCheckPayment={ctx.onCheckPayment}
       awaitingArrival={
         order.status === "pending" && ctx.waitsForArrival.has(order.booth_id)
       }

@@ -30,10 +30,13 @@ export type PaymentCheckView =
     };
 
 export type PaymentDecisionResult =
-  { success: true } | { success: false; error: string; changed?: true };
+  | { success: true; started: boolean }
+  | { success: false; error: string; changed?: true };
 
 const UNREACHABLE = "Could not reach PayKit. Try again.";
 const CHANGED = "The payment changed. Check it again.";
+const CANCELLED =
+  "This order was cancelled, so the payment can't be accepted. Refund the customer if they paid.";
 
 const decisionSchema = z.object({
   decision: z.enum(["confirm", "decline"]),
@@ -70,9 +73,11 @@ export async function loadPaymentCheck(
 ): Promise<ActionResult<{ check: PaymentCheckView }>> {
   const own = await ownPayment(orderId);
   if (!own.success) return own;
-  const { held, userId } = own;
+  const { held, order, userId } = own;
 
   if (held.status === "confirmed") {
+    // reconcileOrder leaves a cancelled order alone, so this is not "accepted".
+    if (order.status === "cancelled") return fail(CANCELLED);
     await reconcileOrder(orderId, userId);
     return ok({ check: { state: "accepted" as const } });
   }
@@ -119,9 +124,7 @@ export async function decidePayment(
   const { held, order, userId } = own;
 
   if (input.data.decision === "confirm" && order.status === "cancelled")
-    return fail(
-      "This order was cancelled, so the payment can't be accepted. Refund the customer if they paid.",
-    );
+    return fail(CANCELLED);
   if (held.status !== "confirmed" && held.status !== input.data.seenStatus)
     return { success: false, error: CHANGED, changed: true };
 
@@ -135,6 +138,9 @@ export async function decidePayment(
   // Applies the new status at once. An "unknown" answer is still a success:
   // PayKit's callback repairs the order.
   await reconcileOrder(orderId, userId);
+  // Its answer is what PayKit holds, not whether that reached the order, so
+  // "started" is read off the order itself.
+  const after = await loadOwnOrder(orderId);
   await recordAudit({
     admin_id: userId,
     action:
@@ -145,5 +151,10 @@ export async function decidePayment(
     detail: { from: order.payment_status },
   });
 
-  return ok();
+  return ok({
+    started:
+      input.data.decision === "confirm" &&
+      order.status === "pending" &&
+      after.order?.status === "preparing",
+  });
 }

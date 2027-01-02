@@ -11,7 +11,8 @@ completed ticket leaves the board, so Complete puts up a toast with Undo
 ## Flow
 
 - One solid primary button labelled with the next step: Start, Mark ready,
-  Complete, or Check payment (opens a pop-up on the board) while the customer says paid or payment needs
+  Complete, or Check payment (asks the board to open its pop-up through
+  `onCheckPayment`) while the customer says paid or payment needs
   review.
 - On a booth that waits for the customer's "I'm here" tap, a pending card has
   no button and shows "Not here yet". Start appears once they check in. There
@@ -66,7 +67,8 @@ reduces a stored Ticket or Receipt to Clean when the plan has no `cardThemes`.
   screenshot (tap to enlarge), amount, PayKit's warning, then Accept (two taps
   when there is a warning) and, for a claimed payment, Not received. Reads and
   decides through `payment-check-actions.ts`, and always links to PayKit's
-  confirm screen (`return_to` set to this board) as the fallback.
+  confirm screen (`return_to` set to this board) as the fallback. The board
+  renders one outside the columns (`dashboard/board-check-payment.tsx`).
   `check-payment-dialog.dom.test.tsx` tests its states.
 - `order-card-cancel-dialog.tsx` — `CancelOrderDialog`.
 - `order-card-no-show-dialog.tsx` — `NoShowDialog`.

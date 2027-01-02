@@ -19,6 +19,7 @@ import {
 } from "@merqo/ui/primitives";
 
 import type { CardTheme } from "@/lib/card-theme";
+import type { CheckPaymentTarget } from "./check-payment-dialog";
 import { parseOrderItems } from "@/lib/schemas";
 import { ADVANCE, isTerminal, needsPaymentReview } from "@/lib/orders";
 import { ticketOptions, type OptionCodes } from "@/lib/ticket";
@@ -281,6 +282,7 @@ export function TicketActions({
   showDate,
   onAdvance,
   onCheckPayment,
+  number,
 }: {
   order: BoardOrder;
   status: OrderStatus;
@@ -290,7 +292,8 @@ export function TicketActions({
   remainingAutoClearMs: number | null;
   showDate: boolean;
   onAdvance: () => void;
-  onCheckPayment: () => void;
+  onCheckPayment?: (target: CheckPaymentTarget) => void;
+  number: string | null;
 }) {
   const closed = isTerminal(status);
   const advance = ADVANCE[status];
@@ -307,7 +310,14 @@ export function TicketActions({
           <Button
             type="button"
             className={BUTTON_CLASS}
-            onClick={onCheckPayment}
+            data-check-payment={order.id}
+            onClick={() =>
+              onCheckPayment?.({
+                orderId: order.id,
+                number,
+                customerName: order.customer_name,
+              })
+            }
           >
             Check payment
           </Button>

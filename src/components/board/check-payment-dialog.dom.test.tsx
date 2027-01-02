@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 
@@ -32,21 +38,17 @@ function loads(check: object) {
 function open(willStart = true) {
   const onClose = vi.fn();
   const onDecided = vi.fn();
-  const onTicketClick = vi.fn();
   render(
-    <div onClick={onTicketClick}>
-      <CheckPaymentDialog
-        open
-        orderId="o1"
-        number="024"
-        customerName="Mei Ling"
-        willStart={willStart}
-        onClose={onClose}
-        onDecided={onDecided}
-      />
-    </div>,
+    <CheckPaymentDialog
+      orderId="o1"
+      number="024"
+      customerName="Mei Ling"
+      willStart={willStart}
+      onClose={onClose}
+      onDecided={onDecided}
+    />,
   );
-  return { onClose, onDecided, onTicketClick };
+  return { onClose, onDecided };
 }
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -54,13 +56,13 @@ const button = (name: string) => screen.getByRole("button", { name });
 beforeEach(() => {
   vi.resetAllMocks();
   loads(review);
-  decidePayment.mockResolvedValue({ success: true });
+  decidePayment.mockResolvedValue({ success: true, started: true });
 });
 
 describe("CheckPaymentDialog", () => {
   it("accepts in one tap and closes", async () => {
     const user = userEvent.setup();
-    const { onClose, onDecided, onTicketClick } = open();
+    const { onClose, onDecided } = open();
     expect(
       await screen.findByText("Amount found in the screenshot"),
     ).toBeInTheDocument();
@@ -77,7 +79,45 @@ describe("CheckPaymentDialog", () => {
     expect(toast.success).toHaveBeenCalledWith(
       "Payment accepted. Order started.",
     );
-    expect(onTicketClick).not.toHaveBeenCalled();
+  });
+
+  it("does not claim a start the order did not get", async () => {
+    const user = userEvent.setup();
+    decidePayment.mockResolvedValue({ success: true, started: false });
+    open();
+    await user.click(
+      await screen.findByRole("button", { name: "Accept and start order" }),
+    );
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Payment accepted."),
+    );
+  });
+
+  it("keeps the newer answer when two loads resolve out of order", async () => {
+    const answers: Array<(value: object) => void> = [];
+    loadPaymentCheck.mockImplementation(
+      () => new Promise((resolve) => answers.push(resolve)),
+    );
+    const popup = (orderId: string) => (
+      <CheckPaymentDialog
+        orderId={orderId}
+        number="024"
+        customerName="Mei Ling"
+        willStart
+        onClose={vi.fn()}
+      />
+    );
+    const view = render(popup("o1"));
+    view.rerender(popup("o2"));
+    expect(answers).toHaveLength(2);
+    await act(async () => {
+      answers[1]({ success: true, check: { ...review, warning: "Newer." } });
+    });
+    await act(async () => {
+      answers[0]({ success: true, check: { ...review, warning: "Older." } });
+    });
+    expect(screen.getByText("Newer.")).toBeInTheDocument();
+    expect(screen.queryByText("Older.")).toBeNull();
   });
 
   it("says Accept payment when accepting will not start the order", async () => {

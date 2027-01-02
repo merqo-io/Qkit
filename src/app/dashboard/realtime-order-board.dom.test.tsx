@@ -114,6 +114,23 @@ vi.mock("./order-sweep-actions", () => ({
   sweepAbandonedPayments: vi.fn(),
   reconcilePayments: vi.fn(),
 }));
+vi.mock("./payment-check-actions", () => ({
+  loadPaymentCheck: vi.fn(async () => ({
+    success: true,
+    check: {
+      state: "review",
+      status: "claimed",
+      amountCents: 550,
+      proofUrl: null,
+      amountMatch: null,
+      warning: null,
+    },
+  })),
+  decidePayment: vi.fn(async () => ({
+    success: false,
+    error: "Could not reach PayKit. Try again.",
+  })),
+}));
 vi.mock("./order-advance-actions", () => ({
   advanceOrder: vi.fn(),
   revertOrderAdvance: vi.fn(),
@@ -2327,5 +2344,77 @@ describe("RealtimeOrderBoard arrival timing", () => {
     expect(
       screen.getByLabelText(/^2 minutes since arrival/),
     ).toBeInTheDocument();
+  });
+});
+
+describe("RealtimeOrderBoard Check payment pop-up", () => {
+  const claimed = order({
+    id: "o1",
+    order_number: "0001",
+    status: "pending",
+    payment_status: "claimed",
+  });
+
+  async function openWithError() {
+    const user = userEvent.setup();
+    render(
+      <RealtimeOrderBoard
+        booths={BOOTHS}
+        initialOrders={[claimed]}
+        boardSettings={DEFAULT_BOARD_SETTINGS}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    await user.click(screen.getByRole("button", { name: "Check payment" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Accept and start order" }),
+    );
+    await screen.findByText("Could not reach PayKit. Try again.");
+    return user;
+  }
+
+  async function push(changes: Partial<BoardOrder>) {
+    await act(async () =>
+      realtime.emit?.({
+        eventType: "UPDATE",
+        new: { ...claimed, ...changes, updated_at: "2026-10-11T04:05:00Z" },
+        old: {},
+      }),
+    );
+  }
+
+  const popup = () => screen.queryByRole("dialog", { name: "Check payment" });
+  const board = () => screen.getByRole("region", { name: "Order board" });
+
+  it("stays open, with its message, while the order moves column and leaves", async () => {
+    await openWithError();
+    await push({ status: "preparing" });
+    expect(popup()).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Accept payment" }),
+    ).toBeInTheDocument();
+    await push({ status: "cancelled" });
+    expect(popup()).toBeInTheDocument();
+    expect(
+      screen.getByText("Could not reach PayKit. Try again."),
+    ).toBeInTheDocument();
+  });
+
+  it("returns focus to the button that opened it, even after a column move", async () => {
+    const user = await openWithError();
+    await push({ status: "preparing" });
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Check payment" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("puts focus on the board when that button is gone", async () => {
+    const user = await openWithError();
+    await push({ status: "cancelled" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(board()).toHaveFocus());
   });
 });

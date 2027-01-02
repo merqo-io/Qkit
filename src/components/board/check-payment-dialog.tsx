@@ -173,31 +173,31 @@ function Decisions({
   );
 }
 
-type Props = {
+export type CheckPaymentTarget = {
   orderId: string;
   number: string | null;
   customerName: string;
+};
+
+type Props = CheckPaymentTarget & {
   /** Accepting starts the order: pending, and not waiting for an arrival. */
   willStart: boolean;
-  onClose: () => void;
+  /** `settled` when the payment was dealt with, so its button is going away. */
+  onClose: (settled: boolean) => void;
+  /** Stands in for the focus return a dialog trigger would give. */
+  onCloseFocus?: () => void;
   /** The order or its payment moved, so the board should re-read. */
   onDecided?: () => void;
 };
 
 /** Mounted only while open, so each opening reads PayKit afresh. */
 export function CheckPaymentDialog({
-  open,
-  ...props
-}: Props & { open: boolean }) {
-  return open ? <PaymentPopup {...props} /> : null;
-}
-
-function PaymentPopup({
   orderId,
   number,
   customerName,
   willStart,
   onClose,
+  onCloseFocus,
   onDecided,
 }: Props) {
   const returnTo = useReturnTo();
@@ -222,7 +222,7 @@ function PaymentPopup({
         else {
           toast.success("This payment was already accepted.");
           callbacks.current.onDecided?.();
-          callbacks.current.onClose();
+          callbacks.current.onClose(true);
         }
       },
       () => {
@@ -247,7 +247,7 @@ function PaymentPopup({
     try {
       const res = await decidePayment(orderId, decision, review.status);
       if (res.success) {
-        const accepted = willStart
+        const accepted = res.started
           ? "Payment accepted. Order started."
           : "Payment accepted.";
         toast.success(
@@ -256,7 +256,7 @@ function PaymentPopup({
             : "Marked as not received. The customer can try again.",
         );
         onDecided?.();
-        onClose();
+        onClose(true);
         return;
       }
       setNotice(res.error);
@@ -273,81 +273,83 @@ function PaymentPopup({
   }
 
   return (
-    // React events cross portals, so a tap in the pop-up would otherwise reach
-    // the ticket underneath and tick it.
-    <div className="contents" onClick={(event) => event.stopPropagation()}>
-      <Dialog
-        open
-        onOpenChange={(open) => {
-          if (!open && !saving) onClose();
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !saving) onClose(false);
+      }}
+    >
+      <DialogContent
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          onCloseFocus?.();
         }}
+        className="flex max-h-[92dvh] flex-col gap-3 p-4 font-sans sm:max-w-md sm:p-6 [&>button]:top-2 [&>button]:right-2 [&>button]:grid [&>button]:size-11 [&>button]:place-items-center"
       >
-        <DialogContent className="flex max-h-[92dvh] flex-col gap-3 p-4 font-sans sm:max-w-md sm:p-6 [&>button]:top-2 [&>button]:right-2 [&>button]:grid [&>button]:size-11 [&>button]:place-items-center">
-          <DialogHeader className="text-left">
-            <DialogTitle>Check payment</DialogTitle>
-            <DialogDescription className="break-words">
-              Order #{number} · {customerName}
-            </DialogDescription>
-          </DialogHeader>
+        <DialogHeader className="text-left">
+          <DialogTitle>Check payment</DialogTitle>
+          <DialogDescription className="break-words">
+            Order #{number} · {customerName}
+          </DialogDescription>
+        </DialogHeader>
 
-          <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overscroll-contain">
-            {state.kind === "loading" && (
-              <p role="status" className="py-6 text-center">
-                Loading payment...
+        <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overscroll-contain">
+          {state.kind === "loading" && (
+            <p role="status" className="py-6 text-center">
+              Loading payment...
+            </p>
+          )}
+          {state.kind === "error" && (
+            <p role="alert" className="py-3">
+              {state.message}
+            </p>
+          )}
+          {state.kind === "review" && (
+            <>
+              <p className="font-mono text-3xl font-bold">
+                <Money cents={state.review.amountCents} />
               </p>
-            )}
-            {state.kind === "error" && (
-              <p role="alert" className="py-3">
-                {state.message}
-              </p>
-            )}
-            {state.kind === "review" && (
-              <>
-                <p className="font-mono text-3xl font-bold">
-                  <Money cents={state.review.amountCents} />
-                </p>
-                <Evidence review={state.review} onReload={reload} />
-              </>
-            )}
-          </div>
+              <Evidence review={state.review} onReload={reload} />
+            </>
+          )}
+        </div>
 
-          <div className="grid gap-2">
-            {state.kind === "review" && state.review.warning && (
-              <p role="alert" className="font-semibold text-destructive">
-                {state.review.warning}
-              </p>
-            )}
-            {notice && (
-              <p role="alert" className="text-sm font-semibold">
-                {notice}
-              </p>
-            )}
-            {state.kind === "error" && (
-              <Button type="button" className={BUTTON_CLASS} onClick={reload}>
-                Try again
-              </Button>
-            )}
-            {state.kind === "review" && (
-              <Decisions
-                key={attempt}
-                review={state.review}
-                willStart={willStart}
-                saving={saving}
-                onDecide={(decision) => void decide(decision, state.review)}
-              />
-            )}
-            <a
-              href={paykitConfirmUrl(orderId, returnTo)}
-              target="_blank"
-              rel="noreferrer"
-              className="flex min-h-12 items-center justify-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4"
-            >
-              Open in PayKit
-              <ExternalLink className="size-3.5" aria-hidden="true" />
-            </a>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </div>
+        <div className="grid gap-2">
+          {state.kind === "review" && state.review.warning && (
+            <p role="alert" className="font-semibold text-destructive">
+              {state.review.warning}
+            </p>
+          )}
+          {notice && (
+            <p role="alert" className="text-sm font-semibold">
+              {notice}
+            </p>
+          )}
+          {state.kind === "error" && (
+            <Button type="button" className={BUTTON_CLASS} onClick={reload}>
+              Try again
+            </Button>
+          )}
+          {state.kind === "review" && (
+            <Decisions
+              key={attempt}
+              review={state.review}
+              willStart={willStart}
+              saving={saving}
+              onDecide={(decision) => void decide(decision, state.review)}
+            />
+          )}
+          <a
+            href={paykitConfirmUrl(orderId, returnTo)}
+            target="_blank"
+            rel="noreferrer"
+            className="flex min-h-12 items-center justify-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4"
+          >
+            Open in PayKit
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+          </a>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
