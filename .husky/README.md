@@ -2,11 +2,13 @@
 
 ## Purpose
 
-The git-hook layer (husky v9 — no native binary, so nothing for Windows
-Smart App Control to block, unlike lefthook's unsigned `lefthook.exe`).
-`pnpm install`'s `prepare` script runs `husky`, which points
-`core.hooksPath` at `.husky/_` (husky-internal shims that `cd` up and exec
-the real hook file below).
+The former husky hook layer. `lefthook.yml` replaces it and `pnpm install` no
+longer installs husky. A clone whose `core.hooksPath` still points here runs
+these hooks only where husky's generated `_` folder exists: a new worktree or
+checkout has none, so no hook runs there. On such a clone `pnpm install` fails
+with a message outside CI and Vercel; run `git config --unset core.hooksPath`,
+then `pnpm exec lefthook install`. `lefthook.yml` also calls the three nudge
+scripts in `lib/`.
 
 ## Contents
 
@@ -61,14 +63,12 @@ supported. That's why `pre-commit`/`commit-msg`/`pre-push` are all now thin
 since `exec bash ...` just hands off to a real bash) and the actual
 `set -euo pipefail` logic lives in `lib/`, which is only ever invoked via
 `bash`, never sourced by the POSIX dispatcher directly. `commit-msg` passes
-husky's message-file path straight through as `$1`, a plain argv element;
-this is why the Windows-path-with-space argv-rejoin wrapper
-`.lefthook/commit-msg/commit-msg.sh` used to need (lefthook's `{1}` template
-substitution mis-quoted when the checkout path itself contains a space,
-as this repo's does — "Merqo Business") is gone, not ported. `.claude/verify-harness.sh`
+husky's message-file path straight through as `$1`, a plain argv element.
+Lefthook has its own copy of that check, `.lefthook/commit-msg.sh`, which
+`lefthook.yml` runs with the `{1}` template. `.claude/verify-harness.sh`
 checks the manifest-listed enforcement paths against committed HEAD blobs.
-It does not verify uncommitted edits or every file in this folder, and it is
-currently invoked by pre-push rather than a CI job.
+It does not verify uncommitted edits or every file in this folder. Here
+`pre-push.sh` runs it; `lefthook.yml` and the CI workflow run it too.
 
 ## Parent
 

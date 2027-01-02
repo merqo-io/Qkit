@@ -10,3 +10,15 @@ playwright-report
 scripts/demo/out
 PRODUCT.md
 src/lib/db-types/generated.ts
+.claude
+lefthook.yml
+.github/
+.gitleaks.toml
+scripts/check-comments.mjs
+scripts/duplicate-tests-ts.mjs
+scripts/check-route-logging.mjs
+# Added by Protostar: seeded files prettier must not reformat
+azure-pipelines.yml
+azure-pipelines/
+# History predating the prettier 3.10 pin is kept as written.
+docs/superpowers/

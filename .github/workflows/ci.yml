@@ -58,17 +58,120 @@ jobs:
   test:
     name: check + unit
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@a15d269cd4658e1107c09f1fabf4cbd7bd1f308a # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24.22.1
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Harness integrity
+        run: bash .claude/verify-harness.sh
+      - name: Harness files match the base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          tmp=$(mktemp "$RUNNER_TEMP/verify-harness.XXXXXX")
+          mbase=$(git merge-base "refs/remotes/origin/$BASE_REF" HEAD)
+          if git show "$mbase:.claude/verify-harness.sh" > "$tmp" 2>/dev/null && grep -q 'verify-harness --base:' "$tmp"; then
+            bash "$tmp" --base "origin/$BASE_REF"
+          else
+            echo "::notice::the base branch predates the harness base check"
+          fi
+      # The label goes to the script, which never waives a change to the enforcement files.
+      - name: Gate config is no weaker than the base branch ('allow-gate-change' label bypasses)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          mbase=$(git merge-base "refs/remotes/origin/$BASE_REF" HEAD)
+          if git cat-file -e "$mbase:.claude/ci-gates.sh" 2>/dev/null; then
+            git show "$mbase:.claude/ci-gates.sh" > .claude/ci-gates.sh
+          fi
+          rc=0; bash .claude/ci-gates.sh ratchet "$BASE_REF" || rc=$?
+          git checkout -q HEAD -- .claude/ci-gates.sh
+          exit "$rc"
+      - name: Dependency audit
+        run: bash .claude/ci-gates.sh deps
+      - name: Docs check
+        run: bash scripts/check-docs.sh
+      - name: Test budget
+        run: bash .claude/ci-gates.sh testbudget staging
+      - name: Supply chain
+        run: bash .claude/ci-gates.sh supplychain
+      - name: Workflow hardening
+        run: bash .claude/ci-gates.sh workflows
+      - name: .env.example matches the code
+        run: bash .claude/ci-gates.sh envexample
+      - name: Dockerfile lint
+        run: bash .claude/ci-gates.sh dockerfile
+      - name: Licences
+        run: bash .claude/ci-gates.sh licences
+      - name: SBOM
+        run: bash .claude/ci-gates.sh sbom
       - run: pnpm check
-      - run: pnpm test:coverage
+      - name: Duplication (jscpd, .jscpd.json)
+        run: bash scripts/check-shared-gates.sh duplication
+      - name: Secret scan
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash .claude/ci-gates.sh secrets "$BASE_REF"
+      # A promote re-reads changes that each passed this budget on their way into staging.
+      - name: Change size
+        if: >-
+          github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'allow-gate-change') &&
+          !(github.head_ref == 'staging' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: bash .claude/ci-gates.sh changesize "$BASE_REF"
+      - name: Red on base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: bash .claude/ci-gates.sh redonbase "$BASE_REF"
+      - name: Changelog for src changes
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'skip-changelog')
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: bash .claude/ci-gates.sh changelog "$BASE_REF"
+      - name: Comments
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: bash .claude/ci-gates.sh comments "$BASE_REF"
+      - name: No suppression markers or removed tests
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: bash .claude/ci-gates.sh workarounds "$BASE_REF"
+      - name: Duplicate tests
+        run: bash .claude/ci-gates.sh duptests
+      - name: Exclude reasons
+        run: bash .claude/ci-gates.sh exclusions
+      - name: Dead code (knip)
+        run: bash .claude/ci-gates.sh deadcode
+      - name: Tests with coverage
+        run: pnpm test:ci --reporter=default --reporter=json --outputFile.json=report/merged.json
+      - name: Test count
+        run: bash .claude/ci-gates.sh testcount
+      - name: Changed-line coverage (>= 80%)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: bash .claude/ci-gates.sh diffcover "$BASE_REF"
 
   e2e:
     name: e2e (public smoke)
@@ -83,7 +186,7 @@ jobs:
       SUPABASE_SECRET_KEY: sb_secret_ci_dummy
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@a15d269cd4658e1107c09f1fabf4cbd7bd1f308a # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24.22.1
@@ -108,7 +211,7 @@ jobs:
       - uses: supabase/setup-cli@ab058987d8d6c725971f6cf9d0b5c98467e30bd1 # v1.7.1
         with:
           version: 2.109.0
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@a15d269cd4658e1107c09f1fabf4cbd7bd1f308a # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24.22.1
@@ -233,22 +336,29 @@ jobs:
   build:
     name: build (next build)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       # next build renders dynamic routes at request time, so real Supabase
       # creds aren't needed — dummy values satisfy the non-null env reads.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_dummy
       SUPABASE_SECRET_KEY: sb_secret_ci_dummy
+      # A fixed fake key: Next otherwise picks a random one per build and the bundle size varies.
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@a15d269cd4658e1107c09f1fabf4cbd7bd1f308a # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24.22.1
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - name: Build and check the bundle budget
+        run: bash .claude/ci-gates.sh bundle
+      - name: Smoke (the built app answers 2xx)
+        run: bash .claude/ci-gates.sh smoke
 
   mutation:
     name: mutation (changed lib)
@@ -263,7 +373,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@a15d269cd4658e1107c09f1fabf4cbd7bd1f308a # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24.22.1
