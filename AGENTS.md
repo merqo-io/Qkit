@@ -1,11 +1,11 @@
-<!-- templateCentral: nextjs@7.2.2 (Supabase variant — NOT better-auth/Drizzle) -->
+<!-- protostar: nextjs@7.2.2 -->
 
 # AGENTS.md — qkit
 
-> STOP — This project diverges from the stock templateCentral Next.js stack on
+> STOP — This project diverges from the stock Protostar Next.js stack on
 > the data layer only. Auth/DB/realtime are **Supabase** (`@supabase/ssr`), not
 > better-auth + Drizzle. Authorization is enforced in Postgres via **RLS**, not
-> an app repository layer. Runtime matches tc: Next 16, route protection in
+> an app repository layer. Runtime matches Protostar: Next 16, route protection in
 > `src/proxy.ts`, and `cookies()`/`headers()`/`params`/`searchParams` are async.
 
 ## What qkit is
@@ -27,7 +27,7 @@ pnpm build        # production build
 pnpm test         # run test suite (vitest)
 pnpm test:mutation # stryker mutation testing (scoped to src/lib; ~1 min)
 pnpm test:e2e     # playwright e2e smoke (needs local Supabase up — see below)
-pnpm check        # prettier --check + eslint + tsc --noEmit
+pnpm check        # prettier --check + eslint + tsc --noEmit + route-logging
 pnpm format       # prettier --write
 ```
 
@@ -79,11 +79,12 @@ E2E and mutation testing procedure: `docs/TESTING.md`.
 - After editing the schema, update both `supabase/migrations/` and `src/lib/types.ts`
   (or run `supabase gen types typescript` once the CLI is installed).
 - Never read or write `.env*` (except `.env.example`), secrets or credential files.
-- Never bypass hooks (`--no-verify`, `HUSKY=0`, `core.hooksPath=`), commit directly
+- Never bypass hooks (`--no-verify`, `HUSKY=0`, `LEFTHOOK=0`,
+  `core.hooksPath=`), commit directly
   to `main`, or force-push a protected branch.
 - Ask the owner before editing `AGENTS.md`, `CLAUDE.md`, `docs/CONSTITUTION.md`,
-  `.claude/settings.json`, `.claude/harness.json`, `.claude/hooks/*`, `.husky/*`
-  or CI workflows.
+  `.claude/settings.json`, `.claude/harness.json`, `.claude/hooks/*`, `.husky/*`,
+  `.lefthook/*`, `lefthook.yml` or CI workflows.
 - Read `docs/CONSTITUTION.md` before changing auth, schema or the harness.
 
 ## Gotchas
@@ -93,7 +94,9 @@ E2E and mutation testing procedure: `docs/TESTING.md`.
 - No `src/features/` and no barrel `index.ts`: barrels mix Server and Client
   Components and a Server Component gets a client reference instead of the value
   (the `SOCIAL_LINK_FIELDS` crash).
-- Git hooks are husky, not lefthook: Windows Smart App Control blocks the unsigned `lefthook.exe`.
+- A clone whose `core.hooksPath` is still set by husky runs the old husky hooks:
+  `git config --unset core.hooksPath`, then `pnpm exec lefthook install`.
+  Windows Smart App Control can block the unsigned `lefthook.exe`.
 - Hooks stay shell-string form, not exec-form: a bare `bash` can resolve to the WSL launcher.
 - Stop hook timeout is 1200s on purpose; the suite is slow.
 - No pino, and the login schema keeps its 8-char password minimum (Supabase Auth owns the policy).
@@ -103,7 +106,7 @@ E2E and mutation testing procedure: `docs/TESTING.md`.
   `git commit` or `git -C <literal path>`.
 - `Edit(path)` permission rules cover `Write` too; never add separate `Write(path)` rules.
 - Preview vs Production `NEXT_PUBLIC_AUTH_COOKIE_DOMAIN` must differ in scope; see `docs/DEPLOY.md`.
-- Previously reviewed non-adoptions of templateCentral features are listed in
+- Previously reviewed non-adoptions of Protostar (formerly templateCentral) features are listed in
   `docs/meta/templatecentral-adoption-log.md`; do not "fix" them as drift.
 
 ## Skills
@@ -117,16 +120,16 @@ E2E and mutation testing procedure: `docs/TESTING.md`.
 | `/security-scan`    | local secret scan (gitleaks) + dependency audit before push  |
 | `/changelog`        | changelog entry under `[Unreleased]` or bumped version       |
 
-### templateCentral plugin skills
+### Protostar plugin skills
 
-templateCentral has **no Supabase support** (auth=better-auth, db=Drizzle/Kysely/Mongoose,
+Protostar has **no Supabase support** (auth=better-auth, db=Drizzle/Kysely/Mongoose,
 no realtime). Use only the stack-agnostic ones here:
 
-| Skill                       | When to use                                                          |
-| --------------------------- | -------------------------------------------------------------------- |
-| `templatecentral:standards` | naming/validation/drift-check (expect Supabase-vs-tc drift findings) |
+| Skill                 | When to use                                                                 |
+| --------------------- | --------------------------------------------------------------------------- |
+| `protostar:standards` | naming/validation/drift-check (expect Supabase-vs-Protostar drift findings) |
 
-Do **not** run `templatecentral:add (auth)` or `(database)` — they install
+Do **not** run `protostar:add (auth)` or `(database)` — they install
 better-auth / Drizzle and will break RLS + realtime.
 
 ## AI Harness (summary)
@@ -138,15 +141,20 @@ Full text: `docs/meta/ai-harness-reference.md`. Manifest: `.claude/harness.json`
 - PreToolUse `block-no-verify.sh`: blocks hook-skipping flags and env bypasses,
   direct commits to `main`, force-push to protected branches, guard-file checkout
   and recursive-force `rm` on source directories.
+- PreToolUse `block-env-access.sh`: blocks shell commands that read or write env and secret files.
 - UserPromptSubmit `user-prompt-guard.cjs`: advises on injection phrases, blocks embedded credentials.
-- PostToolUse: incremental typecheck and comment-hygiene feedback after edits.
-- Stop and SubagentStop: run tests or the type gate on uncommitted work; skipped on a clean tree.
-- SessionStart `session-context.sh` prints the always-on invariants and
-  `docs/CONSTITUTION.md` only; this file is read through `CLAUDE.md`, not printed.
+- PostToolUse: comment feedback after edits.
+- Stop: runs the checks on uncommitted work; skipped on a clean tree.
+- SessionStart `session-context.sh` prints the always-on invariants only; this file
+  is read through `CLAUDE.md`, not printed.
 - Permissions: deny rules cover secrets, build artefacts and irreversible ops; they
   are a guardrail, not a sandbox.
-- Git hooks (husky): pre-commit format/lint/tsc/gitleaks, commit-msg Conventional
-  Commits, pre-push `.claude/verify-harness.sh` + `pnpm run check && pnpm test`.
+- Git hooks (lefthook, `lefthook.yml`): pre-commit format/lint/gitleaks and the
+  README, help-article and comment nudges; commit-msg Conventional Commits;
+  pre-push the harness check, the merge gates, `pnpm check` and the related tests.
+- CI: `ci.yml` runs the `.claude/ci-gates.sh` gates; findings that predate a gate
+  are recorded in `.claude/gate-baseline.txt`. `security.yml` runs gitleaks and
+  `ci-gates.sh deps` (any severity, prod and dev). See `docs/harness.md`.
 - RLS isolation tests: `supabase/tests/rls.test.sql` via `supabase test db`.
 
 ## Skills Security

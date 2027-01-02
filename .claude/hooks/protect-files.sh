@@ -41,12 +41,17 @@ if (["agents.md", "claude.md"].includes(base) || /(^|\/)docs\/constitution\.md$/
   reason = "agent instructions and binding invariants require human approval";
 } else if (/(^|\/)\.claude\/dep-audit-allow\.txt$/.test(rel)) {
   reason = "dependency-audit allowlist — editing it can silently suppress a known vulnerability";
-} else if (/(^|\/)\.claude\/(settings(\.local)?\.json|harness\.json|(verify|regen)-harness\.sh|comment-hygiene-patterns\.txt)$/.test(rel)
+} else if (/(^|\/)\.claude\/(settings(\.local)?\.json|harness\.json|(verify|regen)-harness\.sh|ci-gates\.sh|gates\.txt|gate-baseline\.txt|registry-hosts\.txt|release-age-exclude\.txt|allowed-licences\.txt|licence-exceptions\.txt|change-size-exclude\.txt|bundle-budget\.txt|comment-hygiene-patterns\.txt)$/.test(rel)
   || /(^|\/)\.claude\/(hooks|agents|\.harness-base)\//.test(rel)
   || /(^|\/)\.codex\/(hooks\.json|hooks\/)/.test(rel)
-  || /(^|\/)\.husky\//.test(rel)
-  || [".mcp.json", ".gitleaks.toml", "dockerfile"].includes(base)) {
+  || /(^|\/)(\.husky|\.lefthook)\//.test(rel)
+  || /(^|\/)scripts\/[^\/]+\.(sh|mjs|cjs|py)$/.test(rel)
+  || [".mcp.json", ".gitleaks.toml", "dockerfile", "lefthook.yml"].includes(base)) {
   reason = "enforcement or execution configuration requires human approval";
+} else if (/^(vitest|vite|eslint)\.config\.|^tsconfig(\..+)?\.json$/.test(base)
+  || ["layers.config.mjs", ".jscpd.json", "knip.json", "pnpm-workspace.yaml", ".npmrc"].includes(base)
+  || /(^|\/)\.github\/dependabot\.yml$/.test(rel)) {
+  reason = "lint, coverage, type or supply-chain config; loosening it weakens a gate";
 } else if (/(^|\/)(\.github\/(workflows|actions)|\.azuredevops)\//.test(rel)
   || /^azure-pipelines.*\.ya?ml$/.test(base)
   || [".gitlab-ci.yml", "jenkinsfile"].includes(base)) {

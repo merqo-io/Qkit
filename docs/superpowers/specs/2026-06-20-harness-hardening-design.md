@@ -144,7 +144,7 @@ All four `SKILL.md` bodies stay ≤30 lines, description ≤150 chars (CONVENTIO
 - Remove the now-empty `docs/superpowers/`.
 - This spec already lives at `docs/specs/2026-06-20-harness-hardening-design.md`.
 
-### `docs/constitution.md` (new)
+### `docs/CONSTITUTION.md` (new)
 
 Durable, inviolable principles — the _why-never-change_, distinct from AGENTS.md
 (the _how-to-route_). Seeded from AGENTS.md "Rules (always)" + the data model:
@@ -168,7 +168,7 @@ Durable, inviolable principles — the _why-never-change_, distinct from AGENTS.
 ### Reference updates
 
 - `AGENTS.md`: plan-of-record path `docs/superpowers/plans/...` →
-  `docs/plans/...`; add a pointer to `docs/constitution.md`.
+  `docs/plans/...`; add a pointer to `docs/CONSTITUTION.md`.
 - Memory `project-qkit.md`: update the plan path.
 - Brainstorming spec default for this project: `docs/specs/`.
 
@@ -217,7 +217,7 @@ Run: `supabase test db` (local). Guards the single most important invariant.
 ## E. Test / lint / format / harness — gap close
 
 Existing layers are correct; formalize and document the matrix in
-`docs/constitution.md` (or an AGENTS.md "Testing" section):
+`docs/CONSTITUTION.md` (or an AGENTS.md "Testing" section):
 
 | Layer         | Tool                            | Scope                       | CI                |
 | ------------- | ------------------------------- | --------------------------- | ----------------- |
@@ -253,7 +253,7 @@ heavier than the auth-guard e2e job) — left out of the default CI by default.
 - [ ] Four project skills carry scoped `allowed-tools`; bodies ≤30 lines.
 - [ ] `docs/specs/` and `docs/plans/` exist; `docs/superpowers/` gone; old files
       moved via `git mv` (history preserved).
-- [ ] `docs/constitution.md` committed; AGENTS.md + memory references updated.
+- [ ] `docs/CONSTITUTION.md` committed; AGENTS.md + memory references updated.
 - [ ] `security.yml` (gitleaks v3 + CodeQL + pnpm audit) and `dependabot.yml`
       (security-only) committed and valid YAML.
 - [ ] `supabase/tests/rls.test.sql` passes via `supabase test db` (vendor A cannot
