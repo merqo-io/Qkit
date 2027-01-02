@@ -81,4 +81,10 @@ check 2 "block: --no-verify"                   "$wt"      "git commit --no-verif
 check 2 "block: force push to main"            "$wt"      "git push --force origin main"
 check 2 "block: bash -c wrapper"               "$wt"      "bash -c \"git commit --no-verify -m x\""
 
+check 2 "block: LEFTHOOK=0"                      "$wt"      "LEFTHOOK=0 git commit -m x"
+check 2 "block: LEFTHOOK_EXCLUDE"              "$wt"      "LEFTHOOK_EXCLUDE=lint git push"
+check 2 "block: GIT_CONFIG_COUNT"              "$wt"      "GIT_CONFIG_COUNT=0 git commit -m x"
+check 2 "block: checkout lefthook.yml"         "$wt"      "git checkout origin/main -- lefthook.yml"
+check 0 "allow: LEFTHOOK=1"                    "$wt"      "LEFTHOOK=1 git commit -m x"
+
 exit "$fail"

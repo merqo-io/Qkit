@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash) — block hook-bypass and destructive git/shell commands. Exit 2 = block.
 # Best-effort tripwire, not a security boundary: a determined shell can always obfuscate.
-# The husky + CI layers are the backstop.
+# The git hooks and CI are the backstop.
 orig_dir=$PWD   # fallback only — Claude Code may spawn hooks from the session's original root, not a worktree
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || { echo "BLOCKED: block-no-verify.sh cannot cd to the project root — refusing the command." >&2; exit 2; }
 input=$(cat)
@@ -106,6 +106,9 @@ scan=$(printf '%s' "$cmd" | sed -E \
 lower_cmd=$(printf '%s' "$cmd" | tr '[:upper:]' '[:lower:]')
 if printf '%s' "$scan" | grep -qE '(^|[^A-Za-z0-9_])HUSKY(_SKIP_HOOKS)?=' && printf '%s' "$scan" | grep -qE '(^|[^A-Za-z0-9_-])git([[:space:]]|$)'; then
   block "HUSKY=0 / HUSKY_SKIP_HOOKS disables husky's hook layer (pre-commit/commit-msg/pre-push) — the same bypass as --no-verify. Fix the failure instead."
+fi
+if printf '%s' "$scan" | grep -qE '(^|[^A-Za-z0-9_])(LEFTHOOK=(0|false)|LEFTHOOK_(SKIP|EXCLUDE)=|GIT_CONFIG_(COUNT|PARAMETERS)=)' && printf '%s' "$scan" | grep -qE '(^|[^A-Za-z0-9_-])git([[:space:]]|$)'; then
+  block "LEFTHOOK=0 / LEFTHOOK_SKIP / LEFTHOOK_EXCLUDE / GIT_CONFIG_* disables or re-points the git-hook layer. Fix the failure instead."
 fi
 if printf '%s' "$lower_cmd" | grep -qE 'git_config_(parameters|key_[0-9]+)' && printf '%s' "$lower_cmd" | grep -q 'hookspath'; then
   block "GIT_CONFIG_* overriding core.hooksPath disables the git-hook layer. Fix the failure instead."
@@ -293,13 +296,13 @@ while IFS= read -r seg; do
         block "'git config core.hooksPath' re-points or disables the git-hook layer. Confirm with a human first."
       fi ;;
     checkout|restore)
-      if printf ' %s' "${args[@]}" | grep -qE '[[:space:]](\./)?(\.claude/|\.claude([[:space:]]|$)|\.husky/|\.github/|\.gitleaks\.toml|AGENTS\.md|CLAUDE\.md|docs/CONSTITUTION\.md)'; then
+      if printf ' %s' "${args[@]}" | grep -qE '[[:space:]](\./)?(\.claude/|\.claude([[:space:]]|$)|\.husky/|\.lefthook/|lefthook\.yml|\.github/|\.gitleaks\.toml|AGENTS\.md|CLAUDE\.md|docs/CONSTITUTION\.md)'; then
         block "'git checkout/restore' on a guard-layer file discards enforcement config (this is how settings.json gets silently wiped). Confirm with a human first."
       fi ;;
   esac
 done <<< "$segments"
 
-if echo "$cmd" | grep -qE '(^|[[:space:]])rm([[:space:]]|$)' && echo "$cmd" | grep -qE '[[:space:]]-[a-zA-Z]*r|[[:space:]]--recursive' && echo "$cmd" | grep -qE '[[:space:]]-[a-zA-Z]*f|[[:space:]]--force' && echo "$cmd" | grep -qE '(^|[[:space:]/"])(src|app|lib|test|\.claude|\.husky|\.git|node_modules)([[:space:]/"]|$)'; then
+if echo "$cmd" | grep -qE '(^|[[:space:]])rm([[:space:]]|$)' && echo "$cmd" | grep -qE '[[:space:]]-[a-zA-Z]*r|[[:space:]]--recursive' && echo "$cmd" | grep -qE '[[:space:]]-[a-zA-Z]*f|[[:space:]]--force' && echo "$cmd" | grep -qE '(^|[[:space:]/"])(src|app|lib|test|\.claude|\.husky|\.lefthook|\.git|node_modules)([[:space:]/"]|$)'; then
   block "recursive rm on a source directory. Confirm with a human first."
 fi
 exit 0

@@ -2,23 +2,35 @@
 
 ## Purpose
 
-The Claude Code agent harness for this project: hooks, project skills, harness integrity scripts, and the harness manifest that records what templateCentral seeded.
+The Claude Code agent harness for this project: hooks, project skills, the merge
+gates, the harness integrity scripts and the manifest that records what
+Protostar seeded.
 
 ## Contents
 
-- `deps-gate.sh` + `dep-audit-allow.txt`: the fail-closed dependency-audit gate
-  run by `security.yml`, and its expiring advisory allowlist.
-- `harness.json` — templateCentral drift-tracking manifest: records `templatecentral_version` (5.15.0), the stack adaptation note ("Next 16 + Supabase — not better-auth/Drizzle"), a running `review_note` log of what was/wasn't adopted from later templateCentral versions, `adoWiki`/`richReadme` (per-folder-README opt-ins from 5.10/5.11 — both explicit booleans, not left implicit), and `seeded_files` (per-file SHA-256 `origin_hash`) used to detect drift against the upstream template — now covering the full husky-based hook/git-hook layer plus the 5.13 comment-hygiene enforcement layer (see below), not just the pre-migration set.
-- `comment-hygiene-patterns.txt` — the canonical change-narration/oversized-comment-block pattern list (13 lines: 10 anchored keyword patterns + a date/ticket-ref/issue-ref set) read at runtime by `hooks/post-edit-comment-check.sh`, `.husky/lib/comment-hygiene.sh`, and the `comment-hygiene` CI job — one source, three enforcement surfaces.
-- `hooks/` — shell/JS scripts invoked by the hook commands wired in `settings.json`: `protect-files.sh`, `block-no-verify.sh`, `user-prompt-guard.cjs`, `post-edit-typecheck.sh`, `post-edit-comment-check.sh`, `post-tool-failure.sh`, `stop-checks.sh`, `subagent-stop.sh`, `session-context.sh`, `skill-usage-log.sh`, plus the pre-existing manual `verify.sh` gate (own README).
-- `settings.json` — the hook wiring (`PreToolUse`, `UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure`, `Stop`, `SubagentStop`, `SessionStart`) plus the `permissions.allow/ask/deny` lists and `skillOverrides` that disable the templateCentral `add`/`scaffold`/`migrate` skills for this repo; see Connectivity below for what each hook actually runs.
-- `verify-harness.sh` — harness integrity sensor: recomputes sha256 for every seeded file matched by a path guard (`hooks/`, `settings.json`, harness verifier/regen scripts, `comment-hygiene-patterns.txt`, `.husky/`, `.gitleaks.toml`, `.github/workflows/`) and compares to `harness.json`'s `origin_hash` baseline; read-only, exits non-zero on drift; run by husky's `pre-push` hook. It hashes committed HEAD blobs, not working-tree edits, and is not currently wired into CI.
-- `regen-harness.sh` — human-run-only: rewrites every `origin_hash` in `harness.json` to match committed HEAD blobs, blessing an intentional harness edit; `protect-files.sh` requires human approval before an agent can even edit it.
-- `skills/` — this project's slash-command skills (`changelog`, `next-verify`, `security-scan`, `supabase-migrate`).
+- `ci-gates.sh` + `gates.txt`: the merge gates CI and `lefthook.yml` run, and the list of which gates must run where.
+- `dep-audit-allow.txt`: expiring advisory allow-list for `ci-gates.sh deps`.
+- `gate-baseline.txt`: findings that predate a gate; only new ones fail.
+- `allowed-licences.txt`, `licence-exceptions.txt`, `registry-hosts.txt`, `release-age-exclude.txt`, `change-size-exclude.txt`, `bundle-budget.txt`, `test-count.txt`: the gates' allow-lists and budgets.
+- `review-checklist.txt`, `review-checklist-stack.txt`, `agents/code-reviewer.md`: the pre-merge review.
+- `harness.json`: harness manifest with the Protostar version, stack and route, and `seeded_files`, a sha256 per enforcement file that `verify-harness.sh` compares against committed HEAD blobs.
+- `harness-reviewed.txt`, `seeded-paths.txt`: which seeded files are kept local, and what the refresh seeded.
+- `.harness-base/`: the template copies the next refresh merges against.
+- `deps-gate.sh`: no longer run by any hook or workflow.
+- `comment-hygiene-patterns.txt`: the change-narration pattern list read by `hooks/post-edit-comment-check.sh`, `.husky/lib/comment-hygiene.sh` and the `comment-hygiene` CI job.
+- `hooks/`: the scripts `settings.json` wires up (`hooks/README.md`).
+- `settings.json`: hook wiring, permission lists and the `skillOverrides` that turn off the Protostar `add`, `scaffold` and `migrate` skills.
+- `verify-harness.sh`: read-only integrity check, run by the pre-push hook and by CI.
+- `regen-harness.sh`: human-run only; rewrites the hashes in `harness.json` to bless an intentional harness edit.
+- `skills/`: this project's slash-command skills.
 
 ## Connectivity
 
-`settings.json` is the actual hook wiring (described narratively in `AGENTS.md`'s "AI Harness" section): `PreToolUse` runs `protect-files.sh` (secret/CI/governance-file protection, hard-block or ask-for-approval) and `block-no-verify.sh` (blocks hook-bypass and destructive git commands) on `Read|Edit|Write`/`Bash` respectively; `UserPromptSubmit` runs `user-prompt-guard.cjs` (advisory injection-phrase context and blocking credential screening); `PostToolUse` runs `post-edit-typecheck.sh` (incremental `tsc --noEmit` on `.ts`/`.tsx` edits, feedback-only), `post-edit-comment-check.sh` (change-narration/oversized-comment-block scan on TS/JS edits, feedback-only via `additionalContext`), and `skill-usage-log.sh` (logs skill invocations); `PostToolUseFailure` runs `post-tool-failure.sh` (surfaces failure context); `Stop` runs `stop-checks.sh` (full test suite, exit 2 forces a fix); `SubagentStop` runs `subagent-stop.sh` (type-gates a subagent's uncommitted TS changes); `SessionStart` (on `startup|resume|clear|compact`) runs `session-context.sh` (re-injects `AGENTS.md` routing context + `docs/CONSTITUTION.md` + always-on invariants). `hooks/verify.sh` remains a separate, manually-invoked verification gate (`pnpm build && pnpm check && pnpm test`) — not wired into any hook event itself. `skills/*/SKILL.md` are the slash commands Claude Code loads directly. Git-hook enforcement (pre-commit/commit-msg/pre-push) now lives outside `.claude/` in `.husky/` (repo root) — `verify-harness.sh` treats that, plus everything in `hooks/` and `settings.json` itself, as the integrity-checked enforcement layer recorded in `harness.json`.
+`settings.json` runs `protect-files.sh`, `block-no-verify.sh` and
+`block-env-access.sh` before tool calls, `user-prompt-guard.cjs` on a prompt,
+`post-edit-comment-check.sh` and `skill-usage-log.sh` after them, `stop-checks.sh`
+on stop and `session-context.sh` on session start. Git-hook enforcement lives in
+`lefthook.yml` and `.lefthook/`, outside this folder.
 
 ## Parent
 

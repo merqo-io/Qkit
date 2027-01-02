@@ -49,13 +49,13 @@ and `./**/` forms), and irreversible ops (`rm -rf`, `git push --force`/`-f`,
 gates `Edit(...)` (covers both Edit and Write calls) on the medium-security
 governance files: `AGENTS.md`,
 `CLAUDE.md`, `docs/CONSTITUTION.md`, `.claude/harness.json`, `.claude/settings.json`,
-`.claude/settings.local.json`. Deny always wins over ask/allow (enforced even
+`settings.local.json` in the same folder. Deny always wins over ask/allow (enforced even
 under bypass); it's a guardrail, not a sandbox — prefix-matched and
 wrapper-bypassable. CI security: `.github/workflows/security.yml`
 (gitleaks v3 + CodeQL + the fail-closed deps gate `.claude/deps-gate.sh`) and `.github/dependabot.yml` (security-only).
 Git hooks (husky): `pre-commit` runs format/lint (`prettier`+`eslint --fix`
 on staged `.ts/.tsx/.js/.mjs/.cjs`), format-docs (`prettier --write` on staged
-`.json/.md/.css`), `tsc --noEmit`, a frozen-lockfile install check, a gitleaks
+`.json/.md/.css`), a frozen-lockfile install check, a gitleaks
 secret-scan on staged files (if gitleaks is installed), and the README-coupling
 nudge (`.husky/lib/readme-coupling.sh`); `commit-msg` enforces Conventional
 Commits (`.husky/lib/commit-msg-check.sh`); `pre-push` runs
