@@ -6,6 +6,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { OrderStatus } from "@/lib/types";
 import OrderStatusPage from "./page";
+import Loading from "./loading";
 import { formatDateTime } from "@merqo/ui";
 
 const { notFoundMock, redirectMock, headersMock, poweredBy } = vi.hoisted(
@@ -429,6 +430,11 @@ describe("OrderStatusPage — card theme", () => {
     const { container } = await renderPage("preparing");
     expect(ticket(container)).toHaveAttribute("data-card-theme", theme);
   });
+
+  it("shows a Clean placeholder ticket while the order loads", () => {
+    const { container } = render(<Loading />);
+    expect(ticket(container)).toHaveAttribute("data-card-theme", "clean");
+  });
 });
 
 describe("OrderStatusPage — booth links", () => {
@@ -466,10 +472,6 @@ describe("OrderStatusPage — reopened older order", () => {
     // The date in full, so staff handed this screen can see it is not
     // today's, and a customer cannot present it as a current order.
     expect(screen.getByText(formatDateTime(LAST_MONTH))).toBeInTheDocument();
-  });
-
-  it("strikes the number through, so it cannot pass for a live one", async () => {
-    await renderPage("preparing", LAST_MONTH);
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
       "line-through",
     );
