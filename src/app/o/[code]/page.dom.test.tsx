@@ -1,19 +1,22 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-const { rpc, form, expired, recent, poweredBy, capsApply } = vi.hoisted(() => ({
-  capsApply: vi.fn(),
-  poweredBy: vi.fn(),
-  rpc: vi.fn(),
-  form: vi.fn(),
-  expired: vi.fn(),
-  recent: vi.fn(),
-}));
+const { rpc, form, expired, recent, poweredBy, capsApply, waitLabel } =
+  vi.hoisted(() => ({
+    waitLabel: vi.fn(),
+    capsApply: vi.fn(),
+    poweredBy: vi.fn(),
+    rpc: vi.fn(),
+    form: vi.fn(),
+    expired: vi.fn(),
+    recent: vi.fn(),
+  }));
 vi.mock("@/lib/supabase/server", () => ({
   createServerClient: async () => ({ rpc }),
   createServiceClient: async () => ({ rpc }),
 }));
 vi.mock("@/lib/booth-caps", () => ({ boothCapsApply: capsApply }));
+vi.mock("@/lib/wait-estimate", () => ({ loadMenuWaitLabel: waitLabel }));
 vi.mock("@/lib/powered-by", () => ({
   showPoweredByMerqoForBooth: poweredBy,
 }));
@@ -57,6 +60,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   poweredBy.mockResolvedValue(false);
   capsApply.mockResolvedValue(true);
+  waitLabel.mockResolvedValue(null);
   rpc
     .mockReset()
     .mockResolvedValueOnce({ data: booth, error: null })
@@ -351,5 +355,64 @@ describe("order page title", () => {
   it("falls back to Order on an RPC error", async () => {
     rpc.mockReset().mockResolvedValue({ data: booth, error: { message: "x" } });
     expect((await title()).title).toBe("Order");
+  });
+});
+
+describe("wait line", () => {
+  const show = async (row: object = booth) => {
+    rpc
+      .mockReset()
+      .mockResolvedValueOnce({ data: row, error: null })
+      .mockResolvedValue({ data: null, error: null });
+    render(await entry());
+  };
+
+  it("sits under the booth name with the estimate", async () => {
+    waitLabel.mockResolvedValue("5-10 min");
+    await show();
+    expect(waitLabel).toHaveBeenCalledWith("a");
+    expect(screen.getByText("5-10 min").closest("p")).toHaveTextContent(
+      "Ready in about 5-10 min",
+    );
+  });
+
+  it("reads naturally when nothing is waiting", async () => {
+    waitLabel.mockResolvedValue("Any moment now");
+    await show();
+    expect(screen.getByText("Ready any moment now")).toBeInTheDocument();
+  });
+
+  it("is left out when there is no estimate", async () => {
+    await show();
+    expect(screen.queryByText(/Ready/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["paused", { ...booth, is_active: false }],
+    ["not taking orders", { ...booth, servable: false }],
+  ])("is left out when the booth is %s", async (_, row) => {
+    waitLabel.mockResolvedValue("5-10 min");
+    await show(row);
+    expect(screen.queryByText("5-10 min")).not.toBeInTheDocument();
+  });
+
+  it("is left out when the booth has sold out", async () => {
+    waitLabel.mockResolvedValue("5-10 min");
+    rpc
+      .mockReset()
+      .mockResolvedValueOnce({ data: booth, error: null })
+      .mockResolvedValue({
+        data: {
+          remaining: {},
+          held: {},
+          left: 0,
+          left_held: 0,
+          max_per_order: null,
+        },
+        error: null,
+      });
+    render(await entry());
+    expect(screen.getByText("Sold out")).toBeInTheDocument();
+    expect(screen.queryByText("5-10 min")).not.toBeInTheDocument();
   });
 });

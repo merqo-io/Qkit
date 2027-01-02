@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Customer menu: a "Ready in about 5-10 min" line under the booth name, using the same estimate as the order status page. It is hidden when there is nothing to go on, when the wait estimate is off, and when the booth is closed or sold out.
 - Customer menu: the section tab for what is on screen is filled in as the customer scrolls, and a long tab row moves to keep it in view.
 - Health check at `/api/health` so uptime monitors and the CI smoke check can tell the app is up.
 

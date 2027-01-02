@@ -12,6 +12,7 @@ import {
   parseSocialLinks,
 } from "@/lib/schemas";
 import { boothCapsApply } from "@/lib/booth-caps";
+import { loadMenuWaitLabel } from "@/lib/wait-estimate";
 import { isBoothOpen, nextOpenLabel } from "@/lib/hours";
 import { parseRemaining } from "@/lib/stock";
 import { parseAvailability } from "@/lib/availability";
@@ -21,6 +22,7 @@ import { RecentOrders } from "@/components/order/recent-orders";
 import { ExpiredCode } from "@/components/order/expired-code";
 import { MediaImage } from "@/components/widgets/media-image";
 import { SocialLinksRow } from "@merqo/ui";
+import { Clock } from "lucide-react";
 import { PoweredByMerqo } from "@/components/order/powered-by-merqo";
 import { showPoweredByMerqoForBooth } from "@/lib/powered-by";
 
@@ -43,6 +45,28 @@ const boothForOrder = z.object({
   remaining: z.unknown(),
   social_links: z.unknown(),
 });
+
+function WaitLine({
+  label,
+  closed,
+}: {
+  label: string | null;
+  closed: boolean;
+}) {
+  if (closed || !label) return null;
+  return (
+    <p className="mt-2 flex items-center gap-1.5 text-base">
+      <Clock aria-hidden="true" className="size-4.5 shrink-0" />
+      {label === "Any moment now" ? (
+        <span>Ready any moment now</span>
+      ) : (
+        <span>
+          Ready in about <b className="font-semibold">{label}</b>
+        </span>
+      )}
+    </p>
+  );
+}
 
 /**
  * The booth's whole-basket limits: items left in its daily total
@@ -153,6 +177,8 @@ export default async function OrderEntryPage({ params }: Props) {
   const available = parseMenuItems(booth.menu_items);
   const categories = parseMenuCategories(booth.menu_categories);
   const nowIso = new Date().toISOString();
+  // Started before the other reads so they run side by side; it never rejects.
+  const waitRead = loadMenuWaitLabel(booth.booth_id);
   // A Free vendor keeps stored hours and stock, but they only apply on Pro or
   // an Event Pass, so a Free booth reads as always open with no stock limit.
   const capsApply = await boothCapsApply(booth.booth_id);
@@ -179,9 +205,10 @@ export default async function OrderEntryPage({ params }: Props) {
     closedDetail = "This booth isn't taking orders right now.";
   }
   const socialLinks = parseSocialLinks(booth.social_links);
-  const [paysInPerson, poweredBy] = await Promise.all([
+  const [paysInPerson, poweredBy, waitLabel] = await Promise.all([
     loadPaysInPerson(booth.booth_id),
     showPoweredByMerqoForBooth(booth.booth_id),
+    waitRead,
   ]);
 
   return (
@@ -206,6 +233,7 @@ export default async function OrderEntryPage({ params }: Props) {
           <h1 className="font-display mt-1 text-4xl font-semibold leading-[1.05] break-words">
             {booth.name}
           </h1>
+          <WaitLine label={waitLabel} closed={closed} />
           <p className="mt-2 text-base text-muted-foreground">
             Order right here, no app, no account. Just add your name.
           </p>
