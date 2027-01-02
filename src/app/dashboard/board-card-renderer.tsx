@@ -1,5 +1,6 @@
 import type { CardTheme } from "@/lib/card-theme";
 import { OrderCard } from "@/components/board/order-card";
+import type { CheckPaymentTarget } from "@/components/board/check-payment-dialog";
 import {
   baselineFor,
   type NumberingBaselines,
@@ -20,6 +21,7 @@ export interface CardRenderContext {
   boothColor: Map<string, string>;
   boardSettings: BoardSettings;
   onOwnAction: () => void;
+  onCheckPayment: (target: CheckPaymentTarget) => void;
   selectMode: boolean;
   selectedIds: ReadonlySet<string>;
   onToggleSelect: (id: string) => void;
@@ -37,6 +39,27 @@ export function readyAutoClearMs(
   if (pickupScan.has(boothId)) return null;
   const min = boardSettings.ready_auto_clear_min;
   return min !== null && min !== undefined ? min * 60_000 : null;
+}
+
+/** The same number the ticket shows, for an order the pop-up moves on to. */
+export function checkTarget(
+  order: BoardOrder,
+  numbering: Pick<CardRenderContext, "baselinesByBooth" | "dayStartIso">,
+): CheckPaymentTarget {
+  return {
+    orderId: order.id,
+    number: isNil(order.order_number)
+      ? null
+      : displayOrderNumber(
+          order.order_number,
+          baselineFor(
+            order.created_at,
+            numbering.baselinesByBooth[order.booth_id],
+            numbering.dayStartIso,
+          ),
+        ),
+    customerName: order.customer_name,
+  };
 }
 
 export function renderBoardCard(ctx: CardRenderContext, order: BoardOrder) {
@@ -71,6 +94,7 @@ export function renderBoardCard(ctx: CardRenderContext, order: BoardOrder) {
       theme={ctx.cardTheme}
       printsLabels={ctx.printsLabels.has(order.booth_id)}
       onOwnAction={ctx.onOwnAction}
+      onCheckPayment={ctx.onCheckPayment}
       awaitingArrival={
         order.status === "pending" && ctx.waitsForArrival.has(order.booth_id)
       }

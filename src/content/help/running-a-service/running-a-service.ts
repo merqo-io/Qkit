@@ -6,7 +6,7 @@ export const article: HelpArticle = {
   title: "Running a service",
   summary:
     "Work the live board, log walk-up orders, restart the count, use a second screen and show the TV screen.",
-  reviewed: "2026-12-29",
+  reviewed: "2027-01-02",
   uiLabels: [
     "Live orders",
     "Incoming",
@@ -137,7 +137,7 @@ export const article: HelpArticle = {
     { type: "heading", level: 2, text: "Orders with a payment to check" },
     {
       type: "paragraph",
-      text: "A ticket that needs a payment check shows payment buttons. Marking an order ready or complete does not mark it paid, so tap Check payment on the ticket to confirm it.",
+      text: "A ticket that needs a payment check shows payment buttons. Marking an order ready or complete does not mark it paid, so tap Check payment on the ticket to accept it.",
     },
     {
       type: "link",

@@ -317,7 +317,7 @@ orderNumber)`: the customer-facing order number (daily-reset number when the
   `paymentDeadline(createdAt)` (the end of that window as ISO 8601 UTC, taken
   from `created_at` so every call for one order agrees; sent to PayKit as a
   checkout's `expires_at`; null for an unreadable date),
-  `needsPaymentReview(status, paymentStatus)` (pure: whether a
+  `awaitsPaymentCheck(status, paymentStatus)` (pure: a live order whose ticket offers Check payment), `needsPaymentReview(status, paymentStatus)` (pure: whether a
   still-`pending` order with an outstanding payment has no Start-now button
   because the vendor reviews it in PayKit — keyed on order state, not
   `order.source`, so a walk-up order gets it too), `splitTrailingDigit(orderNumber)` (pure

@@ -169,7 +169,10 @@ function MoneyTab({ model }: { model: OverviewModel }) {
             paid
           </AlertTitle>
           <AlertDescription>
-            <p>Find the reference in your bank app, then confirm in PayKit.</p>
+            <p>
+              Find the reference in your bank app, then tap Check payment on the
+              board.
+            </p>
             <Button asChild className="mt-3 pointer-coarse:min-h-11">
               <PendingLink href={model.claimed.href}>
                 Check these orders

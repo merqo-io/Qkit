@@ -28,6 +28,12 @@ amountCents, orderRef, expiresAt, returnUrl?, title?, paymentReference?})` (`pay
   transaction, echoing that status back unchanged),
   `getCheckoutByOrderRef(orderRef)` (finds the transaction PayKit already
   holds for an order, without creating one, and the vendor that owns it; a 404 means PayKit has none),
+  `getCheckoutEvidence(id)` (the screenshot address, signed for 300 s, the
+  amount signal and `accept_warning`; an answer without that field fails
+  rather than reading as "no warning"),
+  `sendVendorDecision(id, vendorId, "confirm" | "decline")` (409 when the
+  payment can no longer move there; never use `unclaimCheckout` to decline,
+  PayKit reads that as the customer's own Undo),
   and `getBookingStatus(bookingId)` (read-only booking status — deposit/balance
   amounts, event date, and whether each is confirmed — for the "booking
   status" section on an event-mode booth's dashboard; the vendor pastes
@@ -154,4 +160,4 @@ module reads — see `.env.example` for what they must equal on PayKit's side.
 
 The customer's screenshot and "I've paid" tap happen on PayKit's hosted pay page, not through this client: there is no `claimCheckout`. `createCheckout` with `returnUrl` is how a customer reaches it; PayKit checks `returnUrl` against the origin registered for QKit (`kit_api_keys.return_origin`) and answers 400 when it is not on it.
 
-The vendor confirms, declines and reviews proof in PayKit only. QKit sends them there with `review-url.ts` and learns the outcome from the status callback at `src/app/api/paykit/payment-status`.
+The vendor reviews proof and accepts or declines in the board's Check payment pop-up (`src/app/dashboard/payment-check-actions.ts`), which asks PayKit to do it; the payment logic and warning wording stay PayKit's. The pop-up links to PayKit's own confirm screen (`review-url.ts`) as the fallback. QKit learns the outcome from the status callback at `src/app/api/paykit/payment-status`.

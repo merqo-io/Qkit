@@ -371,3 +371,69 @@ export async function getCheckoutByOrderRef(
       }
     : result;
 }
+
+// `proofUrl` is signed for 300 s. `acceptWarning` is PayKit's own words, or null.
+export type PaymentEvidence = {
+  proofUrl: string | null;
+  amountMatch: boolean | null;
+  acceptWarning: string | null;
+};
+
+// `accept_warning` is required, not optional: an answer without it must fail
+// rather than read as "no warning".
+const evidenceResponseSchema = z.object({
+  proof_url: z.string().url().nullable(),
+  signals: z.object({ amount_match: z.boolean().nullable() }),
+  accept_warning: z.string().nullable(),
+});
+
+/** What the vendor needs to judge a payment: the customer's screenshot and
+ *  what PayKit says about it. The duplicate signal is not read here, as
+ *  PayKit words its own warning. */
+export async function getCheckoutEvidence(
+  transactionId: string,
+): Promise<PaykitResult<PaymentEvidence>> {
+  const result = await paykitRequest(
+    `/api/v1/checkout/${encodeURIComponent(transactionId)}/evidence`,
+    evidenceResponseSchema,
+    { method: "GET" },
+  );
+  return result.ok
+    ? {
+        ok: true,
+        data: {
+          proofUrl: result.data.proof_url,
+          amountMatch: result.data.signals.amount_match,
+          acceptWarning: result.data.accept_warning,
+        },
+      }
+    : result;
+}
+
+export type VendorDecision = "confirm" | "decline";
+
+// A decision makes PayKit write and call back, and giving up early would leave
+// the vendor not knowing whether it took.
+const DECISION_TIMEOUT_MS = 10_000;
+
+/** The vendor's accept or decline. Not `unclaimCheckout` for a decline: PayKit
+ *  reads that as the customer's own Undo and would not tell the customer the
+ *  booth declined. 409 when the payment can no longer move there. */
+export async function sendVendorDecision(
+  transactionId: string,
+  vendorId: string,
+  decision: VendorDecision,
+): Promise<PaykitResult<TransactionStatus>> {
+  const result = await paykitRequest(
+    `/api/v1/checkout/${encodeURIComponent(transactionId)}/vendor-decision`,
+    transactionStatusResponseSchema,
+    {
+      method: "POST",
+      body: JSON.stringify({ vendor_id: vendorId, decision }),
+    },
+    DECISION_TIMEOUT_MS,
+  );
+  return result.ok
+    ? { ok: true, data: toTransactionStatus(result.data) }
+    : result;
+}

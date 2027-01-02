@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@merqo/ui/primitives";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRealtimeOrders } from "@/hooks/use-realtime-orders";
 import { useCupsToday } from "@/hooks/use-cups-today";
 import type { NumberingBaselines } from "@/lib/numbering-baselines";
@@ -26,7 +26,9 @@ import { readLastBoardBooth } from "./last-board-booth";
 import { BoothStatusDialog } from "./board-booth-dialog";
 import { BoardFilterBar } from "./board-filter-bar";
 import { BoardColumns, BoardSelectionBar } from "./board-columns";
-import { renderBoardCard } from "./board-card-renderer";
+import { checkTarget, renderBoardCard } from "./board-card-renderer";
+import { BoardCheckPayment } from "./board-check-payment";
+import type { CheckPaymentTarget } from "@/components/board/check-payment-dialog";
 import {
   activeOrders,
   groupVisibleOrders,
@@ -108,6 +110,8 @@ export function RealtimeOrderBoard({
     setWalkupOpen(true);
   };
   const [boothDialogOpen, setBoothDialogOpen] = useState(false);
+  const [checking, setChecking] = useState<CheckPaymentTarget | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const { boothIsActive, setBoothActive, activeBoothCount } =
     useBoothActive(booths);
   useWalkupAutoOpen(booths, filter, boothIsActive, openWalkup);
@@ -175,6 +179,7 @@ export function RealtimeOrderBoard({
     boothColor,
     boardSettings,
     onOwnAction: oweRead,
+    onCheckPayment: setChecking,
     selectMode: batch.selectMode,
     selectedIds: batch.selectedIds,
     onToggleSelect: batch.toggleSelect,
@@ -188,7 +193,13 @@ export function RealtimeOrderBoard({
     // Room under the last ticket for the selection bar, which floats over the
     // bottom of the board while Select is on. Enough for the bar wrapped to two
     // rows of touch-sized buttons on a phone.
-    <div className={cn(batch.selectMode && "pb-40")}>
+    <div
+      ref={boardRef}
+      role="region"
+      aria-label="Order board"
+      tabIndex={-1}
+      className={cn("outline-none", batch.selectMode && "pb-40")}
+    >
       {loadError && <LoadErrorBanner />}
       {numbersDegraded && <NumbersDegradedBanner />}
       <LiveStatusBanner status={liveStatus} online={online} />
@@ -266,6 +277,18 @@ export function RealtimeOrderBoard({
       )}
 
       <BoardSelectionBar batch={batch} groups={groups} />
+
+      <BoardCheckPayment
+        target={checking}
+        orders={orders}
+        visible={visible}
+        toTarget={(o) => checkTarget(o, numbering)}
+        onSelect={setChecking}
+        waitsForArrival={groups.waitsForArrival}
+        boardRef={boardRef}
+        onClose={() => setChecking(null)}
+        onDecided={oweRead}
+      />
 
       <WalkupOrderDialog
         open={walkupOpen}
